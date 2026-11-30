@@ -52,6 +52,10 @@ Project: AUDIFY
     <string name="sachit_playlist_saved_locally" translatable="false">Playlist saved on this device.</string>
     <string name="sachit_playlist_created_remote" translatable="false">Playlist created in YouTube Music.</string>
     <string name="sachit_playlist_create_failed" translatable="false">Could not create the playlist. Please try again.</string>
+    <string name="automix_downloading_models">Downloading analysis models · %1$d%%</string>
+    <string name="automix_on_models_verified">On · both analysis models verified on this device</string>
+    <string name="automix_off_models_verified">Off · both analysis models are installed and verified</string>
+    <string name="automix_off_models_need_download">Off · analysis models need to be downloaded</string>
 
 
 
@@ -103,7 +107,7 @@ Project: AUDIFY
     <string name="local_library_scan_partial" translatable="false">Some local audio could not be read. Showing the available files.</string>
     <string name="local_library_scan_failed" translatable="false">Local audio could not be read. Check storage or folder access and try again.</string>
     <string name="remote_library_load_failed" translatable="false">Could not load this remote library. Check its connection and access settings, then try again.</string>
-    <string name="radio_listening_intent" translatable="false">Listening intent (next radio batch): %1$s</string>
+    <string name="radio_listening_intent" translatable="false">Listening intent: %1$s</string>
     <string name="radio_intent_off" translatable="false">Off</string>
     <string name="radio_intent_familiar" translatable="false">Familiar artists</string>
     <string name="radio_intent_discovery" translatable="false">Discover new artists</string>

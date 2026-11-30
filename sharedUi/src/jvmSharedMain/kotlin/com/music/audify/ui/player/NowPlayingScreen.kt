@@ -1060,14 +1060,11 @@ fun NowPlayingScreen(
     // already made. Plain white until it is known, and for a sleeve with no
     // colour to give.
     val artworkTint = rememberPlayerTint(remoteArt, ART_PX) ?: Color.White
-    // Artwork-derived accent colours are often pale pastels. Preserve their hue
-    // on dark covers, but switch to a near-black foreground on bright covers so
-    // every control using LocalPlayerTint remains legible as one system.
-    val contrastArtworkTint = if (artworkTint.luminance() >= PLAYER_LIGHT_ART_LUMINANCE) {
-        Color(0xFF171717)
-    } else {
-        artworkTint
-    }
+    // The player backdrop is deliberately darkened/blurred from the artwork.
+    // Its foreground must therefore stay pale even when the extracted tint is
+    // bright; inverting a pale tint to near-black made controls and unsung lyric
+    // lines disappear against dark mesh surfaces on saturated covers.
+    val contrastArtworkTint = artworkTint
 
     // Match system-bar foreground to the actual artwork. A white sleeve needs
     // dark status icons; forcing light icons made the source caption disappear.

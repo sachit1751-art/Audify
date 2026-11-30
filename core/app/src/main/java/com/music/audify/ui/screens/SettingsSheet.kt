@@ -1233,10 +1233,10 @@ fun SettingsScreen(
                         icon = SfIcons.AutoAwesome,
                         title = automixTitle,
                         subtitle = when {
-                            automixDownloading -> "Downloading analysis models · $automixModelProgress%"
-                            automixModelsReady == true && smartFade -> "On · both analysis models verified on this device"
-                            automixModelsReady == true -> "Off · both analysis models are installed and verified"
-                            automixModelsReady == false -> "Off · analysis models need to be downloaded"
+                            automixDownloading -> stringResource(R.string.automix_downloading_models, automixModelProgress)
+                            automixModelsReady == true && smartFade -> stringResource(R.string.automix_on_models_verified)
+                            automixModelsReady == true -> stringResource(R.string.automix_off_models_verified)
+                            automixModelsReady == false -> stringResource(R.string.automix_off_models_need_download)
                             smartFade -> stringResource(R.string.automix_enabled_subtitle)
                             else -> stringResource(R.string.automix_disabled_subtitle)
                         },

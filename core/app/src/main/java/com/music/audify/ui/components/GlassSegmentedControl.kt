@@ -164,8 +164,8 @@ private fun GlassLabels(
 
 private val GlassTrackShape = SquirclePillShape()
 private val LiquidTrackShape = RoundedCornerShape(percent = 50)
-private val GLASS_TRACK_FILL = Color(0xFF767680)
-private val GLASS_DARK_PILL = Color(0xFF636366)
+private val GLASS_TRACK_FILL = com.music.audify.ui.theme.AudifyColorTokens.segmentedTrack
+private val GLASS_DARK_PILL = com.music.audify.ui.theme.AudifyColorTokens.segmentedDarkPill
 private val GLASS_TRACK_PADDING = 4.dp
 private val GLASS_LABEL_PADDING = 18.dp
 private val GLASS_LABEL_VERTICAL_PADDING = 9.dp

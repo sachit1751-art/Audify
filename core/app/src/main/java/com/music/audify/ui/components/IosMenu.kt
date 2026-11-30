@@ -103,7 +103,7 @@ data class IosMenuColors(
 
 private val DarkMenu = IosMenuColors(
     dark = true,
-    fill = Color(0xFF1C1C1E),
+    fill = com.music.audify.ui.theme.AudifyColorTokens.darkSurface,
     rim = Color.White.copy(alpha = 0.10f),
     label = Color.White,
     secondaryLabel = Color.White.copy(alpha = 0.70f),

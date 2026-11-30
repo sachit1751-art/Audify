@@ -23,6 +23,8 @@ class QuickPicksLayoutTest {
 
     @Test
     fun translatedSpeedDialShelfIsKeptAndTreatedAsQuickPicks() {
+        assertTrue(isQuickPicksShelfTitle("Speed dial"))
+        assertTrue(isQuickPicksShelfTitle("Quick picks"))
         val ordered = homeFeedShelves(
             listOf(
                 HomeShelf(title = "Albums", items = emptyList()),

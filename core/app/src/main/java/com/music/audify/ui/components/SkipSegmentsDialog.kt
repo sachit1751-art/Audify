@@ -59,7 +59,10 @@ internal fun SkipSegmentsDialog(
 ) {
     var saved by remember(trackId) { mutableStateOf(AppSettings.skipSegmentsForTrack(trackId)) }
     var entries by remember(trackId) {
-        mutableStateOf(saved.map { formatSkipTimestamp(it.startMs) to formatSkipTimestamp(it.endMs) })
+        mutableStateOf(
+            saved.map { formatSkipTimestamp(it.startMs) to formatSkipTimestamp(it.endMs) }
+                .ifEmpty { listOf("" to "") },
+        )
     }
     LaunchedEffect(trackId, durationMs) {
         val legacyWindow = AppSettings.playbackWindowForTrack(trackId)
@@ -74,6 +77,7 @@ internal fun SkipSegmentsDialog(
             AppSettings.setPlaybackWindowForTrack(trackId, null)
             saved = migrated
             entries = migrated.map { formatSkipTimestamp(it.startMs) to formatSkipTimestamp(it.endMs) }
+                .ifEmpty { listOf("" to "") }
         }
     }
     var error by remember(trackId) { mutableStateOf<String?>(null) }
@@ -268,7 +272,7 @@ internal fun SkipSegmentsDialog(
             AlertAction(
                 label = "Save ranges",
                 emphasised = true,
-                enabled = entries.isNotEmpty() || saved.isNotEmpty(),
+                enabled = entries.any { (start, end) -> start.isNotBlank() || end.isNotBlank() } || saved.isNotEmpty(),
                 onClick = {
                     val parsed = entries.mapNotNull { (startText, endText) ->
                         val start = parseSkipTimestamp(startText)

@@ -254,13 +254,13 @@ fun DacVolumeHud(hazeState: HazeState) {
                     .clip(RoundedCornerShape(percent = 50))
                     .then(
                         if (reduceBlur) {
-                            Modifier.background(Color(0xFF1C1C1E).copy(alpha = 0.82f))
+                            Modifier.background(com.music.audify.ui.theme.AudifyColorTokens.darkSurface.copy(alpha = 0.82f))
                         } else {
                             // A light frost, as iOS draws it: the page shows
                             // through, blurred and only slightly darkened.
                             Modifier.optimizedHazeEffect(
                                 state = hazeState,
-                                style = HazeMaterials.ultraThin(Color(0xFF1C1C1E)),
+                                style = HazeMaterials.ultraThin(com.music.audify.ui.theme.AudifyColorTokens.darkSurface),
                             )
                         },
                     )

@@ -72,7 +72,7 @@ fun IosSlider(
     val density = LocalDensity.current
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     val active = activeColor ?: MaterialTheme.colorScheme.primary
-    val inactive = inactiveColor ?: Color(0xFF8E8E93).copy(alpha = if (dark) 0.36f else 0.24f)
+    val inactive = inactiveColor ?: com.music.audify.ui.theme.AudifyColorTokens.darkSecondaryLabel.copy(alpha = if (dark) 0.36f else 0.24f)
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     val glassOk = isGlassSupported() && !reduceDynamicBlur && LocalLiquidGlassEnabled.current
 

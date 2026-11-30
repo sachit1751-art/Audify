@@ -173,8 +173,10 @@ private val QUICK_PICKS_TITLES = listOf(
     "빠른 선곡", "빠른 선택",
 )
 
-private fun isQuickPicksShelf(title: String): Boolean =
+fun isQuickPicksShelfTitle(title: String): Boolean =
     QUICK_PICKS_TITLES.any { it.equals(title.trim(), ignoreCase = true) }
+
+private fun isQuickPicksShelf(title: String): Boolean = isQuickPicksShelfTitle(title)
 
 /** Keep Quick picks as the first regular Home shelf, even while Recents is loading. */
 private fun List<HomeShelf>.withQuickPicksFirst(): List<HomeShelf> {
