@@ -156,7 +156,7 @@ private const val RECENTS_TITLE = "Recents"
 
 /** Speed dial leads Home, above Listen again and Recents, wherever the feed put it. */
 private fun List<HomeShelf>.withoutSpeedDial(): List<HomeShelf> =
-    filterNot { shelf -> SPEED_DIAL_TITLES.any { shelf.title.trim().equals(it, ignoreCase = true) } }
+    filterNot { shelf -> shelf.title.trim().equals(LOCAL_SPEED_DIAL_TITLE, ignoreCase = true) }
 private const val RECENT_TRACKS_PER_COLUMN = 4
 private const val QUICK_PICKS_ROWS = 3
 private val QUICK_PICK_COLUMN_WIDTH = 286.dp
@@ -166,8 +166,15 @@ internal fun quickPicksColumns(items: List<ShelfItem>): List<List<ShelfItem>> =
     items.chunked(QUICK_PICKS_ROWS)
 
 private val LISTEN_AGAIN_TITLES = listOf("Listen again", "Nghe lại", "もう一度聴く", "Dengarkan lagi", "Putar ulang", "다시 듣기")
-private val SPEED_DIAL_TITLES = listOf(LOCAL_SPEED_DIAL_TITLE, "Speed dial", "Panggilan cepat", "Quay số nhanh", "スピードダイヤル", "스피드 다이얼")
-private val QUICK_PICKS_TITLES = listOf("Quick picks", "Lựa chọn nhanh", "Chọn nhanh đài phát", "クイック ミックス", "Pilihan cepat", "Pilihan singkat", "빠른 선곡", "빠른 선택")
+private val SPEED_DIAL_TITLES = listOf(LOCAL_SPEED_DIAL_TITLE)
+private val QUICK_PICKS_TITLES = listOf(
+    "Quick picks", "Speed dial", "Panggilan cepat", "Quay số nhanh", "スピードダイヤル", "스피드 다이얼",
+    "Lựa chọn nhanh", "Chọn nhanh đài phát", "クイック ミックス", "Pilihan cepat", "Pilihan singkat",
+    "빠른 선곡", "빠른 선택",
+)
+
+private fun isQuickPicksShelf(title: String): Boolean =
+    QUICK_PICKS_TITLES.any { it.equals(title.trim(), ignoreCase = true) }
 
 /** Keep Quick picks as the first regular Home shelf, even while Recents is loading. */
 private fun List<HomeShelf>.withQuickPicksFirst(): List<HomeShelf> {
@@ -980,7 +987,7 @@ fun HomeScreen(
 fun homeFeedShelves(shelves: List<HomeShelf>, dropEditorial: Boolean = true): List<HomeShelf> {
     val editorial = if (dropEditorial) editorialShelfIndex(shelves) else null
     val kept = if (editorial != null) shelves.filterIndexed { index, _ -> index != editorial } else shelves
-    val quickPicks = kept.indexOfFirst { it.title.equals("Quick picks", ignoreCase = true) }
+    val quickPicks = kept.indexOfFirst { isQuickPicksShelf(it.title) }
     val albums = kept.indexOfFirst { it.title.contains("Albums", ignoreCase = true) }
     val ordered = if (quickPicks >= 0 && albums >= 0 && albums < quickPicks) {
         kept.toMutableList().apply { add(quickPicks, removeAt(albums)) }
@@ -999,7 +1006,7 @@ fun homeDefaultSlotKeys(
     dropEditorial: Boolean = withTopPicks,
 ): List<String> {
     val ordered = homeFeedShelves(shelves, dropEditorial = dropEditorial)
-    val moodAt = ordered.indexOfFirst { it.title.equals("Quick picks", ignoreCase = true) }
+    val moodAt = ordered.indexOfFirst { isQuickPicksShelf(it.title) }
         .takeIf { it >= 0 }?.plus(1) ?: ordered.size
     return buildList {
         if (withTopPicks) add(HOME_SLOT_TOP_PICKS)
@@ -1051,7 +1058,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.itemsIndexedShelves(
     } else {
         shelves
     }
-    val quickPicksIndex = withRecentsSlot.indexOfFirst { it.title.equals("Quick picks", ignoreCase = true) }
+    val quickPicksIndex = withRecentsSlot.indexOfFirst { isQuickPicksShelf(it.title) }
     val albumsIndex = withRecentsSlot.indexOfFirst { it.title.contains("Albums", ignoreCase = true) }
     val ordered = if (!homeLayout.isCustom && quickPicksIndex >= 0 && albumsIndex >= 0 && albumsIndex < quickPicksIndex) {
         withRecentsSlot.toMutableList().apply { add(quickPicksIndex, removeAt(albumsIndex)) }.withoutSpeedDial()
@@ -1059,7 +1066,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.itemsIndexedShelves(
         withRecentsSlot.withoutSpeedDial()
     }.let { if (homeLayout.isCustom) it else it.withQuickPicksFirst() }
     // 1.9.3 places Find Your Mood immediately after Quick Picks.
-    val moodAt = ordered.indexOfFirst { it.title.equals("Quick picks", ignoreCase = true) }
+    val moodAt = ordered.indexOfFirst { isQuickPicksShelf(it.title) }
         .takeIf { it >= 0 }?.plus(1) ?: ordered.size
     fun shelfItem(index: Int, shelf: HomeShelf) {
         if (recentsPending && shelf.items.isEmpty() && shelf.title == RECENTS_TITLE) {
@@ -1146,7 +1153,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.itemsIndexedShelves(
             }
             }
         }
-        if (shelf.title.equals("Quick picks", ignoreCase = true)) {
+        if (isQuickPicksShelf(shelf.title)) {
             item(key = "home-listen-together") {
                 Box(Modifier.fillMaxWidth().revealOnAppear("home:listen-together", revealSeenState, revealEnabled)) {
                     ListenTogetherShelf(shelf.items.take(2).map { it.thumbnailUrl }, onListenTogetherClick)
@@ -1210,7 +1217,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.itemsIndexedShelves(
             }
         }
     }
-    if (ordered.none { it.title.equals("Quick picks", ignoreCase = true) } && onPodcastsClick != null) {
+    if (ordered.none { isQuickPicksShelf(it.title) } && onPodcastsClick != null) {
         item(key = "home-listen-together-fallback") {
             Box(Modifier.fillMaxWidth().revealOnAppear("home:listen-together", revealSeenState, revealEnabled)) {
                 ListenTogetherShelf(emptyList(), onListenTogetherClick)
@@ -1795,14 +1802,10 @@ internal fun localizeShelfTitle(title: String): String {
             trimmed.equals("Danh sách phát nổi bật dành cho bạn", ignoreCase = true) ||
             trimmed.equals("おすすめの再生リスト", ignoreCase = true) ->
             stringResource(Res.string.shelf_featured_playlists_for_you)
+        isQuickPicksShelf(trimmed) ->
+            stringResource(Res.string.shelf_quick_picks)
         SPEED_DIAL_TITLES.any { trimmed.equals(it, ignoreCase = true) } ->
             stringResource(Res.string.shelf_speed_dial)
-        trimmed.equals("Quick picks", ignoreCase = true) ||
-            trimmed.equals("Lựa chọn nhanh", ignoreCase = true) ||
-            trimmed.equals("Pilihan cepat", ignoreCase = true) ||
-            trimmed.equals("Chọn nhanh đài phát", ignoreCase = true) ||
-            trimmed.equals("クイック ミックス", ignoreCase = true) ->
-            stringResource(Res.string.shelf_quick_picks)
         trimmed.equals("Listen again", ignoreCase = true) ||
             trimmed.equals("Nghe lại", ignoreCase = true) ||
             trimmed.equals("Dengarkan lagi", ignoreCase = true) ||

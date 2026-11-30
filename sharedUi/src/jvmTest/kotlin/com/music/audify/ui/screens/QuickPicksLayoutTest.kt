@@ -22,6 +22,20 @@ class QuickPicksLayoutTest {
     }
 
     @Test
+    fun translatedSpeedDialShelfIsKeptAndTreatedAsQuickPicks() {
+        val ordered = homeFeedShelves(
+            listOf(
+                HomeShelf(title = "Albums", items = emptyList()),
+                HomeShelf(title = "Speed dial", items = emptyList()),
+            ),
+            dropEditorial = false,
+        )
+
+        assertEquals("Speed dial", ordered.first().title)
+        assertEquals(1, ordered.count { it.title.equals("Speed dial", ignoreCase = true) })
+    }
+
+    @Test
     fun quickPicksKeepThreeTracksPerHorizontalColumnAndPreserveOrder() {
         (0..10).forEach { count ->
             val tracks = (0 until count).map { index -> track("track-$index") }

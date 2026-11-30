@@ -455,14 +455,17 @@ fun SettingsScreen(
     // Unduhannya berjalan di AutomixModelService dan tampil di manager unduhan.
     var automixModelStep by remember { mutableIntStateOf(0) }
     val automixDownloading by AutomixModels.downloading.collectAsStateWithLifecycle()
+    val automixModelProgress by AutomixModels.progress.collectAsStateWithLifecycle()
+    var automixModelsReady by remember { mutableStateOf<Boolean?>(null) }
     val startAutomixDownload: () -> Unit = {
         automixModelStep = 0
         AutomixModels.start(context)
     }
     // Automix tidak boleh menyala tanpa modelnya (mis. data lama atau hasil restore).
-    LaunchedEffect(smartFade) {
+    LaunchedEffect(smartFade, automixDownloading) {
+        val ready = withContext(Dispatchers.IO) { AutomixModels.isReady(context) }
+        automixModelsReady = ready
         if (smartFade) {
-            val ready = withContext(Dispatchers.IO) { AutomixModels.isReady(context) }
             if (!ready) {
                 AppSettings.setSmartFadeEnabled(false)
                 automixModelStep = 1
@@ -1229,10 +1232,13 @@ fun SettingsScreen(
                     SettingsRow(
                         icon = SfIcons.AutoAwesome,
                         title = automixTitle,
-                        subtitle = if (smartFade) {
-                            stringResource(R.string.automix_enabled_subtitle)
-                        } else {
-                            stringResource(R.string.automix_disabled_subtitle)
+                        subtitle = when {
+                            automixDownloading -> "Downloading analysis models · $automixModelProgress%"
+                            automixModelsReady == true && smartFade -> "On · both analysis models verified on this device"
+                            automixModelsReady == true -> "Off · both analysis models are installed and verified"
+                            automixModelsReady == false -> "Off · analysis models need to be downloaded"
+                            smartFade -> stringResource(R.string.automix_enabled_subtitle)
+                            else -> stringResource(R.string.automix_disabled_subtitle)
                         },
                         trailing = {
                             IosSwitch(

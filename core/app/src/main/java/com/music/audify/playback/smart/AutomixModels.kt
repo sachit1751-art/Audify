@@ -147,7 +147,6 @@ object AutomixModels {
     fun isReady(context: Context): Boolean = names.all { present(context, it) }
 
     private fun present(context: Context, name: String): Boolean {
-        File(context.filesDir, "beat_this_int8.onnx").delete()
         val file = File(context.filesDir, name)
         val spec = models[name] ?: return false
         if (!file.isFile || file.length() != spec.bytes) return false
@@ -198,7 +197,6 @@ object AutomixModels {
     }
 
     private fun cleanupInterruptedDownloads(context: Context) {
-        File(context.filesDir, "beat_this_int8.onnx").delete()
         context.filesDir.listFiles()?.forEach { file ->
             if (file.name.endsWith(".part") && names.any { file.name.startsWith("$it.") }) {
                 file.delete()
