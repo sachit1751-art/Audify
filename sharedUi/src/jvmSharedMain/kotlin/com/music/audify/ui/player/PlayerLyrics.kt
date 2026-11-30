@@ -638,6 +638,13 @@ internal fun CurrentLyricStrip(
     // strip level.  This lets us override the parent Column's forced
     // CenterHorizontally alignment and flush RTL lines to the right edge.
     val isSynced = remember(lines) { lines.any { it.timeMs > 0L } }
+    // Arabic-script rows can be substantially taller than Latin rows once
+    // contextual glyph shaping and combining marks are measured. The usual
+    // staggered translation is tuned for uniform row heights; moving each
+    // variable-height row by the same delta can make neighbours collide.
+    // Keep the list's measured positions stable for these tracks while
+    // retaining the colour/blur hand-off and karaoke sweep.
+    val hasArabicScript = remember(lines) { lines.any { usesArabicScript(it.text) } }
     var stripRtl by remember { mutableStateOf(false) }
     var activeText by remember { mutableStateOf("") }
     if (isSynced) {
@@ -2414,7 +2421,7 @@ private fun LyricsPanelList(
                         // too; scale it from that edge rather than pulling the
                         // words across the panel during the active-line swell.
                         transformOrigin = TransformOrigin(
-                            if (alignsRight(line.text, alignEnd, duet)) 1f else 0f,
+                            if (alignsRight(line.text)) 1f else 0f,
                             0.5f,
                         )
                         alpha = if (isSynced) lineAlpha else lineAlpha * readingFocus(listState, index)
@@ -2428,7 +2435,7 @@ private fun LyricsPanelList(
                         // Rows with nothing to catch up on never read the clock
                         // at all, so a handover only invalidates the handful of
                         // layers that are actually fanning out.
-                        translationY = if (staggerDelay <= 0f) {
+                        translationY = if (hasArabicScript || staggerDelay <= 0f) {
                             0f
                         } else {
                             val elapsed = since.floatValue
