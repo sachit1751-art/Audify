@@ -352,7 +352,13 @@ fun LibraryScreen(
                 }
                 item(key = "replay") { replay() }
             }
-            val arrangedSections = layout.arrange(sections) { it.first }.toMutableList()
+            // The pinned-playlist grid is the destination of an explicit pin
+            // action, not an optional shelf. Older/custom layouts can contain
+            // a hidden flag for this slot; honouring it made a successfully
+            // pinned playlist disappear from the very place the pin promises.
+            val arrangedSections = layout.arrange(sections, dropHidden = false) { it.first }
+                .filter { (key, _) -> key == LIBRARY_SLOT_PINNED || !layout.isHidden(key) }
+                .toMutableList()
             // Replay is the Library primary entry point, not a footer. Keep it
             // first even when an older saved custom layout placed it last.
             val replayIndex = arrangedSections.indexOfFirst { it.first == LIBRARY_SLOT_REPLAY }

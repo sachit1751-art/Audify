@@ -638,13 +638,6 @@ internal fun CurrentLyricStrip(
     // strip level.  This lets us override the parent Column's forced
     // CenterHorizontally alignment and flush RTL lines to the right edge.
     val isSynced = remember(lines) { lines.any { it.timeMs > 0L } }
-    // Arabic-script rows can be substantially taller than Latin rows once
-    // contextual glyph shaping and combining marks are measured. The usual
-    // staggered translation is tuned for uniform row heights; moving each
-    // variable-height row by the same delta can make neighbours collide.
-    // Keep the list's measured positions stable for these tracks while
-    // retaining the colour/blur hand-off and karaoke sweep.
-    val hasArabicScript = remember(lines) { lines.any { usesArabicScript(it.text) } }
     var stripRtl by remember { mutableStateOf(false) }
     var activeText by remember { mutableStateOf("") }
     if (isSynced) {
@@ -1926,6 +1919,13 @@ private fun LyricsPanelList(
     val subReveal = rememberSubLyricsReveal(subLines, trackKey)
 
     val isSynced = remember(lines) { lines.any { it.timeMs > 0L } }
+    // Arabic-script rows can be substantially taller than Latin rows once
+    // contextual glyph shaping and combining marks are measured. The usual
+    // staggered translation is tuned for uniform row heights; moving each
+    // variable-height row by the same delta can make neighbours collide.
+    // Keep the list's measured positions stable for these tracks while
+    // retaining the colour/blur hand-off and karaoke sweep.
+    val hasArabicScript = remember(lines) { lines.any { usesArabicScript(it.text) } }
     // Only a song that actually names a second voice is laid out as one. A
     // single-voice song has every line on the left already, so splitting the
     // panel into lanes for it would just be a narrower panel.
