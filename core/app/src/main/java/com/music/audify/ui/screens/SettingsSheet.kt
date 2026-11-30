@@ -463,7 +463,10 @@ fun SettingsScreen(
     LaunchedEffect(smartFade) {
         if (smartFade) {
             val ready = withContext(Dispatchers.IO) { AutomixModels.isReady(context) }
-            if (!ready) AppSettings.setSmartFadeEnabled(false)
+            if (!ready) {
+                AppSettings.setSmartFadeEnabled(false)
+                automixModelStep = 1
+            }
         }
     }
     var confirmClearCanvasCache by remember { mutableStateOf(false) }

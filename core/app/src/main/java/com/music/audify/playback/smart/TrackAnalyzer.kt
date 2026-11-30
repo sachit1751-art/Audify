@@ -67,14 +67,11 @@ import java.util.Locale
 class TrackAnalyzer(private val context: Context, private val cache: AudioCache) {
 
     private val tracker = BeatTracker(
-        modelPath = {
-            java.io.File(context.filesDir, BeatTracker.RETIRED_MODEL_ASSET).delete()
-            unpackedAsset(BeatTracker.MODEL_ASSET)
-        },
+        modelPath = { AutomixModels.verifiedPath(context, BeatTracker.MODEL_ASSET) },
         inferenceThreads = { AppSettings.automixPerformanceMode.value.inferenceThreads },
     )
     private val vocals = VocalTracker(
-        modelPath = { unpackedAsset(VocalTracker.MODEL_ASSET) },
+        modelPath = { AutomixModels.verifiedPath(context, VocalTracker.MODEL_ASSET) },
         inferenceThreads = { AppSettings.automixPerformanceMode.value.inferenceThreads },
     )
 
@@ -84,72 +81,6 @@ class TrackAnalyzer(private val context: Context, private val cache: AudioCache)
         // this; with no sink they went nowhere on the phone, which is how a
         // beat model that found nothing went unnoticed.
         AnalysisLog.install { message, error -> Log.w(TAG, message, error) }
-    }
-
-    /**
-     * A model's weights on disk, unpacked from assets the first time they are
-     * asked for.
-     *
-     * ONNX Runtime wants a file it can memory-map, and an asset inside the APK
-     * is not one. This used to live inside each tracker; it moved out when they
-     * became shared with the desktop build, which unpacks from the jar instead.
-     */
-    private fun unpackedAsset(name: String): String {
-        val file = java.io.File(context.filesDir, name)
-        if (!file.exists() || file.length() == 0L) {
-            // Tidak mengunduh sendiri: model diunduh lewat popup di pengaturan Automix.
-            val bundled = runCatching { context.assets.open(name) }.getOrNull()
-                ?: error("Model $name belum diunduh")
-            bundled.use { input ->
-                file.outputStream().use { output -> input.copyTo(output) }
-            }
-        }
-        return file.absolutePath
-    }
-
-    private val modelBaseUrl =
-        "https://raw.githubusercontent.com/sachit1751-art/Audify/main/core/app/src/main/assets/"
-
-    @Volatile
-    private var modelDownloadFailedAt = 0L
-
-    /**
-     * Fetches a model that is not bundled in the APK. Written to a temp file and renamed
-     * only when complete, so an interrupted download never leaves a truncated model behind.
-     * After a failure it is not retried for ten minutes, so analysis does not hammer the
-     * network on every track.
-     */
-    private fun downloadModel(name: String, target: java.io.File) {
-        val failedAt = modelDownloadFailedAt
-        if (failedAt != 0L && SystemClock.elapsedRealtime() - failedAt < 10 * 60 * 1000L) {
-            error("Model $name belum bisa diunduh, mencoba lagi nanti")
-        }
-        val temp = java.io.File(target.parentFile, "$name.part")
-        try {
-            val connection = java.net.URL(modelBaseUrl + name).openConnection()
-                as java.net.HttpURLConnection
-            connection.connectTimeout = 15_000
-            connection.readTimeout = 30_000
-            connection.instanceFollowRedirects = true
-            try {
-                if (connection.responseCode != 200) {
-                    error("Unduh $name gagal: HTTP ${connection.responseCode}")
-                }
-                connection.inputStream.use { input ->
-                    temp.outputStream().use { output -> input.copyTo(output) }
-                }
-            } finally {
-                connection.disconnect()
-            }
-            if (temp.length() == 0L) error("Unduh $name menghasilkan file kosong")
-            if (!temp.renameTo(target)) error("Gagal menyimpan model $name")
-            modelDownloadFailedAt = 0L
-            Log.i(TAG, "Model $name diunduh (${target.length()} byte)")
-        } catch (e: Exception) {
-            temp.delete()
-            modelDownloadFailedAt = SystemClock.elapsedRealtime()
-            throw e
-        }
     }
 
     /**
