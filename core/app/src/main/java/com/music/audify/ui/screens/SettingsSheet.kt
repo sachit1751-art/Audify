@@ -4092,25 +4092,32 @@ internal fun SettingsRow(
             )
             .alpha(if (enabled) 1f else 0.45f)
             .heightIn(min = 52.dp)
-            .padding(horizontal = ROW_INSET, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        // Descriptions may wrap to several lines. Keep the icon and trailing
+        // control anchored to the first line instead of centring them through
+        // a tall row; compact title-only rows remain vertically centred.
+        verticalAlignment = if (subtitle != null || subtitleContent != null) {
+            Alignment.Top
+        } else {
+            Alignment.CenterVertically
+        },
     ) {
         if (iconPainter != null) {
             Icon(
                 painter = iconPainter,
                 contentDescription = null,
                 tint = iconTint ?: MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(ICON_SIZE),
+                modifier = Modifier.size(ICON_SIZE).padding(top = 2.dp),
             )
         } else if (icon != null) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
                 tint = iconTint ?: MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(ICON_SIZE),
+                modifier = Modifier.size(ICON_SIZE).padding(top = 2.dp),
             )
         }
-        Spacer(Modifier.width(ICON_GAP))
+        Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
@@ -4139,7 +4146,7 @@ internal fun SettingsRow(
                 )
             }
         }
-        Spacer(Modifier.width(12.dp))
+        Spacer(Modifier.width(6.dp))
         if (trailing != null) {
             trailing()
         } else if (value != null || onClick != null) {

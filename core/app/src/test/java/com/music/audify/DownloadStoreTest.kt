@@ -2,6 +2,7 @@
 // Project: AUDIFY
 package com.music.audify
 
+import android.provider.MediaStore
 import com.music.audify.data.model.Song
 import com.music.audify.data.settings.AppSettings
 import com.music.audify.data.settings.AudioQuality
@@ -39,6 +40,23 @@ import org.junit.Test
  * asked for, and nothing about it looks wrong from outside.
  */
 class DownloadStoreTest {
+
+    @Test
+    fun `download folder matching is restricted to Music Audify and descendants`() {
+        val (selection, args) = DownloadStore.mediaStoreFolderSelection()
+
+        assertTrue(selection.contains(MediaStore.MediaColumns.RELATIVE_PATH))
+        assertEquals("Music/Audify/", args[0])
+        assertEquals("Music/Audify/%", args[1])
+    }
+
+    @Test
+    fun `custom download folder requires both persisted read and write grants`() {
+        assertTrue(DownloadStore.hasRequiredTreeGrants(read = true, write = true))
+        assertFalse(DownloadStore.hasRequiredTreeGrants(read = true, write = false))
+        assertFalse(DownloadStore.hasRequiredTreeGrants(read = false, write = true))
+        assertFalse(DownloadStore.hasRequiredTreeGrants(read = false, write = false))
+    }
 
     @Test
     fun `MediaStore publish must update exactly one row before download is marked saved`() {

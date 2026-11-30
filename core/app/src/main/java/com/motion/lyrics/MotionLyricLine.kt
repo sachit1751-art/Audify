@@ -133,7 +133,11 @@ fun MotionLyricLine(
     modifier: Modifier = Modifier,
     sparkle: Boolean = true
 ) {
-    if (words.isEmpty() || text.isEmpty()) {
+    // MotionRuntime indexes UTF-16 code units and measures glyphs individually.
+    // Keep the full-paragraph renderer for anything beyond plain printable ASCII:
+    // shaping, bidi, combining marks, surrogate pairs and grapheme clusters must
+    // be handled by the platform as a single text run.
+    if (words.isEmpty() || text.isEmpty() || !text.isPlainAsciiForGlyphAnimation()) {
         BasicText(text = text, modifier = modifier, style = style.copy(color = inactiveColor))
         return
     }
@@ -330,3 +334,6 @@ private fun DrawScope.drawMotion(
         }
     }
 }
+/** True only where per-code-unit glyph animation is safe. */
+private fun String.isPlainAsciiForGlyphAnimation(): Boolean =
+    all { it.code in 0x20..0x7E }

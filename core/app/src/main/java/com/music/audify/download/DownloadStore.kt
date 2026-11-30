@@ -60,7 +60,16 @@ object DownloadStore {
     /** The subfolder of Music that everything lands in. */
     const val FOLDER = "Audify"
 
-    private val relativePath = "${Environment.DIRECTORY_MUSIC}/$FOLDER"
+    private val relativePath = "Music/$FOLDER/"
+
+    /** Match only Music/Audify itself and its descendants, never similarly named folders. */
+    internal fun mediaStoreFolderSelection(): Pair<String, Array<String>> =
+        "${MediaStore.MediaColumns.RELATIVE_PATH} = ? OR " +
+            "${MediaStore.MediaColumns.RELATIVE_PATH} LIKE ?" to
+            arrayOf(relativePath, "${relativePath}%")
+
+    /** A configured custom destination is valid only while both SAF grants remain. */
+    internal fun hasRequiredTreeGrants(read: Boolean, write: Boolean): Boolean = read && write
 
     /**
      * Whether saving needs `WRITE_EXTERNAL_STORAGE` asked for at runtime.
@@ -155,9 +164,10 @@ object DownloadStore {
      * taps download twice gets two copies rather than being told they already
      * have one.
      */
-    fun existing(context: Context, name: String): Uri? =
-        if (customTree(context) != null) {
-            treeChild(context, customTree(context)!!, name)
+    fun existing(context: Context, name: String): Uri? {
+        val tree = customTree(context)
+        return if (tree != null) {
+            treeChild(context, tree, name)
         } else if (!AppSettings.exportDownloads.value) {
             privateFile(context, name).takeIf { it.exists() }?.let(Uri::fromFile)
         } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -165,23 +175,25 @@ object DownloadStore {
         } else {
             legacyFile(name).takeIf { it.exists() }?.let(Uri::fromFile)
         }
+    }
 
     @RequiresApi(Build.VERSION_CODES.Q)
-    private fun mediaStoreEntry(context: Context, name: String): Uri? = runCatching {
-        context.contentResolver.query(
+    private fun mediaStoreEntry(context: Context, name: String): Uri? {
+        val (selection, folderArgs) = mediaStoreFolderSelection()
+        val cursor = context.contentResolver.query(
             MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
             arrayOf(MediaStore.MediaColumns._ID),
-            "${MediaStore.MediaColumns.DISPLAY_NAME} = ? AND " +
-                "${MediaStore.MediaColumns.RELATIVE_PATH} LIKE ?",
-            arrayOf(name, "%$FOLDER%"),
+            "${MediaStore.MediaColumns.DISPLAY_NAME} = ? AND ($selection)",
+            arrayOf(name, *folderArgs),
             null,
-        )?.use { cursor ->
-            if (!cursor.moveToFirst()) return@use null
+        ) ?: error("Android could not check whether $name is already downloaded")
+        return cursor.use {
+            if (!it.moveToFirst()) return@use null
             MediaStore.Audio.Media.EXTERNAL_CONTENT_URI.buildUpon()
-                .appendPath(cursor.getLong(0).toString())
+                .appendPath(it.getLong(0).toString())
                 .build()
         }
-    }.onFailure { Log.w(TAG, "media store lookup failed for $name: ${it.message}") }.getOrNull()
+    }
 
     /**
      * Whether [uri] still names a file that is there.
@@ -375,25 +387,30 @@ object DownloadStore {
         if (!AppSettings.exportDownloads.value) return null
         val raw = AppSettings.downloadFolderUri.value
         if (raw.isBlank()) return null
-        val tree = raw.toUri()
-        val granted = runCatching {
-            context.contentResolver.persistedUriPermissions.any {
-                it.uri == tree && it.isReadPermission && it.isWritePermission
-            }
-        }.getOrDefault(false)
-        return tree.takeIf { granted }
+        val tree = runCatching { raw.toUri() }
+            .getOrElse { error("The selected download folder is invalid. Choose it again in Settings ? Downloads.") }
+        val grant = runCatching {
+            context.contentResolver.persistedUriPermissions.firstOrNull { it.uri == tree }
+        }.getOrElse { cause ->
+            Log.w(TAG, "could not verify download folder access: ${cause.message}")
+            error("Audify couldn't verify access to your selected download folder. Choose it again in Settings ? Downloads.")
+        }
+        check(hasRequiredTreeGrants(grant?.isReadPermission == true, grant?.isWritePermission == true)) {
+            "Audify no longer has access to your selected download folder. Choose it again in Settings ? Downloads. Your existing files have not been moved or deleted."
+        }
+        return tree
     }
 
     private fun treeRoot(tree: Uri): Uri =
         DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))
 
     /** The file named [name] directly inside the chosen folder, or null. */
-    private fun treeChild(context: Context, tree: Uri, name: String): Uri? = runCatching {
+    private fun treeChild(context: Context, tree: Uri, name: String): Uri? {
         val children = DocumentsContract.buildChildDocumentsUriUsingTree(
             tree,
             DocumentsContract.getTreeDocumentId(tree),
         )
-        context.contentResolver.query(
+        val cursor = context.contentResolver.query(
             children,
             arrayOf(
                 DocumentsContract.Document.COLUMN_DOCUMENT_ID,
@@ -402,15 +419,16 @@ object DownloadStore {
             null,
             null,
             null,
-        )?.use { cursor ->
-            while (cursor.moveToNext()) {
-                if (cursor.getString(1) == name) {
-                    return@use DocumentsContract.buildDocumentUriUsingTree(tree, cursor.getString(0))
+        ) ?: error("Android couldn't check the selected download folder for $name")
+        return cursor.use {
+            while (it.moveToNext()) {
+                if (it.getString(1) == name) {
+                    return@use DocumentsContract.buildDocumentUriUsingTree(tree, it.getString(0))
                 }
             }
             null
         }
-    }.onFailure { Log.w(TAG, "folder lookup failed for $name: ${it.message}") }.getOrNull()
+    }
 
     @Suppress("DEPRECATION")
     private fun legacyFile(name: String) = File(

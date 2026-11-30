@@ -201,7 +201,7 @@ object LocalMediaRepository {
     }
 
     /**
-     * Retrieves all songs in the `Music/BitChord` directory, combining app downloads
+     * Retrieves all songs in the `Music/Audify` directory, combining app downloads
      * with any local audio files present in that folder.
      *
      * The download record is the better source for a title and a credit — it
@@ -219,8 +219,6 @@ object LocalMediaRepository {
 
         /** uri to what the media scanner read off that file. */
         val scanned = mutableMapOf<String, ScannedTags>()
-        /** File names MediaStore already lists in the downloads folder. */
-        val indexedNames = mutableSetOf<String>()
 
         runCatching {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -235,8 +233,7 @@ object LocalMediaRepository {
                     MediaStore.Audio.Media.DATE_ADDED,
                     MediaStore.Audio.Media.DATE_MODIFIED,
                 )
-                val selection = "${MediaStore.MediaColumns.RELATIVE_PATH} LIKE ?"
-                val selectionArgs = arrayOf("%${DownloadStore.FOLDER}%")
+                val (selection, selectionArgs) = DownloadStore.mediaStoreFolderSelection()
 
                 context.contentResolver.query(
                     MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
@@ -269,8 +266,7 @@ object LocalMediaRepository {
                             dateModifiedSeconds = cursor.getLong(dateModifiedCol),
                         )
                         scanned[contentUri] = tags
-                        indexedNames += name.lowercase(Locale.ROOT)
-                        if (contentUri !in knownUris && isAudioFileName(name)) {
+                            if (contentUri !in knownUris && isAudioFileName(name)) {
                             extraSongs.add(buildSongFromUri(context, contentUri, name, tags))
                         }
                     }
@@ -301,11 +297,11 @@ object LocalMediaRepository {
                     }
                 }
             }
-        }.onFailure { Log.w(TAG, "Failed scanning Music/BitChord directory: ${it.message}") }
+        }.onFailure { Log.w(TAG, "Failed scanning Music/${DownloadStore.FOLDER} directory: ${it.message}") }
 
         // The folder the person chose for downloads is not a MediaStore path, so
         // whatever they put in it by hand is read through the document tree.
-        val treeSongs = runCatching { scanDownloadFolder(context, knownUris, indexedNames) }
+        val treeSongs = runCatching { scanDownloadFolder(context, knownUris) }
             .onFailure { Log.w(TAG, "Failed scanning chosen download folder: ${it.message}") }
             .getOrDefault(emptyList())
 
@@ -350,11 +346,12 @@ object LocalMediaRepository {
         val files = folder.listFiles()?.filter { it.isFile && isAudioFileName(it.name) }.orEmpty()
         if (files.isEmpty()) return
         val indexed = HashSet<String>()
+        val (selection, selectionArgs) = DownloadStore.mediaStoreFolderSelection()
         context.contentResolver.query(
             MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
             arrayOf(MediaStore.Audio.Media.DISPLAY_NAME),
-            "${MediaStore.MediaColumns.RELATIVE_PATH} LIKE ?",
-            arrayOf("%${DownloadStore.FOLDER}%"),
+            selection,
+            selectionArgs,
             null,
         )?.use { cursor ->
             while (cursor.moveToNext()) {
@@ -378,15 +375,16 @@ object LocalMediaRepository {
     /**
      * Audio files inside the folder chosen for downloads, read through the
      * Storage Access Framework. Files the app wrote itself (already in
-     * [knownUris], matched by document id) and files MediaStore lists
-     * ([indexedNames]) are left out so nothing shows twice.
+     * [knownUris], matched by document id) are left out so nothing shows twice.
+     * Matching by filename is deliberately avoided: two different folders can
+     * legitimately contain different tracks with the same filename.
      */
     private fun scanDownloadFolder(
         context: Context,
         knownUris: Set<String>,
-        indexedNames: Set<String>,
     ): List<Song> {
-        if (!AppSettings.exportDownloads.value) return emptyList()
+        // The selected folder remains part of the user's local library even
+        // when new downloads are switched back to app-private storage.
         val raw = AppSettings.downloadFolderUri.value
         if (raw.isBlank()) return emptyList()
         val tree = raw.toUri()
@@ -402,7 +400,7 @@ object LocalMediaRepository {
         val songs = mutableListOf<Song>()
 
         fun walk(documentId: String, depth: Int) {
-            if (depth > 4) return
+            if (depth > 12) return
             val children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, documentId)
             val projection = arrayOf(
                 DocumentsContract.Document.COLUMN_DOCUMENT_ID,
@@ -420,7 +418,6 @@ object LocalMediaRepository {
                         walk(childId, depth + 1)
                     } else if (isAudioFileName(name) || mime.startsWith("audio/")) {
                         if (childId in knownDocIds) continue
-                        if (name.lowercase(Locale.ROOT) in indexedNames) continue
                         val uri = DocumentsContract.buildDocumentUriUsingTree(tree, childId).toString()
                         songs.add(buildSongFromUri(context, uri, name, ScannedTags(null, null, modified, modified)))
                     }
@@ -497,7 +494,7 @@ object LocalMediaRepository {
         val songs = mutableListOf<Song>()
         val videoIdByUri = Downloads.saved.value.entries.associate { (id, uri) -> uri to id }
         val filterNonMusic = AppSettings.filterNonMusicAudio.value
-        val selection = if (filterNonMusic) {
+        val musicSelection = if (filterNonMusic) {
             buildString {
                 append("${MediaStore.Audio.Media.IS_MUSIC} != 0")
                 append(
@@ -515,7 +512,19 @@ object LocalMediaRepository {
         } else {
             "${MediaStore.Audio.Media.IS_MUSIC} != 0"
         }
-        val selectionArgs = if (filterNonMusic) arrayOf(MIN_LOCAL_MUSIC_DURATION_MS.toString()) else null
+        // Audify's own downloads must remain visible in Local Music even when
+        // a device's media scanner fails to classify a valid audio file as music.
+        // RELATIVE_PATH is available from Android 10; DATA is the legacy path.
+        val downloadPathColumn = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            MediaStore.MediaColumns.RELATIVE_PATH
+        } else {
+            MediaStore.Audio.Media.DATA
+        }
+        val selection = "($musicSelection) OR ($downloadPathColumn LIKE ?)"
+        val selectionArgs = buildList {
+            if (filterNonMusic) add(MIN_LOCAL_MUSIC_DURATION_MS.toString())
+            add("%Music/${DownloadStore.FOLDER}/%")
+        }.toTypedArray()
         val cursor = try {
             context.contentResolver.query(
                 MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,

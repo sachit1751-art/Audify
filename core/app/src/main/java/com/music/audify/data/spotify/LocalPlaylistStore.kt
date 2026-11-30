@@ -80,6 +80,11 @@ object LocalPlaylistStore {
                         albumId = sObj.optString("albumId", "").takeIf { it.isNotBlank() && it != "null" },
                         albumName = sObj.optString("albumName", "").takeIf { it.isNotBlank() && it != "null" },
                         isVideo = sObj.optBoolean("isVideo", false),
+                        localUri = sObj.optString("localUri", "").takeIf { it.isNotBlank() && it != "null" },
+                        localPath = sObj.optString("localPath", "").takeIf { it.isNotBlank() && it != "null" },
+                        localDateAddedSeconds = sObj.optLong("localDateAddedSeconds").takeIf { it > 0 },
+                        localDateModifiedSeconds = sObj.optLong("localDateModifiedSeconds").takeIf { it > 0 },
+                        trackNumber = sObj.optInt("trackNumber").takeIf { it > 0 },
                     )
                     songs.add(song)
                 }
@@ -222,6 +227,11 @@ object LocalPlaylistStore {
                             albumId = song.optString("albumId", "").takeIf { it.isNotBlank() && it != "null" },
                             albumName = song.optString("albumName", "").takeIf { it.isNotBlank() && it != "null" },
                             isVideo = song.optBoolean("isVideo", false),
+                            localUri = song.optString("localUri", "").takeIf { it.isNotBlank() && it != "null" },
+                            localPath = song.optString("localPath", "").takeIf { it.isNotBlank() && it != "null" },
+                            localDateAddedSeconds = song.optLong("localDateAddedSeconds").takeIf { it > 0 },
+                            localDateModifiedSeconds = song.optLong("localDateModifiedSeconds").takeIf { it > 0 },
+                            trackNumber = song.optInt("trackNumber").takeIf { it > 0 },
                         ))
                     }
                 }.distinctBy { it.videoId }
@@ -291,6 +301,11 @@ object LocalPlaylistStore {
                 sObj.put("albumId", song.albumId)
                 sObj.put("albumName", song.albumName)
                 sObj.put("isVideo", song.isVideo)
+                sObj.put("localUri", song.localUri)
+                sObj.put("localPath", song.localPath)
+                sObj.put("localDateAddedSeconds", song.localDateAddedSeconds)
+                sObj.put("localDateModifiedSeconds", song.localDateModifiedSeconds)
+                sObj.put("trackNumber", song.trackNumber)
                 songsArray.put(sObj)
             }
             pObj.put("songs", songsArray)

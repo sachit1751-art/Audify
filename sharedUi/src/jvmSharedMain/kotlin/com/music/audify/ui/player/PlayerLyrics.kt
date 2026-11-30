@@ -163,8 +163,6 @@ import kotlinx.coroutines.launch
 
 /** Returns true if any character in [text] belongs to a BMP RTL script. */
 private fun isRtl(text: String): Boolean {
-    var rtlCount = 0
-    var ltrCount = 0
     for (ch in text) {
         val code = ch.code
         // Hebrew presentation forms
@@ -172,12 +170,16 @@ private fun isRtl(text: String): Boolean {
         val dir = Character.getDirectionality(ch)
         when (dir) {
             Character.DIRECTIONALITY_RIGHT_TO_LEFT,
-            Character.DIRECTIONALITY_RIGHT_TO_LEFT_ARABIC -> rtlCount++
-            Character.DIRECTIONALITY_LEFT_TO_RIGHT -> ltrCount++
+            Character.DIRECTIONALITY_RIGHT_TO_LEFT_ARABIC -> return true
+            Character.DIRECTIONALITY_LEFT_TO_RIGHT -> return false
         }
     }
-    return rtlCount > ltrCount
+    return false
 }
+
+/** True only where UTF-16 character masking is safe for the lyric effects. */
+private fun String.isPlainAsciiForGlyphAnimation(): Boolean =
+    all { it.code in 0x20..0x7E }
 
 /** Whether [text] carries Arabic-script letters (Persian, Arabic, Urdu…). */
 private fun usesArabicScript(text: String): Boolean = text.any { ch ->
@@ -883,6 +885,23 @@ private fun SweptLyricLine(
             textAlign = if (rtl) TextAlign.Right else TextAlign.Left,
             textDirection = if (rtl) TextDirection.Rtl else TextDirection.Ltr,
         )
+    }
+    // The karaoke sweep/rise/glow layers mask UTF-16 character ranges. Those
+    // ranges are not equivalent to rendered glyph clusters for Arabic shaping,
+    // Indic conjuncts, combining marks, emoji sequences, or bidi text. Render
+    // every non-plain-ASCII line as one native paragraph so Compose/the platform
+    // owns shaping, grapheme boundaries, and bidirectional ordering. This is a
+    // deliberate universal fallback, not an Arabic-only script exception.
+    if (!line.text.isPlainAsciiForGlyphAnimation()) {
+        Text(
+            text = line.text,
+            style = drawStyle,
+            color = color.copy(alpha = dimAlpha),
+            maxLines = maxLines,
+            overflow = overflow,
+            modifier = modifier,
+        )
+        return
     }
     var layout by remember(line) { mutableStateOf<TextLayoutResult?>(null) }
 
@@ -2391,7 +2410,13 @@ private fun LyricsPanelList(
                     .graphicsLayer {
                         scaleX = scale
                         scaleY = scale
-                        transformOrigin = TransformOrigin(if (alignEnd) 1f else 0f, 0.5f)
+                        // A non-duet Arabic line is physically right-aligned
+                        // too; scale it from that edge rather than pulling the
+                        // words across the panel during the active-line swell.
+                        transformOrigin = TransformOrigin(
+                            if (alignsRight(line.text, alignEnd, duet)) 1f else 0f,
+                            0.5f,
+                        )
                         alpha = if (isSynced) lineAlpha else lineAlpha * readingFocus(listState, index)
                         // Held back against the list's own movement: the list
                         // has already taken this row part of the way, so giving
@@ -2826,7 +2851,19 @@ private fun PanelVoice(
     val arabicScript = remember(line.text) { usesArabicScript(line.text) }
     val lyricStyle = if (arabicScript) {
         val vazirmatn = Font(Res.font.vazirmatn_regular)
-        remember(style, vazirmatn) { style.copy(fontFamily = FontFamily(vazirmatn)) }
+        remember(style, vazirmatn) {
+            // Arabic combining marks and ascenders need more vertical room than
+            // the Latin line-height. A tight 41sp box clips/overlaps adjacent
+            // rows on some Android font renderers.
+            style.copy(
+                fontFamily = FontFamily(vazirmatn),
+                lineHeight = maxOf(style.lineHeight.value, style.fontSize.value * 1.5f).sp,
+                lineHeightStyle = LineHeightStyle(
+                    LineHeightStyle.Alignment.Center,
+                    LineHeightStyle.Trim.None,
+                ),
+            )
+        }
     } else style
     // The line being sung is white; every other one — sung or still to come —
     // takes the sleeve's tint, as the rest of the player's secondary text does
