@@ -15,6 +15,7 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
@@ -25,6 +26,8 @@ import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
+import com.music.audify.ui.motion.MotionTokens
+import com.music.audify.ui.player.PlayerSettings
 
 /**
  * A clickable card whose touch effect shows the moment a finger lands.
@@ -51,15 +54,18 @@ fun Modifier.instantPressClickable(
     val clickSource = remember { MutableInteractionSource() }
     val indication = LocalIndication.current
     val pressed by pressSource.collectIsPressedAsState()
+    val reduceMotion by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
     // Read in draw only: a frame of the spring redraws the card, never recomposes it.
     val scaleAnim = animateFloatAsState(
-        targetValue = if (pressed && enabled) pressedScale else 1f,
-        animationSpec = spring(dampingRatio = 0.55f, stiffness = Spring.StiffnessMedium),
+        targetValue = if (pressed && enabled && !reduceMotion) pressedScale else 1f,
+        animationSpec = if (reduceMotion) androidx.compose.animation.core.snap() else
+            spring(dampingRatio = 0.55f, stiffness = Spring.StiffnessMedium),
         label = "instantPressScale",
     )
     val dimAnim = animateFloatAsState(
-        targetValue = if (pressed && enabled) 1f else 0f,
-        animationSpec = tween(durationMillis = if (pressed) 70 else 180),
+        targetValue = if (pressed && enabled && !reduceMotion) 1f else 0f,
+        animationSpec = if (reduceMotion) androidx.compose.animation.core.snap() else
+            tween(durationMillis = if (pressed) MotionTokens.PRESS_FEEDBACK_MS else MotionTokens.CONTROL_STATE_MS),
         label = "instantPressDim",
     )
     return this
@@ -114,7 +120,7 @@ fun Modifier.instantPressClickable(
 }
 
 /** How far a touched card sinks. */
-private const val INSTANT_PRESS_SCALE = 0.95f
+private const val INSTANT_PRESS_SCALE = MotionTokens.PRESS_SCALE
 
 /** How dark a touched card goes at full press. */
 private const val INSTANT_PRESS_DIM = 0.18f

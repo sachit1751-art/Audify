@@ -356,10 +356,10 @@ private fun startReturn(browseId: String, from: Rect, cornerPx: Float, wash: Col
     next.canvas = CoverFlightState.clips[browseId]
     // What the page is showing right now, read before its sleeve steps aside;
     // a turn-back mid-flight carries on with the frame already in the air.
-    next.frame = (if (inAir) air?.frame else null) ?: CoverFlightState.grabs[browseId]?.grab?.invoke()
+    next.frame = (if (inAir) air.frame else null) ?: CoverFlightState.grabs[browseId]?.grab?.invoke()
     // Turned round in the air: that picture is already up, so the card stays
     // aside from this very frame instead of showing until the new one is drawn.
-    next.imageReady = next.frame != null || (inAir && air?.imageReady == true)
+    next.imageReady = next.frame != null || (inAir && air.imageReady)
     CoverFlightState.holding = false
     // The card is usually still there: hide it from this very frame so it does
     // not show for a moment and blink out as the cover leaves.

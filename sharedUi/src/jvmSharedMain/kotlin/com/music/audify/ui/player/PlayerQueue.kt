@@ -77,6 +77,7 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
@@ -136,9 +137,8 @@ internal fun keepScrollInList(listState: LazyListState) = object : NestedScrollC
  * change moves the section boundary — see [autoplaySectionStart] — so the
  * newly current row and the AutoPlay heading trade places, and a low-stiffness
  * spring is still visibly settling that trade long after the track changed.
+ * The duration comes from MotionTokens and snaps to zero for reduced motion.
  */
-private val QUEUE_ROW_MOTION = tween<IntOffset>(durationMillis = 200, easing = FastOutSlowInEasing)
-
 /** Softens the list where it meets the header and the scrubber. */
 internal fun Modifier.fadingEdges(): Modifier = this
     .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
@@ -229,11 +229,19 @@ internal fun splitQueue(queue: List<Song>, currentIndex: Int, showHistory: Boole
     return QueueTracks(track(currentIndex, "np"), user, context, autoplay, history)
 }
 
-/** Placement-only item motion; see [QUEUE_ROW_MOTION]. */
-private fun LazyItemScope.queueMotion(): Modifier =
-    Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null, placementSpec = QUEUE_ROW_MOTION)
+/** Placement-only item motion; reduced motion snaps rows without changing queue state. */
+private fun LazyItemScope.queueMotion(reduceAnimation: Boolean): Modifier =
+    Modifier.animateItem(
+        fadeInSpec = null,
+        fadeOutSpec = null,
+        placementSpec = tween(
+            durationMillis = queueRowPlacementDurationMs(reduceAnimation),
+            easing = FastOutSlowInEasing,
+        ),
+    )
 
-internal fun queueRowPlacementDurationMs(reduceAnimation: Boolean): Int = if (reduceAnimation) 0 else 200
+internal fun queueRowPlacementDurationMs(reduceAnimation: Boolean): Int =
+    if (reduceAnimation) 0 else com.music.audify.ui.motion.MotionTokens.QUEUE_REORDER_MS
 
 /** The live queue, in the player itself. */
 @Composable
@@ -276,6 +284,7 @@ internal fun InlineQueue(
         onHide = onHidePlayer,
     )
     val showHistory by PlayerSettings.showQueueHistory.collectAsStateWithLifecycle()
+    val reduceAnimation by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
     val tracks = remember(queue, currentIndex, showHistory) { splitQueue(queue, currentIndex, showHistory) }
     val drag = rememberQueueDrag(listState, tracks, onMove, onDragActiveChange)
     val nowPlaying = tracks.nowPlaying
@@ -363,7 +372,7 @@ internal fun InlineQueue(
                             onRemove = { onRemove(track.timelineIndex, track.song) },
                             onOpenSongMenu = onOpenSongMenu,
                             locked = controlsLocked,
-                            modifier = queueMotion(),
+                            modifier = queueMotion(reduceAnimation),
                         )
                     }
                 }
@@ -371,11 +380,11 @@ internal fun InlineQueue(
                 if (tracks.user.isNotEmpty()) {
                     // No heading of its own: the "Queue" title above already names
                     // this list and carries the Clear button.
-                    queueSection(tracks.user, QueueSection.USER, drag, controlsLocked, onJumpTo, onRemove, onOpenSongMenu)
+                    queueSection(tracks.user, QueueSection.USER, drag, controlsLocked, reduceAnimation, onJumpTo, onRemove, onOpenSongMenu)
                 }
                 if (!controlsLocked) {
                     item(key = "add-songs") {
-                        AddSongsRow(onClick = AddSongsRequest::show, modifier = queueMotion())
+                        AddSongsRow(onClick = AddSongsRequest::show, modifier = queueMotion(reduceAnimation))
                     }
                 }
                 if (tracks.context.isNotEmpty()) {
@@ -386,16 +395,16 @@ internal fun InlineQueue(
                             } else {
                                 stringResource(Res.string.queue)
                             },
-                            modifier = Modifier.padding(top = 16.dp, bottom = 6.dp).then(queueMotion()),
+                            modifier = Modifier.padding(top = 16.dp, bottom = 6.dp).then(queueMotion(reduceAnimation)),
                         )
                     }
-                    queueSection(tracks.context, QueueSection.CONTEXT, drag, controlsLocked, onJumpTo, onRemove, onOpenSongMenu)
+                    queueSection(tracks.context, QueueSection.CONTEXT, drag, controlsLocked, reduceAnimation, onJumpTo, onRemove, onOpenSongMenu)
                 }
                 if (autoplayEnabled || tracks.autoplay.isNotEmpty()) {
                     item(key = "autoplay-heading") {
-                        AutoplayHeading(hasTracks = tracks.autoplay.isNotEmpty(), modifier = queueMotion())
+                        AutoplayHeading(hasTracks = tracks.autoplay.isNotEmpty(), modifier = queueMotion(reduceAnimation))
                     }
-                    queueSection(tracks.autoplay, QueueSection.AUTOPLAY, drag, controlsLocked, onJumpTo, onRemove, onOpenSongMenu)
+                    queueSection(tracks.autoplay, QueueSection.AUTOPLAY, drag, controlsLocked, reduceAnimation, onJumpTo, onRemove, onOpenSongMenu)
                 }
             }
             // The held row, drawn over the list where the finger is. Positioned
@@ -429,6 +438,7 @@ private fun LazyListScope.queueSection(
     section: QueueSection,
     drag: QueueDrag,
     locked: Boolean,
+    reduceAnimation: Boolean,
     onJumpTo: (Int) -> Unit,
     onRemove: (Int, Song) -> Unit,
     onOpenSongMenu: (Song, androidx.compose.ui.geometry.Rect?) -> Unit,
@@ -451,7 +461,7 @@ private fun LazyListScope.queueSection(
             onDragStart = { drag.start(track.key, section) },
             onDrag = drag::drag,
             onDragEnd = { drag.end(track.key) },
-            modifier = if (held) Modifier.alpha(0f) else queueMotion(),
+            modifier = if (held) Modifier.alpha(0f) else queueMotion(reduceAnimation),
         )
     }
 }
@@ -1036,9 +1046,9 @@ private fun InlineQueueRow(
         if (!locked) {
             Box(
                 modifier = Modifier
-                    .size(32.dp)
+                    .size(48.dp)
                     .clip(CircleShape)
-                    .clickable(onClick = onRemove),
+                    .clickable(role = Role.Button, onClick = onRemove),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(

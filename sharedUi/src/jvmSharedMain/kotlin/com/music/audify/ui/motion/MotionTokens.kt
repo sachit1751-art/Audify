@@ -15,6 +15,7 @@ object MotionTokens {
     const val SMALL_POPUP_MS = 170
     const val SELECTION_INDICATOR_MS = 210
     const val ARTWORK_CROSSFADE_MS = 210
+    const val QUEUE_REORDER_MS = 200
     const val PRESS_SCALE = 0.96f
 
     const val SHORT_FADE_MS = 180

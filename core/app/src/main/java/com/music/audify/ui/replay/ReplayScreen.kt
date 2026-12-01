@@ -416,9 +416,9 @@ private fun AnchorStepper(state: ReplayState, textColor: Color) {
             imageVector = AudifyIcons.ChevronRight,
             contentDescription = null,
             tint = textColor.copy(alpha = if (canPrev) 0.9f else 0.25f),
-            modifier = Modifier.size(36.dp).clip(CircleShape).clickable(enabled = canPrev) {
+            modifier = Modifier.size(48.dp).clip(CircleShape).clickable(enabled = canPrev, role = androidx.compose.ui.semantics.Role.Button) {
                 state.onAnchorChange(state.period.stepAnchor(state.anchor, -1L))
-            }.padding(8.dp).rotate(180f),
+            }.padding(14.dp).rotate(180f),
         )
         Text(
             text = state.period.anchorLabel(state.anchor),
@@ -431,9 +431,9 @@ private fun AnchorStepper(state: ReplayState, textColor: Color) {
             imageVector = AudifyIcons.ChevronRight,
             contentDescription = null,
             tint = textColor.copy(alpha = if (canNext) 0.9f else 0.25f),
-            modifier = Modifier.size(36.dp).clip(CircleShape).clickable(enabled = canNext) {
+            modifier = Modifier.size(48.dp).clip(CircleShape).clickable(enabled = canNext, role = androidx.compose.ui.semantics.Role.Button) {
                 state.onAnchorChange(state.period.stepAnchor(state.anchor, 1L))
-            }.padding(8.dp),
+            }.padding(14.dp),
         )
     }
 }

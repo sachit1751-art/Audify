@@ -368,12 +368,13 @@ object YtMusicRepository {
         // hanya membuka single yang belum sempat dibuka lebih awal.
         val lookups = ConcurrentHashMap<String, Deferred<ShelfItem?>>()
         val (pages, singleTracks) = coroutineScope {
-            fun lookup(single: ShelfItem): Deferred<ShelfItem?> =
-                lookups.computeIfAbsent(single.browseId!!) {
+            fun lookup(single: ShelfItem): Deferred<ShelfItem?> {
+                val browseId = single.browseId ?: return async { null }
+                return lookups.computeIfAbsent(browseId) {
                     async {
                         // Satu halaman yang macet tidak boleh menahan seluruh daftar.
                         withTimeoutOrNull(SINGLE_LOOKUP_TIMEOUT_MS) {
-                            runCatching { pageOf(Innertube.browse(single.browseId!!)).songs.firstOrNull() }
+                            runCatching { pageOf(Innertube.browse(browseId)).songs.firstOrNull() }
                                 .getOrNull()
                                 ?.takeUnless { it.isVideo }
                                 ?.let { song ->
@@ -390,6 +391,7 @@ object YtMusicRepository {
                         }
                     }
                 }
+            }
             val regional = EXPLORE_BROWSE_IDS.map { id -> id to async { runCatching { shelvesOf(id) } } }
             val global = async {
                 runCatching {

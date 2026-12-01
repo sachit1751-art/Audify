@@ -66,6 +66,7 @@ import com.music.audify.data.model.MoodGenre
 import com.music.audify.data.model.MoodGenreSection
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalFocusManager
@@ -321,6 +322,7 @@ fun SearchScreen(
                     onAddonHistoryClick = onAddonHistoryClick,
                     onAddonHistoryRemove = onAddonHistoryRemove,
                     onAddonHistoryClear = onAddonHistoryClear,
+                    onRetry = onSubmit,
                     currentSong = currentSong,
                     isPlaying = isPlaying,
                     onSongClick = onLibrarySongClick,
@@ -370,14 +372,19 @@ fun SearchScreen(
                     )
                 }
                 results is UiState.Loading -> songListSkeleton(circular = filter == SearchFilter.ARTISTS)
-                results is UiState.Error -> item { MessageState(results.message) }
+                results is UiState.Error -> item {
+                    MessageState(
+                        message = results.message,
+                        actionLabel = stringResource(Res.string.retry).takeIf { results.retryable },
+                        onAction = onSubmit.takeIf { results.retryable },
+                    )
+                }
                 results is UiState.Success -> {
                     val tracks = results.data
                         .mapNotNull { row -> when (row) {
                             is SearchResult.TopTrack -> row.song
                             is SearchResult.Track -> row.song
                             is SearchResult.Browse -> null
-                            else -> null
                         } }
                     val isCurrentRow = playingRowMatcher(tracks, currentSong)
                     val topResult = results.data.filterIsInstance<SearchResult.TopTrack>().firstOrNull()
@@ -505,6 +512,7 @@ private fun LazyListScope.librarySearchResults(
     onAddonHistoryClick: (String) -> Unit,
     onAddonHistoryRemove: (String) -> Unit,
     onAddonHistoryClear: () -> Unit,
+    onRetry: () -> Unit,
     currentSong: Song?,
     isPlaying: Boolean,
     onSongClick: (List<Song>, Int) -> Unit,
@@ -522,7 +530,13 @@ private fun LazyListScope.librarySearchResults(
             )
         }
         UiState.Loading -> songListSkeleton(keyPrefix = "skeleton:search:library")
-        is UiState.Error -> item(key = "library:error") { MessageState(results.message) }
+        is UiState.Error -> item(key = "library:error") {
+            MessageState(
+                message = results.message,
+                actionLabel = stringResource(Res.string.retry).takeIf { addons && results.retryable },
+                onAction = onRetry.takeIf { addons && results.retryable },
+            )
+        }
         is UiState.Success -> if (results.data.isEmpty()) {
             item(key = "library:no-match") {
                 MessageState(
@@ -737,9 +751,9 @@ private fun SuggestionRow(
         if (onFill != null) {
             Box(
                 modifier = Modifier
-                    .size(40.dp)
+                    .size(48.dp)
                     .clip(CircleShape)
-                    .clickable(onClick = onFill),
+                    .clickable(role = Role.Button, onClick = onFill),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
@@ -753,7 +767,7 @@ private fun SuggestionRow(
             // Match the arrow button's full touch target, not only its width.
             // A width-only spacer made the first row shorter than the ones
             // below, so its vertical rhythm looked visibly uneven.
-            Spacer(Modifier.size(40.dp))
+            Spacer(Modifier.size(48.dp))
         }
     }
 }
@@ -999,9 +1013,9 @@ private fun LazyListScope.recentAddonSearches(
             )
             Box(
                 modifier = Modifier
-                    .size(40.dp)
+                    .size(48.dp)
                     .clip(CircleShape)
-                    .clickable { onRemove(term) },
+                    .clickable(role = Role.Button) { onRemove(term) },
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
@@ -1088,9 +1102,9 @@ private fun RecentSearchEntityRow(
             }
             Box(
                 modifier = Modifier
-                    .size(40.dp)
+                    .size(48.dp)
                     .clip(CircleShape)
-                    .clickable(onClick = onRemove),
+                    .clickable(role = Role.Button, onClick = onRemove),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(

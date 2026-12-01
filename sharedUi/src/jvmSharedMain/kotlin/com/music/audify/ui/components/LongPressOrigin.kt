@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.toSize
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
+import com.music.audify.ui.motion.MotionTokens
 
 /**
  * One held row or card: where it sat on screen, and what it looked like.
@@ -121,7 +122,7 @@ fun Modifier.longPressMenuClickable(
     val pressed by interaction.collectIsPressedAsState()
     // Read in draw only: a frame of the spring redraws this item, never recomposes it.
     val pressScale = animateFloatAsState(
-        targetValue = if (pressed && enabled) PRESS_SCALE else 1f,
+        targetValue = if (pressed && enabled) MotionTokens.PRESS_SCALE else 1f,
         animationSpec = spring(dampingRatio = 0.7f, stiffness = Spring.StiffnessMedium),
         label = "pressScale",
     )
@@ -216,4 +217,3 @@ private class HoldCapture {
 private val NoLiftPadding = PaddingValues()
 
 /** How far a pressed row or card sinks. */
-private const val PRESS_SCALE = 0.97f

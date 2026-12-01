@@ -9,6 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import com.music.audify.ui.components.AudifyCorners
 import androidx.compose.ui.window.DialogProperties
 
 /** Shared Audify styling for native Compose alert dialogs. */
@@ -36,7 +37,7 @@ fun AudifyAlertDialog(
         text = text?.let { content ->
             { ProvideTextStyle(MaterialTheme.typography.bodyMedium, content = content) }
         },
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(AudifyCorners.dialog),
         containerColor = containerColor,
         iconContentColor = MaterialTheme.colorScheme.primary,
         titleContentColor = MaterialTheme.colorScheme.onSurface,

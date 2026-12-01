@@ -105,6 +105,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
@@ -365,6 +366,7 @@ fun DetailScreen(
     onSectionItemClick: (ShelfItem) -> Unit,
     onArtistClick: (String, String) -> Unit,
     onAddSuggested: (Song) -> Unit,
+    onRetry: () -> Unit = {},
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
     listState: LazyListState = rememberLazyListState(),
@@ -818,7 +820,13 @@ fun DetailScreen(
 
             when (val state = page.songs) {
                 is UiState.Loading -> detailSkeleton(isArtist)
-                is UiState.Error -> item { MessageState(state.message) }
+                is UiState.Error -> item {
+                    MessageState(
+                        message = state.message,
+                        actionLabel = stringResource(R.string.retry).takeIf { state.retryable },
+                        onAction = onRetry.takeIf { state.retryable },
+                    )
+                }
                 is UiState.Success -> if (folder != null && folderState != null) {
                     localFolderItems(
                         afterFlight = page.covers.isNotEmpty(),
@@ -1386,8 +1394,7 @@ private fun ReleaseHeader(
                     size = RELEASE_SIDE_BUTTON,
                     modifier = Modifier.weight(1f),
                 )
-                if (library != null) {
-                    CircleIconButton(
+                CircleIconButton(
                         // A tick, not a filled-in plus: the pair reads as
                         // "not yet / done", which is what the state is.
                         icon = if (library.saved) AudifyIcons.Check else AudifyIcons.Plus,
@@ -1400,7 +1407,6 @@ private fun ReleaseHeader(
                         haptic = if (library.saved) Haptic.ToggleOff else Haptic.ToggleOn,
                         size = RELEASE_SIDE_BUTTON,
                     )
-                }
             }
         }
 
@@ -1503,12 +1509,12 @@ private fun DetailSearchField(
         }
         Box(
             modifier = Modifier
-                .size(30.dp)
+                .size(48.dp)
                 .clip(CircleShape)
                 // Clearing and closing are the same gesture: an empty filter
                 // showing an unfiltered list is a row of furniture with nothing
                 // left to do.
-                .clickable { if (query.isEmpty()) onClose() else onQueryChange("") },
+                .clickable(role = Role.Button) { if (query.isEmpty()) onClose() else onQueryChange("") },
             contentAlignment = Alignment.Center,
         ) {
             Icon(
@@ -1604,7 +1610,7 @@ private fun ArtistHeader(
             // (white paper to transparency, strokes to white); vectors are
             // tinted at draw time instead.
             val isSignatureScan = logoUrl == null && signature != null && !isSignatureSvg
-            val aspect = (if (logoUrl != null) appleArt?.logoAspect else signature?.aspect)
+            val aspect = (if (logoUrl != null) appleArt.logoAspect else signature?.aspect)
                 ?.coerceIn(0.4f, 6f) ?: 1f
             // Remembered, and at the size the URL already names: nothing about the
             // load waits on layout to decide how big to decode, and a recomposition
@@ -1651,8 +1657,7 @@ private fun ArtistHeader(
                     when (state) {
                         is AsyncImagePainter.State.Success -> logoShown = true
                         is AsyncImagePainter.State.Error -> {
-                            val cause = (state as? AsyncImagePainter.State.Error)
-                                ?.result?.throwable?.let { "${it.javaClass.simpleName}: ${it.message}" }
+                            val cause = state.result.throwable.let { "${it.javaClass.simpleName}: ${it.message}" }
                             Log.d("ArtistHeader", "image load failed: $imageUrl attempt $attempt cause=$cause")
                             failed = true
                         }
@@ -2566,18 +2571,24 @@ private fun SuggestedSongRow(
         Spacer(Modifier.width(8.dp))
         Box(
             modifier = Modifier
-                .size(36.dp)
-                .clip(CircleShape)
-                .background(palette.accent.copy(alpha = 0.16f))
-                .clickable(onClick = onAdd),
+                .size(48.dp)
+                .clickable(role = Role.Button, onClick = onAdd),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(
-                Icons.Rounded.Add,
-                contentDescription = stringResource(R.string.add_to_playlist),
-                tint = palette.accent,
-                modifier = Modifier.size(20.dp),
-            )
+            Box(
+                modifier = Modifier
+                    .size(36.dp)
+                    .clip(CircleShape)
+                    .background(palette.accent.copy(alpha = 0.16f)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    Icons.Rounded.Add,
+                    contentDescription = stringResource(R.string.add_to_playlist),
+                    tint = palette.accent,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
         }
     }
 }
@@ -2715,24 +2726,30 @@ private fun TopReleaseCard(
             Spacer(Modifier.width(10.dp))
             Box(
                 modifier = Modifier
-                    .size(32.dp)
-                    .clip(CircleShape)
-                    .background(Color.White.copy(alpha = LIGHT_FILL_ALPHA), CircleShape)
-                    .border(1.dp, Color.White.copy(alpha = TOP_RELEASE_EDGE_ALPHA), CircleShape)
-                    .clickable {
+                    .size(48.dp)
+                    .clickable(role = Role.Button) {
                         haptics.play(if (saved) Haptic.ToggleOff else Haptic.ToggleOn)
                         onToggleSaved()
                     },
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(
-                    imageVector = if (saved) Icons.Rounded.Check else Icons.Rounded.Add,
-                    contentDescription = stringResource(
-                        if (saved) R.string.remove_from_library else R.string.add_to_library,
-                    ),
-                    tint = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.size(17.dp),
-                )
+                Box(
+                    modifier = Modifier
+                        .size(32.dp)
+                        .clip(CircleShape)
+                        .background(Color.White.copy(alpha = LIGHT_FILL_ALPHA), CircleShape)
+                        .border(1.dp, Color.White.copy(alpha = TOP_RELEASE_EDGE_ALPHA), CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = if (saved) Icons.Rounded.Check else Icons.Rounded.Add,
+                        contentDescription = stringResource(
+                            if (saved) R.string.remove_from_library else R.string.add_to_library,
+                        ),
+                        tint = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.size(17.dp),
+                    )
+                }
             }
         }
     }

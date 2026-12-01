@@ -147,6 +147,7 @@ import com.music.audify.ui.components.thumbnailBorder
 import com.music.audify.ui.components.trackColumnWidth
 import com.music.audify.ui.player.MeshGradientBackground
 import com.music.audify.ui.player.MeshPalette
+import com.music.audify.ui.motion.microPressScale
 import kotlinx.coroutines.launch
 
 /** How far the Listen now heading and feed sit above the shared top inset. */
@@ -261,7 +262,7 @@ private fun SpeedDialShelf(
     onPlaySongs: ((List<Song>) -> Unit)? = null,
 ) {
     Column(Modifier.padding(bottom = 26.dp)) {
-        HomeSectionHeader(shelf.title, shelf.subtitle)
+        SectionHeader(shelf.title, shelf.subtitle)
         val isCurrentItem = shelf.items.playingItemMatcher(currentSong)
         val shuffleSongs = remember(shelf.items) {
             shelf.items.mapNotNull { item ->
@@ -316,7 +317,7 @@ private fun SpeedDialShelf(
                                     val item = page.getOrNull(slot)
                                     if (canShuffle && page === pages.first() && slot == SPEED_DIAL_COLUMNS * SPEED_DIAL_ROWS - 1) {
                                         SpeedDialShuffleTile(
-                                            onClick = { onPlaySongs?.invoke(shuffleSongs.shuffled()) },
+                                            onClick = { onPlaySongs.invoke(shuffleSongs.shuffled()) },
                                             modifier = Modifier.width(tile),
                                         )
                                     } else if (item != null) {
@@ -607,7 +608,7 @@ private fun QuickPicksShelf(
     isPlaying: Boolean,
 ) {
     Column(Modifier.padding(bottom = 26.dp)) {
-        HomeSectionHeader(shelf.title, shelf.subtitle)
+        SectionHeader(shelf.title, shelf.subtitle)
         val isCurrentItem = shelf.items.playingItemMatcher(currentSong)
         ShelfRow(
             state = rememberShelfListState("quick-picks:${shelf.title}"),
@@ -1239,7 +1240,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.itemsIndexedShelves(
 @Composable
 private fun ListenTogetherShelf(artworks: List<String?>, onClick: (() -> Unit)?) {
     Column(Modifier.fillMaxWidth().padding(bottom = 24.dp)) {
-        HomeSectionHeader("Listen together")
+        SectionHeader("Listen together")
         ShelfRow(
             contentPadding = PaddingValues(horizontal = PAGE_GUTTER),
             horizontalArrangement = Arrangement.spacedBy(14.dp),
@@ -1359,7 +1360,7 @@ internal fun RecentShelf(
     isPlaying: Boolean,
 ) {
     Column(Modifier.padding(bottom = 26.dp)) {
-        RecentSectionHeader(title = localizeShelfTitle(shelf.title), subtitle = localizeShelfSubtitle(shelf.subtitle))
+        SectionHeader(title = shelf.title, subtitle = shelf.subtitle)
         val isCurrentItem = shelf.items.playingItemMatcher(currentSong)
         BoxWithConstraints {
             val columnWidth = trackColumnWidth(maxWidth)
@@ -1389,32 +1390,6 @@ internal fun RecentShelf(
                     }
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun RecentSectionHeader(title: String, subtitle: String) {
-    Column(
-        modifier = Modifier
-            .padding(horizontal = PAGE_GUTTER, vertical = 10.dp)
-            .fillMaxWidth(),
-    ) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleLarge,
-            color = MaterialTheme.colorScheme.onBackground,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        if (subtitle.isNotBlank()) {
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
         }
     }
 }
@@ -1564,8 +1539,10 @@ private fun HomeHeader(
         // Keep the three actions inside the row on narrow phones instead of
         // letting their fixed touch targets crowd the account label.
         val compactHeader = maxWidth < 360.dp
-        val actionSize = if (compactHeader) 38.dp else 42.dp
-        val actionGap = if (compactHeader) 2.dp else 4.dp
+        // Keep every header action at Android's 48dp minimum touch target,
+        // including on narrow phones. Compress the gaps before shrinking targets.
+        val actionSize = 48.dp
+        val actionGap = 8.dp
         // Scale the brand mark with the available content width, but keep it
         // within a legible range on compact phones and wide layouts.
         val logoWidth = (maxWidth * 0.11f).coerceIn(if (compactHeader) 30.dp else 34.dp, 50.dp)
@@ -1602,12 +1579,23 @@ private fun HomeHeader(
             if (onCustomizeClick != null) {
                 HomeHeaderAction(Icons.Rounded.Tune, "Arrange Home", onCustomizeClick, actionSize)
             }
-            HomeHeaderAction(Icons.Rounded.Search, "Search", onSearchClick, actionSize, visible = searchActionVisible)
+            HomeHeaderAction(
+                Icons.Rounded.Search,
+                "Search",
+                onSearchClick,
+                actionSize,
+                visible = searchActionVisible,
+                emphasized = true,
+            )
             Box(
                 modifier = Modifier
                     .size(actionSize)
                     .clip(CircleShape)
-                    .clickable(enabled = onAccountClick != null, onClick = { onAccountClick?.invoke() }),
+                    .clickable(
+                        enabled = onAccountClick != null,
+                        role = Role.Button,
+                        onClick = { onAccountClick?.invoke() },
+                    ),
                 contentAlignment = Alignment.Center,
             ) {
                 if (!profileThumbnail.isNullOrBlank()) {
@@ -1637,7 +1625,9 @@ private fun HomeHeaderAction(
     onClick: (() -> Unit)?,
     size: Dp,
     visible: Boolean = true,
+    emphasized: Boolean = false,
 ) {
+    val interaction = remember { MutableInteractionSource() }
     val alpha by animateFloatAsState(
         targetValue = if (visible) 1f else 0f,
         animationSpec = tween(180),
@@ -1648,10 +1638,30 @@ private fun HomeHeaderAction(
             .size(size)
             .clip(CircleShape)
             .graphicsLayer { this.alpha = alpha }
-            .clickable(enabled = visible && onClick != null, onClick = { onClick?.invoke() }),
+            .microPressScale(interactionSource = interaction, enabled = visible && onClick != null)
+            .then(
+                if (emphasized) {
+                    Modifier.background(MaterialTheme.colorScheme.primaryContainer, CircleShape)
+                } else {
+                    Modifier
+                },
+            )
+            .clickable(
+                interactionSource = interaction,
+                indication = null,
+                enabled = visible && onClick != null,
+                role = Role.Button,
+                onClick = { onClick?.invoke() },
+            ),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(icon, contentDescription = description, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(22.dp))
+        Icon(
+            icon,
+            contentDescription = description,
+            tint = if (emphasized) MaterialTheme.colorScheme.onPrimaryContainer
+            else MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.size(22.dp),
+        )
     }
 }
 
@@ -1664,71 +1674,20 @@ private const val AUDIFY_TO_FONT = 0.88f
 /** ic_logo's viewport, 730 x 484. */
 private const val LOGO_ASPECT = 730f / 484f
 
-/**
- * Shared by the home feed, Explore and Library so headings line up across tabs.
- *
- * [onShowAll] is only ever set on Library, whose rows stop at five cards
- * rather than running the shelf's whole length — see [LibraryGridShelf].
- * Home and Explore never pass it, so their heading is unchanged.
- */
+/** One section-heading treatment shared by Home, Explore, Library and their shelves. */
 @Composable
-private fun HomeSectionHeader(
+internal fun SectionHeader(
     title: String,
     subtitle: String = "",
     onShowAll: (() -> Unit)? = null,
     actionLabel: String? = null,
-    emphasized: Boolean = false,
+    trailing: (@Composable () -> Unit)? = null,
 ) {
     val displayTitle = localizeShelfTitle(title)
     val displaySubtitle = localizeShelfSubtitle(subtitle)
     Row(
         modifier = Modifier
-            .padding(horizontal = PAGE_GUTTER, vertical = if (emphasized) 8.dp else 10.dp)
-            .fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(Modifier.weight(1f)) {
-            Text(
-                text = displayTitle,
-                style = if (emphasized) MaterialTheme.typography.titleLarge else MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onBackground,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-            if (displaySubtitle.isNotBlank()) {
-                Text(
-                    text = displaySubtitle,
-                    style = if (emphasized) MaterialTheme.typography.labelMedium else MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
-        if (onShowAll != null) {
-            Box(
-                modifier = Modifier
-                    .defaultMinSize(minHeight = 48.dp)
-                    .clickable(role = Role.Button, onClick = onShowAll)
-                    .padding(start = 12.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = actionLabel ?: stringResource(Res.string.show_all),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-            }
-        }
-    }
-}
-@Composable
-internal fun SectionHeader(title: String, subtitle: String = "", onShowAll: (() -> Unit)? = null) {
-    val displayTitle = localizeShelfTitle(title)
-    val displaySubtitle = localizeShelfSubtitle(subtitle)
-    Row(
-        modifier = Modifier
-            .padding(horizontal = PAGE_GUTTER, vertical = 10.dp)
+            .padding(horizontal = PAGE_GUTTER, vertical = 8.dp)
             .fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -1750,15 +1709,21 @@ internal fun SectionHeader(title: String, subtitle: String = "", onShowAll: (() 
                 )
             }
         }
+        trailing?.invoke()
         if (onShowAll != null) {
-            Text(
-                text = stringResource(Res.string.show_all),
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.primary,
+            Box(
                 modifier = Modifier
-                    .clickable(onClick = onShowAll)
-                    .padding(start = 12.dp, top = 4.dp, bottom = 4.dp),
-            )
+                    .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                    .clickable(role = Role.Button, onClick = onShowAll)
+                    .padding(start = 8.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = actionLabel ?: stringResource(Res.string.show_all),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
         }
     }
 }
@@ -2013,7 +1978,7 @@ private fun HeroShelf(
     isPlaying: Boolean = false,
 ) {
     Column(Modifier.padding(bottom = 26.dp)) {
-        HomeSectionHeader(shelf.title, shelf.subtitle, emphasized = true)
+        SectionHeader(shelf.title, shelf.subtitle)
         val isCurrentItem = shelf.items.playingItemMatcher(currentSong)
         val itemKeys = remember(shelf.items) { shelfItemKeys(shelf.items) }
         // Measured rather than taken as a share of the parent, because the card
@@ -2133,7 +2098,7 @@ internal fun Shelf(
     homeStyle: Boolean = false,
 ) {
     Column(Modifier.padding(bottom = 26.dp)) {
-        if (homeStyle) HomeSectionHeader(shelf.title, shelf.subtitle) else SectionHeader(shelf.title, shelf.subtitle)
+        SectionHeader(shelf.title, shelf.subtitle)
         val isCurrentItem = shelf.items.playingItemMatcher(currentSong)
         val itemKeys = remember(shelf.items) { shelfItemKeys(shelf.items) }
         ShelfRow(
@@ -2253,8 +2218,16 @@ internal fun NewShelfCard(
     /** A full-colour mark drawn in place of [icon], for a card that stands for a brand. */
     logo: DrawableResource? = null,
 ) {
+    val interaction = remember { MutableInteractionSource() }
     Column(
-        modifier = modifier.clickable(onClick = onClick),
+        modifier = modifier
+            .microPressScale(interactionSource = interaction)
+            .clickable(
+                interactionSource = interaction,
+                indication = null,
+                role = Role.Button,
+                onClick = onClick,
+            ),
     ) {
         Box(
             modifier = Modifier

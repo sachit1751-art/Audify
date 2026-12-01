@@ -80,6 +80,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.draw.clip
@@ -447,6 +450,7 @@ private fun NewPlaylistForm(
     var cover by remember { mutableStateOf<Uri?>(null) }
     var nameFocused by remember { mutableStateOf(false) }
     val focusRequester = remember { FocusRequester() }
+    val nameDescription = stringResource(R.string.playlist_name)
     val focusManager = LocalFocusManager.current
     val pickCover = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { picked ->
         if (picked != null) cover = picked
@@ -615,15 +619,16 @@ private fun NewPlaylistForm(
                     modifier = Modifier
                         .fillMaxWidth()
                         .focusRequester(focusRequester)
-                        .onFocusChanged { nameFocused = it.isFocused },
+                        .onFocusChanged { nameFocused = it.isFocused }
+                        .semantics { contentDescription = nameDescription },
                 )
             }
             if (name.isNotEmpty()) {
                 Box(
                     modifier = Modifier
-                        .size(28.dp)
+                        .size(48.dp)
                         .clip(CircleShape)
-                        .clickable { name = "" },
+                        .clickable(role = Role.Button) { name = "" },
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
@@ -747,6 +752,7 @@ internal fun RenamePlaylistForm(
     var coverRemoved by remember { mutableStateOf(false) }
     var nameFocused by remember { mutableStateOf(false) }
     val focusRequester = remember { FocusRequester() }
+    val nameDescription = stringResource(R.string.playlist_name)
     val focusManager = LocalFocusManager.current
     val pickCover = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { picked ->
         if (picked != null) {
@@ -899,21 +905,27 @@ internal fun RenamePlaylistForm(
                         Box(
                             modifier = Modifier
                                 .align(Alignment.TopEnd)
-                                .padding(8.dp)
-                                .size(30.dp)
-                                .clip(CircleShape)
-                                .background(Color.Black.copy(alpha = 0.55f))
-                                .clickable {
+                                .padding(4.dp)
+                                .size(48.dp)
+                                .clickable(role = Role.Button) {
                                     if (cover != null) cover = null else coverRemoved = true
                                 },
                             contentAlignment = Alignment.Center,
                         ) {
-                            Icon(
-                                Icons.Rounded.Close,
-                                contentDescription = stringResource(R.string.playlist_cover_remove),
-                                tint = Color.White,
-                                modifier = Modifier.size(16.dp),
-                            )
+                            Box(
+                                modifier = Modifier
+                                    .size(30.dp)
+                                    .clip(CircleShape)
+                                    .background(Color.Black.copy(alpha = 0.55f)),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(
+                                    Icons.Rounded.Close,
+                                    contentDescription = stringResource(R.string.playlist_cover_remove),
+                                    tint = Color.White,
+                                    modifier = Modifier.size(16.dp),
+                                )
+                            }
                         }
                     }
                 }
@@ -947,14 +959,15 @@ internal fun RenamePlaylistForm(
                 modifier = Modifier
                     .weight(1f)
                     .focusRequester(focusRequester)
-                    .onFocusChanged { nameFocused = it.isFocused },
+                    .onFocusChanged { nameFocused = it.isFocused }
+                    .semantics { contentDescription = nameDescription },
             )
             if (name.isNotEmpty()) {
                 Box(
                     modifier = Modifier
-                        .size(28.dp)
+                        .size(48.dp)
                         .clip(CircleShape)
-                        .clickable { name = "" },
+                        .clickable(role = Role.Button) { name = "" },
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(

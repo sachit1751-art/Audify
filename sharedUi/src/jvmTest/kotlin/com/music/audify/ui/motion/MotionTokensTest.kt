@@ -14,6 +14,7 @@ class MotionTokensTest {
         assertTrue(MotionTokens.SMALL_POPUP_MS in 150..190)
         assertTrue(MotionTokens.SELECTION_INDICATOR_MS in 180..240)
         assertTrue(MotionTokens.ARTWORK_CROSSFADE_MS in 180..240)
+        assertTrue(MotionTokens.QUEUE_REORDER_MS in 180..220)
     }
 
     @Test

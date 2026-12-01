@@ -186,7 +186,7 @@ object PodcastRepository : PodcastPlaybackRepository {
             .header("User-Agent", "Audify Podcast Reader/1.0").build()
         PodcastNetworkPolicy.client.newCall(request).execute().use { response ->
             if (!response.isSuccessful) throw IOException("Podcast feed returned HTTP ${response.code}")
-            val body = response.body ?: throw IOException("Podcast feed was empty")
+            val body = response.body
             if (body.contentLength() > MAX_FEED_BYTES) throw IOException("Podcast feed exceeds the 5 MB limit")
             val output = ByteArrayOutputStream()
             body.byteStream().use { input ->

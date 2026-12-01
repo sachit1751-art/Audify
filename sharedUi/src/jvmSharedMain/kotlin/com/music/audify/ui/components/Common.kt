@@ -137,13 +137,14 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.ui.composed
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.foundation.border
+import androidx.compose.ui.semantics.Role
 
 /**
  * The left and right inset every page's content sits at — the artist page's
  * edge, which every other page now shares, so a track row, a card or a
  * heading starts at the same place whichever page it is on.
  */
-val PAGE_GUTTER = 16.dp
+val PAGE_GUTTER = AudifySpacing.pageGutter
 
 /** Maximum readable width for feed content on wide screens. */
 val PAGE_CONTENT_MAX_WIDTH = 1000.dp
@@ -923,10 +924,10 @@ fun RowMoreButton(
         modifier = modifier
             .leftOutOfHeldPicture()
             .hangIntoGutter(ROW_MORE_OUTSET)
-            .size(36.dp)
+            .size(AudifyDimensions.minimumTouchTarget)
             .menuAnchor()
             .clip(CircleShape)
-            .clickable(onClick = onClick),
+            .clickable(role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Icon(

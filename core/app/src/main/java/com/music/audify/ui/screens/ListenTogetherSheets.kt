@@ -36,6 +36,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.BlurredEdgeTreatment
@@ -55,6 +56,7 @@ import coil3.compose.AsyncImage
 import com.music.audify.R
 import com.music.audify.data.listentogether.ListenTogether
 import com.music.audify.data.listentogether.PartyPreview
+import com.music.audify.data.settings.AppSettings
 import com.music.audify.ui.components.PillTextField
 import com.music.audify.ui.components.QrCode
 
@@ -105,28 +107,38 @@ internal fun GlowingAvatar(
     size: Dp = 104.dp,
     glow: Color = MaterialTheme.colorScheme.primary,
 ) {
-    val breathe = rememberInfiniteTransition(label = "partyGlow")
-    val spread by breathe.animateFloat(
-        initialValue = 0.92f,
-        targetValue = 1.14f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(2_600, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse,
-        ),
-        label = "partyGlowSpread",
-    )
-    val intensity by breathe.animateFloat(
-        initialValue = 0.35f,
-        targetValue = 0.6f,
-        animationSpec = infiniteRepeatable(
-            // Deliberately not the spread's period: equal periods make the
-            // brightest frame always the widest one, which reads as one object
-            // throbbing instead of light moving.
-            animation = tween(3_400, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse,
-        ),
-        label = "partyGlowIntensity",
-    )
+    val reduceAnimation by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
+    val spread: Float
+    val intensity: Float
+    if (reduceAnimation) {
+        spread = 1f
+        intensity = 0.35f
+    } else {
+        val breathe = rememberInfiniteTransition(label = "partyGlow")
+        val animatedSpread by breathe.animateFloat(
+            initialValue = 0.92f,
+            targetValue = 1.14f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(2_600, easing = FastOutSlowInEasing),
+                repeatMode = RepeatMode.Reverse,
+            ),
+            label = "partyGlowSpread",
+        )
+        val animatedIntensity by breathe.animateFloat(
+            initialValue = 0.35f,
+            targetValue = 0.6f,
+            animationSpec = infiniteRepeatable(
+                // Deliberately not the spread's period: equal periods make the
+                // brightest frame always the widest one, which reads as one object
+                // throbbing instead of light moving.
+                animation = tween(3_400, easing = FastOutSlowInEasing),
+                repeatMode = RepeatMode.Reverse,
+            ),
+            label = "partyGlowIntensity",
+        )
+        spread = animatedSpread
+        intensity = animatedIntensity
+    }
 
     Box(
         modifier = modifier.size(size * 2.1f),

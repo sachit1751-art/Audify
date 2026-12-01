@@ -34,6 +34,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
@@ -49,7 +50,7 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 /**
  * True where a search field sits on a surface its host draws — the top bar's
  * pill — so the field draws no fill of its own and takes that surface's height
- * rather than its own 46dp.
+ * rather than its own 48dp.
  */
 val LocalSearchFieldOnSurface = staticCompositionLocalOf { false }
 
@@ -100,30 +101,37 @@ fun SearchField(
                 } else {
                     // Fixed height prevents the row from growing when text is entered
                     chrome ?: Modifier
-                        .height(46.dp)
-                        .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(11.dp))
+                        .height(AudifyDimensions.standardControlHeight)
+                        .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(AudifyCorners.control))
                 },
             )
-            // Asymmetric: the magnifier is a button now and wants a real touch
-            // target, so it's given the room by pulling the field's own start
-            // padding in rather than by pushing the glyph and the text along.
-            .padding(start = 8.dp, end = 12.dp),
+            // Both icon actions use the same 48dp target. Keep the outer inset
+            // small so the editable text still has room on compact phones.
+            .padding(horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         // The search button. It reads as one — a magnifier at the head of a
         // text field is the search affordance on every platform — and now that
         // pressing it is the only thing that runs a search, leaving it
         // decorative would mean the keyboard's own key was the single way in.
-        Icon(
-            Icons.Rounded.Search,
-            contentDescription = stringResource(Res.string.search),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        Box(
             modifier = Modifier
-                .size(32.dp)
+                .size(AudifyDimensions.minimumTouchTarget)
                 .clip(CircleShape)
-                .clickable(enabled = query.isNotBlank(), onClick = submit)
-                .padding(6.dp),
-        )
+                .clickable(
+                    enabled = query.isNotBlank(),
+                    role = Role.Button,
+                    onClick = submit,
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                Icons.Rounded.Search,
+                contentDescription = stringResource(Res.string.search),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(22.dp),
+            )
+        }
         Spacer(Modifier.width(4.dp))
         Box(Modifier.weight(1f)) {
             if (query.isEmpty()) {
@@ -161,9 +169,9 @@ fun SearchField(
         if (query.isNotEmpty()) {
             Box(
                 modifier = Modifier
-                    .size(28.dp)
+                    .size(AudifyDimensions.minimumTouchTarget)
                     .clip(CircleShape)
-                    .clickable {
+                    .clickable(role = Role.Button) {
                         onQueryChange("")
                         // Clearing is an edit, not a dismissal: leave the user
                         // ready to immediately type their next search.

@@ -12,6 +12,7 @@ import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -92,6 +93,8 @@ import com.music.audify.data.listentogether.PartyActivity
 import com.music.audify.data.listentogether.PartyMember
 import com.music.audify.data.listentogether.ServerConnectionState
 import com.music.audify.data.listentogether.ServerUrlError
+import com.music.audify.data.settings.AppSettings
+import com.music.audify.ui.motion.MotionTokens
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -639,6 +642,7 @@ internal fun PartyCodeField(
     onSubmit: () -> Unit,
 ) {
     var focused by remember { mutableStateOf(false) }
+    val reduceAnimation by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
     // The field's own value is kept, not rebuilt from [code] on every change.
     // Rebuilding it threw away the keyboard's composing region on each key,
     // and keyboards with word suggestions then lost track of what they had
@@ -664,6 +668,7 @@ internal fun PartyCodeField(
                     // something being wrong with it.
                     active = focused && index == code.length.coerceAtMost(ListenTogether.CODE_LENGTH - 1),
                     enabled = enabled,
+                    reduceAnimation = reduceAnimation,
                     modifier = Modifier.weight(1f),
                 )
             }
@@ -714,6 +719,7 @@ private fun CodeCell(
     char: Char?,
     active: Boolean,
     enabled: Boolean,
+    reduceAnimation: Boolean,
     modifier: Modifier = Modifier,
 ) {
     // Animated because the ring moves cell to cell as the code is typed, and a
@@ -730,6 +736,7 @@ private fun CodeCell(
             active -> MaterialTheme.colorScheme.primary
             else -> MaterialTheme.colorScheme.outline
         },
+        animationSpec = if (reduceAnimation) snap() else tween(MotionTokens.CONTROL_STATE_MS),
         label = "party code cell ring",
     )
     Box(
@@ -755,16 +762,21 @@ private fun CodeCell(
         } else if (active) {
             // A caret, and only in the empty cell being typed into — once there
             // is a character to show, the character already answers "where am I".
-            val blink = rememberInfiniteTransition(label = "party code caret")
-            val alpha by blink.animateFloat(
-                initialValue = 1f,
-                targetValue = 0f,
-                animationSpec = infiniteRepeatable(
-                    animation = tween(durationMillis = 600, easing = LinearEasing),
-                    repeatMode = RepeatMode.Reverse,
-                ),
-                label = "party code caret alpha",
-            )
+            val alpha = if (reduceAnimation) {
+                1f
+            } else {
+                val blink = rememberInfiniteTransition(label = "party code caret")
+                val animatedAlpha by blink.animateFloat(
+                    initialValue = 1f,
+                    targetValue = 0f,
+                    animationSpec = infiniteRepeatable(
+                        animation = tween(durationMillis = 600, easing = LinearEasing),
+                        repeatMode = RepeatMode.Reverse,
+                    ),
+                    label = "party code caret alpha",
+                )
+                animatedAlpha
+            }
             Box(
                 Modifier
                     .size(width = 2.dp, height = 22.dp)
@@ -890,10 +902,16 @@ private fun NowPlayingInTheParty(state: ListenTogether.State) {
     val track = state.playback.track
     var positionMs by remember { mutableLongStateOf(0L) }
 
-    LaunchedEffect(state.playback.seq, state.playback.isPlaying) {
+    LaunchedEffect(state.playback.seq, state.playback.isPlaying, track?.videoId) {
+        if (track == null) {
+            positionMs = 0L
+            return@LaunchedEffect
+        }
+        positionMs = ListenTogether.partyPositionMs() ?: 0L
+        if (!state.playback.isPlaying) return@LaunchedEffect
         while (true) {
-            positionMs = ListenTogether.partyPositionMs() ?: 0L
             delay(250)
+            positionMs = ListenTogether.partyPositionMs() ?: positionMs
         }
     }
 

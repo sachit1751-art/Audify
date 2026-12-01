@@ -135,7 +135,7 @@ object CanvasRepository {
      * klip yang sudah ada di cache tetap diputar karena tidak memakai kuota,
      * sedangkan lagu tanpa klip di cache tidak memicu pencarian/unduhan.
      */
-    @OptIn(UnstableApi::class)
+    @androidx.annotation.OptIn(markerClass = [UnstableApi::class])
     fun cachedOnDisk(song: Song): CanvasArtwork? {
         if (song.videoId.isBlank()) return null
         val key = cacheKey(

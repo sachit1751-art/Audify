@@ -94,9 +94,7 @@ object Http {
         val request = chain.request()
         val response = chain.proceed(request)
         val body = response.body
-        if (body == null) {
-            response
-        } else {
+        run {
             val host = request.url.host
             val range = request.header("Range")
             val counting = CountingSource(body.source()) { bytes ->

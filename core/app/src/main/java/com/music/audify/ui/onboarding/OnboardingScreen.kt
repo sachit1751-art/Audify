@@ -9,6 +9,7 @@ import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -195,7 +196,7 @@ fun OnboardingScreen(
                 onSkip = onFinish,
             ) {
                 when (shown) {
-                    PAGE_WELCOME -> WelcomePage(onNext = { page = PAGE_DISCOVERY })
+                    PAGE_WELCOME -> WelcomePage(onNext = { page = PAGE_DISCOVERY }, reduceMotion = reduceMotion)
                     PAGE_DISCOVERY -> DiscoveryPage(
                         youtubeConnected = signedIn,
                         spotifyConnected = spotifyConnected,
@@ -204,6 +205,7 @@ fun OnboardingScreen(
                         onSpotifyConnect = onSpotifyConnect,
                         onListenTogether = onListenTogether,
                         onContinue = { page = PAGE_NAME },
+                        reduceMotion = reduceMotion,
                     )
                     PAGE_NAME -> NamePage(
                         name = name,
@@ -216,8 +218,9 @@ fun OnboardingScreen(
                             page = PAGE_MUSIC
                         },
                         onSkip = { page = PAGE_MUSIC },
+                        reduceMotion = reduceMotion,
                     )
-                    else -> MusicSetupPage(onBack = { page = PAGE_NAME }, onFinish = onFinish)
+                    else -> MusicSetupPage(onBack = { page = PAGE_NAME }, onFinish = onFinish, reduceMotion = reduceMotion)
                 }
             }
         }
@@ -225,7 +228,7 @@ fun OnboardingScreen(
 }
 
 @Composable
-private fun ColumnScope.MusicSetupPage(onBack: () -> Unit, onFinish: () -> Unit) {
+private fun ColumnScope.MusicSetupPage(onBack: () -> Unit, onFinish: () -> Unit, reduceMotion: Boolean) {
     Spacer(Modifier.height(32.dp))
     BackButton(onBack)
     Spacer(Modifier.height(32.dp))
@@ -239,13 +242,13 @@ private fun ColumnScope.MusicSetupPage(onBack: () -> Unit, onFinish: () -> Unit)
         color = Color.White.copy(alpha = 0.78f),
     )
     Spacer(Modifier.height(40.dp))
-    PillButton(label = stringResource(R.string.onboarding_explore_music), onClick = onFinish, primary = true)
+    PillButton(label = stringResource(R.string.onboarding_explore_music), onClick = onFinish, primary = true, reduceMotion = reduceMotion)
     Spacer(Modifier.height(24.dp))
 }
 
 /** First-run introduction: a concise product overview before asking for details. */
 @Composable
-private fun ColumnScope.WelcomePage(onNext: () -> Unit) {
+private fun ColumnScope.WelcomePage(onNext: () -> Unit, reduceMotion: Boolean) {
     Spacer(Modifier.height(30.dp))
     Text(
         text = stringResource(R.string.onboarding_welcome_heading),
@@ -269,7 +272,7 @@ private fun ColumnScope.WelcomePage(onNext: () -> Unit) {
         modifier = Modifier.fillMaxWidth(),
     )
     Spacer(Modifier.height(52.dp))
-    PillButton(label = stringResource(R.string.onboarding_get_started), onClick = onNext, primary = true)
+    PillButton(label = stringResource(R.string.onboarding_get_started), onClick = onNext, primary = true, reduceMotion = reduceMotion)
     Spacer(Modifier.height(24.dp))
 }
 
@@ -348,14 +351,15 @@ private fun ColumnScope.NamePage(
     onBack: () -> Unit,
     onNext: () -> Unit,
     onSkip: () -> Unit,
+    reduceMotion: Boolean,
 ) {
     // With the keyboard up there is room for the title or the logo, not both;
     // the title is the one that says where you are.
     val keyboardUp = WindowInsets.isImeVisible
     AnimatedVisibility(
         visible = !keyboardUp,
-        enter = fadeIn() + expandVertically(),
-        exit = fadeOut() + shrinkVertically(),
+        enter = if (reduceMotion) EnterTransition.None else fadeIn() + expandVertically(),
+        exit = if (reduceMotion) ExitTransition.None else fadeOut() + shrinkVertically(),
     ) {
         Column {
             Spacer(Modifier.height(28.dp))
@@ -390,7 +394,7 @@ private fun ColumnScope.NamePage(
         modifier = Modifier.padding(horizontal = 4.dp),
     )
     Spacer(Modifier.height(24.dp))
-    PillButton(label = stringResource(R.string.onboarding_continue), onClick = onNext, primary = true)
+    PillButton(label = stringResource(R.string.onboarding_continue), onClick = onNext, primary = true, reduceMotion = reduceMotion)
     Spacer(Modifier.height(10.dp))
     Text(
         text = stringResource(R.string.onboarding_skip_for_now),
@@ -411,6 +415,7 @@ private fun ColumnScope.DiscoveryPage(
     onSpotifyConnect: () -> Unit,
     onListenTogether: () -> Unit,
     onContinue: () -> Unit,
+    reduceMotion: Boolean,
 ) {
     Spacer(Modifier.height(10.dp))
     BackButton(onBack)
@@ -479,7 +484,7 @@ private fun ColumnScope.DiscoveryPage(
     Spacer(Modifier.height(14.dp))
     Text(stringResource(R.string.onboarding_local_music_no_account), color = Color.White.copy(alpha = 0.72f), style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
     Spacer(Modifier.height(14.dp))
-    PillButton(label = stringResource(R.string.onboarding_continue_without_connecting), onClick = onContinue, primary = true)
+    PillButton(label = stringResource(R.string.onboarding_continue_without_connecting), onClick = onContinue, primary = true, reduceMotion = reduceMotion)
     Spacer(Modifier.height(18.dp))
 }
 
@@ -591,13 +596,22 @@ private fun PillButton(
     label: String,
     onClick: () -> Unit,
     primary: Boolean,
+    reduceMotion: Boolean,
     enabled: Boolean = true,
     leading: (@Composable () -> Unit)? = null,
 ) {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
-    val scale by animateFloatAsState(if (pressed) 0.97f else 1f, spring(stiffness = 900f), label = "pillScale")
-    val alpha by animateFloatAsState(if (enabled) 1f else 0.4f, tween(180), label = "pillAlpha")
+    val scale by animateFloatAsState(
+        if (pressed && !reduceMotion) 0.97f else 1f,
+        animationSpec = if (reduceMotion) snap() else spring(stiffness = 900f),
+        label = "pillScale",
+    )
+    val alpha by animateFloatAsState(
+        if (enabled) 1f else 0.4f,
+        animationSpec = if (reduceMotion) snap() else tween(180),
+        label = "pillAlpha",
+    )
     Row(
         Modifier
             .fillMaxWidth()

@@ -58,6 +58,7 @@ fun menuFrost(fill: Color, alpha: Float = MENU_FROST_ALPHA): HazeStyle = HazeSty
  * under a blur this wide and a slab this opaque, more pixels than that are not
  * there to be seen.
  */
+@OptIn(ExperimentalHazeApi::class)
 fun Modifier.liveMenuFrost(state: HazeState, fill: Color): Modifier =
     optimizedHazeEffect(state = state, style = menuFrost(fill)) {
         inputScale = HazeInputScale.Fixed(LIVE_FROST_INPUT_SCALE)

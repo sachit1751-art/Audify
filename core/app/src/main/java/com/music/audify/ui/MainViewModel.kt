@@ -3419,6 +3419,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         type: BrowseType = BrowseType.OTHER,
         mix: String? = null,
         isExplicit: Boolean? = null,
+        replaceExisting: Boolean = false,
     ) {
         if (AppSettings.hideExplicitContent.value && isExplicit == true) return
         // A fast double tap used to push two identical loading pages and launch
@@ -3426,24 +3427,30 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         // completions then raced to update every matching browse id in the
         // stack. The page is pushed synchronously, so this closes that window
         // without suppressing a deliberate revisit after the first page loads.
-        if (_detailStack.value.lastOrNull()?.let {
+        if (!replaceExisting && _detailStack.value.lastOrNull()?.let {
                 it.browseId == browseId && it.songs is UiState.Loading
             } == true
         ) return
         if (browseId.startsWith(SPOTIFY_PAGE_PREFIX)) {
-            openSpotifyPage(browseId, title, subtitle, thumbnailUrl)
+            openSpotifyPage(browseId, title, subtitle, thumbnailUrl, replaceExisting)
             return
         }
         val resolved = browseTypeOf(browseId, type)
-        _detailStack.value += DetailPage(
-            browseId = browseId,
-            title = title,
-            subtitle = subtitle,
-            thumbnailUrl = thumbnailUrl,
-            songs = UiState.Loading,
-            type = resolved,
-            mix = mix,
-        )
+        val currentPage = _detailStack.value.lastOrNull()
+        if (replaceExisting) {
+            if (currentPage?.browseId != browseId) return
+            _detailStack.value = _detailStack.value.dropLast(1) + currentPage.copy(songs = UiState.Loading)
+        } else {
+            _detailStack.value += DetailPage(
+                browseId = browseId,
+                title = title,
+                subtitle = subtitle,
+                thumbnailUrl = thumbnailUrl,
+                songs = UiState.Loading,
+                type = resolved,
+                mix = mix,
+            )
+        }
         viewModelScope.launch {
             var sections = emptyList<HomeShelf>()
             // Callers that open an artist from a track — the player, the
@@ -3608,15 +3615,27 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
      * then arrive in order and swap the rows in place, so the page is usable
      * before the last song has been found.
      */
-    private fun openSpotifyPage(browseId: String, title: String, subtitle: String, thumbnailUrl: String?) {
-        _detailStack.value += DetailPage(
-            browseId = browseId,
-            title = title,
-            subtitle = subtitle,
-            thumbnailUrl = thumbnailUrl,
-            songs = UiState.Loading,
-            type = BrowseType.PLAYLIST,
-        )
+    private fun openSpotifyPage(
+        browseId: String,
+        title: String,
+        subtitle: String,
+        thumbnailUrl: String?,
+        replaceExisting: Boolean = false,
+    ) {
+        val currentPage = _detailStack.value.lastOrNull()
+        if (replaceExisting) {
+            if (currentPage?.browseId != browseId) return
+            _detailStack.value = _detailStack.value.dropLast(1) + currentPage.copy(songs = UiState.Loading)
+        } else {
+            _detailStack.value += DetailPage(
+                browseId = browseId,
+                title = title,
+                subtitle = subtitle,
+                thumbnailUrl = thumbnailUrl,
+                songs = UiState.Loading,
+                type = BrowseType.PLAYLIST,
+            )
+        }
         viewModelScope.launch {
             val playlistId = browseId.removePrefix(SPOTIFY_PAGE_PREFIX)
             fun open() = _detailStack.value.any { it.browseId == browseId }
@@ -3789,6 +3808,21 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 } else it
             }
         }
+    }
+
+    /** Retries the visible detail page in place, preserving its navigation position and metadata. */
+    fun retryDetail(browseId: String) {
+        val page = _detailStack.value.lastOrNull()?.takeIf { it.browseId == browseId } ?: return
+        if ((page.songs as? UiState.Error)?.retryable != true) return
+        openDetail(
+            browseId = page.browseId,
+            title = page.title,
+            subtitle = page.subtitle,
+            thumbnailUrl = page.thumbnailUrl,
+            type = page.type,
+            mix = page.mix,
+            replaceExisting = true,
+        )
     }
 
     /**

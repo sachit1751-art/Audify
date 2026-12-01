@@ -11,6 +11,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.Image
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -47,6 +48,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -74,6 +76,7 @@ import com.music.audify.ui.components.PullToRefresh
 import com.music.audify.ui.components.SHELF_CARD_WIDTH
 import com.music.audify.ui.components.libraryGrid
 import com.music.audify.ui.components.librarySkeleton
+import com.music.audify.ui.motion.microPressScale
 
 /**
  * The signed-in library: the saved collections, as shelves of cards.
@@ -408,12 +411,18 @@ data class LibraryLink(val item: ShelfItem, val icon: ImageVector, val logo: Dra
 private fun LibraryLinkList(links: List<LibraryLink>, onClick: (ShelfItem) -> Unit) {
     Column(Modifier.padding(top = 4.dp, bottom = 22.dp)) {
         links.forEachIndexed { index, link ->
+            val interaction = remember(link.item.browseId, link.item.title) { MutableInteractionSource() }
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 54.dp)
-                    .clickable { onClick(link.item) }
+                    .microPressScale(interactionSource = interaction)
+                    .clickable(
+                        interactionSource = interaction,
+                        indication = null,
+                        role = Role.Button,
+                    ) { onClick(link.item) }
                     .padding(horizontal = PAGE_GUTTER),
             ) {
                 if (link.logo != null) {
@@ -574,7 +583,7 @@ internal fun LibraryGridShelf(
     val leadingCount = leadingCards.size
     val visibleItems = shelf.items.take((LIBRARY_ROW_MAX_ITEMS - leadingCount).coerceAtLeast(0))
     Column(Modifier.padding(bottom = 26.dp)) {
-        LibrarySectionHeader(
+        SectionHeader(
             title = shelf.title,
             subtitle = shelf.subtitle,
             onShowAll = onShowAll.takeIf { shelf.items.size + leadingCount > LIBRARY_ROW_MAX_ITEMS },
@@ -604,16 +613,19 @@ internal fun LibraryGridShelf(
 /** Tombol di header Artists: ikon grid saat sedang satu baris, ikon daftar saat sedang grid. */
 @Composable
 private fun ArtistsLayoutToggle(row: Boolean, onChange: (Boolean) -> Unit) {
-    Icon(
-        imageVector = if (row) AudifyIcons.GridView else AudifyIcons.ListView,
-        contentDescription = null,
-        tint = MaterialTheme.colorScheme.primary,
+    Box(
         modifier = Modifier
-            .padding(start = 8.dp)
-            .size(32.dp)
-            .clickable { onChange(!row) }
-            .padding(5.dp),
-    )
+            .size(48.dp)
+            .clickable(role = Role.Button) { onChange(!row) },
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = if (row) AudifyIcons.GridView else AudifyIcons.ListView,
+            contentDescription = if (row) "Show artists as a grid" else "Show artists as a row",
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(22.dp),
+        )
+    }
 }
 
 /** Judul shelf Artists di Library, seperti yang dikirim YtMusicRepository. */
@@ -632,7 +644,7 @@ private fun LibraryTwoColumnShelf(
     headerAction: (@Composable () -> Unit)? = null,
 ) {
     Column(Modifier.padding(bottom = 26.dp)) {
-        LibrarySectionHeader(
+        SectionHeader(
             title = shelf.title,
             subtitle = shelf.subtitle,
             onShowAll = onShowAll.takeIf { shelf.items.size > LIBRARY_ROW_MAX_ITEMS },
@@ -685,7 +697,7 @@ private fun LibraryRowShelf(
     val leadingCount = leadingCards.size
     val visibleItems = shelf.items
     Column(Modifier.padding(bottom = 26.dp)) {
-        LibrarySectionHeader(
+        SectionHeader(
             title = shelf.title,
             subtitle = shelf.subtitle,
             onShowAll = onShowAll.takeIf { shelf.items.size + leadingCount > LIBRARY_ROW_SHELF_MAX },
@@ -707,59 +719,6 @@ private fun LibraryRowShelf(
                     isPinned = item.browseId != null && item.browseId in pinnedPlaylists,
                 )
             }
-        }
-    }
-}
-
-/**
- * The Library's section heading: bold title, with "Show all" in the accent
- * colour at the far end. Library only — Home and Explore keep [SectionHeader].
- */
-@Composable
-private fun LibrarySectionHeader(
-    title: String,
-    subtitle: String = "",
-    onShowAll: (() -> Unit)? = null,
-    trailing: (@Composable () -> Unit)? = null,
-) {
-    val displayTitle = localizeShelfTitle(title)
-    val displaySubtitle = localizeShelfSubtitle(subtitle)
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = PAGE_GUTTER)
-            .padding(top = 8.dp, bottom = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(Modifier.weight(1f)) {
-            Text(
-                text = displayTitle,
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onBackground,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            if (displaySubtitle.isNotBlank()) {
-                Text(
-                    text = displaySubtitle,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
-        trailing?.invoke()
-        if (onShowAll != null) {
-            Text(
-                text = stringResource(Res.string.show_all),
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier
-                    .clickable(onClick = onShowAll)
-                    .padding(start = 12.dp, top = 4.dp, bottom = 4.dp),
-            )
         }
     }
 }

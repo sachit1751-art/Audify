@@ -52,6 +52,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
@@ -903,9 +904,9 @@ private fun RowDownloadButton(song: Song, palette: ArtworkPalette, onDownload: (
     val done = state == null && song.videoId in saved
     Box(
         modifier = Modifier
-            .size(36.dp)
+            .size(48.dp)
             .clip(CircleShape)
-            .clickable(enabled = !done) {
+            .clickable(enabled = !done, role = Role.Button) {
                 when (state) {
                     is DownloadState.Queued, is DownloadState.Running -> Downloads.cancel(song.videoId)
                     else -> onDownload()

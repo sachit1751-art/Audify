@@ -68,6 +68,9 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -85,6 +88,7 @@ import com.music.audify.sharedui.resources.add_songs_done
 import com.music.audify.sharedui.resources.add_songs_suggested
 import com.music.audify.sharedui.resources.add_songs_to_queue
 import com.music.audify.sharedui.resources.search_hint
+import com.music.audify.sharedui.resources.clear_search
 import com.music.audify.ui.components.backdrop.Backdrop
 import com.music.audify.ui.player.PlayerBackHandler
 import com.music.audify.ui.utils.containSheetGestures
@@ -125,6 +129,7 @@ fun AddSongsDialog(
     val imeVisible = rememberUpdatedState(WindowInsets.isImeVisible)
     val focusManager = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
+    val searchDescription = stringResource(SharedRes.string.search_hint)
     PlayerBackHandler(
         enabled = open,
         onBack = {
@@ -236,7 +241,7 @@ fun AddSongsDialog(
                     Modifier
                         .padding(horizontal = 16.dp)
                         .fillMaxWidth()
-                        .height(44.dp)
+                        .height(48.dp)
                         .clip(RoundedCornerShape(14.dp))
                         .background(colors.pressed)
                         .padding(horizontal = 12.dp),
@@ -267,19 +272,26 @@ fun AddSongsDialog(
                             cursorBrush = SolidColor(colors.label),
                             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                             keyboardActions = KeyboardActions(onSearch = { onSubmit() }),
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .semantics { contentDescription = searchDescription },
                         )
                     }
                     if (query.isNotEmpty()) {
-                        Icon(
-                            imageVector = Icons.Rounded.Close,
-                            contentDescription = null,
-                            tint = colors.secondaryLabel,
+                        Box(
                             modifier = Modifier
-                                .size(20.dp)
+                                .size(48.dp)
                                 .clip(CircleShape)
-                                .clickable { onQueryChange("") },
-                        )
+                                .clickable(role = Role.Button) { onQueryChange("") },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Close,
+                                contentDescription = stringResource(SharedRes.string.clear_search),
+                                tint = colors.secondaryLabel,
+                                modifier = Modifier.size(20.dp),
+                            )
+                        }
                     }
                 }
                 AnimatedVisibility(
