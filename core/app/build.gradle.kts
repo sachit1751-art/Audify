@@ -226,6 +226,13 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     packaging {
+        jniLibs {
+            // Compress native libraries inside the sideloadable APK instead of
+            // storing every ABI's ELF payload verbatim. Android extracts these
+            // libraries at install time, preserving all native features while
+            // reducing the APK's download size. Installed storage remains larger.
+            useLegacyPackaging = true
+        }
         resources {
             // SMBJ's BouncyCastle and jspecify both ship this descriptor.
             excludes += "META-INF/versions/9/OSGI-INF/MANIFEST.MF"

@@ -1,0 +1,61 @@
+﻿# Audify 1.9.6 (48)
+
+**Release status:** prepared release notes; publication and final production-artifact verification are still pending.
+
+Audify 1.9.6 focuses on playback reliability, lyrics, Home feed stability, local downloads, and settings usability.
+
+## Playback and lyrics
+
+- Fixed lyric-line overlap affecting variable-height scripts, including Arabic-script lyrics, while preserving the karaoke highlighting and lyric presentation.
+- Kept manual lyric browsing active until the listener explicitly selects **Back to current line**. Returning to the current line resumes automatic lyric following; changing tracks resets the browsing state.
+- Improved player-control contrast against artwork-derived backgrounds so controls and inactive lyric lines remain legible.
+- Restored the Skip Segment editor's playable-range controls and retained the selected in/out points through playback transitions.
+- Removed the duplicate artwork layer inside the lyrics panel so the player backdrop can continue behind the lyrics without a separate hard-edged panel.
+
+## Home feed and Library
+
+- Fixed provider **Quick Picks** being mistaken for Audify's local **My Speed Dial** shelf, including translated provider shelf titles.
+- Preserved Quick Picks when the Home feed's **Hide videos** filter is enabled; provider shelf items can be classified as videos internally even though the shelf is a music recommendation shelf.
+- Kept the pinned-playlist grid visible when older or custom Library layouts contain a hidden-state flag for that slot.
+- Added regression coverage for Quick Picks shelf identification and ordering.
+
+## Local music and downloads
+
+- Included Audify-downloaded tracks in the Local Files scan, including the downloaded collection when broad device-music access is unavailable.
+- Combined downloaded tracks with scanned device music while de-duplicating entries.
+- Improved local download handling and playlist persistence so local tracks retain their local identity rather than being treated as provider catalogue uploads.
+
+## Downloads settings and appearance
+
+- Clarified the two separate automatic-download settings: **Download songs as you like them** and **Keep Liked Music downloaded**.
+- Improved settings-row title wrapping, spacing, and switch alignment for narrow screens and long labels.
+- Used Audify's existing Liquid Glass renderer for settings groups only when Liquid Glass is enabled and the device supports it; otherwise the normal surface remains in use.
+
+## Automix
+
+- Fixed model-readiness checks and interrupted-download cleanup from deleting the installed `beat_this_int8.onnx` model.
+- Added visible Automix model download progress and readiness status in Settings.
+
+## Build and validation status
+
+- Android version: **1.9.6 (versionCode 48)**.
+- Production release APKs were built with compressed native-library packaging while retaining all three ABIs.
+- Verified APK download sizes against the preserved pre-compression 1.9.6 artifacts:
+
+  | Variant | Previous | Current | Saved |
+  |---|---:|---:|---:|
+  | Universal | 170.24 MiB | **84.34 MiB** | 85.90 MiB (50.46%) |
+  | ARM64 | 74.66 MiB | **43.75 MiB** | 30.91 MiB (41.40%) |
+  | ARMv7 | 59.43 MiB | **41.64 MiB** | 17.79 MiB (29.94%) |
+  | x86_64 | 84.00 MiB | **46.80 MiB** | 37.20 MiB (44.29%) |
+
+- All 45 native-library entries in the universal APK are compressed. The APK retains the Android `extractNativeLibs` install-time extraction behavior, so this primarily reduces download size; it does **not** promise an equivalent reduction in installed storage.
+- Compared with the preserved pre-compression APKs, each variant has the same ZIP entry set and the same native-library paths; no APK entries were missing or added. All three ABIs retain 15 native libraries each. APK signatures verify with APK Signature Scheme v2, and the certificate SHA-256 matches the pre-compression build. Package identity remains `com.music.audify`, version **1.9.6 (48)**.
+- The universal APK's largest remaining payloads are ONNX Runtime, Discord SDK, Conscrypt, FFmpeg, DEX files and bundled Wear OS APK. These are retained because they provide existing features or runtime components. No duplicate large font/image/native-resource hashes were found in the inspected APK entries.
+- `:sharedUi:jvmTest`, `:app:compileProdReleaseKotlin` and `:app:assembleProdRelease` completed successfully in the release build invocation; the first two tasks were up-to-date. Release packaging, resource shrinking and R8 completed.
+- **Device acceptance is still pending:** the RMX3950 was not connected to ADB during this build, so no in-place installation, native-library load test on hardware, or startup/logcat check is claimed here.
+
+## Not included as shipped app features
+
+- The merged social-domain work and Phase 1 server design are groundwork/documentation, not a completed social backend or user-facing social feature release.
+- Worker CI changes improve automated checks; they do not mean a production Worker deployment occurred as part of this app release.
