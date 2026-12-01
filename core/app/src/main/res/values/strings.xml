@@ -1349,7 +1349,7 @@ Project: AUDIFY
   <string name="sync_downloaded_playlists">Keep playlists updated</string>
   <string name="sync_downloaded_playlists_subtitle">Checks twice a day and downloads songs newly added to your downloaded playlists</string>
   <string name="download_liked_songs">Keep Liked Music downloaded</string>
-  <string name="download_liked_songs_subtitle">Downloads your Liked Music once, then adds new likes automatically</string>
+  <string name="download_liked_songs_subtitle">Keeps your Liked Music playlist available offline and syncs new likes in the background.</string>
   <string name="playlist_sync_ask_title">New songs in %1$s: %2$d</string>
   <string name="playlist_sync_ask_text">Tap to download</string>
   <string name="playlist_sync_done_title">Added to %1$s: %2$d</string>
@@ -1562,7 +1562,7 @@ Project: AUDIFY
   <string name="haptic_feedback" translatable="false">Haptic feedback</string>
   <string name="haptic_feedback_subtitle" translatable="false">Vibrate for taps, selections and playback controls</string>
   <string name="auto_download_liked_songs" translatable="false">Download songs as you like them</string>
-  <string name="auto_download_liked_songs_subtitle" translatable="false">Save each song to Downloads when you like it. Wi-Fi-only rules still apply.</string>
+  <string name="auto_download_liked_songs_subtitle" translatable="false">Downloads each song immediately after you like it. Wi-Fi-only rules still apply.</string>
     <string name="crossfade_on_skip">Crossfade on next/previous</string>
     <string name="crossfade_on_skip_subtitle" translatable="false">Fades into the song you skip to, and the cover dissolves along with it</string>
     <string name="local_playlist_subtitle" translatable="false">Local playlist - %1$d tracks</string>

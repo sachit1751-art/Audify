@@ -463,14 +463,18 @@ fun SettingsScreen(
         automixModelStep = 0
         AutomixModels.start(context)
     }
-    // Automix tidak boleh menyala tanpa modelnya (mis. data lama atau hasil restore).
+    // A stale restored Automix preference must not leave the feature enabled
+    // without its verified models. Merely opening Settings is a passive check:
+    // only the user's explicit ON action below may ask to download them.
     LaunchedEffect(smartFade, automixDownloading) {
         val ready = withContext(Dispatchers.IO) { AutomixModels.isReady(context) }
         automixModelsReady = ready
         if (smartFade) {
             if (!ready) {
                 AppSettings.setSmartFadeEnabled(false)
-                automixModelStep = 1
+                // Do not show the download confirmation during Settings entry.
+                // The next explicit attempt to enable Automix opens it.
+                automixModelStep = 0
             }
         }
     }
@@ -991,20 +995,32 @@ fun SettingsScreen(
             }
             val autoDownloadLikedTitle = stringResource(R.string.auto_download_liked_songs)
             row(autoDownloadLikedTitle, "liked", "favourites", "automatic", "background") {
-                SettingsSubRow(
+                SettingsRow(
+                    icon = SfIcons.Download,
                     title = autoDownloadLikedTitle,
-                    checked = autoDownloadLikedSongs,
-                    onCheckedChange = AppSettings::setAutoDownloadLikedSongs,
                     subtitle = stringResource(R.string.auto_download_liked_songs_subtitle),
+                    trailing = {
+                        IosSwitch(
+                            checked = autoDownloadLikedSongs,
+                            onCheckedChange = AppSettings::setAutoDownloadLikedSongs,
+                        )
+                    },
+                    onClick = { AppSettings.setAutoDownloadLikedSongs(!autoDownloadLikedSongs) },
                 )
             }
             val downloadLikedTitle = stringResource(R.string.download_liked_songs)
             row(downloadLikedTitle, "liked music", "offline", "automatic") {
-                SettingsSubRow(
+                SettingsRow(
+                    icon = SfIcons.LibraryMusic,
                     title = downloadLikedTitle,
-                    checked = downloadLikedSongs,
-                    onCheckedChange = AppSettings::setDownloadLikedSongs,
                     subtitle = stringResource(R.string.download_liked_songs_subtitle),
+                    trailing = {
+                        IosSwitch(
+                            checked = downloadLikedSongs,
+                            onCheckedChange = AppSettings::setDownloadLikedSongs,
+                        )
+                    },
+                    onClick = { AppSettings.setDownloadLikedSongs(!downloadLikedSongs) },
                 )
             }
             val exportDownloadsTitle = stringResource(R.string.export_compatible_downloads)
