@@ -156,7 +156,10 @@ private const val RECENTS_TITLE = "Recents"
 
 /** Speed dial leads Home, above Listen again and Recents, wherever the feed put it. */
 private fun List<HomeShelf>.withoutSpeedDial(): List<HomeShelf> =
-    filterNot { shelf -> shelf.title.trim().equals(LOCAL_SPEED_DIAL_TITLE, ignoreCase = true) }
+    filterNot { shelf ->
+        shelf.title.trim().equals(LOCAL_SPEED_DIAL_TITLE, ignoreCase = true) &&
+            !isQuickPicksShelfTitle(shelf.title)
+    }
 private const val RECENT_TRACKS_PER_COLUMN = 4
 private const val QUICK_PICKS_ROWS = 3
 private val QUICK_PICK_COLUMN_WIDTH = 286.dp

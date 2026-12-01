@@ -2847,8 +2847,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         libraryLoadJob?.cancel()
         libraryLoadJob = viewModelScope.launch {
             val context = getApplication<Application>()
+            val downloaded = runCatching { LocalMediaRepository.getDownloadedSongs(context) }
+                .onFailure { Log.w("Audify", "Downloaded music scan failed: ${it.javaClass.simpleName}") }
+                .getOrDefault(emptyList())
             val state = if (!LocalMediaRepository.canReadLocalMusic(context)) {
-                UiState.Error(text(R.string.storage_required_read), retryable = false)
+                if (downloaded.isNotEmpty()) UiState.Success(downloaded)
+                else UiState.Error(text(R.string.storage_required_read), retryable = false)
             } else {
                 val scan = try {
                     LocalMediaRepository.getLocalMusicScan(context)
@@ -2860,8 +2864,22 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                         LocalMediaRepository.LocalMusicScanIssue.QUERY_FAILED,
                     )
                 }
+                val combinedScan = when (scan) {
+                    is LocalMediaRepository.LocalMusicScanResult.Complete ->
+                        LocalMediaRepository.LocalMusicScanResult.Complete(
+                            (scan.songs + downloaded).distinctBy { it.localUri ?: it.videoId },
+                        )
+                    is LocalMediaRepository.LocalMusicScanResult.Partial ->
+                        LocalMediaRepository.LocalMusicScanResult.Partial(
+                            (scan.songs + downloaded).distinctBy { it.localUri ?: it.videoId },
+                            scan.issue,
+                        )
+                    is LocalMediaRepository.LocalMusicScanResult.Failed ->
+                        if (downloaded.isNotEmpty()) LocalMediaRepository.LocalMusicScanResult.Complete(downloaded)
+                        else scan
+                }
                 localLibraryUiState(
-                    scan = scan,
+                    scan = combinedScan,
                     noAudioMessage = text(R.string.no_local_audio_found),
                     partialMessage = text(R.string.local_library_scan_partial),
                     failedMessage = text(R.string.local_library_scan_failed),

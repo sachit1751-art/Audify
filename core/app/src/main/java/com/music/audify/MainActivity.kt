@@ -412,6 +412,13 @@ import java.util.Locale
 
 /** A full first screen of a native YouTube Music radio before AutoPlay tops it up. */
 /** How much of an artist page's header scrolls away before the top fade begins. */
+/** Keep the provider's Quick Picks shelf: its music tracks can be flagged as videos internally. */
+private fun List<HomeShelf>.withoutVideosPreservingQuickPicks(): List<HomeShelf> =
+    flatMap { shelf ->
+        if (isQuickPicksShelfTitle(shelf.title)) listOf(shelf)
+        else listOf(shelf).withoutVideos()
+    }
+
 private const val TOP_FADE_START = 0.55f
 
 /** How much of the header's height the fade takes to reach full strength. */
@@ -1031,7 +1038,7 @@ private fun AudifyApp(
         if (loaded != null && (hideHomeVideos || hideHomeRecents || hideExplicitContent)) {
             var shelves = loaded.data
             if (hideHomeRecents) shelves = shelves.filterNot { it.title == YtMusicRepository.RECENT_TITLE }
-            if (hideHomeVideos) shelves = shelves.withoutVideos()
+            if (hideHomeVideos) shelves = shelves.withoutVideosPreservingQuickPicks()
             if (hideExplicitContent) {
                 shelves = shelves.mapNotNull { shelf ->
                     val visible = shelf.items.filter { isVisibleWithExplicitFilter(it.isExplicit, true) }
@@ -6449,7 +6456,7 @@ private fun AudifyApp(
             // Recents stays in this list while it is hidden, so it can be shown again.
             val layoutShelves = remember(homeState, hideHomeVideos) {
                 val loaded = (homeState as? UiState.Success)?.data.orEmpty()
-                if (hideHomeVideos) loaded.withoutVideos() else loaded
+                if (hideHomeVideos) loaded.withoutVideosPreservingQuickPicks() else loaded
             }
             HomeLayoutDialog(
                 hazeState = hazeState,

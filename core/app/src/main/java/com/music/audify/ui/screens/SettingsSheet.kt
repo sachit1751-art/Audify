@@ -179,6 +179,8 @@ import com.music.audify.ui.components.languageDisplayNameRes
 import com.music.audify.ui.components.MessageState
 import com.music.audify.ui.components.SearchField
 import com.music.audify.ui.components.liquidGlassRim
+import com.music.audify.ui.components.liquidGlass
+import com.music.audify.ui.components.LocalLiquidGlassEnabled
 import com.music.audify.ui.components.thumbnailBorder
 import com.music.audify.ui.performance.resolvePerformanceRefreshRate
 import com.music.audify.ui.performance.supportedPerformanceRefreshRates
@@ -4008,6 +4010,7 @@ internal fun SettingsGroup(
     topSpacing: Dp = 26.dp,
     content: @Composable () -> Unit,
 ) {
+    val useLiquidGlass = LocalLiquidGlassEnabled.current && isGlassSupported()
     if (header != null) {
         Text(
             text = header.uppercase(Locale.ROOT),
@@ -4028,7 +4031,10 @@ internal fun SettingsGroup(
             .fillMaxWidth()
             .padding(horizontal = GROUP_INSET)
             .clip(GroupShape)
-            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .then(
+                if (useLiquidGlass) Modifier.liquidGlass(GroupShape)
+                else Modifier.background(MaterialTheme.colorScheme.surfaceVariant),
+            )
             .border(
                 1.dp,
                 MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.28f),
@@ -4133,10 +4139,9 @@ internal fun SettingsRow(
                     text = title,
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onBackground,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
-                    // Judul yang mengalah saat sempit; badge diukur lebih dulu dan tetap utuh.
-                    modifier = Modifier.weight(1f, fill = false),
+                    modifier = Modifier.weight(1f),
                 )
                 if (badge != null) {
                     Spacer(Modifier.width(8.dp))
@@ -4201,9 +4206,9 @@ internal fun SettingsSubRow(
                     text = title,
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onBackground,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false),
+                    modifier = Modifier.weight(1f),
                 )
                 if (badge != null) {
                     Spacer(Modifier.width(8.dp))

@@ -2707,40 +2707,10 @@ internal fun LyricsPanel(
     )
     val returnDescription = stringResource(Res.string.back_to_current_line)
     Box(modifier.clipToBounds()) {
-        // Apple Music-style artwork wash: the cover crossfades on track changes,
-        // then stays heavily blurred and subdued so lyric contrast remains the
-        // priority. This is a background layer, never part of the scroll list.
-        if (!artworkUrl.isNullOrBlank()) {
-            AnimatedContent(
-                targetState = artworkUrl,
-                transitionSpec = {
-                    fadeIn(tween(700)) togetherWith fadeOut(tween(700))
-                },
-                label = "lyricsArtworkBackground",
-                modifier = Modifier.fillMaxSize(),
-            ) { cover ->
-                AsyncImage(
-                    model = cover,
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .blur(48.dp, BlurredEdgeTreatment.Unbounded)
-                        .graphicsLayer { alpha = 0.30f },
-                )
-            }
-            Box(
-                Modifier
-                    .fillMaxSize()
-                    .background(
-                        Brush.verticalGradient(
-                            0f to Color.Black.copy(alpha = 0.30f),
-                            0.55f to Color.Black.copy(alpha = 0.48f),
-                            1f to Color.Black.copy(alpha = 0.62f),
-                        ),
-                    ),
-            )
-        }
+        // The player already paints one full-screen, blurred artwork backdrop
+        // behind this panel. A second cover here creates a dark rectangle with
+        // hard edges around the lyrics. Keep the panel transparent so the same
+        // artwork wash continues behind the words and out to the player edges.
         LyricsPanelList(
             lines = lines,
             subLines = subLines,

@@ -1348,7 +1348,7 @@ Project: AUDIFY
   <string name="export_compatible_downloads">Export compatible downloads</string>
   <string name="sync_downloaded_playlists">Keep playlists updated</string>
   <string name="sync_downloaded_playlists_subtitle">Checks twice a day and downloads songs newly added to your downloaded playlists</string>
-  <string name="download_liked_songs">Automatically download liked songs</string>
+  <string name="download_liked_songs">Keep Liked Music downloaded</string>
   <string name="download_liked_songs_subtitle">Downloads your Liked Music once, then adds new likes automatically</string>
   <string name="playlist_sync_ask_title">New songs in %1$s: %2$d</string>
   <string name="playlist_sync_ask_text">Tap to download</string>
@@ -1561,7 +1561,7 @@ Project: AUDIFY
   <string name="version_switch_in_party">Everyone in Listen Together hears the same version</string>
   <string name="haptic_feedback" translatable="false">Haptic feedback</string>
   <string name="haptic_feedback_subtitle" translatable="false">Vibrate for taps, selections and playback controls</string>
-  <string name="auto_download_liked_songs" translatable="false">Automatically download liked songs</string>
+  <string name="auto_download_liked_songs" translatable="false">Download songs as you like them</string>
   <string name="auto_download_liked_songs_subtitle" translatable="false">Save each song to Downloads when you like it. Wi-Fi-only rules still apply.</string>
     <string name="crossfade_on_skip">Crossfade on next/previous</string>
     <string name="crossfade_on_skip_subtitle" translatable="false">Fades into the song you skip to, and the cover dissolves along with it</string>
