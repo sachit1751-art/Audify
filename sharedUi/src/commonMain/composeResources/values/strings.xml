@@ -19,6 +19,7 @@
 
     <string name="autoplay_queue_description">Similar music, selected to play next</string>
     <string name="bit_depth">%1$d-bit</string>
+    <string name="back_to_current_line">Back to current line</string>
     <string name="cancel">Cancel</string>
     <string name="cast">Cast</string>
     <string name="cast_casting">Casting</string>

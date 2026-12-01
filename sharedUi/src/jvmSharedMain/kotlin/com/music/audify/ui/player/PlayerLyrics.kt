@@ -2035,21 +2035,9 @@ private fun LyricsPanelList(
             listState.layoutInfo.visibleItemsInfo.any { it.index == currentLine }
         }
     }
-    // Paused, there is no song to follow back to, so a hand scroll should sit
-    // wherever it was left rather than snapping back on these timers.
-    LaunchedEffect(browsingByDrag, activeOnScreen, listState.isScrollInProgress, panelPlaying) {
-        if (panelPlaying && browsingByDrag && activeOnScreen && !listState.isScrollInProgress) {
-            delay(600)
-            browsingByDrag = false
-        }
-    }
-
-    LaunchedEffect(browsingByDrag, listState.isScrollInProgress, panelPlaying) {
-        if (panelPlaying && browsingByDrag && !listState.isScrollInProgress) {
-            delay(5_000)
-            browsingByDrag = false
-        }
-    }
+    // Manual browsing stays paused until the reader explicitly returns to the
+    // playing line. Time-based resets fought the user's reading and could pull
+    // the list away after 600 ms or 5 seconds without warning.
 
     // The panel's own journey, published so each row can work out how far
     // behind it should be running. Held as a plain value plus a frame clock
@@ -2697,7 +2685,9 @@ internal fun LyricsPanel(
     modifier: Modifier = Modifier,
 ) {
     val listState = rememberLazyListState()
-    val browsingState = remember { mutableStateOf(false) }
+    // A new track starts following its own lyrics, never the previous track's
+    // manual-browse state.
+    val browsingState = remember(trackKey) { mutableStateOf(false) }
     val followLine = remember { mutableIntStateOf(-1) }
     // Only worth showing while the line being sung is off screen: with it in
     // view the panel hands itself back on its own within a moment.
@@ -2715,7 +2705,7 @@ internal fun LyricsPanel(
         animationSpec = tween(durationMillis = 260, easing = LYRIC_EASING),
         label = "lyricReturn",
     )
-    val returnDescription = stringResource(Res.string.now_playing)
+    val returnDescription = stringResource(Res.string.back_to_current_line)
     Box(modifier.clipToBounds()) {
         // Apple Music-style artwork wash: the cover crossfades on track changes,
         // then stays heavily blurred and subdued so lyric contrast remains the
