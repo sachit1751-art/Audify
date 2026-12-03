@@ -5701,7 +5701,7 @@ private fun WebDavEditorDialog(hazeState: HazeState, onDismiss: () -> Unit) {
         fields = listOf(
             FieldConfig(
                 initial = url,
-                placeholder = stringResource(R.string.webdav_url_hint),
+                placeholder = stringResource(R.string.server_url),
                 keyboardType = KeyboardType.Uri,
             ),
             FieldConfig(
