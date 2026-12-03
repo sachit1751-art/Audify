@@ -8,6 +8,8 @@ Project: AUDIFY
     tools:ignore="UnusedTranslation">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Requested at runtime only when the user explicitly starts recognition. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
 
     <queries>
         <package android:name="com.discord" />

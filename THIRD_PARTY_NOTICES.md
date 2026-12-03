@@ -20,3 +20,27 @@ These adaptations are distributed under GNU GPL version 3, consistent with
 's upstream licence and Audify's project licence. The implementations
 are integrated with Audify's existing Home shelf model, preferences and
 Compose navigation rather than copied as standalone screens.
+
+## Audire music recognition
+
+The music-recognition implementation under
+`core/app/src/main/java/com/music/audify/recognition/` and the recognition UI
+in `core/app/src/main/java/com/music/audify/ui/screens/RecognizeScreen.kt` are
+adapted from Audire: <https://github.com/alexmercerind/audire> (upstream
+revision `410b816ea129df06b7c3c7b3f147165f15ac0b6a`). Audire is distributed
+under GNU GPL version 3. Its copyright and attribution are retained in the
+adapted source headers; the full licence is in `LICENSE`.
+
+The native Shazam signature generator in
+`core/app/src/main/rust/shazam-signature-jni/` is adapted from
+<https://github.com/alexmercerind/shazam-signature-jni>, itself derived from
+SongRec (<https://github.com/marin-m/SongRec>). The imported upstream revision
+is `d0fbc1f610319d318ebf3579f1c0633d052b5129`. It is licensed under GNU GPL
+version 3 or later. The corresponding Rust source, Cargo manifest/lockfile and
+licence are included.
+
+Recognition sends a short PCM audio sample to Shazam's discovery endpoint
+for matching. Microphone permission is requested only after the user taps
+Identify song. Captured audio is held in memory for the request and is not
+persisted by Audify. The recognition-history store is separate from Audify's
+playback history and playlists.

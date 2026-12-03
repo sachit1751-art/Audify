@@ -438,6 +438,12 @@ dependencies {
     implementation("androidx.room:room-ktx:2.8.5")
     annotationProcessor("androidx.room:room-compiler:2.8.5")
 
+    // Audire's Shazam-compatible recognition client and its request models.
+    implementation("com.squareup.retrofit2:retrofit:3.0.0")
+    implementation("com.squareup.retrofit2:converter-gson:3.0.0")
+    implementation("com.google.code.gson:gson:2.13.1")
+    implementation("com.github.f4b6a3:uuid-creator:6.1.1")
+
     // ---- JS module execution: QuickJS VM for style source plugins ----
     // Held at InnerTubeX's version; the same VM runs QuickJsExecutor's module sources.
     implementation("io.github.dokar3:quickjs-kt-android:1.0.18")

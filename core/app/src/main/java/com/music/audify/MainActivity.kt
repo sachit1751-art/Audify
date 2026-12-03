@@ -204,6 +204,8 @@ import com.music.audify.ui.screens.DiscordDialogHost
 import com.music.audify.ui.screens.DiscordScreen
 import com.music.audify.ui.screens.EqualizerScreen
 import com.music.audify.ui.screens.HistoryScreen
+import com.music.audify.ui.screens.RecognizeScreen
+import com.music.audify.ui.screens.RecognitionHistoryScreen
 import com.music.audify.ui.screens.LibraryReplayEntry
 import com.music.audify.ui.screens.rememberSmartPlaylistShelfItems
 import com.music.audify.ui.screens.SMART_PLAYLIST_BROWSE_PREFIX
@@ -3462,6 +3464,25 @@ private fun AudifyApp(
                                 onRetry = viewModel::loadHistory,
                                 contentPadding = listPadding,
                             )
+                        } else if (pageRoute == AppRoute.Recognize) {
+                            RecognizeScreen(
+                                contentPadding = listPadding,
+                                onOpenHistory = { navigator.push(AppRoute.RecognitionHistory) },
+                                onOpenInAudify = { query ->
+                                    navigator.pop()
+                                    selectedTab = TAB_SEARCH
+                                    viewModel.searchFor(query)
+                                },
+                            )
+                        } else if (pageRoute == AppRoute.RecognitionHistory) {
+                            RecognitionHistoryScreen(
+                                contentPadding = listPadding,
+                                onOpenInAudify = { query ->
+                                    navigator.clear()
+                                    selectedTab = TAB_SEARCH
+                                    viewModel.searchFor(query)
+                                },
+                            )
                         } else if (pageRoute is AppRoute.LibraryShowAll) {
                             pageRoute.shelf.let { shelf ->
                                 LibraryGridPage(
@@ -4507,6 +4528,8 @@ private fun AudifyApp(
                         AppRoute.Downloads -> stringResource(R.string.downloads)
                         AppRoute.Discord -> "Discord"
                         AppRoute.History -> stringResource(R.string.history)
+                        AppRoute.Recognize -> "Recognize"
+                        AppRoute.RecognitionHistory -> "Recognition history"
                         is AppRoute.LibraryShowAll -> route.shelf.title
                         is AppRoute.ArtistShelf -> route.shelf.title
                         AppRoute.Moods -> stringResource(R.string.find_your_mood)

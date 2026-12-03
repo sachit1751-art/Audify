@@ -70,3 +70,6 @@ desktop/dist/
 /docs/keystore.properties
 /docs/*.jks
 /docs/*.keystore
+
+# Rust build output
+**/target/
