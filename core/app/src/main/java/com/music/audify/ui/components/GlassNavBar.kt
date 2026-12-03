@@ -121,6 +121,10 @@ fun GlassNavBar(
     pull: MiniPlayerPull? = null,
     /** true = Search a circle of its own beside the pill; false = the last of the pill's tabs. */
     searchSeparate: Boolean = true,
+    onTabDragStart: () -> Unit = {},
+    onTabDragProgress: (Float) -> Unit = {},
+    onTabDragEnd: ((Float, Float) -> Int)? = null,
+    onTabDragCancel: () -> Unit = {},
 ) {
     // Held for the same reason [tabs] is. The glass factory below closes over
     // this shape, and a fresh RoundedCornerShape each pass means a fresh factory
@@ -269,6 +273,10 @@ val haptics = rememberHaptics()
         contentKey = remember(selectedIndex, tabs, contentColor, selectedColor, searchSeparate) {
             listOf(selectedIndex, tabs, contentColor, selectedColor, searchSeparate)
         },
+        onTabDragStart = onTabDragStart,
+        onTabDragProgress = onTabDragProgress,
+        onTabDragEnd = onTabDragEnd,
+        onTabDragCancel = onTabDragCancel,
     ) {
         tabs.forEachIndexed { index, tab ->
             val isSelected = index == selectedIndex

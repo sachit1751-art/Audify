@@ -48,6 +48,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
@@ -195,6 +196,10 @@ fun FloatingBottomBar(
     onTabSelected: (Int) -> Unit,
     hazeState: HazeState,
     modifier: Modifier = Modifier,
+    onTabDragStart: () -> Unit = {},
+    onTabDragProgress: (Float) -> Unit = {},
+    onTabDragEnd: ((Float, Float) -> Int)? = null,
+    onTabDragCancel: () -> Unit = {},
 ) {
     val pillShape = RoundedCornerShape(percent = 50)
     val container = MaterialTheme.colorScheme.surface
@@ -236,6 +241,10 @@ fun FloatingBottomBar(
     val currentTabStepPx by rememberUpdatedState(tabStepPx)
     val currentLastIndex by rememberUpdatedState(tabs.lastIndex)
     val currentOnTabSelected by rememberUpdatedState(onTabSelected)
+    val currentOnTabDragStart by rememberUpdatedState(onTabDragStart)
+    val currentOnTabDragProgress by rememberUpdatedState(onTabDragProgress)
+    val currentOnTabDragEnd by rememberUpdatedState(onTabDragEnd)
+    val currentOnTabDragCancel by rememberUpdatedState(onTabDragCancel)
 
     val pillTargetPx = if (tabStepPx > 0f) {
         selectedIndex * tabStepPx + dragOffset
@@ -319,31 +328,45 @@ fun FloatingBottomBar(
                     // one to the left clamped back onto it and read as no change.
                     var totalDrag = 0f
                     var dragStartIndex = currentSelectedIndex
+                    var velocityTracker = VelocityTracker()
                     detectHorizontalDragGestures(
                         onDragStart = {
                             totalDrag = 0f
                             dragStartIndex = currentSelectedIndex
+                            velocityTracker = VelocityTracker()
+                            currentOnTabDragStart()
                         },
-                        onDragCancel = { dragOffset = 0f },
+                        onDragCancel = {
+                            dragOffset = 0f
+                            currentOnTabDragCancel()
+                        },
                         onDragEnd = {
                             val step = currentTabStepPx
                             if (step > 0f) {
                                 val absoluteIndexFloat = (dragStartIndex + totalDrag / step)
                                     .coerceIn(0f, currentLastIndex.toFloat())
-                                val newIndex = absoluteIndexFloat.roundToInt()
+                                val velocityTabsPerSecond = velocityTracker.calculateVelocity().x / step
+                                val newIndex = currentOnTabDragEnd?.invoke(
+                                    absoluteIndexFloat,
+                                    velocityTabsPerSecond,
+                                ) ?: absoluteIndexFloat.roundToInt()
                                 if (newIndex != currentSelectedIndex) {
                                     currentOnTabSelected(newIndex)
                                 }
+                            } else {
+                                currentOnTabDragCancel()
                             }
                             dragOffset = 0f
                         },
-                        onHorizontalDrag = { _, delta ->
+                        onHorizontalDrag = { change, delta ->
+                            velocityTracker.addPosition(change.uptimeMillis, change.position)
                             val step = currentTabStepPx
                             if (step <= 0f) return@detectHorizontalDragGestures
                             totalDrag += delta
                             val absoluteIndexFloat = (dragStartIndex + totalDrag / step)
                                 .coerceIn(0f, currentLastIndex.toFloat())
                             dragOffset = absoluteIndexFloat * step - currentSelectedIndex * step
+                            currentOnTabDragProgress(absoluteIndexFloat)
 
                             val approxTab = absoluteIndexFloat.roundToInt()
                             if (approxTab != lastHapticTab) {

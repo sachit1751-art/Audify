@@ -106,6 +106,7 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.layout.onSizeChanged
@@ -243,6 +244,10 @@ fun FloatingTabBar(
     sizes: FloatingTabBarSizes = FloatingTabBarDefaults.sizes(),
     elevations: FloatingTabBarElevations = FloatingTabBarDefaults.elevations(),
     contentKey: Any? = null,
+    onTabDragStart: () -> Unit = {},
+    onTabDragProgress: (Float) -> Unit = {},
+    onTabDragEnd: ((Float, Float) -> Int)? = null,
+    onTabDragCancel: () -> Unit = {},
     content: FloatingTabBarScope.() -> Unit
 ) {
     val scrollConnection = rememberFloatingTabBarScrollConnection(
@@ -266,6 +271,10 @@ fun FloatingTabBar(
         sizes = sizes,
         elevations = elevations,
         contentKey = contentKey,
+        onTabDragStart = onTabDragStart,
+        onTabDragProgress = onTabDragProgress,
+        onTabDragEnd = onTabDragEnd,
+        onTabDragCancel = onTabDragCancel,
         content = content
     )
 }
@@ -310,6 +319,10 @@ fun FloatingTabBar(
     sizes: FloatingTabBarSizes = FloatingTabBarDefaults.sizes(),
     elevations: FloatingTabBarElevations = FloatingTabBarDefaults.elevations(),
     contentKey: Any? = null,
+    onTabDragStart: () -> Unit = {},
+    onTabDragProgress: (Float) -> Unit = {},
+    onTabDragEnd: ((Float, Float) -> Int)? = null,
+    onTabDragCancel: () -> Unit = {},
     content: FloatingTabBarScope.() -> Unit
 ) {
     val scope = remember(contentKey, inlineSplitLast) {
@@ -401,7 +414,7 @@ fun FloatingTabBar(
                     sizes = sizes,
                     elevations = elevations,
                     tabBarContentModifier = tabBarContentModifier,
-                    animatedVisibilityScope = this@AnimatedContent
+                    animatedVisibilityScope = this@AnimatedContent,
                 )
             } else {
                 ExpandedBar(
@@ -416,7 +429,11 @@ fun FloatingTabBar(
                     sizes = sizes,
                     elevations = elevations,
                     tabBarContentModifier = tabBarContentModifier,
-                    animatedVisibilityScope = this@AnimatedContent
+                    animatedVisibilityScope = this@AnimatedContent,
+                    onTabDragStart = onTabDragStart,
+                    onTabDragProgress = onTabDragProgress,
+                    onTabDragEnd = onTabDragEnd,
+                    onTabDragCancel = onTabDragCancel,
                 )
             }
         }
@@ -966,7 +983,11 @@ private fun SharedTransitionScope.ExpandedBar(
     sizes: FloatingTabBarSizes,
     elevations: FloatingTabBarElevations,
     tabBarContentModifier: @Composable () -> Modifier,
-    animatedVisibilityScope: AnimatedVisibilityScope
+    animatedVisibilityScope: AnimatedVisibilityScope,
+    onTabDragStart: () -> Unit,
+    onTabDragProgress: (Float) -> Unit,
+    onTabDragEnd: ((Float, Float) -> Int)?,
+    onTabDragCancel: () -> Unit,
 ) {
     val standaloneTab = scope.standaloneTab
     val hasTabGroup = scope.tabs.isNotEmpty()
@@ -1013,7 +1034,11 @@ private fun SharedTransitionScope.ExpandedBar(
                     elevations = elevations,
                     animatedVisibilityScope = animatedVisibilityScope,
                     tabBarContentModifier = tabBarContentModifier,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(1f),
+                    onTabDragStart = onTabDragStart,
+                    onTabDragProgress = onTabDragProgress,
+                    onTabDragEnd = onTabDragEnd,
+                    onTabDragCancel = onTabDragCancel,
                 )
             }
 
@@ -1083,7 +1108,11 @@ private fun SharedTransitionScope.ExpandedTabs(
     elevations: FloatingTabBarElevations,
     animatedVisibilityScope: AnimatedVisibilityScope,
     modifier: Modifier,
-    tabBarContentModifier: @Composable () -> Modifier
+    tabBarContentModifier: @Composable () -> Modifier,
+    onTabDragStart: () -> Unit,
+    onTabDragProgress: (Float) -> Unit,
+    onTabDragEnd: ((Float, Float) -> Int)?,
+    onTabDragCancel: () -> Unit,
 ) {
     val inlineTab = scope.getInlineTab(selectedTabKey)
     val selectedTabIndex = scope.tabs.indexOfFirst { it.key == selectedTabKey }
@@ -1133,6 +1162,10 @@ private fun SharedTransitionScope.ExpandedTabs(
     val currentTabStepPx by rememberUpdatedState(tabStepPx)
     val currentIsRtl by rememberUpdatedState(isRtl)
     val currentTabWidthPx by rememberUpdatedState(tabWidthPx)
+    val currentOnTabDragStart by rememberUpdatedState(onTabDragStart)
+    val currentOnTabDragProgress by rememberUpdatedState(onTabDragProgress)
+    val currentOnTabDragEnd by rememberUpdatedState(onTabDragEnd)
+    val currentOnTabDragCancel by rememberUpdatedState(onTabDragCancel)
 
     // The pill rests in its tab's cell and lifts to stand [PILL_GROW_HEIGHT]
     // taller than the whole bar, keeping the cell's proportions as it grows.
@@ -1230,6 +1263,7 @@ private fun SharedTransitionScope.ExpandedTabs(
                             var dragStartIndex = currentSelectedTabIndex
                             var direction = 1f
                             var step = 0f
+                            var velocityTracker = VelocityTracker()
                             // Decided per drag, not once for the coroutine: on the
                             // standalone tab there is no pill in this row to pick up,
                             // but that is no reason to stop listening for good.
@@ -1243,29 +1277,39 @@ private fun SharedTransitionScope.ExpandedTabs(
                                     direction = if (currentIsRtl) -1f else 1f
                                     totalDrag = 0f
                                     dragStartIndex = currentSelectedTabIndex
+                                    velocityTracker = VelocityTracker()
+                                    currentOnTabDragStart()
                                     pill.startDrag()
                                 },
                                 onDragCancel = {
                                     if (holding) pill.release(currentSelectedTabIndex)
                                     holding = false
+                                    currentOnTabDragCancel()
                                 },
                                 onDragEnd = {
                                     if (!holding) return@detectHorizontalDragGestures
                                     holding = false
                                     val absoluteIndexFloat = (dragStartIndex + totalDrag / step)
                                         .coerceIn(0f, scope.tabs.lastIndex.toFloat())
-                                    val newIndex = absoluteIndexFloat.roundToInt()
+                                    val velocityTabsPerSecond =
+                                        velocityTracker.calculateVelocity().x * direction / step
+                                    val newIndex = currentOnTabDragEnd?.invoke(
+                                        absoluteIndexFloat,
+                                        velocityTabsPerSecond,
+                                    ) ?: absoluteIndexFloat.roundToInt()
                                     pill.release(newIndex)
                                     if (newIndex != currentSelectedTabIndex) {
                                         scope.tabs[newIndex].onClick()
                                     }
                                 },
-                                onHorizontalDrag = { _, delta ->
+                                onHorizontalDrag = { change, delta ->
                                     if (!holding) return@detectHorizontalDragGestures
+                                    velocityTracker.addPosition(change.uptimeMillis, change.position)
                                     totalDrag += delta * direction
                                     val absoluteIndexFloat = (dragStartIndex + totalDrag / step)
                                         .coerceIn(0f, scope.tabs.lastIndex.toFloat())
                                     pill.dragTo(absoluteIndexFloat)
+                                    currentOnTabDragProgress(absoluteIndexFloat)
 
                                     val approximateTab = absoluteIndexFloat.roundToInt()
                                     if (approximateTab != lastHapticTab) {
