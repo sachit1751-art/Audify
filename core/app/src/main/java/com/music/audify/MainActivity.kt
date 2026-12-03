@@ -5700,28 +5700,34 @@ private fun WebDavEditorDialog(hazeState: HazeState, onDismiss: () -> Unit) {
         description = stringResource(R.string.webdav_description),
         fields = listOf(
             FieldConfig(
-                label = stringResource(R.string.server_url),
-                value = url,
+                initial = url,
+                placeholder = stringResource(R.string.webdav_url_hint),
                 keyboardType = KeyboardType.Uri,
             ),
             FieldConfig(
-                label = stringResource(R.string.username),
-                value = username,
-                keyboardType = KeyboardType.Text,
+                initial = username,
+                placeholder = stringResource(R.string.username),
             ),
             FieldConfig(
-                label = stringResource(R.string.password),
-                value = password,
+                initial = password,
+                placeholder = stringResource(R.string.password),
                 keyboardType = KeyboardType.Password,
-                secret = true,
+                isPassword = true,
             ),
         ),
-        onSave = { values ->
-            AppSettings.setWebDavConfig(
-                url = values.getOrElse(0) { "" }.trim(),
-                username = values.getOrElse(1) { "" }.trim(),
-                password = values.getOrElse(2) { "" },
+        canSubmit = { it[0].isNotBlank() },
+        testFailedRes = R.string.webdav_test_failed,
+        onTest = { (serverUrl, user, pass) ->
+            com.music.audify.data.webdav.WebDavRepository.testConnection(
+                serverUrl.trim(),
+                user.trim(),
+                pass,
             )
+        },
+        onSave = { (serverUrl, user, pass) ->
+            AppSettings.setWebDavUrl(serverUrl.trim())
+            AppSettings.setWebDavUsername(user.trim())
+            AppSettings.setWebDavPassword(pass)
             onDismiss()
         },
         onDismiss = onDismiss,
