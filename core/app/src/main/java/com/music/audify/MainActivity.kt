@@ -5727,7 +5727,6 @@ private fun WebDavEditorDialog(hazeState: HazeState, onDismiss: () -> Unit) {
         onDismiss = onDismiss,
     )
 }
-
 @Composable
 private fun SmbEditorDialog(hazeState: HazeState, onDismiss: () -> Unit) {
     val host by AppSettings.smbHost.collectAsStateWithLifecycle()
@@ -5740,17 +5739,39 @@ private fun SmbEditorDialog(hazeState: HazeState, onDismiss: () -> Unit) {
         title = stringResource(R.string.smb),
         description = stringResource(R.string.smb_description),
         fields = listOf(
-            FieldConfig(initial = host, placeholder = stringResource(R.string.smb_server_hint), keyboardType = KeyboardType.Uri),
-            FieldConfig(initial = share, placeholder = stringResource(R.string.smb_share_hint)),
-            FieldConfig(initial = basePath, placeholder = stringResource(R.string.smb_folder_hint)),
-            FieldConfig(initial = username, placeholder = stringResource(R.string.username)),
-            FieldConfig(initial = password, placeholder = stringResource(R.string.password), keyboardType = KeyboardType.Password, isPassword = true),
+            FieldConfig(
+                initial = host,
+                placeholder = stringResource(R.string.smb_server_hint),
+                keyboardType = KeyboardType.Uri,
+            ),
+            FieldConfig(
+                initial = share,
+                placeholder = stringResource(R.string.smb_share_hint),
+            ),
+            FieldConfig(
+                initial = basePath,
+                placeholder = stringResource(R.string.smb_folder_hint),
+            ),
+            FieldConfig(
+                initial = username,
+                placeholder = stringResource(R.string.username),
+            ),
+            FieldConfig(
+                initial = password,
+                placeholder = stringResource(R.string.password),
+                keyboardType = KeyboardType.Password,
+                isPassword = true,
+            ),
         ),
         canSubmit = { it[0].isNotBlank() && it[1].isNotBlank() },
         testFailedRes = R.string.smb_test_failed,
         onTest = { (serverHost, serverShare, folder, user, pass) ->
             com.music.audify.data.smb.SmbRepository.testConnection(
-                serverHost.trim(), serverShare.trim(), folder.trim(), user.trim(), pass,
+                serverHost.trim(),
+                serverShare.trim(),
+                folder.trim(),
+                user.trim(),
+                pass,
             )
         },
         onSave = { (serverHost, serverShare, folder, user, pass) ->
@@ -5772,7 +5793,7 @@ private fun ListenBrainzLoginDialog(
     onDismiss: () -> Unit,
 ) {
     val savedToken by AppSettings.listenBrainzToken.collectAsStateWithLifecycle()
-    var tokenInput by remember { mutableStateOf(savedToken) }
+    var tokenInput by remember(savedToken) { mutableStateOf(savedToken) }
     ListenBrainzTokenAlert(
         hazeState = hazeState,
         tokenInput = tokenInput,
@@ -5844,8 +5865,8 @@ private fun ListenTogetherStatusIndicator() {
     }
 }
 
-private fun tween(durationMillis: Int) =
-    androidx.compose.animation.core.tween<Float>(durationMillis)
+private fun <T> floatOrTypedTween(durationMillis: Int) =
+    androidx.compose.animation.core.tween<T>(durationMillis)
 
 @Composable
 private fun LibrarySort.localizedLabel(): String = when (this) {
@@ -5864,13 +5885,13 @@ private fun ActionReveal(visible: Boolean, bounce: Boolean = false, content: @Co
     AnimatedVisibility(
         visible = visible,
         enter = if (bounce) {
-            fadeIn(tween(140)) +
+            fadeIn(floatOrTypedTween(140)) +
                 expandHorizontally(spring(dampingRatio = 0.55f, stiffness = 420f)) +
                 scaleIn(spring(dampingRatio = 0.35f, stiffness = 380f), initialScale = 0.3f)
         } else {
-            fadeIn(tween(180)) + expandHorizontally(tween(220))
+            fadeIn(floatOrTypedTween(180)) + expandHorizontally(floatOrTypedTween(220))
         },
-        exit = fadeOut(tween(120)) + shrinkHorizontally(tween(200)),
+        exit = fadeOut(floatOrTypedTween(120)) + shrinkHorizontally(floatOrTypedTween(200)),
     ) {
         content()
     }
@@ -5892,16 +5913,11 @@ private fun FrostedSortMenu(
     onDismiss: () -> Unit,
 ) {
     FrostedMenuPanel(hazeState = hazeState, onDismiss = onDismiss) {
-        // Date added is one row, Spotify-style: the arrow on it shows
-        // the direction — up for newest first, down for oldest — and
-        // tapping flips it, the rotation animating the flip. Up is
-        // also where a fresh activation lands, newest first being the
-        // point of the feature.
         val dateActive = selected == SongSort.DATE_ADDED_ASC ||
             selected == SongSort.DATE_ADDED_DESC
         val arrowRotation by animateFloatAsState(
             targetValue = if (selected == SongSort.DATE_ADDED_ASC) 180f else 0f,
-            animationSpec = tween(durationMillis = 200),
+            animationSpec = floatOrTypedTween(durationMillis = 200),
             label = "dateAddedArrow",
         )
         Row(
@@ -6021,7 +6037,6 @@ private fun FrostedMenuPanel(
             .clickable(onClick = onDismiss),
         contentAlignment = Alignment.TopEnd,
     ) {
-        // The scrim fades with the pop rather than cutting in and out.
         Box(
             Modifier
                 .matchParentSize()
@@ -6034,8 +6049,6 @@ private fun FrostedMenuPanel(
             shape = shape,
             modifier = Modifier
                 .padding(top = 56.dp, end = 20.dp)
-                // Grows out of the button that opened it, like the alerts do,
-                // and folds back into it on the way out.
                 .macOSPopupMorph(progress = pop, cornerRadius = 28.dp)
                 .iosMenuJelly(touch, 1f, 0f)
                 .width(IntrinsicSize.Max)
@@ -6109,12 +6122,6 @@ private fun SongSort.localizedLabel(): String = when (this) {
 /**
  * Whether this page id is one of the device folders — `local:downloads`,
  * `local:all` and the rest, the pages with Songs / Artists / Albums tabs.
- *
- * Asked rather than `startsWith("local:")` because that prefix covers unlike
- * pages: a folder, one downloaded playlist, and an album or artist grouped out
- * of a folder — the last two plain track listings that want the same chrome
- * every other release page gets. See [Downloads.PLAYLIST_PREFIX] and
- * [LocalGroups.PREFIX] for why they share a namespace at all.
  */
 private fun String?.isDeviceFolder(): Boolean =
     this != null && startsWith("local:") &&
@@ -6125,11 +6132,6 @@ private fun String?.isDeviceFolder(): Boolean =
  * Whether [videoId] is the track playing, and is known to be playing YouTube's
  * own copy — which decides whether the player menu leads with "Revert to
  * original" or with "Upgrade quality".
- *
- * See [QualityUpgrade.isKnownToBePlayingYouTubesOwn] for why "known" is doing
- * real work here: an unresolved track playing off the disk cache is judged by
- * the origin its cache entry was tagged with, and keeps the revert on offer
- * only when the entry has none.
  */
 private fun playingYouTubesOwn(videoId: String, controller: MediaController?): Boolean {
     val item = controller?.currentMediaItem?.takeIf { it.mediaId == videoId } ?: return false
@@ -6149,45 +6151,14 @@ private fun formatDurationText(ms: Long): String {
     return "%d:%02d".format(Locale.ROOT, minutes, seconds)
 }
 
-/**
- * How far short of the end a seek is allowed to land.
- *
- * Seeking to the final millisecond is indistinguishable from the track running
- * out, so it starts the next song — which is not what anyone dragging to the end
- * of the bar, or tapping the last line of a lyric, is asking for. A second back
- * from the end plays the outro instead.
- */
 private const val SEEK_END_GUARD_MS = 1_000L
-
-/**
- * How far a detail page scrolls before its title moves up into the bar.
- *
- * Roughly the height of the sleeve and the credit stacked above the Play pair,
- * so the two titles hand over as the header one leaves rather than sitting on
- * screen together. The bar cross-fades over 220ms, which absorbs the difference
- * between that estimate and a particular page's real header.
- */
 private val DETAIL_TITLE_DROP = 320.dp
-
-/**
- * How fast, a second, a mini-player pull has to be moving when the finger
- * lifts to decide open or closed on its own, wherever it got to — see
- * [MiniPlayerPull]. A flick is a whole gesture; only a slow pull is judged by
- * the distance it covered.
- */
 private val PLAYER_PULL_FLING_VELOCITY = 400.dp
-
-/** M3's own scrim strength, which the player's dim stands in for. */
 private const val PLAYER_SCRIM_ALPHA = 0.32f
 
-/**
- * [content] in a recompose scope of its own, so state read inside it
- * recomposes it alone rather than everything it is written in.
- */
 @Composable
 private fun Isolated(content: @Composable () -> Unit) = content()
 
-/** Longer than the ⋯ menu's exit, so its panel keeps its frost on the way out. */
 private const val SNAPSHOT_RELEASE_DELAY_MS = 400L
 
 private const val TAB_HOME = 0
