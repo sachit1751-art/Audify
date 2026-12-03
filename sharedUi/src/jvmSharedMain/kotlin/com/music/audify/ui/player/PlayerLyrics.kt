@@ -181,6 +181,13 @@ private fun isRtl(text: String): Boolean {
 private fun String.isPlainAsciiForGlyphAnimation(): Boolean =
     all { it.code in 0x20..0x7E }
 
+/** Whether [text] contains an Indic script that needs system-font shaping. */
+private fun usesIndicScript(text: String): Boolean = text.any { ch ->
+    val code = ch.code
+    code in 0x0900..0x0DFF || code in 0x0F00..0x0FFF ||
+        code in 0x1000..0x109F || code in 0x1780..0x17FF
+}
+
 /** Whether [text] carries Arabic-script letters (Persian, Arabic, Urdu…). */
 private fun usesArabicScript(text: String): Boolean = text.any { ch ->
     val code = ch.code
@@ -2814,24 +2821,38 @@ private fun PanelVoice(
     rise: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
-    // Vazirmatn for Persian/Arabic-script lines; Latin lines keep the player's font.
+    // Use a script-capable font for Arabic and Indic lyrics. The app's display
+    // font is optimized for Latin and can render Devanagari matras/combining
+    // marks incorrectly on some Android font fallback paths.
     val arabicScript = remember(line.text) { usesArabicScript(line.text) }
-    val lyricStyle = if (arabicScript) {
-        val vazirmatn = Font(Res.font.vazirmatn_regular)
-        remember(style, vazirmatn) {
-            // Arabic combining marks and ascenders need more vertical room than
-            // the Latin line-height. A tight 41sp box clips/overlaps adjacent
-            // rows on some Android font renderers.
+    val indicScript = remember(line.text) { usesIndicScript(line.text) }
+    val lyricStyle = when {
+        arabicScript -> {
+            val vazirmatn = Font(Res.font.vazirmatn_regular)
+            remember(style, vazirmatn) {
+                style.copy(
+                    fontFamily = FontFamily(vazirmatn),
+                    lineHeight = maxOf(style.lineHeight.value, style.fontSize.value * 1.5f).sp,
+                    lineHeightStyle = LineHeightStyle(
+                        LineHeightStyle.Alignment.Center,
+                        LineHeightStyle.Trim.None,
+                    ),
+                )
+            }
+        }
+        indicScript -> remember(style) {
             style.copy(
-                fontFamily = FontFamily(vazirmatn),
-                lineHeight = maxOf(style.lineHeight.value, style.fontSize.value * 1.5f).sp,
+                fontFamily = FontFamily.Default,
+                letterSpacing = 0.sp,
+                lineHeight = maxOf(style.lineHeight.value, style.fontSize.value * 1.55f).sp,
                 lineHeightStyle = LineHeightStyle(
                     LineHeightStyle.Alignment.Center,
                     LineHeightStyle.Trim.None,
                 ),
             )
         }
-    } else style
+        else -> style
+    }
     // The line being sung is white; every other one — sung or still to come —
     // takes the sleeve's tint, as the rest of the player's secondary text does
     // (see [LocalPlayerTint]). Faded across the handover rather than cut, so a
