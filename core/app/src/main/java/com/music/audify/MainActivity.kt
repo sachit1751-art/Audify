@@ -189,6 +189,7 @@ import com.music.audify.ui.components.VolumeHud
 import com.music.audify.ui.navigation.AppDestination
 import com.music.audify.ui.navigation.resolveTabDragSegment
 import com.music.audify.ui.navigation.resolveTabDragTarget
+import com.music.audify.ui.navigation.TabPageDragCommand
 import com.music.audify.ui.components.CoverFlightHost
 import com.music.audify.ui.components.CoverFlightLayer
 import com.music.audify.ui.components.LocalCoverVisibilityScope
@@ -415,6 +416,7 @@ import dev.chrisbanes.haze.materials.HazeMaterials
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
 import java.util.Locale
 
 /** A full first screen of a native YouTube Music radio before AutoPlay tops it up. */
@@ -1608,6 +1610,15 @@ private fun AudifyApp(
             if (showListenTogetherTab) add(BottomTab(listenTogetherTabLabel, SfIcons.Groups))
             add(BottomTab(settingsLabel, Icons.Rounded.Settings))
         }
+    }
+    // These are positions in the visible bar, not values of selectedTab:
+    // Search is an internal page and is deliberately not a bottom-bar item.
+    val togetherTabIndex = if (showListenTogetherTab) 3 else -1
+    val settingsTabIndex = tabs.lastIndex
+    val selectedBarIndex = when {
+        showListenTogetherTab && route == AppRoute.ListenTogether -> togetherTabIndex
+        AppRoute.Settings in navigator -> settingsTabIndex
+        else -> selectedTab.coerceAtMost(TAB_LIBRARY)
     }
     // Search remains an action/destination; Together is an optional primary tab.
 
@@ -3228,8 +3239,12 @@ private fun AudifyApp(
                 .snapshotBackdropSource(pageBackdrop),
         ) {
             val currentPageDestination = when {
+                visibleEntry?.route == AppRoute.Settings -> AppDestination.PrimaryTab(settingsTabIndex)
+                showListenTogetherTab && visibleEntry?.route == AppRoute.ListenTogether ->
+                    AppDestination.PrimaryTab(togetherTabIndex)
                 visibleEntry != null -> AppDestination.Route(visibleEntry)
                 detail != null -> AppDestination.Release(detail.browseId)
+                selectedTab in TAB_HOME..TAB_LIBRARY -> AppDestination.PrimaryTab(selectedTab)
                 else -> AppDestination.Tab(selectedTab)
             }
             val pageTransitionState = remember {
@@ -3237,21 +3252,78 @@ private fun AudifyApp(
             }
             val pageTransition = rememberTransition(pageTransitionState)
             var tabPageDragActive by remember { mutableStateOf(false) }
-            var tabPageDragStartIndex by remember { mutableIntStateOf(selectedTab) }
-            var tabPageDragJob by remember { mutableStateOf<Job?>(null) }
+            var tabPageDragStartIndex by remember { mutableIntStateOf(selectedBarIndex) }
+            var tabPageDragStartDestination by remember { mutableStateOf(currentPageDestination) }
+            val tabPageDragCommands = remember { Channel<TabPageDragCommand>(Channel.CONFLATED) }
 
-            suspend fun seekPageForTabPosition(position: Float, startIndex: Int) {
-                val segment = resolveTabDragSegment(position, startIndex, TAB_LIBRARY)
+            suspend fun seekPageForTabPosition(
+                position: Float,
+                startIndex: Int,
+                startDestination: AppDestination,
+            ) {
+                val segment = resolveTabDragSegment(position, startIndex, tabs.lastIndex)
                 if (segment.exactIndex != null) {
-                    pageTransitionState.snapTo(AppDestination.Tab(segment.exactIndex))
+                    val destination = if (segment.exactIndex == startIndex) {
+                        startDestination
+                    } else {
+                        AppDestination.PrimaryTab(segment.exactIndex)
+                    }
+                    pageTransitionState.snapTo(destination)
                 } else {
                     // Keep the finger's absolute position while moving across
                     // several pages: each segment starts at the tab just crossed.
                     pageTransitionState.seekTo(
                         fraction = segment.fraction,
-                        targetState = AppDestination.Tab(segment.targetIndex),
+                        targetState = AppDestination.PrimaryTab(segment.targetIndex),
                     )
                 }
+            }
+
+            // A single consumer applies drag samples in order. The conflated
+            // channel keeps the newest finger position when frames arrive faster
+            // than the transition can be updated, without overlapping seekTo calls.
+            LaunchedEffect(tabPageDragCommands, tabs.lastIndex) {
+                for (command in tabPageDragCommands) {
+                    when (command) {
+                        is TabPageDragCommand.Seek -> {
+                            seekPageForTabPosition(
+                                command.position,
+                                command.startIndex,
+                                command.startDestination,
+                            )
+                        }
+                        is TabPageDragCommand.Settle -> {
+                            seekPageForTabPosition(
+                                command.position,
+                                command.startIndex,
+                                command.startDestination,
+                            )
+                            val swipeSpeed = kotlin.math.abs(
+                                command.velocityTabsPerSecond.takeIf { it.isFinite() } ?: 0f,
+                            )
+                            pageTransitionState.animateTo(
+                                AppDestination.PrimaryTab(command.targetIndex),
+                                animationSpec = spring(
+                                    dampingRatio = 0.86f,
+                                    stiffness = (520f + swipeSpeed * 80f).coerceIn(520f, 900f),
+                                ),
+                            )
+                            tabPageDragActive = false
+                        }
+                        is TabPageDragCommand.Cancel -> {
+                            pageTransitionState.animateTo(command.destination)
+                            tabPageDragActive = false
+                        }
+                    }
+                }
+            }
+
+            val dragStartTabIndex = when {
+                detail != null -> null
+                visibleEntry == null -> selectedBarIndex
+                AppRoute.Settings in navigator -> settingsTabIndex
+                showListenTogetherTab && AppRoute.ListenTogether in navigator -> togetherTabIndex
+                else -> null
             }
 
             LaunchedEffect(currentPageDestination, tabPageDragActive) {
@@ -3261,23 +3333,22 @@ private fun AudifyApp(
             }
 
             val onTabDragStart: () -> Unit = {
-                if (visibleEntry == null && detail == null && selectedTab in 0..TAB_LIBRARY) {
-                    tabPageDragJob?.cancel()
-                    tabPageDragStartIndex = selectedTab
+                if (dragStartTabIndex != null && dragStartTabIndex in tabs.indices) {
+                    tabPageDragStartIndex = dragStartTabIndex
+                    tabPageDragStartDestination = currentPageDestination
                     tabPageDragActive = true
                 }
             }
 
             val onTabDragProgress: (Float) -> Unit = { position ->
-                // The three content tabs are pages in this container. Settings
-                // and Listen Together are pushed routes and keep their own
-                // established navigation transition.
-                if (visibleEntry == null && detail == null && selectedTab in 0..TAB_LIBRARY) {
-                    tabPageDragActive = true
-                    tabPageDragJob?.cancel()
-                    tabPageDragJob = scope.launch {
-                        seekPageForTabPosition(position, tabPageDragStartIndex)
-                    }
+                if (tabPageDragActive && tabPageDragStartIndex in tabs.indices) {
+                    tabPageDragCommands.trySend(
+                        TabPageDragCommand.Seek(
+                            position = position,
+                            startIndex = tabPageDragStartIndex,
+                            startDestination = tabPageDragStartDestination,
+                        ),
+                    )
                 }
             }
 
@@ -3288,39 +3359,25 @@ private fun AudifyApp(
                     lastIndex = tabs.lastIndex,
                 )
 
-                if (visibleEntry == null && detail == null &&
-                    tabPageDragStartIndex in 0..TAB_LIBRARY && targetIndex in 0..TAB_LIBRARY
-                ) {
-                    tabPageDragActive = true
-                    tabPageDragJob?.cancel()
-                    tabPageDragJob = scope.launch {
-                        seekPageForTabPosition(position, tabPageDragStartIndex)
-                        val swipeSpeed = kotlin.math.abs(
-                            velocityTabsPerSecond.takeIf { it.isFinite() } ?: 0f,
-                        )
-                        pageTransitionState.animateTo(
-                            AppDestination.Tab(targetIndex),
-                            animationSpec = spring(
-                                dampingRatio = 0.86f,
-                                stiffness = (520f + swipeSpeed * 80f).coerceIn(520f, 900f),
-                            ),
-                        )
-                        tabPageDragActive = false
-                    }
+                if (tabPageDragActive && tabPageDragStartIndex in tabs.indices) {
+                    tabPageDragCommands.trySend(
+                        TabPageDragCommand.Settle(
+                            position = position,
+                            startIndex = tabPageDragStartIndex,
+                            startDestination = tabPageDragStartDestination,
+                            targetIndex = targetIndex,
+                            velocityTabsPerSecond = velocityTabsPerSecond,
+                        ),
+                    )
+                    targetIndex
                 } else {
-                    tabPageDragJob?.cancel()
-                    tabPageDragActive = false
+                    selectedBarIndex
                 }
-                targetIndex
             }
 
             val onTabDragCancel: () -> Unit = {
                 if (tabPageDragActive) {
-                    tabPageDragJob?.cancel()
-                    tabPageDragJob = scope.launch {
-                        pageTransitionState.animateTo(currentPageDestination)
-                        tabPageDragActive = false
-                    }
+                    tabPageDragCommands.trySend(TabPageDragCommand.Cancel(currentPageDestination))
                 }
             }
 
@@ -3356,8 +3413,16 @@ private fun AudifyApp(
                     transitionSpec = {
                         val initial = initialState
                         val target = targetState
-                        val tabSwap = initial is AppDestination.Tab && target is AppDestination.Tab
-                        val libraryTab = AppDestination.Tab(TAB_LIBRARY)
+                        val initialTabIndex = (initial as? AppDestination.PrimaryTab)?.index
+                            ?: tabPageDragStartIndex.takeIf {
+                                tabPageDragActive && initial == tabPageDragStartDestination
+                            }
+                        val targetTabIndex = (target as? AppDestination.PrimaryTab)?.index
+                            ?: tabPageDragStartIndex.takeIf {
+                                tabPageDragActive && target == tabPageDragStartDestination
+                            }
+                        val tabSwap = initialTabIndex != null && targetTabIndex != null
+                        val libraryTab = AppDestination.PrimaryTab(TAB_LIBRARY)
                         fun AppDestination.isShowAll() =
                             (this as? AppDestination.Route)?.entry?.route is AppRoute.LibraryShowAll
                         val libraryShowAllSwap = (initial.isShowAll() && target == libraryTab) ||
@@ -3369,8 +3434,7 @@ private fun AudifyApp(
                             // tabs, Library sub-pages, Settings and other routes
                             // all use the same restrained directional movement.
                             val forward = when {
-                                tabSwap -> target.index >=
-                                    initial.index
+                                tabSwap -> targetTabIndex!! >= initialTabIndex!!
                                 libraryShowAllSwap -> target.isShowAll()
                                 initial is AppDestination.Route && target is AppDestination.Route ->
                                     target.entry.id >= initial.entry.id
@@ -3428,7 +3492,12 @@ private fun AudifyApp(
                         pageScrollHolder.key = key
                         pageScroll.floatValue = pageScrollByKey[key] ?: 0f
                     }
-                    val pageRoute = (destination as? AppDestination.Route)?.entry?.route
+                        val pageRoute = (destination as? AppDestination.Route)?.entry?.route
+                            ?: when ((destination as? AppDestination.PrimaryTab)?.index) {
+                                settingsTabIndex -> AppRoute.Settings
+                                togetherTabIndex -> AppRoute.ListenTogether
+                                else -> null
+                            }
                     val live = (destination as? AppDestination.Release)?.let { release ->
                         detailStack.lastOrNull()?.takeIf { it.browseId == release.browseId }
                     }
@@ -4018,7 +4087,11 @@ private fun AudifyApp(
                                     null
                                 },
                             )
-                        } else when ((destination as? AppDestination.Tab)?.index ?: selectedTab) {
+                        } else when (
+                            (destination as? AppDestination.PrimaryTab)?.index
+                                ?: (destination as? AppDestination.Tab)?.index
+                                ?: selectedTab
+                        ) {
                             TAB_HOME -> HomeScreen(
                                 state = visibleHomeState,
                                 listState = homeListState,
@@ -4415,7 +4488,10 @@ private fun AudifyApp(
                         LocalPlayingBarsMotion provides barsMotion,
                         LocalCoverVisibilityScope provides this@AnimatedContent,
                     ) {
-                        if (destination is AppDestination.Tab) {
+                        val primaryTabIndex = (destination as? AppDestination.PrimaryTab)?.index
+                        if (destination is AppDestination.Tab ||
+                            (primaryTabIndex != null && primaryTabIndex in TAB_HOME..TAB_LIBRARY)
+                        ) {
                             pageContent()
                         } else {
                             pageKeysSeen += key
@@ -4897,17 +4973,8 @@ private fun AudifyApp(
                 // One tab handler, whichever bar is drawing it.
                 // A tab is a fresh start: everything pushed over the old one —
                 // routes and release pages alike — goes with it.
-                // Together is inserted before Settings when enabled; keep the
-                // selected index and Settings action aligned with that layout.
-                val togetherTabIndex = 3
-                val settingsTabIndex = if (showListenTogetherTab) 4 else 3
-                val selectedBarIndex = if (route == AppRoute.ListenTogether && showListenTogetherTab) {
-                    togetherTabIndex
-                } else if (AppRoute.Settings in navigator) {
-                    settingsTabIndex
-                } else {
-                    selectedTab.coerceAtMost(TAB_LIBRARY)
-                }
+                // Together is inserted before Settings when enabled; the indices
+                // above are shared with the interactive page transition.
                 val onTabSelected: (Int) -> Unit = tabSelected@{ barIndex ->
                     if (showListenTogetherTab && barIndex == togetherTabIndex) {
                         navigator.clear()

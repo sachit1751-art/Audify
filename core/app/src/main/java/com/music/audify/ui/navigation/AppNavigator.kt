@@ -173,6 +173,11 @@ sealed interface AppDestination {
         override val key: String get() = "tab:$index"
     }
 
+    /** A page represented by a visible bottom-bar tab, including route-backed tabs. */
+    data class PrimaryTab(val index: Int) : AppDestination {
+        override val key: String get() = "primary-tab:$index"
+    }
+
     data class Route(val entry: RouteEntry) : AppDestination {
         override val key: String get() = "route:${entry.id}"
     }

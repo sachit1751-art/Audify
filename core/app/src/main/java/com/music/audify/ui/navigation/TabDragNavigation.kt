@@ -10,6 +10,25 @@ internal data class TabDragSegment(
     val exactIndex: Int? = null,
 )
 
+/** Commands are consumed by one coroutine so a new finger sample cannot race an older seek. */
+internal sealed interface TabPageDragCommand {
+    data class Seek(
+        val position: Float,
+        val startIndex: Int,
+        val startDestination: AppDestination,
+    ) : TabPageDragCommand
+
+    data class Settle(
+        val position: Float,
+        val startIndex: Int,
+        val startDestination: AppDestination,
+        val targetIndex: Int,
+        val velocityTabsPerSecond: Float,
+    ) : TabPageDragCommand
+
+    data class Cancel(val destination: AppDestination) : TabPageDragCommand
+}
+
 /**
  * Converts a fractional tab position into a seekable transition segment.
  * [startIndex] determines which side is the outgoing page when moving either way.

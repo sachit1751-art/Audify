@@ -37,6 +37,21 @@ class TabDragNavigationTest {
     }
 
     @Test
+    fun forwardDragCanReachSettingsAfterLibrary() {
+        val segment = resolveTabDragSegment(position = 2.75f, startIndex = 0, lastIndex = 3)
+        assertEquals(3, segment.targetIndex)
+        assertEquals(0.75f, segment.fraction, 0.001f)
+        assertEquals(3, resolveTabDragTarget(2.7f, 0.2f, 3))
+    }
+
+    @Test
+    fun backwardDragFromSettingsTracksLibraryContinuously() {
+        val segment = resolveTabDragSegment(position = 2.75f, startIndex = 3, lastIndex = 3)
+        assertEquals(2, segment.targetIndex)
+        assertEquals(0.25f, segment.fraction, 0.001f)
+    }
+
+    @Test
     fun slowReleaseChoosesNearestTab() {
         assertEquals(0, resolveTabDragTarget(0.49f, 0.2f, 2))
         assertEquals(1, resolveTabDragTarget(0.51f, 0.2f, 2))
