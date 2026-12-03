@@ -5,6 +5,7 @@ package com.music.audify
 import com.music.audify.data.model.HomeShelf
 import com.music.audify.ui.navigation.AppNavigator
 import com.music.audify.ui.navigation.AppRoute
+import com.music.audify.ui.navigation.routeBackedPrimaryTabKeys
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -136,5 +137,35 @@ class AppNavigatorTest {
         assertEquals(AppRoute.SmartPlaylists, navigator.visibleRoute())
         assertTrue(navigator.pop())
         assertNull(navigator.visibleRoute())
+    }
+
+    @Test
+    fun routeBackedPrimaryTabsStayInTheLiveSaveableStateKeys() {
+        assertEquals(
+            setOf("primary-tab:3"),
+            routeBackedPrimaryTabKeys(
+                settingsTabIndex = 3,
+                togetherTabIndex = -1,
+                settingsOnStack = true,
+                togetherOnStack = false,
+            ),
+        )
+        assertEquals(
+            setOf("primary-tab:3", "primary-tab:4"),
+            routeBackedPrimaryTabKeys(
+                settingsTabIndex = 4,
+                togetherTabIndex = 3,
+                settingsOnStack = true,
+                togetherOnStack = true,
+            ),
+        )
+        assertTrue(
+            routeBackedPrimaryTabKeys(
+                settingsTabIndex = 4,
+                togetherTabIndex = 3,
+                settingsOnStack = false,
+                togetherOnStack = false,
+            ).isEmpty(),
+        )
     }
 }

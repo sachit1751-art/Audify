@@ -1540,13 +1540,22 @@ private fun AudifyApp(
         detailListStates.keys.retainAll(open)
         localFolderStates.keys.retainAll(open)
     }
+    val showListenTogetherTab by AppSettings.showListenTogetherTab.collectAsStateWithLifecycle()
+    val togetherTabIndex = if (showListenTogetherTab) 3 else -1
+    val settingsTabIndex = if (showListenTogetherTab) 4 else 3
     // Each pushed page's saved state (see the page switcher below), held while
     // the page is on the stack and dropped as it leaves it, so the next visit
     // to the same route starts fresh.
     val pageStates = rememberSaveableStateHolder()
     val pageKeysSeen = remember { mutableSetOf<String>() }
     val livePageKeys = navigator.entries.map { AppDestination.Route(it).key } +
-        detailStack.map { AppDestination.Release(it.browseId).key }
+        detailStack.map { AppDestination.Release(it.browseId).key } +
+        com.music.audify.ui.navigation.routeBackedPrimaryTabKeys(
+            settingsTabIndex = settingsTabIndex,
+            togetherTabIndex = togetherTabIndex,
+            settingsOnStack = AppRoute.Settings in navigator,
+            togetherOnStack = AppRoute.ListenTogether in navigator,
+        )
     LaunchedEffect(livePageKeys) {
         val gone = pageKeysSeen.filter { it !in livePageKeys }
         gone.forEach(pageStates::removeState)
@@ -1596,7 +1605,6 @@ private fun AudifyApp(
     val searchLabel = stringResource(R.string.search)
     val settingsLabel = stringResource(R.string.settings)
     val listenTogetherTabLabel = stringResource(R.string.listen_together_tab)
-    val showListenTogetherTab by AppSettings.showListenTogetherTab.collectAsStateWithLifecycle()
     val historyLabel = stringResource(R.string.history)
     val replayLabel = stringResource(R.string.replay)
     val queueLabel = stringResource(R.string.queue)
@@ -1613,8 +1621,8 @@ private fun AudifyApp(
     }
     // These are positions in the visible bar, not values of selectedTab:
     // Search is an internal page and is deliberately not a bottom-bar item.
-    val togetherTabIndex = if (showListenTogetherTab) 3 else -1
-    val settingsTabIndex = tabs.lastIndex
+    // The optional Together tab sits directly before Settings; these indices
+    // were derived above as well, where saveable page keys are collected.
     val selectedBarIndex = when {
         showListenTogetherTab && route == AppRoute.ListenTogether -> togetherTabIndex
         AppRoute.Settings in navigator -> settingsTabIndex
@@ -3254,7 +3262,11 @@ private fun AudifyApp(
             var tabPageDragActive by remember { mutableStateOf(false) }
             var tabPageDragStartIndex by remember { mutableIntStateOf(selectedBarIndex) }
             var tabPageDragStartDestination by remember { mutableStateOf(currentPageDestination) }
-            val tabPageDragCommands = remember { Channel<TabPageDragCommand>(Channel.CONFLATED) }
+            // Do not conflate page positions. A fast drag can cross an exact tab
+            // boundary between frames; dropping that sample leaves the seekable
+            // transition anchored to the page before the boundary and makes a
+            // reverse swipe briefly render the page we just left.
+            val tabPageDragCommands = remember { Channel<TabPageDragCommand>(Channel.UNLIMITED) }
 
             suspend fun seekPageForTabPosition(
                 position: Float,
@@ -3279,9 +3291,8 @@ private fun AudifyApp(
                 }
             }
 
-            // A single consumer applies drag samples in order. The conflated
-            // channel keeps the newest finger position when frames arrive faster
-            // than the transition can be updated, without overlapping seekTo calls.
+            // A single consumer applies every drag sample in order, so only one
+            // seekTo can mutate the transition at a time and no tab boundary is lost.
             LaunchedEffect(tabPageDragCommands, tabs.lastIndex) {
                 for (command in tabPageDragCommands) {
                     when (command) {

@@ -187,3 +187,16 @@ sealed interface AppDestination {
         override val key: String get() = browseId
     }
 }
+
+/** Saveable-state keys for route-backed tabs whose visible destination is a PrimaryTab. */
+internal fun routeBackedPrimaryTabKeys(
+    settingsTabIndex: Int,
+    togetherTabIndex: Int,
+    settingsOnStack: Boolean,
+    togetherOnStack: Boolean,
+): Set<String> = buildSet {
+    if (settingsOnStack) add(AppDestination.PrimaryTab(settingsTabIndex).key)
+    if (togetherTabIndex >= 0 && togetherOnStack) {
+        add(AppDestination.PrimaryTab(togetherTabIndex).key)
+    }
+}
