@@ -3,25 +3,22 @@ package com.music.audify.ui.navigation
 import kotlin.math.ceil
 import kotlin.math.floor
 
-/** The adjacent page and fraction represented by a finger's absolute tab position. */
-internal data class TabDragSegment(
-    val targetIndex: Int,
+/** A single adjacent-tab seek step from [fromIndex] toward [toIndex]. */
+internal data class TabDragStep(
+    val fromIndex: Int,
+    val toIndex: Int,
     val fraction: Float,
-    val exactIndex: Int? = null,
 )
 
 /** Commands are consumed by one coroutine so a new finger sample cannot race an older seek. */
 internal sealed interface TabPageDragCommand {
     data class Seek(
         val position: Float,
-        val startIndex: Int,
         val startDestination: AppDestination,
     ) : TabPageDragCommand
 
     data class Settle(
         val position: Float,
-        val startIndex: Int,
-        val startDestination: AppDestination,
         val targetIndex: Int,
         val velocityTabsPerSecond: Float,
     ) : TabPageDragCommand
@@ -30,34 +27,42 @@ internal sealed interface TabPageDragCommand {
 }
 
 /**
- * Converts a fractional tab position into a seekable transition segment.
- * [startIndex] determines which side is the outgoing page when moving either way.
+ * Resolves the immediate adjacent tab pair and fraction for [position].
+ *
+ * Moving right-to-left across position `1.35f` (between `Explore = 1` and `Library = 2`)
+ * anchors at `fromIndex = 2` seeking toward `toIndex = 1` with `fraction = 0.65f`, so
+ * crossing `1.0f` cleanly hands off to the `1 -> 0` segment without flashing `Library` (`2`).
  */
-internal fun resolveTabDragSegment(
+internal fun resolveAdjacentTabDragStep(
     position: Float,
-    startIndex: Int,
+    previousPosition: Float,
     lastIndex: Int,
-): TabDragSegment {
+): TabDragStep {
     require(lastIndex >= 0)
-    val boundedPosition = (position.takeIf(Float::isFinite) ?: startIndex.toFloat())
-        .coerceIn(0f, lastIndex.toFloat())
-    val lowerIndex = floor(boundedPosition).toInt()
-    val upperIndex = ceil(boundedPosition).toInt()
-    if (lowerIndex == upperIndex) {
-        return TabDragSegment(
-            targetIndex = lowerIndex,
-            fraction = 0f,
-            exactIndex = lowerIndex,
-        )
+    val maxPos = lastIndex.toFloat()
+    val current = (position.takeIf(Float::isFinite) ?: 0f).coerceIn(0f, maxPos)
+    val prev = (previousPosition.takeIf(Float::isFinite) ?: current).coerceIn(0f, maxPos)
+
+    val lower = floor(current).toInt().coerceIn(0, lastIndex)
+    val upper = ceil(current).toInt().coerceIn(0, lastIndex)
+    if (lower == upper) {
+        return TabDragStep(fromIndex = lower, toIndex = lower, fraction = 0f)
     }
 
-    val targetIndex = if (startIndex <= lowerIndex) upperIndex else lowerIndex
-    val fraction = if (targetIndex == upperIndex) {
-        boundedPosition - lowerIndex
+    val movingLeft = current < prev || (current == prev && current < floor(current) + 0.5f)
+    return if (movingLeft) {
+        TabDragStep(
+            fromIndex = upper,
+            toIndex = lower,
+            fraction = (upper - current).coerceIn(0f, 1f),
+        )
     } else {
-        upperIndex - boundedPosition
+        TabDragStep(
+            fromIndex = lower,
+            toIndex = upper,
+            fraction = (current - lower).coerceIn(0f, 1f),
+        )
     }
-    return TabDragSegment(targetIndex, fraction.coerceIn(0f, 1f))
 }
 
 /** Selects the nearest tab, allowing a sufficiently fast swipe to carry one tab further. */
