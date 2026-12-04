@@ -53,6 +53,14 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.coroutines.coroutineContext
 
+/** Moves a legacy cache only when the destination is absent; never deletes the source on failure. */
+internal fun moveLegacyAudioCache(legacy: File, destination: File): Boolean {
+    if (!legacy.isDirectory || destination.exists()) return false
+    val parent = destination.parentFile ?: return false
+    if (!parent.exists() && !parent.mkdirs()) return false
+    return legacy.renameTo(destination)
+}
+
 /**
  * On-disk cache of the audio itself, and the read-ahead that fills it.
  *
@@ -235,7 +243,7 @@ object AudioCache {
         evictor.maxBytes = AppSettings.audioCacheLimitBytes.value
         val dir = File(context.noBackupFilesDir, CACHE_DIR_NAME)
         val databaseProvider = StandaloneDatabaseProvider(context)
-        migrateFromCacheDir(File(context.cacheDir, LEGACY_CACHE_DIR_NAME), dir, databaseProvider)
+        migrateFromCacheDir(File(context.cacheDir, LEGACY_CACHE_DIR_NAME), dir)
         cache = SimpleCache(dir, evictor, databaseProvider)
         // Builds before album/explicit/video-aware and credit-aware matching
         // may have cached a completely different recording under a YouTube
@@ -303,20 +311,17 @@ object AudioCache {
      * Moves a cache left in `cacheDir` by an older build to [dir], keeping
      * every track in it. A rename within app storage, so instant and free; the
      * index survives with it, because [SimpleCache] keys its database tables on
-     * the uid file inside the directory. Should the rename fail, the old copy
-     * is deleted rather than left for the system to find.
+     * the uid file inside the directory. If the destination already exists or
+     * the move fails, preserve the legacy cache for a later recovery rather
+     * than deleting offline media that may be the only remaining copy.
      */
-    private fun migrateFromCacheDir(legacy: File, dir: File, databaseProvider: StandaloneDatabaseProvider) {
+    private fun migrateFromCacheDir(legacy: File, dir: File) {
         if (!legacy.isDirectory) return
-        if (!dir.exists()) {
-            dir.parentFile?.mkdirs()
-            if (legacy.renameTo(dir)) {
-                TrackLog.d(TAG, "moved the song cache out of the system-clearable cache directory")
-                return
-            }
+        if (moveLegacyAudioCache(legacy, dir)) {
+            TrackLog.d(TAG, "moved the song cache out of the system-clearable cache directory")
+        } else {
+            TrackLog.w(TAG, "legacy song cache was preserved because migration could not complete")
         }
-        runCatching { SimpleCache.delete(legacy, databaseProvider) }
-            .onFailure { legacy.deleteRecursively() }
     }
 
     /** Drops everything on disk. The listener asked; no grace period. */

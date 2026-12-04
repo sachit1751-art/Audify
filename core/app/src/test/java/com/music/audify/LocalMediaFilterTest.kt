@@ -64,6 +64,13 @@ class LocalMediaFilterTest {
     }
 
     @Test
+    fun chosenAndDownloadedFolderScannersRecognizeDsdExtensions() {
+        assertTrue(LocalMediaRepository.isAudioFileName("Album Track.dsf"))
+        assertTrue(LocalMediaRepository.isAudioFileName("Album Track.dff"))
+        assertTrue(LocalMediaRepository.isAudioFileName("ALBUM TRACK.DSF"))
+    }
+
+    @Test
     fun keepsTracksTheScannerCouldNotTime() {
         // Fragmented-MP4 ALAC scans with duration 0, high-rate DSD with NULL
         // (read back as 0): an unknown length, not a short clip.

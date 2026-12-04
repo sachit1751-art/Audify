@@ -967,24 +967,20 @@ const val MOTION_FRAME_GAP_MS = 25L
  */
 val LocalPlayingBarsMotion = compositionLocalOf { true }
 
-/** Each bar's lowest point; all three peak at full height. */
-private val PLAYING_BAR_MINIMUMS = floatArrayOf(0.38f, 0.78f, 0.52f)
+/** Five staggered voices make a continuous, organic waveform rather than three pulsing columns. */
+private val PLAYING_BAR_PHASES = floatArrayOf(0.2f, 1.35f, 2.1f, 0.85f, 2.75f)
+private val PLAYING_BAR_WEIGHTS = floatArrayOf(0.58f, 0.82f, 1f, 0.78f, 0.52f)
 
-/**
- * Bar [index]'s height at [ms]: up from [minimum] to full and back down over
- * its own period, then the same again in reverse, so the three drift in and
- * out of step rather than marching.
- */
-private fun playingBarHeight(index: Int, minimum: Float, ms: Long): Float {
-    val duration = 520 + index * 130
-    val peak = 260 + index * 50
-    var t = (ms % (2L * duration)).toInt()
-    if (t > duration) t = 2 * duration - t
-    return if (t <= peak) {
-        minimum + (1f - minimum) * t / peak
-    } else {
-        1f - (1f - minimum) * (t - peak) / (duration - peak)
-    }
+private fun playingBarHeight(index: Int, ms: Long): Float {
+    val time = ms / 1_000f
+    val phase = PLAYING_BAR_PHASES[index]
+    // Two gently detuned waves prevent a mechanical, synchronized bounce.
+    val wave = (
+        0.68f * sin(time * 5.1f + phase) +
+            0.32f * sin(time * 8.0f - phase * 0.72f)
+        )
+    val level = 0.5f + 0.5f * wave
+    return 0.16f + level * PLAYING_BAR_WEIGHTS[index] * 0.84f
 }
 
 @Composable
@@ -1012,13 +1008,13 @@ fun SearchPlayingBars(modifier: Modifier = Modifier) {
         modifier = modifier.size(24.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Canvas(Modifier.size(width = 13.dp, height = 14.dp)) {
-            val barWidth = 3.dp.toPx()
-            val step = barWidth + 2.dp.toPx()
+        Canvas(Modifier.size(width = 19.dp, height = 16.dp)) {
+            val barWidth = 2.6.dp.toPx()
+            val step = barWidth + 1.2.dp.toPx()
             val corner = CornerRadius(minOf(2.dp.toPx(), barWidth / 2f))
             val ms = elapsedNanos.longValue / 1_000_000L
-            PLAYING_BAR_MINIMUMS.forEachIndexed { index, minimum ->
-                val height = size.height * playingBarHeight(index, minimum, ms)
+            PLAYING_BAR_PHASES.indices.forEach { index ->
+                val height = size.height * playingBarHeight(index, ms)
                 drawRoundRect(
                     color = playingTint,
                     topLeft = Offset(index * step, size.height - height),

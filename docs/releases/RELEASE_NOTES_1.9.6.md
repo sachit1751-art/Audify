@@ -1,6 +1,6 @@
 ﻿# Audify 1.9.6 (48)
 
-**Release status:** prepared release notes; publication and final production-artifact verification are still pending.
+**Release status:** GitHub draft preparation; production APKs are built and signature-verified. Publication remains pending.
 
 Audify 1.9.6 focuses on playback reliability, lyrics, Home feed stability, local downloads, and settings usability.
 
@@ -46,6 +46,15 @@ Audify 1.9.6 focuses on playback reliability, lyrics, Home feed stability, local
 - Removed the Replay device-counting footer and formatted listening duration using minutes, hours and days where appropriate.
 - Removed the special search-only song-row playback treatment so song rows use consistent current-track styling throughout the app.
 
+## Reliability audit fixes
+
+- Preserved local playlist tracks during backup restore even when they have no provider video ID; local URI/path identity now supports deduplication and removing the correct track.
+- Included local playback identity and media metadata (URI, path, date-added/date-modified and track number) in backup round-trips, while keeping older backups compatible.
+- Prevented a blocked legacy audio-cache migration from deleting the only remaining copy of offline tracks.
+- Added `.dsf` and `.dff` to local audio file discovery.
+- Added regression coverage for playlist identity, backup metadata restoration, DSD file discovery and cache migration safety.
+- Added the missing transport/model dependencies required for the shared recognition source set to compile on the TV target; the working Shazam recognition implementation itself was not modified.
+
 ## Automix
 
 - Fixed model-readiness checks and interrupted-download cleanup from deleting the installed `beat_this_int8.onnx` model.
@@ -59,16 +68,16 @@ Audify 1.9.6 focuses on playback reliability, lyrics, Home feed stability, local
 
   | Variant | Previous | Current | Saved |
   |---|---:|---:|---:|
-  | Universal | 170.24 MiB | **84.34 MiB** | 85.90 MiB (50.46%) |
-  | ARM64 | 74.66 MiB | **43.75 MiB** | 30.91 MiB (41.40%) |
-  | ARMv7 | 59.43 MiB | **41.64 MiB** | 17.79 MiB (29.94%) |
-  | x86_64 | 84.00 MiB | **46.80 MiB** | 37.20 MiB (44.29%) |
+  | Universal | 170.24 MiB | **85.08 MiB** | 85.16 MiB (50.02%) |
+  | ARM64 | 74.66 MiB | **44.07 MiB** | 30.59 MiB (40.98%) |
+  | ARMv7 | 59.43 MiB | **41.94 MiB** | 17.49 MiB (29.43%) |
+  | x86_64 | 84.00 MiB | **47.13 MiB** | 36.87 MiB (43.89%) |
 
 - All 45 native-library entries in the universal APK are compressed. The APK retains the Android `extractNativeLibs` install-time extraction behavior, so this primarily reduces download size; it does **not** promise an equivalent reduction in installed storage.
 - Compared with the preserved pre-compression APKs, each variant has the same ZIP entry set and the same native-library paths; no APK entries were missing or added. All three ABIs retain 15 native libraries each. APK signatures verify with APK Signature Scheme v2, and the certificate SHA-256 matches the pre-compression build. Package identity remains `com.music.audify`, version **1.9.6 (48)**.
 - The universal APK's largest remaining payloads are ONNX Runtime, Discord SDK, Conscrypt, FFmpeg, DEX files and bundled Wear OS APK. These are retained because they provide existing features or runtime components. No duplicate large font/image/native-resource hashes were found in the inspected APK entries.
 - `:sharedUi:jvmTest`, `:app:compileProdReleaseKotlin` and `:app:assembleProdRelease` completed successfully in the release build invocation; the first two tasks were up-to-date. Release packaging, resource shrinking and R8 completed.
-- **Device acceptance is still pending:** the RMX3950 was not connected to ADB during this build, so no in-place installation, native-library load test on hardware, or startup/logcat check is claimed here.
+- Installed the universal production APK over the existing Audify installation on the connected RMX3950 using `adb install -r`; package/version metadata verified as `com.music.audify` 1.9.6 (48), and the launcher activity invocation returned successfully. This confirms installation and launch dispatch only; playback, recognition, native-library runtime behavior and crash-free operation have not yet been fully acceptance-tested on-device.
 
 ## Not included as shipped app features
 

@@ -28,15 +28,23 @@ internal suspend fun <S, R> persistBeforePublish(
 internal fun distinctPlaylistSongs(songs: List<Song>): List<Song> {
     val seen = HashSet<String>()
     return songs.filterIndexed { index, song ->
-        val key = when {
-            song.videoId.isNotBlank() -> "video:${song.videoId}"
-            !song.localUri.isNullOrBlank() -> "uri:${song.localUri}"
-            !song.localPath.isNullOrBlank() -> "path:${song.localPath}"
-            else -> "unidentified:$index"
-        }
-        seen.add(key)
+        seen.add(playlistSongKey(song, index))
     }
 }
+
+private fun playlistSongKey(song: Song, fallbackIndex: Int = 0): String = when {
+    song.videoId.isNotBlank() -> "video:${song.videoId}"
+    !song.localUri.isNullOrBlank() -> "uri:${song.localUri}"
+    !song.localPath.isNullOrBlank() -> "path:${song.localPath}"
+    else -> "unidentified:$fallbackIndex"
+}
+
+internal fun samePlaylistSong(first: Song, second: Song): Boolean =
+    playlistSongKey(first) == playlistSongKey(second)
+
+/** Local-only tracks are valid playlist entries even when they have no remote ID. */
+internal fun hasPlaylistSongIdentity(videoId: String?, localUri: String?, localPath: String?): Boolean =
+    !videoId.isNullOrBlank() || !localUri.isNullOrBlank() || !localPath.isNullOrBlank()
 
 internal fun mergeImportedSongs(existing: LocalPlaylist, imported: List<Song>): LocalPlaylist {
     return existing.copy(songs = distinctPlaylistSongs(existing.songs + imported))
@@ -178,13 +186,15 @@ object LocalPlaylistStore {
         else current.map { if (it.id == existing.id) merged else it } to added
     }
 
-    suspend fun removeSong(id: String, videoId: String) {
+    suspend fun removeSong(id: String, song: Song) {
         mutate { current ->
             val cleanId = id.removePrefix("local:playlist:").removePrefix("VL")
             val existing = current.firstOrNull { it.id == cleanId || it.id == id || it.browseId == id }
                 ?: return@mutate current to Unit
             val updated = current.map {
-                if (it.id == existing.id) it.copy(songs = it.songs.filterNot { song -> song.videoId == videoId }) else it
+                if (it.id == existing.id) it.copy(songs = it.songs.filterNot { candidate ->
+                    samePlaylistSong(candidate, song)
+                }) else it
             }
             updated to Unit
         }
@@ -228,7 +238,13 @@ object LocalPlaylistStore {
                 val songs = buildList {
                     for (j in 0 until songsArray.length()) {
                         val song = songsArray.getJSONObject(j)
-                        val videoId = song.getString("videoId").takeIf(String::isNotBlank) ?: continue
+                        val videoId = song.optString("videoId", "")
+                            .takeIf { it.isNotBlank() && it != "null" }.orEmpty()
+                        val localUri = song.optString("localUri", "")
+                            .takeIf { it.isNotBlank() && it != "null" }
+                        val localPath = song.optString("localPath", "")
+                            .takeIf { it.isNotBlank() && it != "null" }
+                        if (!hasPlaylistSongIdentity(videoId, localUri, localPath)) continue
                         add(Song(
                             videoId = videoId,
                             title = song.optString("title", ""),
@@ -239,8 +255,8 @@ object LocalPlaylistStore {
                             albumId = song.optString("albumId", "").takeIf { it.isNotBlank() && it != "null" },
                             albumName = song.optString("albumName", "").takeIf { it.isNotBlank() && it != "null" },
                             isVideo = song.optBoolean("isVideo", false),
-                            localUri = song.optString("localUri", "").takeIf { it.isNotBlank() && it != "null" },
-                            localPath = song.optString("localPath", "").takeIf { it.isNotBlank() && it != "null" },
+                            localUri = localUri,
+                            localPath = localPath,
                             localDateAddedSeconds = song.optLong("localDateAddedSeconds").takeIf { it > 0 },
                             localDateModifiedSeconds = song.optLong("localDateModifiedSeconds").takeIf { it > 0 },
                             trackNumber = song.optInt("trackNumber").takeIf { it > 0 },

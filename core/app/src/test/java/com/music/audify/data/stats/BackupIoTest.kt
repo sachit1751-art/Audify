@@ -17,6 +17,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
+import com.music.audify.data.model.Song
 
 class BackupIoTest {
     @Test
@@ -26,6 +27,29 @@ class BackupIoTest {
         val decoded = Json.Default.decodeFromString(Backup.BackupFile.serializer(), legacy)
 
         assertEquals("", decoded.smartPlaylists)
+    }
+
+    @Test
+    fun backupSongRoundTripsLocalPlaybackIdentity() {
+        val original = Song(
+            videoId = "content://media/external/audio/media/42",
+            title = "Local track",
+            artist = "Local artist",
+            thumbnailUrl = null,
+            localUri = "content://media/external/audio/media/42",
+            localPath = "/storage/emulated/0/Music/local.flac",
+            localDateAddedSeconds = 123L,
+            localDateModifiedSeconds = 456L,
+            trackNumber = 7,
+        )
+
+        val restored = Backup.BackupSong.from(original).toSong()
+
+        assertEquals(original.localUri, restored.localUri)
+        assertEquals(original.localPath, restored.localPath)
+        assertEquals(original.localDateAddedSeconds, restored.localDateAddedSeconds)
+        assertEquals(original.localDateModifiedSeconds, restored.localDateModifiedSeconds)
+        assertEquals(original.trackNumber, restored.trackNumber)
     }
 
     @Test

@@ -386,14 +386,26 @@ object Backup {
         val albumId: String? = null,
         val albumName: String? = null,
         val isVideo: Boolean = false,
+        // Keep device-file playback identity when favorites/history are restored.
+        // Defaults preserve compatibility with backups written before these fields existed.
+        val localUri: String? = null,
+        val localPath: String? = null,
+        val localDateAddedSeconds: Long? = null,
+        val localDateModifiedSeconds: Long? = null,
+        val trackNumber: Int? = null,
     ) {
         fun toSong() = Song(videoId, title, artist, thumbnailUrl, durationText, artistId,
-            albumId = albumId, albumName = albumName, isVideo = isVideo)
+            albumId = albumId, albumName = albumName, isVideo = isVideo,
+            localUri = localUri, localPath = localPath,
+            localDateAddedSeconds = localDateAddedSeconds,
+            localDateModifiedSeconds = localDateModifiedSeconds,
+            trackNumber = trackNumber)
 
         companion object {
             fun from(song: Song) = BackupSong(song.videoId, song.title, song.artist,
                 song.thumbnailUrl, song.durationText, song.artistId, song.albumId,
-                song.albumName, song.isVideo)
+                song.albumName, song.isVideo, song.localUri, song.localPath,
+                song.localDateAddedSeconds, song.localDateModifiedSeconds, song.trackNumber)
         }
     }
 

@@ -4314,7 +4314,7 @@ private fun AudifyApp(
                         {
                             songActions = null
                             scope.launch {
-                                com.music.audify.data.spotify.LocalPlaylistStore.removeSong(id, song.videoId)
+                                com.music.audify.data.spotify.LocalPlaylistStore.removeSong(id, song)
                             }
                         }
                     }

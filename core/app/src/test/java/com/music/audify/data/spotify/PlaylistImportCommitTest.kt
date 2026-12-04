@@ -37,4 +37,19 @@ class PlaylistImportCommitTest {
         assertEquals(listOf("content://media/1", "content://media/2"),
             distinctPlaylistSongs(listOf(first, duplicate, second)).map { it.localUri })
     }
+
+    @Test
+    fun `backup restore accepts local uri or path when video id is absent`() {
+        assertEquals(true, hasPlaylistSongIdentity("", "content://media/1", null))
+        assertEquals(true, hasPlaylistSongIdentity(null, null, "/storage/music/track.flac"))
+        assertEquals(false, hasPlaylistSongIdentity("", null, null))
+    }
+
+    @Test
+    fun `removing a local playlist song matches its uri instead of blank video id`() {
+        val first = Song("", "Local one", "Artist", null, localUri = "content://media/1")
+        val second = Song("", "Local two", "Artist", null, localUri = "content://media/2")
+        assertEquals(true, samePlaylistSong(first, first.copy(title = "Renamed metadata")))
+        assertEquals(false, samePlaylistSong(first, second))
+    }
 }

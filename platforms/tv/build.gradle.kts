@@ -407,6 +407,13 @@ dependencies {
     implementation("io.ktor:ktor-serialization-kotlinx-json:3.6.1")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")
 
+    // The shared phone source tree includes the working Shazam recognition client.
+    // Keep its transport, Gson models and request-ID generator available to TV too.
+    implementation("com.squareup.retrofit2:retrofit:3.0.0")
+    implementation("com.squareup.retrofit2:converter-gson:3.0.0")
+    implementation("com.google.code.gson:gson:2.13.1")
+    implementation("com.github.f4b6a3:uuid-creator:6.1.1")
+
     // ---- Discord Rich Presence: the gateway is a WebSocket, so Ktor needs the plugin ----
     implementation("io.ktor:ktor-client-websockets:3.6.1")
 
