@@ -3447,8 +3447,12 @@ private fun AboutSettingsContent(
                     context.openLink("https://github.com/sachit1751-art/Audify")
                 }
                 AboutActionDivider()
-                AboutActionRow(SfIcons.Person, "Contact developer", "sachit1771@gmail.com", MaterialTheme.colorScheme.onSurfaceVariant, trailingIcon = SfIcons.Person) {
+                AboutActionRow(SfIcons.Person, "Contact Core Developer", "sachit1771@gmail.com", MaterialTheme.colorScheme.onSurfaceVariant, trailingIcon = SfIcons.Person) {
                     context.openLink("mailto:sachit1771@gmail.com")
+                }
+                AboutActionDivider()
+                AboutActionRow(SfIcons.Person, "Contact Lead Developer", "ziadshaker56@gmail.com", MaterialTheme.colorScheme.onSurfaceVariant, trailingIcon = SfIcons.Person) {
+                    context.openLink("mailto:ziadshaker56@gmail.com")
                 }
             }
         }
@@ -3483,6 +3487,40 @@ private fun AboutSettingsContent(
                     TextButton(onClick = { context.openLink("https://github.com/sachit1751-art/Audify") }, contentPadding = PaddingValues(horizontal = 0.dp, vertical = 4.dp)) { Text("Source code") }
                     Text("•", color = MaterialTheme.colorScheme.onSurfaceVariant)
                     TextButton(onClick = { context.openLink("https://github.com/sachit1751-art") }, contentPadding = PaddingValues(horizontal = 0.dp, vertical = 4.dp)) { Text("Developer website") }
+                }
+            }
+        }
+
+        Surface(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 24.dp),
+            shape = RoundedCornerShape(16.dp),
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
+        ) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Box(Modifier.size(40.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer), contentAlignment = Alignment.Center) {
+                        Text("Z", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onPrimaryContainer, fontWeight = FontWeight.Bold)
+                    }
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text("Ziad Shaker", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                        Text("Lead Developer", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    Surface(shape = RoundedCornerShape(6.dp), color = MaterialTheme.colorScheme.surface) {
+                        Text("ACTIVE", modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                    }
+                }
+                Text(
+                    "Audify is free software under GNU General Public License v3 or later. Unofficial and not affiliated with Spotify AB or Google.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    lineHeight = 17.sp,
+                )
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    TextButton(onClick = { context.openLink("https://www.gnu.org/licenses/gpl-3.0.html") }, contentPadding = PaddingValues(horizontal = 0.dp, vertical = 4.dp)) { Text("License") }
+                    Text("•", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    TextButton(onClick = { context.openLink("https://github.com/sachit1751-art/Audify") }, contentPadding = PaddingValues(horizontal = 0.dp, vertical = 4.dp)) { Text("Source code") }
+                    Text("•", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    TextButton(onClick = { context.openLink("https://github.com/BootMerc") }, contentPadding = PaddingValues(horizontal = 0.dp, vertical = 4.dp)) { Text("GitHub") }
                 }
             }
         }
