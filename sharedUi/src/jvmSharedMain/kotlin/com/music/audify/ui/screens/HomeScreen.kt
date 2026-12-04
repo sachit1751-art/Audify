@@ -1542,7 +1542,7 @@ private fun HomeHeader(
         // Keep every header action at Android's 48dp minimum touch target,
         // including on narrow phones. Compress the gaps before shrinking targets.
         val actionSize = 48.dp
-        val actionGap = 8.dp
+        val actionGap = 4.dp
         // Scale the brand mark with the available content width, but keep it
         // within a legible range on compact phones and wide layouts.
         val logoWidth = (maxWidth * 0.11f).coerceIn(if (compactHeader) 30.dp else 34.dp, 50.dp)
