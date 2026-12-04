@@ -3471,7 +3471,6 @@ private fun AboutSettingsContent(
                         Text("sachit1751-art", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                         Text("Core Developer", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    Surface(shape = RoundedCornerShape(6.dp), color = MaterialTheme.colorScheme.surface) 
                 }
                 Text(
                     "Audify is free software under GNU General Public License v3 or later. Unofficial and not affiliated with Spotify AB or Google.",
@@ -3503,7 +3502,6 @@ private fun AboutSettingsContent(
                         Text("Ziad Shaker", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                         Text("Lead Developer", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    Surface(shape = RoundedCornerShape(6.dp), color = MaterialTheme.colorScheme.surface) 
                 }
                 Text(
                     "Audify is free software under GNU General Public License v3 or later. Unofficial and not affiliated with Spotify AB or Google.",
