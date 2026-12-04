@@ -3483,7 +3483,7 @@ private fun AboutSettingsContent(
                     Text("•", color = MaterialTheme.colorScheme.onSurfaceVariant)
                     TextButton(onClick = { context.openLink("https://github.com/sachit1751-art/Audify") }, contentPadding = PaddingValues(horizontal = 0.dp, vertical = 4.dp)) { Text("Source code") }
                     Text("•", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    TextButton(onClick = { context.openLink("https://github.com/sachit1751-art") }, contentPadding = PaddingValues(horizontal = 0.dp, vertical = 4.dp)) { Text("Developer website") }
+                    TextButton(onClick = { context.openLink("https://github.com/sachit1751-art") }, contentPadding = PaddingValues(horizontal = 0.dp, vertical = 4.dp)) { Text("GitHub") }
                 }
             }
         }
