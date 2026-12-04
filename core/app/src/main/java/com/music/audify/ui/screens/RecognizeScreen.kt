@@ -41,7 +41,7 @@ import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.MicOff
 import androidx.compose.material.icons.rounded.MusicOff
 import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.WifiOff
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -94,7 +94,8 @@ private enum class RecognitionUiState { Ready, Listening, Result, NoMatch, Netwo
 internal fun RecognizeScreen(
     contentPadding: PaddingValues = PaddingValues(),
     onOpenHistory: () -> Unit,
-    onOpenInAudify: (String) -> Unit,
+    onPlaySong: (String, String) -> Unit,
+    onOpenArtist: (String) -> Unit,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -171,7 +172,12 @@ internal fun RecognizeScreen(
                     state = RecognitionUiState.Ready
                 })
                 RecognitionUiState.Result -> result?.let { music ->
-                    RecognitionResult(music, onFind = { onOpenInAudify("${music.title} ${music.artists}") }, onAgain = { state = RecognitionUiState.Ready })
+                    RecognitionResult(
+                        music,
+                        onPlay = { onPlaySong(music.title, music.artists) },
+                        onArtistClick = { onOpenArtist(music.artists) },
+                        onAgain = { state = RecognitionUiState.Ready },
+                    )
                 } ?: RecognitionReady(onRecognize = { state = RecognitionUiState.Ready })
                 RecognitionUiState.Permission -> RecognitionMessage(
                     icon = { Icon(Icons.Rounded.MicOff, null, Modifier.size(34.dp)) },
@@ -257,23 +263,34 @@ private fun RecognitionListening(seconds: Int, onCancel: () -> Unit) {
         Text("Audio is only captured when you start recognition.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
     }
 }@Composable
-private fun RecognitionResult(music: Music, onFind: () -> Unit, onAgain: () -> Unit) {
+private fun RecognitionResult(music: Music, onPlay: () -> Unit, onArtistClick: () -> Unit, onAgain: () -> Unit) {
     Column(Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 16.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
         Icon(Icons.Rounded.CheckCircle, null, Modifier.size(30.dp), tint = MaterialTheme.colorScheme.primary)
         Spacer(Modifier.height(10.dp))
         Text("Song identified", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
         Spacer(Modifier.height(24.dp))
-        AsyncImage(model = music.cover, contentDescription = "${music.title} album artwork", modifier = Modifier.fillMaxWidth(0.72f).aspectRatio(1f).clip(RoundedCornerShape(20.dp)))
+        AsyncImage(
+            model = music.cover,
+            contentDescription = "Play ${music.title}",
+            modifier = Modifier.fillMaxWidth(0.72f).aspectRatio(1f)
+                .clip(RoundedCornerShape(20.dp)).clickable(onClick = onPlay),
+        )
         Spacer(Modifier.height(22.dp))
         Text(music.title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
         Spacer(Modifier.height(6.dp))
-        Text(music.artists, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+        Text(
+            music.artists,
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.primary,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.clickable(onClick = onArtistClick),
+        )
         music.album?.takeIf(String::isNotBlank)?.let { Text(it, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp)) }
         Spacer(Modifier.height(28.dp))
-        Button(onClick = onFind, modifier = Modifier.fillMaxWidth().height(52.dp), shape = CircleShape) {
-            Icon(Icons.Rounded.Search, null)
+        Button(onClick = onPlay, modifier = Modifier.fillMaxWidth().height(52.dp), shape = CircleShape) {
+            Icon(Icons.Rounded.PlayArrow, null)
             Spacer(Modifier.width(8.dp))
-            Text("Find in Audify")
+            Text("Play in Audify")
         }
         TextButton(onClick = onAgain, modifier = Modifier.padding(top = 6.dp)) { Text("Recognize another song") }
     }
@@ -304,7 +321,8 @@ private fun RecognitionMessage(
 @Composable
 internal fun RecognitionHistoryScreen(
     contentPadding: PaddingValues = PaddingValues(),
-    onOpenInAudify: (String) -> Unit,
+    onPlaySong: (String, String) -> Unit,
+    onOpenArtist: (String) -> Unit,
 ) {
     val context = LocalContext.current
     val store = remember(context) { RecognitionHistoryStore(context) }
@@ -328,7 +346,13 @@ internal fun RecognitionHistoryScreen(
                 val grouped = entries.groupBy { historyDayLabel(it.timestamp) }
                 grouped.forEach { (day, dayEntries) ->
                     item(key = "header-$day") { Text(day, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 4.dp, top = 14.dp, bottom = 6.dp)) }
-                    items(dayEntries, key = { it.id }) { entry -> RecognitionHistoryRow(entry) { onOpenInAudify("${entry.music.title} ${entry.music.artists}") } }
+                    items(dayEntries, key = { it.id }) { entry ->
+                        RecognitionHistoryRow(
+                            entry = entry,
+                            onPlay = { onPlaySong(entry.music.title, entry.music.artists) },
+                            onArtistClick = { onOpenArtist(entry.music.artists) },
+                        )
+                    }
                 }
             }
         }
@@ -343,16 +367,27 @@ internal fun RecognitionHistoryScreen(
 }
 
 @Composable
-private fun RecognitionHistoryRow(entry: RecognitionHistoryEntry, onClick: () -> Unit) {
-    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable(onClick = onClick).padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
-        AsyncImage(model = entry.music.cover, contentDescription = null, modifier = Modifier.size(54.dp).clip(RoundedCornerShape(9.dp)))
+private fun RecognitionHistoryRow(entry: RecognitionHistoryEntry, onPlay: () -> Unit, onArtistClick: () -> Unit) {
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+        AsyncImage(
+            model = entry.music.cover,
+            contentDescription = "Play ${entry.music.title}",
+            modifier = Modifier.size(54.dp).clip(RoundedCornerShape(9.dp)).clickable(onClick = onPlay),
+        )
         Column(Modifier.weight(1f).padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(entry.music.title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(entry.music.artists, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                entry.music.artists,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.primary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.clickable(onClick = onArtistClick),
+            )
         }
         Column(horizontalAlignment = Alignment.End) {
             Text(SimpleDateFormat("h:mm a", Locale.getDefault()).format(Date(entry.timestamp)), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Icon(Icons.Rounded.Search, null, Modifier.padding(top = 5.dp).size(17.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Icon(Icons.Rounded.GraphicEq, null, Modifier.padding(top = 5.dp).size(17.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

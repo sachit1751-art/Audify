@@ -24,10 +24,22 @@ internal suspend fun <S, R> persistBeforePublish(
     result
 }
 
+/** Stable identity for playlist rows; local files may not have a YouTube video ID. */
+internal fun distinctPlaylistSongs(songs: List<Song>): List<Song> {
+    val seen = HashSet<String>()
+    return songs.filterIndexed { index, song ->
+        val key = when {
+            song.videoId.isNotBlank() -> "video:${song.videoId}"
+            !song.localUri.isNullOrBlank() -> "uri:${song.localUri}"
+            !song.localPath.isNullOrBlank() -> "path:${song.localPath}"
+            else -> "unidentified:$index"
+        }
+        seen.add(key)
+    }
+}
+
 internal fun mergeImportedSongs(existing: LocalPlaylist, imported: List<Song>): LocalPlaylist {
-    val known = existing.songs.mapTo(HashSet()) { it.videoId }
-    val additions = imported.filter { it.videoId.isNotBlank() && known.add(it.videoId) }
-    return existing.copy(songs = existing.songs + additions)
+    return existing.copy(songs = distinctPlaylistSongs(existing.songs + imported))
 }
 
 data class LocalPlaylist(
@@ -91,7 +103,7 @@ object LocalPlaylistStore {
                 val coverUrl = obj.optString("coverUrl", "").takeIf { it.isNotBlank() && it != "null" }
                 val youtubePlaylistId = obj.optString("youtubePlaylistId", "")
                     .takeIf { it.isNotBlank() && it != "null" }
-                list.add(LocalPlaylist(id, title, songs, coverUrl, youtubePlaylistId))
+                list.add(LocalPlaylist(id, title, distinctPlaylistSongs(songs), coverUrl, youtubePlaylistId))
             }
             _playlists.value = list
         }
@@ -101,7 +113,7 @@ object LocalPlaylistStore {
         checkInitialized()
         return mutate { current ->
             val id = "sp_local_" + System.currentTimeMillis()
-            val playlist = LocalPlaylist(id = id, title = title, songs = songs)
+            val playlist = LocalPlaylist(id = id, title = title, songs = distinctPlaylistSongs(songs))
             (listOf(playlist) + current.filterNot { it.id == id }) to playlist
         }
     }
@@ -110,7 +122,7 @@ object LocalPlaylistStore {
     suspend fun saveOrReplacePlaylist(id: String, title: String, songs: List<Song>): LocalPlaylist {
         checkInitialized()
         require(id.isNotBlank() && !id.contains(':')) { "Invalid local playlist id" }
-        val playlist = LocalPlaylist(id = id, title = title, songs = songs.distinctBy { it.videoId })
+        val playlist = LocalPlaylist(id = id, title = title, songs = distinctPlaylistSongs(songs))
         return mutate { current ->
             (listOf(playlist) + current.filterNot { it.id == id }) to playlist
         }
@@ -234,7 +246,7 @@ object LocalPlaylistStore {
                             trackNumber = song.optInt("trackNumber").takeIf { it > 0 },
                         ))
                     }
-                }.distinctBy { it.videoId }
+                }.let(::distinctPlaylistSongs)
                 add(LocalPlaylist(
                     id = id,
                     title = title,
@@ -253,7 +265,7 @@ object LocalPlaylistStore {
         val favorite = LocalPlaylist(
             id = FAVORITES_PLAYLIST_ID,
             title = "Favorites",
-            songs = songs.distinctBy { it.videoId },
+            songs = distinctPlaylistSongs(songs),
         )
         mutate { current ->
             (listOf(favorite) + current.filterNot { it.id == FAVORITES_PLAYLIST_ID }) to Unit

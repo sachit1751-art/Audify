@@ -4,6 +4,13 @@
 
 Audify 1.9.6 focuses on playback reliability, lyrics, Home feed stability, local downloads, and settings usability.
 
+## New highlights
+
+- Added Shazam-powered song recognition. Open the **Search** tab and tap the waveform/recognition icon in the top bar; Audify listens and shows the identified track. Open **History** from the recognition screen to revisit previous matches.
+- Recognition results and Recognition History now let you tap album artwork to find and play the track in Audify, or tap the artist name to open that artist's page.
+- Replay story sharing now uses the actual rendered story screen being viewed, preserving that page's live layout, artwork and listening data in the saved/shared image.
+- Removed the listening-summary CSV save/share actions from Replay; Replay sharing remains image-based.
+
 ## Playback and lyrics
 
 - Fixed lyric-line overlap affecting variable-height scripts, including Arabic-script lyrics, while preserving the karaoke highlighting and lyric presentation.
@@ -30,6 +37,14 @@ Audify 1.9.6 focuses on playback reliability, lyrics, Home feed stability, local
 - Clarified the two separate automatic-download settings: **Download songs as you like them** and **Keep Liked Music downloaded**.
 - Improved settings-row title wrapping, spacing, and switch alignment for narrow screens and long labels.
 - Used Audify's existing Liquid Glass renderer for settings groups only when Liquid Glass is enabled and the device supports it; otherwise the normal surface remains in use.
+
+## Library, History and Replay refinements
+
+- De-duplicated local playlist entries during load, save, import and merge while preserving playlist order.
+- Removed the unwanted black row surface from History song tiles.
+- Kept Settings surface colours stable when Liquid Glass is enabled; the effect is limited to the settings groups rather than tinting the whole Settings page.
+- Removed the Replay device-counting footer and formatted listening duration using minutes, hours and days where appropriate.
+- Removed the special search-only song-row playback treatment so song rows use consistent current-track styling throughout the app.
 
 ## Automix
 

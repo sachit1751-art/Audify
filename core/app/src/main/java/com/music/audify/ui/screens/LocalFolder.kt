@@ -354,7 +354,6 @@ internal fun LazyListScope.localFolderItems(
                     selected = song.videoId in state.selectedIds,
                     isCurrent = isCurrentRow(song),
                     isPlaying = isCurrentRow(song) && isPlaying,
-                    searchPlayingStyle = true,
                     activeTint = palette.accent,
                     subtitleColor = palette.onBackgroundVariant,
                     rowBackground = Color.Transparent,

@@ -928,7 +928,6 @@ fun DetailScreen(
                             isCurrent = isCurrent,
                             isPlaying = isCurrent && isPlaying,
                             activeTint = palette.accent,
-                            searchPlayingStyle = true,
                         )
                         if (position < matches.lastIndex) {
                             HorizontalDivider(

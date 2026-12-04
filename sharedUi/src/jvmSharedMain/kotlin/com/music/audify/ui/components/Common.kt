@@ -385,8 +385,6 @@ fun SongRow(
     isPlaying: Boolean = false,
     /** Accent supplied by artwork-tinted pages. */
     activeTint: Color = MaterialTheme.colorScheme.primary,
-    /** Search results use artwork bars instead of the usual current-song icon. */
-    searchPlayingStyle: Boolean = false,
     /** True while a Downloads row belongs to the current multi-selection. */
     selected: Boolean = false,
     /**
@@ -425,7 +423,6 @@ fun SongRow(
             isCurrent = isCurrent,
             isPlaying = isPlaying,
             activeTint = activeTint,
-            searchPlayingStyle = searchPlayingStyle,
             selected = selected,
             showSourceQuality = showSourceQuality,
             trailing = trailing,
@@ -736,7 +733,6 @@ private fun SongRowContent(
     isCurrent: Boolean = false,
     isPlaying: Boolean = false,
     activeTint: Color = MaterialTheme.colorScheme.primary,
-    searchPlayingStyle: Boolean = false,
     selected: Boolean = false,
     showSourceQuality: Boolean = false,
     trailing: (@Composable () -> Unit)? = null,
@@ -744,11 +740,11 @@ private fun SongRowContent(
     showDuration: Boolean = true,
 ) {
     val titleColor by animateColorAsState(
-        targetValue = if (isCurrent && !searchPlayingStyle) activeTint else MaterialTheme.colorScheme.onBackground,
+        targetValue = if (isCurrent) activeTint else MaterialTheme.colorScheme.onBackground,
         label = "song row title",
     )
     val activeBackground = animateColorAsState(
-        targetValue = if ((isCurrent && !searchPlayingStyle) || selected) activeTint.copy(alpha = 0.14f) else Color.Transparent,
+        targetValue = if (isCurrent || selected) activeTint.copy(alpha = 0.14f) else Color.Transparent,
         label = "song row background",
     )
     // A Spotify track still being matched to a YouTube Music song, or one that
@@ -781,9 +777,7 @@ private fun SongRowContent(
                 Modifier.width(TRACK_NUMBER_WIDTH).height(52.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                if (searchPlayingStyle && isCurrent && isPlaying) {
-                    SearchPlayingBars()
-                } else if (isCurrent) {
+                if (isCurrent) {
                     Icon(
                         imageVector = if (isPlaying) Icons.Rounded.GraphicEq else Icons.Rounded.PlayArrow,
                         contentDescription = stringResource(Res.string.now_playing),
@@ -814,9 +808,6 @@ private fun SongRowContent(
                         .thumbnailBorder(RoundedCornerShape(8.dp))
                         .background(MaterialTheme.colorScheme.surfaceVariant),
                 )
-                if (searchPlayingStyle && isCurrent && isPlaying) {
-                    SearchPlayingBars(Modifier.align(Alignment.Center))
-                }
             }
         }
         // A number is followed by the page gutter again, so the gap from the
@@ -870,7 +861,7 @@ private fun SongRowContent(
                 modifier = Modifier.size(20.dp),
             )
         }
-        if (isCurrent && trackNumber == null && !searchPlayingStyle) {
+        if (isCurrent && trackNumber == null) {
             Spacer(Modifier.width(8.dp))
             Icon(
                 imageVector = if (isPlaying) Icons.Rounded.GraphicEq else Icons.Rounded.PlayArrow,

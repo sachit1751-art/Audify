@@ -453,7 +453,6 @@ fun SearchScreen(
                                         onSwipeToPlayNext = { onSongPlayNext(row.song) },
                                         isCurrent = isCurrentRow(row.song),
                                         isPlaying = isPlaying && isCurrentRow(row.song),
-                                        searchPlayingStyle = true,
                                     )
                                     is SearchResult.Browse -> BrowseRow(
                                         item = row.item,
@@ -571,7 +570,6 @@ private fun LazyListScope.librarySearchResults(
                     onSwipeToQueue = { if (blocked) onBlockedSongClick(song) else onSongSwipe(song) },
                     isCurrent = isCurrentRow(song),
                     isPlaying = isPlaying && isCurrentRow(song),
-                    searchPlayingStyle = true,
                     showSourceQuality = addons,
                 )
                 if (index < tracks.lastIndex) {

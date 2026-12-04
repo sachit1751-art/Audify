@@ -88,7 +88,6 @@ fun HistoryScreen(
                         onSwipeToQueue = { onSongSwipe(song) },
                         isCurrent = isCurrentRow(song),
                         isPlaying = isCurrentRow(song) && isPlaying,
-                        searchPlayingStyle = true,
                     )
                     if (index < songs.lastIndex) {
                         HorizontalDivider(

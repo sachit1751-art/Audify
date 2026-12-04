@@ -3,6 +3,7 @@
 package com.music.audify.ui.replay
 
 import android.content.Context
+import android.graphics.Bitmap
 
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
@@ -311,7 +312,9 @@ private fun Stage(
             // dengan kartu di layar (termasuk recap).
             capturing = true
             repeat(3) { androidx.compose.runtime.withFrameNanos { } }
-            runCatching { layer.toImageBitmap().asAndroidBitmap() }
+            runCatching {
+                layer.toImageBitmap().asAndroidBitmap().copy(Bitmap.Config.ARGB_8888, false)
+            }
                 .onSuccess { ReplayCapture.put(card, it) }
             capturing = false
             onShare(card)

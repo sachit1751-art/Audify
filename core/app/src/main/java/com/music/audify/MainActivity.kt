@@ -1705,6 +1705,44 @@ private fun AudifyApp(
         }
     }
 
+    fun playRecognizedSong(title: String, artists: String) {
+        scope.launch {
+            val query = "$title $artists"
+            val song = YtMusicRepository.search(query, SearchFilter.SONGS).getOrNull()
+                ?.firstNotNullOfOrNull { result ->
+                    when (result) {
+                        is SearchResult.Track -> result.song
+                        is SearchResult.TopTrack -> result.song
+                        is SearchResult.Browse -> null
+                    }
+                }
+            if (song == null) {
+                Toast.makeText(context, couldntFindTemplate.replace("%1\$s", title), Toast.LENGTH_SHORT).show()
+            } else {
+                playFrom(listOf(song), 0, QueueSource(title, PlaybackSourceType.SEARCH))
+            }
+        }
+    }
+
+    fun openRecognizedArtist(artists: String) {
+        val artistName = artists.split(
+            Regex("\\s*(?:,|&|\\bfeat\\.?\\b|\\bx\\b)\\s*", RegexOption.IGNORE_CASE),
+        ).firstOrNull().orEmpty().trim()
+        if (artistName.isBlank()) return
+        scope.launch {
+            val browseId = YtMusicRepository.findArtistPageId(artistName).getOrNull()
+            if (browseId == null) {
+                Toast.makeText(
+                    context,
+                    couldntFindTemplate.replace("%1\$s", artistName),
+                    Toast.LENGTH_SHORT,
+                ).show()
+            } else {
+                viewModel.openDetail(browseId, artistName, artistLabel, null, BrowseType.ARTIST)
+            }
+        }
+    }
+
     val queueSongs: (List<Song>, Boolean) -> Unit = { songs, next ->
         if (songs.isNotEmpty()) {
             scope.launch {
@@ -2709,20 +2747,14 @@ private fun AudifyApp(
                                     RecognizeScreen(
                                         contentPadding = listPadding,
                                         onOpenHistory = { navigator.push(AppRoute.RecognitionHistory) },
-                                        onOpenInAudify = { query ->
-                                            navigator.pop()
-                                            selectedTab = TAB_SEARCH
-                                            viewModel.searchFor(query)
-                                        },
+                                        onPlaySong = ::playRecognizedSong,
+                                        onOpenArtist = ::openRecognizedArtist,
                                     )
                                 } else if (pageRoute == AppRoute.RecognitionHistory) {
                                     RecognitionHistoryScreen(
                                         contentPadding = listPadding,
-                                        onOpenInAudify = { query ->
-                                            navigator.clear()
-                                            selectedTab = TAB_SEARCH
-                                            viewModel.searchFor(query)
-                                        },
+                                        onPlaySong = ::playRecognizedSong,
+                                        onOpenArtist = ::openRecognizedArtist,
                                     )
                                 } else if (pageRoute is AppRoute.LibraryShowAll) {
                                     pageRoute.shelf.let { shelf ->

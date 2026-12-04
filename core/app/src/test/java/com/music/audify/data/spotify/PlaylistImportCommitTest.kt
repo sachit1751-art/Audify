@@ -18,4 +18,23 @@ class PlaylistImportCommitTest {
         assertEquals(listOf("a", "b", "c", "d"), merged.songs.map { it.videoId })
         assertEquals(listOf("a", "b"), existing.songs.map { it.videoId })
     }
+
+    @Test
+    fun `merge removes duplicates already stored in an older playlist`() {
+        val existing = LocalPlaylist("local-1", "Mix", listOf(song("a"), song("a"), song("b")))
+
+        val merged = mergeImportedSongs(existing, listOf(song("b"), song("c"), song("c")))
+
+        assertEquals(listOf("a", "b", "c"), merged.songs.map { it.videoId })
+    }
+
+    @Test
+    fun `local tracks without video ids stay distinct by uri`() {
+        val first = Song("", "Local", "Artist", null, localUri = "content://media/1")
+        val duplicate = first.copy(title = "Updated title")
+        val second = first.copy(localUri = "content://media/2")
+
+        assertEquals(listOf("content://media/1", "content://media/2"),
+            distinctPlaylistSongs(listOf(first, duplicate, second)).map { it.localUri })
+    }
 }

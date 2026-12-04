@@ -106,7 +106,6 @@ suspend fun renderReplayPoster(
             y = drawRuns(canvas, type, summary.storyHeadline(context, page), MARGIN, y, CONTENT_W)
             drawCard(canvas, context, type, summary, page, covers, y + 56f)
         }
-        drawFooter(canvas, context, type)
         bitmap
     }
 }
@@ -586,15 +585,6 @@ private fun drawGenres(canvas: Canvas, context: Context, type: Fonts, summary: R
         canvas.drawText(genre.title, x + 22f, y + 42f, paint)
         x += width + 14f
     }
-}
-
-private fun drawFooter(canvas: Canvas, context: Context, type: Fonts) {
-    canvas.drawText(
-        context.getString(R.string.counted_on_device_with_audify),
-        MARGIN,
-        POSTER_H - 64f,
-        type.label(24f, 0x73FFFFFF, tracking = 0.08f),
-    )
 }
 
 // ── Pieces ──────────────────────────────────────────────────────────────────

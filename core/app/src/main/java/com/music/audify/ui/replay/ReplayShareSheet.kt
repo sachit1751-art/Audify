@@ -102,11 +102,18 @@ fun ReplayShareSheet(
         poster = null
         failed = false
         saved = false
-        // Keep the 1.9.2 poster renderer and render only the selected story page
-        // when this sheet was opened from a story card.
-        val rendered = runCatching { renderReplayPoster(context, summary, holder, memberSince, page) }
-        poster = rendered.getOrNull()
-        failed = rendered.isFailure
+        // A story share must be the exact live card the listener just saw.
+        // ReplayStories captures its rendered Compose layer before opening this
+        // sheet; the canvas poster is only a fallback for summary-level shares
+        // or an unavailable capture.
+        val liveCard = page?.let(ReplayCapture::take)
+        if (liveCard != null) {
+            poster = liveCard
+        } else {
+            val rendered = runCatching { renderReplayPoster(context, summary, holder, memberSince, page) }
+            poster = rendered.getOrNull()
+            failed = rendered.isFailure
+        }
     }
 
     Column(
@@ -141,7 +148,9 @@ fun ReplayShareSheet(
             Modifier
                 .fillMaxWidth(0.42f)
                 .align(Alignment.CenterHorizontally)
-                .aspectRatio(9f / 16f)
+                .aspectRatio(
+                    poster?.let { it.width.toFloat() / it.height.toFloat() } ?: (9f / 16f),
+                )
                 .clip(RoundedCornerShape(18.dp))
                 .background(MaterialTheme.colorScheme.surfaceVariant),
             contentAlignment = Alignment.Center,

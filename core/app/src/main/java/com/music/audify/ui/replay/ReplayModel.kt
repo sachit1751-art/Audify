@@ -350,19 +350,32 @@ enum class ReplayStoryPage {
 /**
  * Listening time, in the largest unit that still says something.
  *
- * Keep listening durations human-readable: minutes below an hour, then hours
- * and remaining minutes. Do not switch back to large minute counts.
+ * Keep listening durations human-readable: minutes, hours, then days.
  */
 fun formatListening(context: Context, ms: Long): String {
     val minutes = ms / 60_000
+    val hours = minutes / 60
+    val days = hours / 24
     return when {
         minutes < 60 -> context.getString(R.string.minutes_short, minutes)
-        else -> context.getString(R.string.hours_minutes_short, minutes / 60, minutes % 60)
+        hours < 24 -> context.getString(R.string.hours_minutes_short, hours, minutes % 60)
+        else -> "${days}d ${hours % 24}h"
     }
 }
 
-/** The headline figure on the minutes card: always minutes, always grouped. */
-fun formatMinutes(ms: Long): String = grouped(ms / 60_000)
+/** The headline figure on Replay cards, expressed in a useful time unit. */
+fun formatMinutes(ms: Long): String = formatListeningValue(ms)
+
+private fun formatListeningValue(ms: Long): String {
+    val minutes = (ms / 60_000).coerceAtLeast(0)
+    val hours = minutes / 60
+    val days = hours / 24
+    return when {
+        minutes < 60 -> grouped(minutes)
+        hours < 24 -> "${grouped(hours)}h ${minutes % 60}m"
+        else -> "${grouped(days)}d ${hours % 24}h"
+    }
+}
 
 fun grouped(value: Long): String = String.format(Locale.US, "%,d", value)
 

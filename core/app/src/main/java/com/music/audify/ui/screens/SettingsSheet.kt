@@ -4026,7 +4026,6 @@ internal fun SettingsGroup(
     topSpacing: Dp = 26.dp,
     content: @Composable () -> Unit,
 ) {
-    val useLiquidGlass = LocalLiquidGlassEnabled.current && isGlassSupported()
     if (header != null) {
         Text(
             text = header.uppercase(Locale.ROOT),
@@ -4047,18 +4046,10 @@ internal fun SettingsGroup(
             .fillMaxWidth()
             .padding(horizontal = GROUP_INSET)
             .clip(GroupShape)
-            .then(
-                // Settings groups are children of the page layer that backs
-                // liquid glass. Sampling LocalAppBackdrop again from inside
-                // that same recorded layer creates a RenderNode feedback cycle
-                // on Android's RenderThread. Keep the glass tint and rim here,
-                // but do not capture the page a second time.
-                if (useLiquidGlass) Modifier.lightweightLiquidGlass(
-                    shape = GroupShape,
-                    fallbackColor = MaterialTheme.colorScheme.surfaceVariant,
-                )
-                else Modifier.background(MaterialTheme.colorScheme.surfaceVariant),
-            )
+            // Settings is a stable, flat page. Liquid Glass belongs to the
+            // floating navigation surfaces; applying its tint to every group
+            // made the Settings palette shift when the global toggle changed.
+            .background(MaterialTheme.colorScheme.surfaceVariant)
             .border(
                 1.dp,
                 MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.28f),
