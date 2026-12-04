@@ -8684,6 +8684,10 @@ class PlaybackService : MediaLibraryService() {
                 castPrevious()
                 return
             }
+            // Let the crossfade controller take over a real previous-track
+            // transition. It returns false when this is a restart, there is no
+            // previous item, or the listener has disabled crossfade-on-skip.
+            if (crossfade.trySkipWithCrossfade(forward = false)) return
             crossfade.onSkipRequested()
             super.seekToPrevious()
         }
@@ -8823,17 +8827,20 @@ class PlaybackService : MediaLibraryService() {
         override fun seekToPreviousMediaItem() {
             if (locked()) return
             onUserIntent()
-            crossfade.onSkipRequested()
             if (cast.active) {
+                crossfade.onSkipRequested()
                 castPrevious()
                 return
             }
+            if (crossfade.trySkipWithCrossfade(forward = false)) return
+            crossfade.onSkipRequested()
             wrappedPlayer.seekToPrevious()
         }
 
         override fun seekToNextMediaItem() {
             if (locked()) return
             onUserIntent()
+            if (crossfade.trySkipWithCrossfade(forward = true)) return
             crossfade.onSkipRequested()
             wrappedPlayer.seekToNextMediaItem()
         }
@@ -8841,6 +8848,7 @@ class PlaybackService : MediaLibraryService() {
         override fun seekToNext() {
             if (locked()) return
             onUserIntent()
+            if (crossfade.trySkipWithCrossfade(forward = true)) return
             crossfade.onSkipRequested()
             wrappedPlayer.seekToNext()
         }
