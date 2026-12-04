@@ -39,6 +39,10 @@
 # ---- Serialization --------------------------------------------------------------
 # protobuf-lite reads its generated messages' fields reflectively.
 -keep class * extends com.google.protobuf.GeneratedMessageLite { *; }
+# WorkManager persists worker class names in its database and restores them by
+# reflection after process death/reboot. Keep every app worker reachable by name;
+# generic WorkRequest builders alone are not enough for R8 to retain the classes.
+-keep class * extends androidx.work.ListenableWorker { *; }
 # Ktor resolves serializers and engine pieces by type at runtime.
 -keep class io.ktor.** { *; }
 # Our own @Serializable models, whole: kotlinx.serialization's bundled rules

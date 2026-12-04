@@ -78,6 +78,7 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material.icons.rounded.Groups
+import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.History
 import com.music.audify.ui.icons.SfIcons
 import androidx.compose.material.icons.rounded.MoreHoriz
@@ -3903,7 +3904,24 @@ private fun AudifyApp(
                             if (route != AppRoute.Downloads) {
                                 TopBarDownloadButton(onClick = { navigator.push(AppRoute.Downloads) })
                             }
-                            if (selectedTab != TAB_HOME && !isReleaseDetail && route != AppRoute.ListenTogether) TopBarAccountButton(
+                            if (
+                                selectedTab == TAB_SEARCH && route == null && detail == null &&
+                                selectedMoodGenre == null
+                            ) {
+                                // Search owns this slot while its root page is visible:
+                                // keep the profile action everywhere else, but use it
+                                // here as the one-tap entry to music recognition.
+                                IconButton(onClick = { navigator.push(AppRoute.Recognize) }) {
+                                    Icon(
+                                        Icons.Rounded.GraphicEq,
+                                        contentDescription = "Recognize music",
+                                        tint = MaterialTheme.colorScheme.onSurface,
+                                    )
+                                }
+                            } else if (
+                                selectedTab != TAB_HOME && !isReleaseDetail &&
+                                route != AppRoute.ListenTogether
+                            ) TopBarAccountButton(
                                 account = account ?: googleAccounts
                                     .firstOrNull { it.accountId == activeAccountId }
                                     ?.let { saved ->

@@ -367,13 +367,15 @@ private fun historyDayLabel(timestamp: Long): String {
     }
 }
 
-private const val RECORD_SECONDS = 15
+// Audire's Shazam recognition flow caps a single fingerprint at 12 seconds.
+// Longer captures can produce a valid JNI signature that Shazam does not match.
+private const val RECORD_SECONDS = 12
 private const val SAMPLE_RATE = 16_000
 
 private suspend fun captureRecognitionAudio(cancelled: AtomicBoolean, onRecorder: (AudioRecord?) -> Unit, onSecond: (Int) -> Unit): ByteArray {
     val minBuffer = AudioRecord.getMinBufferSize(SAMPLE_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
     check(minBuffer > 0) { "Microphone recording is unavailable on this device." }
-    val recorder = AudioRecord(MediaRecorder.AudioSource.MIC, SAMPLE_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, maxOf(minBuffer, SAMPLE_RATE * 2))
+    val recorder = AudioRecord(MediaRecorder.AudioSource.MIC, SAMPLE_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, maxOf(minBuffer * 8, SAMPLE_RATE * 2))
     check(recorder.state == AudioRecord.STATE_INITIALIZED) { "Could not initialize the microphone." }
     val output = ByteArray(SAMPLE_RATE * 2 * RECORD_SECONDS)
     val chunk = ByteArray(4096)

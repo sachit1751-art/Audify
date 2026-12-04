@@ -12,8 +12,10 @@ import com.music.audify.recognition.models.Music
 import com.music.audify.recognition.native.ShazamSignature
 import com.github.f4b6a3.uuid.UuidCreator
 import com.github.f4b6a3.uuid.enums.UuidNamespace
+import android.util.Log
 import okhttp3.OkHttpClient
 import retrofit2.Retrofit
+import retrofit2.HttpException
 import retrofit2.converter.gson.GsonConverterFactory
 import java.util.Calendar
 import kotlin.random.Random
@@ -34,31 +36,48 @@ class ShazamIdentifyRepository : IdentifyRepository() {
     }
 
     override suspend fun identify(duration: Int, data: ByteArray): Music? {
+        require(duration in 2..12) { "Shazam fingerprints must be between 2 and 12 seconds." }
+        require(data.isNotEmpty() && data.size % 2 == 0) { "Recognition audio must contain 16-bit PCM samples." }
         val timestamp = Calendar.getInstance().time.time.toInt()
         val name = Random(timestamp).nextInt(1 shl 48).toString()
+        val signature = ShazamSignature().create(data.toShortArray())
+        check(signature.isNotBlank()) { "Shazam could not generate an audio fingerprint." }
         val body = ShazamRequestBody(
-            // Recognition does not need the user's location. Keep the API's
-            // required fields neutral rather than fabricating coordinates.
-            Geolocation(0.0, 0.0, 0.0),
+            // Match Audire's working Shazam request metadata. The coordinates
+            // are randomized by the upstream client; no device location is read.
+            Geolocation(
+                Random(timestamp).nextDouble() * 400 + 100,
+                Random(timestamp).nextDouble() * 180 - 90,
+                Random(timestamp).nextDouble() * 360 - 180
+            ),
             Signature(
                 duration * 1000,
                 timestamp,
-                ShazamSignature().create(data.toShortArray())
+                signature
             ),
             timestamp,
-            java.util.TimeZone.getDefault().id
+            TIMEZONES.random()
         )
+        Log.i(TAG, "Submitting Shazam fingerprint: duration=${duration}s, pcmBytes=${data.size}, fingerprintChars=${signature.length}")
         val response = api.discovery(
             body,
             UuidCreator.getNameBasedSha1(UuidNamespace.NAMESPACE_DNS, name).toString(),
             UuidCreator.getNameBasedSha1(UuidNamespace.NAMESPACE_URL, name).toString(),
             USER_AGENTS.random(),
         )
-        if (!response.isSuccessful) return null
-        return response.body()?.toMusic()
+        if (!response.isSuccessful) {
+            val error = response.errorBody()?.string()?.take(500).orEmpty()
+            Log.e(TAG, "Shazam request failed: HTTP ${response.code()} ${response.message()} body=$error")
+            throw HttpException(response)
+        }
+        val payload = response.body()
+        val music = payload?.toMusic()
+        Log.i(TAG, "Shazam response: HTTP ${response.code()}, trackPresent=${payload?.track != null}, mapped=${music != null}")
+        return music
     }
 
     companion object {
+        private const val TAG = "AudifyRecognition"
         private const val BASE_URL = "https://amp.shazam.com/"
         private val USER_AGENTS = arrayOf(
             "Dalvik/2.1.0 (Linux; U; Android 5.0.2; VS980 4G Build/LRX22G)",
