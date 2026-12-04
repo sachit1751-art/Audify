@@ -179,7 +179,7 @@ import com.music.audify.ui.components.languageDisplayNameRes
 import com.music.audify.ui.components.MessageState
 import com.music.audify.ui.components.SearchField
 import com.music.audify.ui.components.liquidGlassRim
-import com.music.audify.ui.components.liquidGlass
+import com.music.audify.ui.components.lightweightLiquidGlass
 import com.music.audify.ui.components.LocalLiquidGlassEnabled
 import com.music.audify.ui.components.thumbnailBorder
 import com.music.audify.ui.performance.resolvePerformanceRefreshRate
@@ -4048,7 +4048,15 @@ internal fun SettingsGroup(
             .padding(horizontal = GROUP_INSET)
             .clip(GroupShape)
             .then(
-                if (useLiquidGlass) Modifier.liquidGlass(GroupShape)
+                // Settings groups are children of the page layer that backs
+                // liquid glass. Sampling LocalAppBackdrop again from inside
+                // that same recorded layer creates a RenderNode feedback cycle
+                // on Android's RenderThread. Keep the glass tint and rim here,
+                // but do not capture the page a second time.
+                if (useLiquidGlass) Modifier.lightweightLiquidGlass(
+                    shape = GroupShape,
+                    fallbackColor = MaterialTheme.colorScheme.surfaceVariant,
+                )
                 else Modifier.background(MaterialTheme.colorScheme.surfaceVariant),
             )
             .border(
