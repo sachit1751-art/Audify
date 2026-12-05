@@ -2789,7 +2789,10 @@ private fun AudifyApp(
                                     )
                                 } else if (pageRoute == AppRoute.RecognitionHistory) {
                                     RecognitionHistoryScreen(
-                                        contentPadding = listPadding,
+                                        contentPadding = PaddingValues(
+                                            top = (topBarContentPadding() - 12.dp).coerceAtLeast(0.dp),
+                                            bottom = bottomChromeSpace,
+                                        ),
                                         onPlaySong = ::playRecognizedSong,
                                         onOpenArtist = ::openRecognizedArtist,
                                     )

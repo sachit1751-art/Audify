@@ -4021,7 +4021,7 @@ private fun SearchableSettingsGroup(
     search: SettingsSearch,
     header: String? = null,
     footer: String? = null,
-    topSpacing: Dp = 26.dp,
+    topSpacing: Dp = 16.dp,
     rowDivider: @Composable () -> Unit = { RowDivider() },
     content: @Composable SettingsGroupScope.() -> Unit,
 ) {
@@ -4071,7 +4071,7 @@ internal fun SettingsGroup(
     header: String? = null,
     footer: String? = null,
     /** Room above the card, where there is no [header] to provide it. */
-    topSpacing: Dp = 26.dp,
+    topSpacing: Dp = 16.dp,
     content: @Composable () -> Unit,
 ) {
     if (header != null) {
@@ -4082,8 +4082,8 @@ internal fun SettingsGroup(
             modifier = Modifier.padding(
                 start = GROUP_INSET + 4.dp,
                 end = GROUP_INSET,
-                top = 26.dp,
-                bottom = 8.dp,
+                top = 16.dp,
+                bottom = 6.dp,
             ),
         )
     } else {

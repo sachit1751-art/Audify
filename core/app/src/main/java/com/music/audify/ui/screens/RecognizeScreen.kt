@@ -376,7 +376,7 @@ internal fun RecognitionHistoryScreen(
     var entries by remember { mutableStateOf(store.all()) }
     var confirmClear by rememberSaveable { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().padding(contentPadding)) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("Recognition History", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
             if (entries.isNotEmpty()) TextButton(onClick = { confirmClear = true }) { Text("Clear") }
         }
@@ -389,10 +389,10 @@ internal fun RecognitionHistoryScreen(
                 Text("Songs you identify will appear here.", color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
             }
         } else {
-            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 val grouped = entries.groupBy { historyDayLabel(it.timestamp) }
                 grouped.forEach { (day, dayEntries) ->
-                    item(key = "header-$day") { Text(day, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 4.dp, top = 14.dp, bottom = 6.dp)) }
+                    item(key = "header-$day") { Text(day, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 4.dp, top = 8.dp, bottom = 4.dp)) }
                     items(dayEntries, key = { it.id }) { entry ->
                         RecognitionHistoryRow(
                             entry = entry,
@@ -415,13 +415,13 @@ internal fun RecognitionHistoryScreen(
 
 @Composable
 private fun RecognitionHistoryRow(entry: RecognitionHistoryEntry, onPlay: () -> Unit, onArtistClick: () -> Unit) {
-    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         AsyncImage(
             model = entry.music.cover,
             contentDescription = "Play ${entry.music.title}",
-            modifier = Modifier.size(54.dp).clip(RoundedCornerShape(9.dp)).clickable(onClick = onPlay),
+            modifier = Modifier.size(48.dp).clip(RoundedCornerShape(9.dp)).clickable(onClick = onPlay),
         )
-        Column(Modifier.weight(1f).padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        Column(Modifier.weight(1f).padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(entry.music.title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(
                 entry.music.artists,
@@ -452,7 +452,10 @@ private fun historyDayLabel(timestamp: Long): String {
 // Audire's Shazam recognition flow caps a single fingerprint at 12 seconds.
 // Longer captures can produce a valid JNI signature that Shazam does not match.
 private const val RECORD_SECONDS = 12
-private val RECOGNITION_CHECKPOINTS = intArrayOf(5, 8, RECORD_SECONDS)
+// Start asking Shazam as soon as its minimum supported 2-second fingerprint
+// is available. Keep collecting in the background and submit progressively
+// longer fingerprints only while earlier requests have not found a match.
+private val RECOGNITION_CHECKPOINTS = intArrayOf(2, 3, 5, 8, RECORD_SECONDS)
 private const val SAMPLE_RATE = 16_000
 
 private suspend fun captureRecognitionAudio(
