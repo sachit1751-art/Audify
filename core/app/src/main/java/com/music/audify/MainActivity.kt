@@ -414,6 +414,7 @@ import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.materials.ExperimentalHazeMaterialsApi
 import dev.chrisbanes.haze.materials.HazeMaterials
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -1705,10 +1706,13 @@ private fun AudifyApp(
         }
     }
 
-    fun playRecognizedSong(title: String, artists: String) {
-        scope.launch {
-            val query = "$title $artists"
-            val song = YtMusicRepository.search(query, SearchFilter.SONGS).getOrNull()
+    val recognizedSongPrefetch = remember { mutableMapOf<String, kotlinx.coroutines.Deferred<Song?>>() }
+    fun recognizedSongKey(title: String, artists: String) =
+        "${title.trim().lowercase(Locale.ROOT)}|${artists.trim().lowercase(Locale.ROOT)}"
+
+    suspend fun searchRecognizedSong(title: String, artists: String): Song? =
+        runCatching {
+            YtMusicRepository.search("$title $artists", SearchFilter.SONGS).getOrNull()
                 ?.firstNotNullOfOrNull { result ->
                     when (result) {
                         is SearchResult.Track -> result.song
@@ -1716,6 +1720,22 @@ private fun AudifyApp(
                         is SearchResult.Browse -> null
                     }
                 }
+        }.getOrNull()
+
+    fun prepareRecognizedSong(title: String, artists: String) {
+        val key = recognizedSongKey(title, artists)
+        if (recognizedSongPrefetch.containsKey(key)) return
+        recognizedSongPrefetch.clear()
+        recognizedSongPrefetch[key] = scope.async(Dispatchers.IO) {
+            searchRecognizedSong(title, artists)
+        }
+    }
+
+    fun playRecognizedSong(title: String, artists: String) {
+        scope.launch {
+            val key = recognizedSongKey(title, artists)
+            val song = recognizedSongPrefetch.remove(key)?.await()
+                ?: searchRecognizedSong(title, artists)
             if (song == null) {
                 Toast.makeText(context, couldntFindTemplate.replace("%1\$s", title), Toast.LENGTH_SHORT).show()
             } else {
@@ -2748,6 +2768,7 @@ private fun AudifyApp(
                                         contentPadding = listPadding,
                                         onOpenHistory = { navigator.push(AppRoute.RecognitionHistory) },
                                         onPlaySong = ::playRecognizedSong,
+                                        onPrepareSong = ::prepareRecognizedSong,
                                         onOpenArtist = ::openRecognizedArtist,
                                     )
                                 } else if (pageRoute == AppRoute.RecognitionHistory) {
@@ -3718,6 +3739,7 @@ private fun AudifyApp(
                         }
                     },
                     transparentBackdrop = true,
+                    accessoryTransparent = false,
                     artworkPageChrome = true,
                     backButtonHazeState = hazeState,
                     trailingTitle = if (detail != null && detailActiveShelf != null) detail.title else null,

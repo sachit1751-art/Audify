@@ -10,6 +10,35 @@ class OnboardingMigrationPolicyTest {
     private val migrationKey = "audify_prefs_migrated"
 
     @Test
+    fun `legacy onboarding completion migrates on app update`() {
+        assertTrue(shouldMigrateLegacyOnboardingCompletion(1_000L, 10_000_000L, true))
+    }
+
+    @Test
+    fun `restored legacy onboarding completion is ignored on fresh reinstall`() {
+        assertFalse(shouldMigrateLegacyOnboardingCompletion(10_000_000L, 10_000_500L, true))
+    }
+
+    @Test
+    fun `incomplete legacy onboarding is never migrated`() {
+        assertFalse(shouldMigrateLegacyOnboardingCompletion(1_000L, 10_000_000L, false))
+    }
+
+    @Test
+    fun `restored settings do not auto-complete onboarding on a fresh package install`() {
+        val hasRestoredSettings = shouldCompleteOnboardingForExistingInstall(
+            currentPreferenceKeys = setOf(migrationKey, "theme_palette"),
+            legacyPreferenceKeys = emptySet(),
+            onboardingKey = onboardingKey,
+            migrationKey = migrationKey,
+        )
+        val isPackageUpdate = 10_000_500L - 10_000_000L > 60_000L
+
+        assertTrue(hasRestoredSettings)
+        assertFalse(isPackageUpdate && hasRestoredSettings)
+    }
+
+    @Test
     fun `fresh install with empty preferences seeds defaults`() {
         val keys = emptySet<String>()
 

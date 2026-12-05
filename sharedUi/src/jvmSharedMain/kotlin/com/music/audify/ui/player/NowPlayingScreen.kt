@@ -3597,8 +3597,12 @@ fun NowPlayingScreen(
                         // Collapsed, the thumbnail is a music video's own shape at
                         // the header's height, as every list shows one — see
                         // [trackArtSize] — and the credits start past it.
+                        // The collapsed artwork rect below is always THUMB_SIZE wide,
+                        // including music videos (their expanded sleeve may be 16:9).
+                        // Using the expanded video's aspect ratio here moved the text
+                        // into the square mini artwork as the player collapsed.
                         val thumbWidth = if (videoMode && !squareVideo) THUMB_SIZE * (9f / 16f) else THUMB_SIZE
-                        fun titleStart(): Dp = lerp(0.dp, thumbWidth + 12.dp, p())
+                        fun titleStart(): Dp = lerp(0.dp, THUMB_SIZE + 12.dp, p())
 
                         // How far down the *screen* the sleeve's bottom edge sits, which
                         // is where the full-bleed banner has to stop for the credits
@@ -4057,7 +4061,7 @@ fun NowPlayingScreen(
                                         shape = TileShape
                                         clip = share > 0f
                                     }
-                                    .background(Color.Black.copy(alpha = 0.18f)),
+                                    .background(Color.Transparent),
                                 contentAlignment = Alignment.Center,
                             ) {
                                 if (!art.loaded && !canvasRendered && dissolve.outgoing == null && !dissolve.cutHold) {

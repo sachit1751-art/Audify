@@ -932,7 +932,6 @@ private fun InlineQueueRow(
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(8.dp))
-            .background(if (lifted) Color.White.copy(alpha = 0.06f) else Color.Transparent)
             .onSizeChanged { rowWidthPx = it.width }
             .onGloballyPositioned { rowBounds[0] = it.boundsInWindow() }
             .graphicsLayer { translationX = swipeDragOffset + swipeSettle.value }

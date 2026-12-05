@@ -295,7 +295,7 @@ private fun OnboardingPage(page: Int, onSkip: () -> Unit, content: @Composable C
 
 @Composable
 private fun OnboardingHeader(page: Int, onSkip: () -> Unit) {
-    val progressDescription = stringResource(R.string.onboarding_step_progress, page + 1)
+    val progressDescription = stringResource(R.string.onboarding_step_progress, page + 1, 4)
     Row(
         Modifier.fillMaxWidth().height(48.dp),
         verticalAlignment = Alignment.CenterVertically,

@@ -80,6 +80,12 @@ fun SearchField(
 ) {
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
+    val hostedByTopBar = LocalSearchFieldOnSurface.current
+    // The top bar's accessory is only 44dp tall. Keep its controls at the
+    // compact 1.9.5 dimensions instead of letting 48dp standalone touch targets
+    // overflow the accessory and distort its pill silhouette.
+    val searchTargetSize = if (hostedByTopBar) 32.dp else AudifyDimensions.minimumTouchTarget
+    val clearTargetSize = if (hostedByTopBar) 28.dp else AudifyDimensions.minimumTouchTarget
     // Teks yang diganti dari luar (panah saran, riwayat) membawa kursor ke akhir;
     // ketikan biasa tidak terpengaruh karena teksnya sudah sama dengan query.
     var field by remember { mutableStateOf(TextFieldValue(query, TextRange(query.length))) }
@@ -96,7 +102,7 @@ fun SearchField(
         modifier = modifier
             .fillMaxWidth()
             .then(
-                if (LocalSearchFieldOnSurface.current) {
+                if (hostedByTopBar) {
                     Modifier.fillMaxHeight()
                 } else {
                     // Fixed height prevents the row from growing when text is entered
@@ -105,9 +111,10 @@ fun SearchField(
                         .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(AudifyCorners.control))
                 },
             )
-            // Both icon actions use the same 48dp target. Keep the outer inset
-            // small so the editable text still has room on compact phones.
-            .padding(horizontal = 4.dp),
+            .then(
+                if (hostedByTopBar) Modifier.padding(start = 8.dp, end = 12.dp)
+                else Modifier.padding(horizontal = 4.dp),
+            ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         // The search button. It reads as one — a magnifier at the head of a
@@ -116,7 +123,7 @@ fun SearchField(
         // decorative would mean the keyboard's own key was the single way in.
         Box(
             modifier = Modifier
-                .size(AudifyDimensions.minimumTouchTarget)
+                .size(searchTargetSize)
                 .clip(CircleShape)
                 .clickable(
                     enabled = query.isNotBlank(),
@@ -129,7 +136,7 @@ fun SearchField(
                 Icons.Rounded.Search,
                 contentDescription = stringResource(Res.string.search),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(22.dp),
+                modifier = Modifier.size(if (hostedByTopBar) 20.dp else 22.dp),
             )
         }
         Spacer(Modifier.width(4.dp))
@@ -169,7 +176,7 @@ fun SearchField(
         if (query.isNotEmpty()) {
             Box(
                 modifier = Modifier
-                    .size(AudifyDimensions.minimumTouchTarget)
+                    .size(clearTargetSize)
                     .clip(CircleShape)
                     .clickable(role = Role.Button) {
                         onQueryChange("")

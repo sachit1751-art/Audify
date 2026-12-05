@@ -517,6 +517,7 @@ object AppSettings {
     private lateinit var prefs: SharedPreferences
     private lateinit var appContext: Context
     private lateinit var wallpaperPrefs: SharedPreferences
+    private lateinit var onboardingPrefs: SharedPreferences
 
     /** Only for the Discord, WebDAV and SMB secrets — everything else on here is plain prefs. */
     private lateinit var authStore: AuthStore
@@ -1411,6 +1412,8 @@ object AppSettings {
         val currentPrefs = context.getSharedPreferences("audify_settings", Context.MODE_PRIVATE)
         migrateAudifyPreferences(context, currentPrefs)
         prefs = currentPrefs
+        onboardingPrefs = context.getSharedPreferences("audify_onboarding", Context.MODE_PRIVATE)
+        migrateOnboardingPreference(context, currentPrefs, onboardingPrefs)
         wallpaperPrefs = context.getSharedPreferences("audify_wallpaper", Context.MODE_PRIVATE)
         // Move any pre-existing wallpaper URI out of the general settings file.
         // The dedicated preferences file is excluded from Android backup/transfer.
@@ -1446,6 +1449,27 @@ object AppSettings {
         watchConnection(context)
     }
 
+    /** Keep onboarding completion out of the general settings backup. */
+    private fun migrateOnboardingPreference(
+        context: Context,
+        settings: SharedPreferences,
+        onboarding: SharedPreferences,
+    ) {
+        val packageInfo = context.packageManager.getPackageInfo(context.packageName, 0)
+        val migrateLegacyCompletion = shouldMigrateLegacyOnboardingCompletion(
+            firstInstallTime = packageInfo.firstInstallTime,
+            lastUpdateTime = packageInfo.lastUpdateTime,
+            legacyCompleted = settings.getBoolean(KEY_ONBOARDING_COMPLETE, false),
+        )
+        if (!onboarding.contains(KEY_ONBOARDING_COMPLETE) && migrateLegacyCompletion) {
+            onboarding.edit { putBoolean(KEY_ONBOARDING_COMPLETE, true) }
+        }
+        // Remove the legacy copy. On a reinstall, firstInstallTime and
+        // lastUpdateTime identify a new package install, so restored legacy
+        // settings cannot mark onboarding complete.
+        settings.edit { remove(KEY_ONBOARDING_COMPLETE) }
+    }
+
     /**
      * The migration changed the SharedPreferences file name. Merge the old
      * Audify file into the new store before defaults are seeded or settings
@@ -1455,7 +1479,9 @@ object AppSettings {
     private fun migrateAudifyPreferences(context: Context, target: SharedPreferences) {
         val legacy = context.getSharedPreferences("bitchord_settings", Context.MODE_PRIVATE)
         val legacyValues = legacy.all
-        val completeExistingOnboarding = shouldCompleteOnboardingForExistingInstall(
+        val packageInfo = context.packageManager.getPackageInfo(context.packageName, 0)
+        val isPackageUpdate = packageInfo.lastUpdateTime - packageInfo.firstInstallTime > 60_000L
+        val completeExistingOnboarding = isPackageUpdate && shouldCompleteOnboardingForExistingInstall(
             currentPreferenceKeys = target.all.keys,
             legacyPreferenceKeys = legacyValues.keys,
             onboardingKey = KEY_ONBOARDING_COMPLETE,
@@ -1851,7 +1877,7 @@ object AppSettings {
         coverSlideAnimation.value = prefs.getBoolean(KEY_COVER_SLIDE_ANIMATION, true)
         coverFluidAnimation.value = prefs.getBoolean(KEY_COVER_FLUID_ANIMATION, false)
         coverMixOnlyEffects.value = prefs.getBoolean(KEY_COVER_MIX_ONLY_EFFECTS, false)
-        onboardingComplete.value = prefs.getBoolean(KEY_ONBOARDING_COMPLETE, false)
+        onboardingComplete.value = onboardingPrefs.getBoolean(KEY_ONBOARDING_COMPLETE, false)
         // Existing installs stored `false` as the former default. Apply the
         // requested high-performance default once, then respect every explicit
         // change made by the listener from this build onward.
@@ -2488,7 +2514,7 @@ object AppSettings {
 
     fun setOnboardingComplete() {
         onboardingComplete.value = true
-        prefs.edit {putBoolean(KEY_ONBOARDING_COMPLETE, true)}
+        onboardingPrefs.edit { putBoolean(KEY_ONBOARDING_COMPLETE, true) }
     }
 
     fun setStopOnTaskRemoved(value: Boolean) {

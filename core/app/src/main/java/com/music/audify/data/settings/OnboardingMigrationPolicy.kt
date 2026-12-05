@@ -12,6 +12,13 @@ internal fun shouldCompleteOnboardingForExistingInstall(
     return existingKeys.isNotEmpty() || legacyPreferenceKeys.isNotEmpty()
 }
 
+/** A restored settings backup must not make a reinstall look like an app update. */
+internal fun shouldMigrateLegacyOnboardingCompletion(
+    firstInstallTime: Long,
+    lastUpdateTime: Long,
+    legacyCompleted: Boolean,
+): Boolean = legacyCompleted && lastUpdateTime - firstInstallTime > 60_000L
+
 /** A non-empty preference file is never a first install, even if it only has a migration marker. */
 internal fun shouldSeedFirstInstallDefaults(currentPreferenceKeys: Set<String>): Boolean =
     currentPreferenceKeys.isEmpty()

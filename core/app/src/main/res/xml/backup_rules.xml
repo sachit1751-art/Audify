@@ -26,6 +26,8 @@ Project: AUDIFY
     <exclude domain="sharedpref" path="audify_bounded_context.xml" />
     <exclude domain="sharedpref" path="audify_party_queue_stash.xml" />
     <exclude domain="sharedpref" path="audify_wallpaper.xml" />
+    <!-- Onboarding is intentionally shown again after uninstall/reinstall. -->
+    <exclude domain="sharedpref" path="audify_onboarding.xml" />
     <!-- Custom wallpapers are local media; persisted document grants and copied images are device-local. -->
     <exclude domain="file" path="theme-backgrounds/" />
 </full-backup-content>

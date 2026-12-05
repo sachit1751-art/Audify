@@ -78,14 +78,18 @@ import com.music.audify.recognition.repository.RecognitionHistoryEntry
 import com.music.audify.recognition.repository.RecognitionHistoryStore
 import com.music.audify.recognition.repository.ShazamIdentifyRepository
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 import java.util.concurrent.CancellationException
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
 
 private enum class RecognitionUiState { Ready, Listening, Result, NoMatch, NetworkError, Permission }
@@ -95,6 +99,7 @@ internal fun RecognizeScreen(
     contentPadding: PaddingValues = PaddingValues(),
     onOpenHistory: () -> Unit,
     onPlaySong: (String, String) -> Unit,
+    onPrepareSong: (String, String) -> Unit,
     onOpenArtist: (String) -> Unit,
 ) {
     val context = LocalContext.current
@@ -118,21 +123,46 @@ internal fun RecognizeScreen(
         activeCaptureCancelled.set(cancelled)
         scope.launch {
             runCatching {
-                val audio = withContext(Dispatchers.IO) {
-                    captureRecognitionAudio(
-                        cancelled = cancelled,
-                        onRecorder = { activeRecorder.set(it) },
-                        onSecond = { value -> scope.launch { seconds = value } },
-                    )
+                coroutineScope {
+                    val recognitionScope = this
+                    val response = CompletableDeferred<Result<Music?>>()
+                    val requests = mutableListOf<Job>()
+                    val completedRequests = AtomicInteger(0)
+                    val finalAttempt = AtomicReference<Result<Music?>?>(null)
+                    val repository = ShazamIdentifyRepository()
+                    val capture = launch(Dispatchers.IO) {
+                        captureRecognitionAudio(
+                            cancelled = cancelled,
+                            onRecorder = { activeRecorder.set(it) },
+                            onSecond = { value -> scope.launch { seconds = value } },
+                            onCheckpoint = { duration, audio ->
+                                requests += recognitionScope.launch(Dispatchers.IO) {
+                                    val attemptResult = runCatching { repository.identify(duration, audio) }
+                                    if (duration == RECORD_SECONDS) finalAttempt.set(attemptResult)
+                                    val allAttemptsFinished = completedRequests.incrementAndGet() == RECOGNITION_CHECKPOINTS.size
+                                    if (attemptResult.getOrNull() != null) {
+                                        response.complete(attemptResult)
+                                    } else if (allAttemptsFinished) {
+                                        response.complete(finalAttempt.get() ?: attemptResult)
+                                    }
+                                }
+                            },
+                        )
+                    }
+                    val identified = response.await()
+                    cancelled.set(true)
+                    runCatching { activeRecorder.getAndSet(null)?.stop() }
+                    capture.cancelAndJoin()
+                    requests.forEach { it.cancel() }
+                    identified.getOrThrow()
                 }
-                if (cancelled.get()) throw CancellationException("Recognition cancelled")
-                withContext(Dispatchers.IO) { ShazamIdentifyRepository().identify(RECORD_SECONDS, audio) }
             }.onSuccess { music ->
                 if (attempt == thisAttempt) {
                     if (music == null) state = RecognitionUiState.NoMatch
                     else {
                         result = music
                         historyStore.add(music)
+                        onPrepareSong(music.title, music.artists)
                         state = RecognitionUiState.Result
                     }
                 }
@@ -405,17 +435,25 @@ private fun historyDayLabel(timestamp: Long): String {
 // Audire's Shazam recognition flow caps a single fingerprint at 12 seconds.
 // Longer captures can produce a valid JNI signature that Shazam does not match.
 private const val RECORD_SECONDS = 12
+private val RECOGNITION_CHECKPOINTS = intArrayOf(5, 8, RECORD_SECONDS)
 private const val SAMPLE_RATE = 16_000
 
-private suspend fun captureRecognitionAudio(cancelled: AtomicBoolean, onRecorder: (AudioRecord?) -> Unit, onSecond: (Int) -> Unit): ByteArray {
+private suspend fun captureRecognitionAudio(
+    cancelled: AtomicBoolean,
+    onRecorder: (AudioRecord?) -> Unit,
+    onSecond: (Int) -> Unit,
+    onCheckpoint: suspend (durationSeconds: Int, audio: ByteArray) -> Unit,
+) {
     val minBuffer = AudioRecord.getMinBufferSize(SAMPLE_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
     check(minBuffer > 0) { "Microphone recording is unavailable on this device." }
     val recorder = AudioRecord(MediaRecorder.AudioSource.MIC, SAMPLE_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, maxOf(minBuffer * 8, SAMPLE_RATE * 2))
     check(recorder.state == AudioRecord.STATE_INITIALIZED) { "Could not initialize the microphone." }
-    val output = ByteArray(SAMPLE_RATE * 2 * RECORD_SECONDS)
+    val bytesPerSecond = SAMPLE_RATE * 2
+    val output = ByteArray(bytesPerSecond * RECORD_SECONDS)
     val chunk = ByteArray(4096)
     var offset = 0
     var reportedSecond = 0
+    var checkpointIndex = 0
     try {
         onRecorder(recorder)
         if (cancelled.get()) throw CancellationException("Recognition cancelled")
@@ -428,6 +466,12 @@ private suspend fun captureRecognitionAudio(cancelled: AtomicBoolean, onRecorder
             offset += read
             val currentSecond = (offset / (SAMPLE_RATE * 2)).coerceAtMost(RECORD_SECONDS)
             if (currentSecond > reportedSecond) { reportedSecond = currentSecond; onSecond(currentSecond) }
+            while (checkpointIndex < RECOGNITION_CHECKPOINTS.size &&
+                currentSecond >= RECOGNITION_CHECKPOINTS[checkpointIndex]
+            ) {
+                val duration = RECOGNITION_CHECKPOINTS[checkpointIndex++]
+                onCheckpoint(duration, output.copyOf(duration * bytesPerSecond))
+            }
         }
         if (cancelled.get()) throw CancellationException("Recognition cancelled")
     } finally {
@@ -435,5 +479,4 @@ private suspend fun captureRecognitionAudio(cancelled: AtomicBoolean, onRecorder
         onRecorder(null)
         recorder.release()
     }
-    return output
 }
