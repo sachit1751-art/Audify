@@ -1,6 +1,6 @@
 ﻿# Audify 1.9.6 (48)
 
-**Release status:** GitHub draft; production APKs are being rebuilt and re-verified for this update. Publication remains pending.
+**Release status:** GitHub draft; refreshed production APKs are attached and verified. Publication remains pending manual review.
 
 Audify 1.9.6 focuses on playback reliability, lyrics, Home feed stability, local downloads, and settings usability.
 
@@ -73,6 +73,10 @@ Audify 1.9.6 focuses on playback reliability, lyrics, Home feed stability, local
 ## Build and validation status
 
 - Android version: **1.9.6 (versionCode 48)**.
+- Refreshed all four phone APK variants (universal, ARM64, ARMv7 and x86_64), plus the universal Android TV and Wear OS APKs from the same source commit.
+- All six refreshed APKs report the expected package ID and version and verify against the approved Audify signing certificate (SHA-256 `4bde8155328a9a8659ce6b75d1a0df2e4811c0ccdc555a52ccb3df2a4be94e21`). SHA-256 checksums are attached as `SHA256SUMS.txt`.
+- Android unit tests for app, TV and Wear OS, plus shared and shared UI JVM tests, completed successfully in the local release validation run.
+- Release packaging and R8 completed for phone, TV and Wear OS. The production `lintVital` gates passed; the broader `lintProdRelease` report still contains seven errors (recognition microphone permission annotation, local-media indentation, Compose locale observation and four untranslated Automix status strings) and 65 warnings. These broader lint findings are recorded rather than represented as a clean lint run.
 - Production release APKs were built with compressed native-library packaging while retaining all three ABIs.
 - Verified APK download sizes against the preserved pre-compression 1.9.6 artifacts:
 
