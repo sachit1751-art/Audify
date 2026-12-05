@@ -56,6 +56,17 @@ class OnboardingMigrationPolicyTest {
     }
 
     @Test
+    fun `an app update never seeds first-install defaults into an empty settings file`() {
+        assertFalse(shouldSeedFirstInstallDefaults(emptySet(), isPackageUpdate = true))
+    }
+
+    @Test
+    fun `existing explicit high performance choice is not replaced when marker is absent`() {
+        assertFalse(shouldApplyHighPerformanceDefault(setOf("high_performance_mode"), "high_performance_mode"))
+        assertTrue(shouldApplyHighPerformanceDefault(emptySet(), "high_performance_mode"))
+    }
+
+    @Test
     fun `existing preference file skips first-run onboarding and does not reseed defaults`() {
         val keys = setOf(migrationKey, "theme_palette", "audio_quality_wifi")
 

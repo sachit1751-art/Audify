@@ -1678,7 +1678,9 @@ object AppSettings {
      * retains legacy fallbacks for keys absent from an older install's store.
      */
     private fun seedFirstInstallDefaults(context: Context) {
-        if (!shouldSeedFirstInstallDefaults(prefs.all.keys)) return
+        val packageInfo = context.packageManager.getPackageInfo(context.packageName, 0)
+        val isPackageUpdate = packageInfo.lastUpdateTime - packageInfo.firstInstallTime > 60_000L
+        if (!shouldSeedFirstInstallDefaults(prefs.all.keys, isPackageUpdate)) return
         val lowRam = runCatching {
             (context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager)?.isLowRamDevice == true
         }.getOrDefault(false)
@@ -1878,22 +1880,18 @@ object AppSettings {
         coverFluidAnimation.value = prefs.getBoolean(KEY_COVER_FLUID_ANIMATION, false)
         coverMixOnlyEffects.value = prefs.getBoolean(KEY_COVER_MIX_ONLY_EFFECTS, false)
         onboardingComplete.value = onboardingPrefs.getBoolean(KEY_ONBOARDING_COMPLETE, false)
-        // Existing installs stored `false` as the former default. Apply the
-        // requested high-performance default once, then respect every explicit
-        // change made by the listener from this build onward.
+        // Older installs may not have the marker. The presence of an explicit
+        // value is authoritative: never replace a listener's saved choice just
+        // because this build introduced a one-time-default marker.
+        if (shouldApplyHighPerformanceDefault(prefs.all.keys, KEY_HIGH_PERFORMANCE_MODE)) {
+            prefs.edit { putBoolean(KEY_HIGH_PERFORMANCE_MODE, true) }
+        }
+        highPerformanceMode.value = prefs.getBoolean(KEY_HIGH_PERFORMANCE_MODE, true)
+        performanceRefreshRate.value = normalizePerformanceRefreshRate(
+            prefs.getInt(KEY_PERFORMANCE_REFRESH_RATE, DEFAULT_PERFORMANCE_REFRESH_RATE),
+        )
         if (!prefs.getBoolean(KEY_HIGH_PERFORMANCE_DEFAULT_APPLIED, false)) {
-            highPerformanceMode.value = true
-            performanceRefreshRate.value = DEFAULT_PERFORMANCE_REFRESH_RATE
-            prefs.edit {
-                putBoolean(KEY_HIGH_PERFORMANCE_MODE, true)
-                putInt(KEY_PERFORMANCE_REFRESH_RATE, DEFAULT_PERFORMANCE_REFRESH_RATE)
-                putBoolean(KEY_HIGH_PERFORMANCE_DEFAULT_APPLIED, true)
-            }
-        } else {
-            highPerformanceMode.value = prefs.getBoolean(KEY_HIGH_PERFORMANCE_MODE, true)
-            performanceRefreshRate.value = normalizePerformanceRefreshRate(
-                prefs.getInt(KEY_PERFORMANCE_REFRESH_RATE, DEFAULT_PERFORMANCE_REFRESH_RATE),
-            )
+            prefs.edit { putBoolean(KEY_HIGH_PERFORMANCE_DEFAULT_APPLIED, true) }
         }
         stopOnTaskRemoved.value = prefs.getBoolean(KEY_STOP_ON_TASK_REMOVED, true)
         hideVolumeBar.value = prefs.getBoolean(KEY_HIDE_VOLUME_BAR, false)

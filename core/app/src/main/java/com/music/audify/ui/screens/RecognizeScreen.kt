@@ -43,7 +43,6 @@ import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.MicOff
 import androidx.compose.material.icons.rounded.MusicOff
-import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.WifiOff
@@ -53,12 +52,11 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -107,6 +105,8 @@ internal fun RecognizeScreen(
     onPlaySong: (String, String) -> Unit,
     onPrepareSong: (String, String) -> Unit,
     onOpenArtist: (String) -> Unit,
+    backToReadyToken: Int,
+    onResultVisibilityChanged: (Boolean) -> Unit,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -118,6 +118,19 @@ internal fun RecognizeScreen(
     var hasPermission by remember { mutableStateOf(ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) }
     val activeRecorder = remember { AtomicReference<AudioRecord?>(null) }
     val activeCaptureCancelled = remember { AtomicReference<AtomicBoolean?>(null) }
+
+    LaunchedEffect(state) {
+        onResultVisibilityChanged(state == RecognitionUiState.Result)
+    }
+    LaunchedEffect(backToReadyToken) {
+        if (backToReadyToken > 0 && state == RecognitionUiState.Result) {
+            result = null
+            state = RecognitionUiState.Ready
+        }
+    }
+    DisposableEffect(Unit) {
+        onDispose { onResultVisibilityChanged(false) }
+    }
 
     fun identify() {
         // Pause Audify's own player before opening the microphone so its
@@ -220,7 +233,6 @@ internal fun RecognizeScreen(
                         music,
                         onPlay = { onPlaySong(music.title, music.artists) },
                         onArtistClick = { onOpenArtist(music.artists) },
-                        onAgain = { identify() },
                     )
                 } ?: RecognitionReady(onRecognize = { state = RecognitionUiState.Ready })
                 RecognitionUiState.Permission -> RecognitionMessage(
@@ -307,7 +319,7 @@ private fun RecognitionListening(seconds: Int, onCancel: () -> Unit) {
         Text("Audio is only captured when you start recognition.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
     }
 }@Composable
-private fun RecognitionResult(music: Music, onPlay: () -> Unit, onArtistClick: () -> Unit, onAgain: () -> Unit) {
+private fun RecognitionResult(music: Music, onPlay: () -> Unit, onArtistClick: () -> Unit) {
     Column(Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 16.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
         Icon(Icons.Rounded.CheckCircle, null, Modifier.size(30.dp), tint = MaterialTheme.colorScheme.primary)
         Spacer(Modifier.height(10.dp))
@@ -338,11 +350,6 @@ private fun RecognitionResult(music: Music, onPlay: () -> Unit, onArtistClick: (
             Icon(Icons.Rounded.PlayArrow, null)
             Spacer(Modifier.width(8.dp))
             Text("Play in Audify")
-        }
-        OutlinedButton(onClick = onAgain, modifier = Modifier.fillMaxWidth().height(48.dp).padding(top = 2.dp), shape = CircleShape) {
-            Icon(Icons.Rounded.Mic, null)
-            Spacer(Modifier.width(8.dp))
-            Text("Recognize another song")
         }
     }
 }

@@ -154,7 +154,7 @@ jobs:
       - name: Build all production APK variants
         run: ./gradlew --no-daemon --max-workers=1 :app:assembleProdRelease :tv:assembleProdRelease :wearos:assembleProdRelease
 
-      - name: Stage exactly four release APKs in the required order
+      - name: Stage all twelve release APKs across phone, TV and Wear OS ABIs
         shell: bash
         run: |
           set -euo pipefail
@@ -175,16 +175,23 @@ jobs:
           }
 
           copy_one core/app/build/outputs/apk/prod/release '*-universal-release.apk' "Audify-$VERSION_NAME.apk"
-          copy_one core/app/build/outputs/apk/prod/release '*arm64-v8a*.apk' "Audify-$VERSION_NAME""_arm64-v8a.apk"
+          copy_one core/app/build/outputs/apk/prod/release '*arm64-v8a-release.apk' "Audify-$VERSION_NAME""_arm64-v8a.apk"
+          copy_one core/app/build/outputs/apk/prod/release '*armeabi-v7a-release.apk' "Audify-$VERSION_NAME""_armeabi-v7a.apk"
+          copy_one core/app/build/outputs/apk/prod/release '*x86_64-release.apk' "Audify-$VERSION_NAME""_x86_64.apk"
           copy_one platforms/tv/build/outputs/apk/prod/release '*-universal-release.apk' "AudifyTV-$VERSION_NAME.apk"
+          copy_one platforms/tv/build/outputs/apk/prod/release '*arm64-v8a-release.apk' "AudifyTV-$VERSION_NAME""_arm64-v8a.apk"
+          copy_one platforms/tv/build/outputs/apk/prod/release '*armeabi-v7a-release.apk' "AudifyTV-$VERSION_NAME""_armeabi-v7a.apk"
+          copy_one platforms/tv/build/outputs/apk/prod/release '*x86_64-release.apk' "AudifyTV-$VERSION_NAME""_x86_64.apk"
           copy_one platforms/wearos/build/outputs/apk/prod/release '*-universal-release.apk' "AudifyWear-$VERSION_NAME.apk"
+          copy_one platforms/wearos/build/outputs/apk/prod/release '*arm64-v8a-release.apk' "AudifyWear-$VERSION_NAME""_arm64-v8a.apk"
+          copy_one platforms/wearos/build/outputs/apk/prod/release '*armeabi-v7a-release.apk' "AudifyWear-$VERSION_NAME""_armeabi-v7a.apk"
+          copy_one platforms/wearos/build/outputs/apk/prod/release '*x86_64-release.apk' "AudifyWear-$VERSION_NAME""_x86_64.apk"
 
-          test "$(find dist -maxdepth 1 -type f -name '*.apk' | wc -l)" -eq 4
+          test "$(find dist -maxdepth 1 -type f -name '*.apk' | wc -l)" -eq 12
           printf '%s\n' \
-            "1. Audify Phone — Universal" \
-            "2. Audify Phone — ARM64" \
-            "3. Audify Android TV — Universal" \
-            "4. Audify Wear OS — Universal"
+            "Audify Phone — Universal, ARM64, ARMv7, x86_64" \
+            "Audify Android TV — Universal, ARM64, ARMv7, x86_64" \
+            "Audify Wear OS — Universal, ARM64, ARMv7, x86_64"
 
       - name: Verify package IDs, versions and production signatures
         shell: bash
@@ -194,11 +201,7 @@ jobs:
           AAPT="$BUILD_TOOLS/aapt"
           APKSIGNER="$BUILD_TOOLS/apksigner"
           EXPECTED_CERT="4bde8155328a9a8659ce6b75d1a0df2e4811c0ccdc555a52ccb3df2a4be94e21"
-          for apk in \
-            "dist/Audify-$VERSION_NAME.apk" \
-            "dist/Audify-$VERSION_NAME""_arm64-v8a.apk" \
-            "dist/AudifyTV-$VERSION_NAME.apk" \
-            "dist/AudifyWear-$VERSION_NAME.apk"; do
+          for apk in dist/*.apk; do
             test -s "$apk"
             case "$apk" in
               *AudifyTV-*) expected_package="com.music.audify.tv" ;;
@@ -242,11 +245,15 @@ jobs:
             done
             echo "Verified universal native payload: $apk (armeabi-v7a, arm64-v8a, x86_64)"
           done
-          echo "All four APKs match the approved Audify signing certificate."
+          for abi in armeabi-v7a arm64-v8a x86_64; do
+            require_native_payload "dist/Audify-$VERSION_NAME""_$abi.apk" "$abi"
+            require_native_payload "dist/AudifyTV-$VERSION_NAME""_$abi.apk" "$abi"
+          done
+          echo "All twelve APKs match the approved Audify signing certificate."
 
       - name: Report dry-run completion
         if: ${{ inputs.dry_run == true }}
-        run: echo "Dry run complete. All four APKs passed validation; no GitHub Release was created."
+        run: echo "Dry run complete. All twelve APKs passed validation; no GitHub Release was created."
 
       - name: Upload verified APKs for the approval-gated publish job
         if: ${{ inputs.dry_run != true }}
@@ -296,22 +303,21 @@ jobs:
 
           if existing="$(gh release view "$TAG" --json isDraft,assets 2>/dev/null)"; then
             is_draft="$(jq -r '.isDraft' <<< "$existing")"
-            asset_count="$(jq '.assets | length' <<< "$existing")"
-            if [ "$is_draft" != "true" ] || [ "$asset_count" -ne 0 ]; then
-              echo "::error::Release $TAG already exists and is published or contains assets. Refusing to overwrite it."
+            if [ "$is_draft" != "true" ]; then
+              echo "::error::Release $TAG is already published. Refusing to replace its assets."
               exit 1
             fi
-            echo "Reusing the existing empty draft release for $TAG."
+            echo "Replacing assets on the existing draft release $TAG after all new APKs passed validation."
+            while IFS= read -r asset_name; do
+              [ -n "$asset_name" ] && gh release delete-asset "$TAG" "$asset_name" --yes
+            done < <(jq -r '.assets[].name' <<< "$existing")
             gh release edit "$TAG" --title "Audify $VERSION_NAME" --notes-file "$NOTES_FILE"
           else
             echo "Creating a new draft release for $TAG."
             gh release create "$TAG" --draft --title "Audify $VERSION_NAME" --notes-file "$NOTES_FILE"
           fi
 
-          gh release upload "$TAG" "dist/Audify-$VERSION_NAME.apk"
-          gh release upload "$TAG" "dist/Audify-$VERSION_NAME""_arm64-v8a.apk"
-          gh release upload "$TAG" "dist/AudifyTV-$VERSION_NAME.apk"
-          gh release upload "$TAG" "dist/AudifyWear-$VERSION_NAME.apk"
+          gh release upload "$TAG" dist/*.apk
 
           (cd dist && sha256sum *.apk > SHA256SUMS.txt)
           gh release upload "$TAG" dist/SHA256SUMS.txt

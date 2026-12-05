@@ -28,6 +28,8 @@ Project: AUDIFY
     <exclude domain="sharedpref" path="audify_wallpaper.xml" />
     <!-- Onboarding is intentionally shown again after uninstall/reinstall. -->
     <exclude domain="sharedpref" path="audify_onboarding.xml" />
+    <!-- TV first-run setup must be shown again after uninstall/reinstall. -->
+    <exclude domain="sharedpref" path="audify_tv_onboarding.xml" />
     <!-- Custom wallpapers are local media; persisted document grants and copied images are device-local. -->
     <exclude domain="file" path="theme-backgrounds/" />
 </full-backup-content>

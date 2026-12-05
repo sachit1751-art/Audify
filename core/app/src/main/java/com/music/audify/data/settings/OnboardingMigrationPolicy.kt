@@ -20,8 +20,16 @@ internal fun shouldMigrateLegacyOnboardingCompletion(
 ): Boolean = legacyCompleted && lastUpdateTime - firstInstallTime > 60_000L
 
 /** A non-empty preference file is never a first install, even if it only has a migration marker. */
-internal fun shouldSeedFirstInstallDefaults(currentPreferenceKeys: Set<String>): Boolean =
-    currentPreferenceKeys.isEmpty()
+internal fun shouldSeedFirstInstallDefaults(
+    currentPreferenceKeys: Set<String>,
+    isPackageUpdate: Boolean = false,
+): Boolean = currentPreferenceKeys.isEmpty() && !isPackageUpdate
+
+/** An existing explicit performance choice must survive upgrades from versions without the marker. */
+internal fun shouldApplyHighPerformanceDefault(
+    currentPreferenceKeys: Set<String>,
+    highPerformanceKey: String,
+): Boolean = highPerformanceKey !in currentPreferenceKeys
 
 /** Recover a partially completed migration only when the marker is the sole target key. */
 internal fun shouldRecoverLegacyPreferencesFromMarkerOnlyStore(

@@ -10,6 +10,12 @@ import javax.crypto.SecretKeyFactory
 import javax.crypto.spec.PBEKeySpec
 import kotlinx.coroutines.flow.MutableStateFlow
 
+internal fun shouldMigrateTvSetupCompletion(
+    firstInstallTime: Long,
+    lastUpdateTime: Long,
+    legacySetupVersion: Int,
+): Boolean = legacySetupVersion > 0 && lastUpdateTime - firstInstallTime > 60_000L
+
 /**
  * The Android TV app's own preferences. They live in the same preferences file
  * as [AppSettings] — `audify_settings` — under `tv_`-prefixed keys, so the
@@ -18,6 +24,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
  */
 object TvSettings {
     private lateinit var prefs: SharedPreferences
+    private lateinit var setupPrefs: SharedPreferences
 
     val tvRefreshRate = MutableStateFlow("AUTO")
     val tvNickname = MutableStateFlow("Listener")
@@ -48,7 +55,11 @@ object TvSettings {
         soundCheckEnabled.value = prefs.getBoolean(KEY_SOUND_CHECK, true)
         addPlaylistSongsToLibrary.value = prefs.getBoolean(KEY_ADD_PLAYLIST_SONGS_TO_LIBRARY, true)
         addFavoriteSongsToLibrary.value = prefs.getBoolean(KEY_ADD_FAVORITE_SONGS_TO_LIBRARY, true)
-        tvSetupVersionCompleted.value = prefs.getInt(KEY_TV_SETUP_VERSION, 0)
+        tvSetupVersionCompleted.value = if (this::setupPrefs.isInitialized) {
+            setupPrefs.getInt(KEY_TV_SETUP_VERSION, 0)
+        } else {
+            prefs.getInt(KEY_TV_SETUP_VERSION, 0)
+        }
         tvUiScale.value = prefs.getFloat(KEY_TV_UI_SCALE, 1.0f).coerceIn(0.8f, 1.4f)
         tvLiquidGlassEnabled.value = prefs.getBoolean(KEY_TV_LIQUID_GLASS, true)
         tvBlurIntensity.value = prefs.getFloat(KEY_TV_BLUR_INTENSITY, 0.85f).coerceIn(0.0f, 1.0f)
@@ -58,7 +69,21 @@ object TvSettings {
     }
 
     fun init(context: Context) {
-        init(context.getSharedPreferences("audify_settings", Context.MODE_PRIVATE))
+        val settings = context.getSharedPreferences("audify_settings", Context.MODE_PRIVATE)
+        val setup = context.getSharedPreferences("audify_tv_onboarding", Context.MODE_PRIVATE)
+        val packageInfo = context.packageManager.getPackageInfo(context.packageName, 0)
+        val legacySetupVersion = settings.getInt(KEY_TV_SETUP_VERSION, 0)
+        if (!setup.contains(KEY_TV_SETUP_VERSION) &&
+            shouldMigrateTvSetupCompletion(packageInfo.firstInstallTime, packageInfo.lastUpdateTime, legacySetupVersion)
+        ) {
+            setup.edit().putInt(KEY_TV_SETUP_VERSION, legacySetupVersion).apply()
+        }
+        // Keep setup completion out of the backed-up settings file so an uninstall
+        // followed by reinstall always presents first-run setup again.
+        settings.edit().remove(KEY_TV_SETUP_VERSION).apply()
+        setupPrefs = setup
+        init(settings)
+        tvSetupVersionCompleted.value = setupPrefs.getInt(KEY_TV_SETUP_VERSION, 0)
     }
 
     private fun save(edit: SharedPreferences.Editor.() -> Unit) {
@@ -129,8 +154,8 @@ object TvSettings {
         save {
             putString(KEY_TV_NICKNAME, nickname)
             putString(KEY_TV_THEME, themeId)
-            putInt(KEY_TV_SETUP_VERSION, version)
         }
+        if (this::setupPrefs.isInitialized) setupPrefs.edit().putInt(KEY_TV_SETUP_VERSION, version).apply()
     }
 
     fun setTvNickname(nickname: String) {

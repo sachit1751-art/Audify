@@ -777,6 +777,8 @@ private fun AudifyApp(
     val visibleEntry = topEntry?.takeIf { artistShelfRoute == null }
     val detailActiveShelf = artistShelfRoute?.shelf
     val route = visibleEntry?.route
+    var recognitionResultVisible by remember { mutableStateOf(false) }
+    var recognitionBackToReadyToken by remember { mutableIntStateOf(0) }
     val glassPreviewPage =
         (route as? AppRoute.SettingsChoice)?.choice == SettingsChoiceKind.LIQUID_GLASS
     LaunchedEffect(glassPreviewPage) {
@@ -2452,7 +2454,10 @@ private fun AudifyApp(
     val canGoBack = navigator.entries.isNotEmpty() || detailStack.isNotEmpty() ||
         selectedMoodGenre != null || selectedTab != TAB_HOME
     val goBack: () -> Unit = {
-        if (!navigator.pop() && !viewModel.closeMoodGenre()) selectedTab = TAB_HOME
+        if (route == AppRoute.Recognize && recognitionResultVisible) {
+            recognitionResultVisible = false
+            recognitionBackToReadyToken++
+        } else if (!navigator.pop() && !viewModel.closeMoodGenre()) selectedTab = TAB_HOME
     }
 
     Box(
@@ -2787,6 +2792,8 @@ private fun AudifyApp(
                                         onPlaySong = ::playRecognizedSong,
                                         onPrepareSong = ::prepareRecognizedSong,
                                         onOpenArtist = ::openRecognizedArtist,
+                                        backToReadyToken = recognitionBackToReadyToken,
+                                        onResultVisibilityChanged = { recognitionResultVisible = it },
                                     )
                                 } else if (pageRoute == AppRoute.RecognitionHistory) {
                                     RecognitionHistoryScreen(

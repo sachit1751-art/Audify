@@ -1,6 +1,6 @@
 ﻿# Audify 1.9.6 (48)
 
-**Release status:** GitHub draft. The existing 1.9.6 release assets remain attached; this follow-up is a local test build and does not publish or replace those assets.
+**Release status:** GitHub draft. The refreshed phone, Android TV and Wear OS APKs are built from the validated 1.9.6 source and are being staged for draft-release replacement.
 
 Audify 1.9.6 consolidates the recognition, playback, library, Replay, settings and reliability work delivered since 1.9.5.
 
@@ -9,6 +9,7 @@ Audify 1.9.6 consolidates the recognition, playback, library, Replay, settings a
 - Added Shazam-powered recognition from the Search tab, with Recognition History.
 - Recognition attempts run progressively at 2, 3, 5, 8 and 12 seconds. The first valid result is displayed immediately and capture stops; it no longer waits for the full recording window.
 - Recognition results and history support opening the matched track in Audify from its artwork and opening the artist page from the artist name.
+- Recognition result navigation now returns to the Shazam-ready screen before leaving Search; starting another recognition requires tapping the recognition control again.
 - Simplified the recognition header and refined Recognition History spacing and artwork sizing.
 
 ## Player, playback and lyrics
@@ -39,6 +40,8 @@ Audify 1.9.6 consolidates the recognition, playback, library, Replay, settings a
 ## Settings and sign-in
 
 - Clarified the separate automatic-download settings and improved settings-row wrapping, spacing and switch alignment.
+- Fixed player audio-quality metadata visibility so codec, sample-rate, bitrate and quality labels obey **Show player audio status**.
+- Hardened upgrade preference handling: first-install defaults are not seeded over an updated installation, and an existing explicit high-performance choice is preserved even when older builds lack the newer migration marker.
 - Standardized subtle section dividers and compact group spacing across Settings; constrained Sources rows to the available width.
 - Limited Liquid Glass rendering to eligible Settings groups when enabled, without tinting the entire Settings page.
 - Retained the YouTube Music sign-in WebView resource cache between attempts to avoid unnecessary initial loading, while preserving scoped Google account-cookie handling.
@@ -53,8 +56,7 @@ Audify 1.9.6 consolidates the recognition, playback, library, Replay, settings a
 ## Version and release validation
 
 - Android version: **1.9.6 (versionCode 48)**; package ID: `com.music.audify`.
-- The previously attached phone, Android TV and Wear OS APKs were built from the 1.9.6 source and verified against the approved Audify signing certificate. Their existing checksums remain in `SHA256SUMS.txt`.
-- The artwork-mesh follow-up compiled for JVM and Android release, and the production phone APK variants were rebuilt locally. The universal test APK verifies with APK Signature Scheme v2 and the approved signing certificate; package/version metadata remains `com.music.audify`, **1.9.6 (48)**.
-- Validation for this follow-up: `:sharedUi:jvmTest` and `:app:testProdDebugUnitTest` passed (1,485 tests total, zero failures or errors). Production `lintVital` and release packaging completed successfully.
+- Phone, Android TV and Wear OS production packages are provided as universal, ARM64, ARMv7 and x86_64 APKs, each verified against the approved Audify signing certificate.
+- Validation for this follow-up: phone, Android TV and Wear OS production release builds completed; phone, TV, Wear OS and shared-module unit tests passed; production lint completed with zero errors. All twelve APKs were checked for package ID, versionCode/versionName and the approved production signing certificate. Upgrade/reinstall onboarding and settings migration have regression tests.
 - The release build uses compressed native-library packaging across the phone ABIs. This reduces download size; it does not imply an equivalent reduction in installed storage.
 - Social-domain/server design work and Worker CI changes are groundwork only; they are not shipped social features or a production Worker deployment.

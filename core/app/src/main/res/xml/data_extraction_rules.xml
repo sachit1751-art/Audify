@@ -24,6 +24,7 @@ Project: AUDIFY
         <exclude domain="sharedpref" path="audify_wallpaper.xml" />
         <!-- Onboarding is intentionally shown again after uninstall/reinstall. -->
         <exclude domain="sharedpref" path="audify_onboarding.xml" />
+        <exclude domain="sharedpref" path="audify_tv_onboarding.xml" />
         <exclude domain="file" path="theme-backgrounds/" />
     </cloud-backup>
     <device-transfer>
@@ -42,6 +43,7 @@ Project: AUDIFY
         <exclude domain="sharedpref" path="audify_wallpaper.xml" />
         <!-- Onboarding is intentionally shown again after uninstall/reinstall. -->
         <exclude domain="sharedpref" path="audify_onboarding.xml" />
+        <exclude domain="sharedpref" path="audify_tv_onboarding.xml" />
         <exclude domain="file" path="theme-backgrounds/" />
     </device-transfer>
 </data-extraction-rules>
