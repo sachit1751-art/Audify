@@ -92,11 +92,10 @@ fun YtMusicLoginScreen(
                 BrowserSession.clearGoogleCookies()
             } else initialCookie?.let(BrowserSession::installGoogleCookies)
             WebView(context).apply {
-                if (mode == WebSessionMode.SIGN_IN) {
-                    clearCache(true)
-                    clearHistory()
-                    clearFormData()
-                }
+                // Keep WebView's shared static-resource cache warm across
+                // sign-ins. Purging it here forced Google to redownload its
+                // large login bundle every time. Account isolation is handled
+                // by BrowserSession's scoped Google-cookie clearing instead.
                 settings.javaScriptEnabled = true
                 settings.domStorageEnabled = true
                 configureWebView(this)

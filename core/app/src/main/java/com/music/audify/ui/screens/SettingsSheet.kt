@@ -4122,10 +4122,16 @@ internal fun SettingsGroup(
 
 @Composable
 internal fun RowDivider() {
-    // Prefer rhythm and whitespace over hairline rules. Row content already
-    // has its own inset and vertical padding, so a small gap separates settings
-    // without visually cutting the card into a stack of old-style list items.
-    Spacer(Modifier.height(8.dp))
+    // A consistent, quiet rule separates every setting row without turning
+    // the card into a high-contrast table. Keep the same component shared by
+    // Settings and dedicated configuration screens such as Sources.
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp)
+            .height(0.5.dp)
+            .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.58f)),
+    )
 }
 
 /**

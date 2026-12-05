@@ -1,6 +1,6 @@
 ﻿# Audify 1.9.6 (48)
 
-**Release status:** GitHub draft preparation; production APKs are built and signature-verified. Publication remains pending.
+**Release status:** GitHub draft; production APKs are being rebuilt and re-verified for this update. Publication remains pending.
 
 Audify 1.9.6 focuses on playback reliability, lyrics, Home feed stability, local downloads, and settings usability.
 
@@ -42,6 +42,10 @@ Audify 1.9.6 focuses on playback reliability, lyrics, Home feed stability, local
 - Clarified the two separate automatic-download settings: **Download songs as you like them** and **Keep Liked Music downloaded**.
 - Improved settings-row title wrapping, spacing, and switch alignment for narrow screens and long labels.
 - Reduced excess vertical spacing between Settings groups, including Playback and Downloads, for a more compact and consistent settings layout.
+- Restored subtle horizontal section dividers consistently across Settings groups.
+- Clarified the manual next/previous crossfade switch description, including the difference between blended and immediate track switching.
+- Fixed the Sources settings row width constraints so provider status labels and controls remain inside the available layout on narrow screens.
+- Kept the YouTube Music sign-in WebView resource cache between login attempts instead of clearing it on every visit, reducing avoidable initial sign-in loading while retaining scoped Google account-cookie handling.
 - Used Audify's existing Liquid Glass renderer for settings groups only when Liquid Glass is enabled and the device supports it; otherwise the normal surface remains in use.
 
 ## Library, History and Replay refinements
