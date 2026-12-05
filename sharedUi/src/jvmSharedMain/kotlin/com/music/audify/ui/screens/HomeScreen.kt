@@ -1542,14 +1542,14 @@ private fun HomeHeader(
         // Keep every header action at Android's 48dp minimum touch target,
         // including on narrow phones. Compress the gaps before shrinking targets.
         val actionSize = 48.dp
-        val actionGap = 4.dp
+        val actionGap = 0.dp
         // Scale the brand mark with the available content width, but keep it
         // within a legible range on compact phones and wide layouts.
-        val logoWidth = (maxWidth * 0.11f).coerceIn(if (compactHeader) 30.dp else 34.dp, 50.dp)
+        val logoWidth = (maxWidth * 0.09f).coerceIn(if (compactHeader) 28.dp else 30.dp, 42.dp)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = PAGE_GUTTER, end = 8.dp, top = 6.dp, bottom = 8.dp),
+                .padding(start = PAGE_GUTTER, end = 4.dp, top = 6.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(actionGap),
         ) {
@@ -1585,7 +1585,6 @@ private fun HomeHeader(
                 onSearchClick,
                 actionSize,
                 visible = searchActionVisible,
-                emphasized = true,
             )
             Box(
                 modifier = Modifier
