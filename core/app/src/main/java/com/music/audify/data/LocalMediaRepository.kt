@@ -266,7 +266,7 @@ object LocalMediaRepository {
                             dateModifiedSeconds = cursor.getLong(dateModifiedCol),
                         )
                         scanned[contentUri] = tags
-                            if (contentUri !in knownUris && isAudioFileName(name)) {
+                        if (contentUri !in knownUris && isAudioFileName(name)) {
                             extraSongs.add(buildSongFromUri(context, contentUri, name, tags))
                         }
                     }

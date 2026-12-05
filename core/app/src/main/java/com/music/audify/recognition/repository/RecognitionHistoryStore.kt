@@ -3,6 +3,7 @@
 package com.music.audify.recognition.repository
 
 import android.content.Context
+import androidx.core.content.edit
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import com.music.audify.recognition.models.Music
@@ -23,7 +24,7 @@ class RecognitionHistoryStore(context: Context) {
         gson.fromJson<List<RecognitionHistoryEntry>>(json, ENTRIES_TYPE).orEmpty()
     }.getOrDefault(emptyList())
 
-    fun clear() { preferences.edit().remove(KEY_ENTRIES).apply() }
+    fun clear() { preferences.edit { remove(KEY_ENTRIES) } }
 
     fun add(music: Music): List<RecognitionHistoryEntry> {
         val now = System.currentTimeMillis()
@@ -33,7 +34,7 @@ class RecognitionHistoryStore(context: Context) {
             music = music,
         )
         val updated = (listOf(entry) + all()).distinctBy { it.id }.take(MAX_ENTRIES)
-        preferences.edit().putString(KEY_ENTRIES, gson.toJson(updated)).apply()
+        preferences.edit { putString(KEY_ENTRIES, gson.toJson(updated)) }
         return updated
     }
 

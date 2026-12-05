@@ -52,10 +52,10 @@ Project: AUDIFY
     <string name="sachit_playlist_saved_locally" translatable="false">Playlist saved on this device.</string>
     <string name="sachit_playlist_created_remote" translatable="false">Playlist created in YouTube Music.</string>
     <string name="sachit_playlist_create_failed" translatable="false">Could not create the playlist. Please try again.</string>
-    <string name="automix_downloading_models">Downloading analysis models · %1$d%%</string>
-    <string name="automix_on_models_verified">On · both analysis models verified on this device</string>
-    <string name="automix_off_models_verified">Off · both analysis models are installed and verified</string>
-    <string name="automix_off_models_need_download">Off · analysis models need to be downloaded</string>
+    <string name="automix_downloading_models" translatable="false">Downloading analysis models · %1$d%%</string>
+    <string name="automix_on_models_verified" translatable="false">On · both analysis models verified on this device</string>
+    <string name="automix_off_models_verified" translatable="false">Off · both analysis models are installed and verified</string>
+    <string name="automix_off_models_need_download" translatable="false">Off · analysis models need to be downloaded</string>
 
 
 

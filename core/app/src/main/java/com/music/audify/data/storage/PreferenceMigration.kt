@@ -13,6 +13,7 @@ internal object PreferenceMigration {
     private const val MARKER_PREFIX = "_audify_legacy_preferences_migrated_"
 
     @Synchronized
+    @Suppress("UseKtx")
     fun migrate(context: Context, targetName: String, legacyName: String) {
         if (targetName == legacyName) return
 
@@ -35,6 +36,7 @@ internal object PreferenceMigration {
     }
 
     /** Merge source values only where the destination has no value. */
+    @Suppress("UseKtx")
     internal fun mergeMissing(target: SharedPreferences, source: SharedPreferences): Boolean {
         val missing = missingValues(target.all, source.all)
         if (missing.isEmpty()) return true

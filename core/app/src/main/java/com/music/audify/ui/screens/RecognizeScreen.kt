@@ -1,6 +1,8 @@
 package com.music.audify.ui.screens
 
 import android.Manifest
+import android.annotation.SuppressLint
+import android.content.Context
 import android.content.pm.PackageManager
 import android.media.AudioFormat
 import android.media.AudioRecord
@@ -70,6 +72,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -138,6 +141,7 @@ internal fun RecognizeScreen(
                     val repository = ShazamIdentifyRepository()
                     val capture = launch(Dispatchers.IO) {
                         captureRecognitionAudio(
+                            context = context,
                             cancelled = cancelled,
                             onRecorder = { activeRecorder.set(it) },
                             onSecond = { value -> scope.launch { seconds = value } },
@@ -415,6 +419,7 @@ internal fun RecognitionHistoryScreen(
 
 @Composable
 private fun RecognitionHistoryRow(entry: RecognitionHistoryEntry, onPlay: () -> Unit, onArtistClick: () -> Unit) {
+    val locale = LocalLocale.current.platformLocale
     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         AsyncImage(
             model = entry.music.cover,
@@ -433,7 +438,7 @@ private fun RecognitionHistoryRow(entry: RecognitionHistoryEntry, onPlay: () -> 
             )
         }
         Column(horizontalAlignment = Alignment.End) {
-            Text(SimpleDateFormat("h:mm a", Locale.getDefault()).format(Date(entry.timestamp)), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(SimpleDateFormat("h:mm a", locale).format(Date(entry.timestamp)), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Icon(Icons.Rounded.GraphicEq, null, Modifier.padding(top = 5.dp).size(17.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
@@ -458,12 +463,17 @@ private const val RECORD_SECONDS = 12
 private val RECOGNITION_CHECKPOINTS = intArrayOf(2, 3, 5, 8, RECORD_SECONDS)
 private const val SAMPLE_RATE = 16_000
 
+@SuppressLint("MissingPermission") // Permission is checked immediately before constructing AudioRecord.
 private suspend fun captureRecognitionAudio(
+    context: Context,
     cancelled: AtomicBoolean,
     onRecorder: (AudioRecord?) -> Unit,
     onSecond: (Int) -> Unit,
     onCheckpoint: suspend (durationSeconds: Int, audio: ByteArray) -> Unit,
 ) {
+    if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+        throw SecurityException("Microphone permission is required to identify a song.")
+    }
     val minBuffer = AudioRecord.getMinBufferSize(SAMPLE_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
     check(minBuffer > 0) { "Microphone recording is unavailable on this device." }
     val recorder = AudioRecord(MediaRecorder.AudioSource.MIC, SAMPLE_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, maxOf(minBuffer * 8, SAMPLE_RATE * 2))

@@ -53,6 +53,7 @@ internal object EncryptedPrefs {
      * plain fallback first, then the encrypted values, and retain both sources.
      * If the old keyset cannot be opened, leave it untouched and retry later.
      */
+    @Suppress("UseKtx")
     private fun migrateLegacy(
         context: Context,
         target: SharedPreferences,
