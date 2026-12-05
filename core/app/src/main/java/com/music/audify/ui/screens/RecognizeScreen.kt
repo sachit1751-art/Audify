@@ -8,6 +8,10 @@ import android.media.MediaRecorder
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -35,11 +39,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.GraphicEq
-import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.MicOff
 import androidx.compose.material.icons.rounded.MusicOff
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.WifiOff
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -47,6 +51,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -95,6 +100,7 @@ private enum class RecognitionUiState { Ready, Listening, Result, NoMatch, Netwo
 @Composable
 internal fun RecognizeScreen(
     contentPadding: PaddingValues = PaddingValues(),
+    onRecognitionStarted: () -> Unit,
     onPlaySong: (String, String) -> Unit,
     onPrepareSong: (String, String) -> Unit,
     onOpenArtist: (String) -> Unit,
@@ -111,6 +117,9 @@ internal fun RecognizeScreen(
     val activeCaptureCancelled = remember { AtomicReference<AtomicBoolean?>(null) }
 
     fun identify() {
+        // Pause Audify's own player before opening the microphone so its
+        // output cannot be mistaken for music in the room.
+        onRecognitionStarted()
         state = RecognitionUiState.Listening
         result = null
         seconds = 0
@@ -178,7 +187,19 @@ internal fun RecognizeScreen(
     }
 
     Column(Modifier.fillMaxSize().padding(contentPadding)) {
-        AnimatedContent(state, label = "recognition-state", modifier = Modifier.weight(1f).fillMaxWidth()) { current ->
+        AnimatedContent(
+            targetState = state,
+            modifier = Modifier.weight(1f).fillMaxWidth(),
+            transitionSpec = {
+                if (targetState == RecognitionUiState.Result) {
+                    (fadeIn(tween(360)) + slideInVertically(tween(420)) { it / 7 }) togetherWith
+                        fadeOut(tween(180))
+                } else {
+                    fadeIn(tween(220)) togetherWith fadeOut(tween(140))
+                }
+            },
+            label = "recognition-state",
+        ) { current ->
             when (current) {
                 RecognitionUiState.Ready -> RecognitionReady(onRecognize = {
                     if (hasPermission || ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) identify()
@@ -195,7 +216,7 @@ internal fun RecognizeScreen(
                         music,
                         onPlay = { onPlaySong(music.title, music.artists) },
                         onArtistClick = { onOpenArtist(music.artists) },
-                        onAgain = { state = RecognitionUiState.Ready },
+                        onAgain = { identify() },
                     )
                 } ?: RecognitionReady(onRecognize = { state = RecognitionUiState.Ready })
                 RecognitionUiState.Permission -> RecognitionMessage(
@@ -314,7 +335,11 @@ private fun RecognitionResult(music: Music, onPlay: () -> Unit, onArtistClick: (
             Spacer(Modifier.width(8.dp))
             Text("Play in Audify")
         }
-        TextButton(onClick = onAgain, modifier = Modifier.padding(top = 6.dp)) { Text("Recognize another song") }
+        OutlinedButton(onClick = onAgain, modifier = Modifier.fillMaxWidth().height(48.dp).padding(top = 2.dp), shape = CircleShape) {
+            Icon(Icons.Rounded.Mic, null)
+            Spacer(Modifier.width(8.dp))
+            Text("Recognize another song")
+        }
     }
 }
 

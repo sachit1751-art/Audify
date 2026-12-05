@@ -2677,6 +2677,14 @@ private fun AudifyApp(
                                     }
                                 val tabSwap = initialTabIndex != null && targetTabIndex != null
                                 val libraryTab = AppDestination.PrimaryTab(TAB_LIBRARY)
+                                fun AppDestination.isSettingsDestination(): Boolean = when (this) {
+                                    is AppDestination.PrimaryTab -> index == settingsTabIndex
+                                    is AppDestination.Route -> entry.route == AppRoute.Settings ||
+                                        entry.route is AppRoute.SettingsSection ||
+                                        entry.route is AppRoute.SettingsChoice
+                                    else -> false
+                                }
+                                val settingsPageSwap = initial.isSettingsDestination() && target.isSettingsDestination()
                                 fun AppDestination.isShowAll() =
                                     (this as? AppDestination.Route)?.entry?.route is AppRoute.LibraryShowAll
                                 val libraryShowAllSwap = (initial.isShowAll() && target == libraryTab) ||
@@ -2702,7 +2710,11 @@ private fun AudifyApp(
                                             MotionTokens.NAVIGATION_TRANSITION_MS,
                                             easing = MotionTokens.STANDARD_EASING,
                                         ),
-                                    ) { direction * (if (tabSwap) it else it / 28) }) togetherWith
+                                    ) { direction * when {
+                                        tabSwap -> it
+                                        settingsPageSwap -> it / 12
+                                        else -> it / 28
+                                    } }) togetherWith
                                         (fadeOut(tween(
                                             MotionTokens.NAVIGATION_FADE_MS,
                                             easing = MotionTokens.STANDARD_EASING,
@@ -2711,7 +2723,11 @@ private fun AudifyApp(
                                                 MotionTokens.NAVIGATION_TRANSITION_MS,
                                                 easing = MotionTokens.STANDARD_EASING,
                                             ),
-                                        ) { -direction * (if (tabSwap) it else it / 28) })
+                                    ) { -direction * when {
+                                        tabSwap -> it
+                                        settingsPageSwap -> it / 12
+                                        else -> it / 28
+                                    } })
                                 }
                             },
                             modifier = Modifier
@@ -2766,6 +2782,7 @@ private fun AudifyApp(
                                 } else if (pageRoute == AppRoute.Recognize) {
                                     RecognizeScreen(
                                         contentPadding = listPadding,
+                                        onRecognitionStarted = { if (player.isPlaying) controller?.pause() },
                                         onPlaySong = ::playRecognizedSong,
                                         onPrepareSong = ::prepareRecognizedSong,
                                         onOpenArtist = ::openRecognizedArtist,
