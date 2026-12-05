@@ -2174,6 +2174,10 @@ fun NowPlayingScreen(
         prepare = !legacyMesh || landscape || tabletArtworkBackdrop || lyricsOpen || queueOpen ||
             playerPrewarmStage >= 1,
     )
+    // BitChord's default player uses the artwork's own colour mesh as the
+    // backdrop. Keep Audify's prepared blur for lyrics/queue and fallback
+    // states, but use the anchored mesh beneath the main portrait player.
+    val artworkMesh = rememberArtworkMesh(remoteArt, canvasFrame, ART_PX)
     // A frozen Canvas frame is downsampled and blurred on Dispatchers.Default.
     // Keying by the frame prevents a previous panel's blur flashing on reopen.
     val canvasPanelFrameBlur = androidx.compose.runtime.key(canvasPanelFrame) {
@@ -2894,9 +2898,16 @@ fun NowPlayingScreen(
                 // queue panels must not crossfade the blurred artwork over it. A
                 // full-screen Spotify Canvas is its own backdrop until a panel opens.
                 val legacyMeshBackdrop = !tabletArtworkBackdrop && !spotifyCanvasPresentation && legacyMesh
+                val artworkMeshBackdrop = !tabletArtworkBackdrop && !legacyMeshBackdrop
+                val artworkMeshAlpha by animateFloatAsState(
+                    targetValue = if (artworkMeshBackdrop && !spotifyCanvasPresentation && !lyricsOpen && !queueOpen) 1f else 0f,
+                    animationSpec = tween(durationMillis = 360, easing = FastOutSlowInEasing),
+                    label = "artworkMeshBackdropCrossfade",
+                )
                 val fullArtworkBackdropAlpha by animateFloatAsState(
                     targetValue = if (
                         !legacyMeshBackdrop &&
+                        (!artworkMeshBackdrop || lyricsOpen || queueOpen || mixing || crossfading || clipDimmed || dissolve.fullFrame != null) &&
                         (tabletArtworkBackdrop || fullArtworkBlurImage != null) &&
                         (!spotifyCanvasPresentation || lyricsOpen || queueOpen ||
                             mixing || crossfading || clipDimmed || dissolve.fullFrame != null)
@@ -2911,6 +2922,21 @@ fun NowPlayingScreen(
                     },
                     label = "fullArtworkBackdropCrossfade",
                 )
+                if (artworkMeshBackdrop) {
+                    val stillBottom = stillBottomPx()
+                    val artworkMeshSeam = when {
+                        clipPortrait -> clipBottom
+                        stillBottom > 0f -> with(density) { stillBottom.toDp() }
+                        heroMode -> heroHeight
+                        else -> 0.dp
+                    }
+                    ArtworkMeshBackdrop(
+                        mesh = artworkMesh,
+                        modifier = Modifier.graphicsLayer { alpha = artworkMeshAlpha },
+                        seam = artworkMeshSeam,
+                        blurRadius = 0.dp,
+                    )
+                }
                 if (legacyMeshBackdrop) {
                     // v1.5's backdrop, restored verbatim: no seam, because the blobs
                     // are not anchored to anything on screen — they fill the player and
