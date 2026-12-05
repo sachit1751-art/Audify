@@ -1,4 +1,4 @@
-﻿@file:androidx.annotation.OptIn(markerClass = [androidx.media3.common.util.UnstableApi::class])
+@file:androidx.annotation.OptIn(markerClass = [androidx.media3.common.util.UnstableApi::class])
 
 package com.music.audify.ui.screens
 
@@ -970,7 +970,20 @@ fun SettingsScreen(
         // does this minute cost"; these answer "what am I keeping, and when may
         // it be fetched" â€” and those two questions only make sense read
         // together, which is what puts them side by side here.
-        if (shows(SettingsCategory.DOWNLOADS)) SearchableSettingsGroup(search, header = stringResource(R.string.downloads)) {
+        if (shows(SettingsCategory.DOWNLOADS)) SearchableSettingsGroup(
+            search,
+            header = stringResource(R.string.downloads),
+            rowDivider = {
+                HorizontalDivider(
+                    // Align the rule with the row labels, not the card edge or
+                    // the leading icons. A quiet full-pixel rule reads as a
+                    // deliberate list separator instead of a stray hairline.
+                    modifier = Modifier.padding(start = 42.dp, end = 12.dp),
+                    thickness = 1.dp,
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f),
+                )
+            },
+        ) {
             val downloadQualityTitle = stringResource(R.string.download_quality)
             row(downloadQualityTitle, "offline", "lossless") {
                 SettingsRow(
@@ -985,52 +998,51 @@ fun SettingsScreen(
             // of its own â€” same treatment as Play animated cover over
             // cellular gets under Animated cover art.
             val downloadWifiOnlyTitle = stringResource(R.string.download_wifi_only)
-            row(downloadWifiOnlyTitle, "wi-fi", "cellular", divided = false) {
-                SettingsSubRow(
-                    title = downloadWifiOnlyTitle,
-                    checked = wifiOnlyDownloads,
-                    onCheckedChange = AppSettings::setWifiOnlyDownloads,
-                    badge = stringResource(R.string.blocking).takeIf { wifiOnlyDownloads && metered == true },
-                )
-            }
-            val autoDownloadLikedTitle = stringResource(R.string.auto_download_liked_songs)
-            row(autoDownloadLikedTitle, "liked", "favourites", "automatic", "background") {
+            row(downloadWifiOnlyTitle, "wi-fi", "cellular") {
                 SettingsRow(
-                    icon = SfIcons.Download,
-                    title = autoDownloadLikedTitle,
-                    subtitle = stringResource(R.string.auto_download_liked_songs_subtitle),
+                    icon = Icons.Rounded.Wifi,
+                    title = downloadWifiOnlyTitle,
+                    badge = stringResource(R.string.blocking).takeIf { wifiOnlyDownloads && metered == true },
                     trailing = {
-                        IosSwitch(
-                            checked = autoDownloadLikedSongs,
-                            onCheckedChange = AppSettings::setAutoDownloadLikedSongs,
-                        )
+                        IosSwitch(checked = wifiOnlyDownloads, onCheckedChange = AppSettings::setWifiOnlyDownloads)
                     },
-                    onClick = { AppSettings.setAutoDownloadLikedSongs(!autoDownloadLikedSongs) },
+                    onClick = { AppSettings.setWifiOnlyDownloads(!wifiOnlyDownloads) },
                 )
             }
             val downloadLikedTitle = stringResource(R.string.download_liked_songs)
             row(downloadLikedTitle, "liked music", "offline", "automatic") {
+                val keepLikedSongsDownloaded = downloadLikedSongs || autoDownloadLikedSongs
+                val setKeepLikedSongsDownloaded: (Boolean) -> Unit = { enabled ->
+                    // One user-facing control owns both paths: keep the full
+                    // Liked Music collection in sync and immediately enqueue
+                    // tracks liked from playback.
+                    AppSettings.setDownloadLikedSongs(enabled)
+                    AppSettings.setAutoDownloadLikedSongs(enabled)
+                }
                 SettingsRow(
                     icon = SfIcons.LibraryMusic,
                     title = downloadLikedTitle,
                     subtitle = stringResource(R.string.download_liked_songs_subtitle),
                     trailing = {
                         IosSwitch(
-                            checked = downloadLikedSongs,
-                            onCheckedChange = AppSettings::setDownloadLikedSongs,
+                            checked = keepLikedSongsDownloaded,
+                            onCheckedChange = setKeepLikedSongsDownloaded,
                         )
                     },
-                    onClick = { AppSettings.setDownloadLikedSongs(!downloadLikedSongs) },
+                    onClick = { setKeepLikedSongsDownloaded(!keepLikedSongsDownloaded) },
                 )
             }
             val exportDownloadsTitle = stringResource(R.string.export_compatible_downloads)
             row(exportDownloadsTitle, "music folder") {
-                SettingsSubRow(
+                SettingsRow(
+                    icon = Icons.Rounded.FileDownload,
                     title = exportDownloadsTitle,
-                    checked = exportDownloads,
-                    onCheckedChange = AppSettings::setExportDownloads,
                     subtitle = (LocalMediaRepository.selectedFolderLabel(downloadFolderUri) ?: "Music/Audify")
                         .takeIf { exportDownloads },
+                    trailing = {
+                        IosSwitch(checked = exportDownloads, onCheckedChange = AppSettings::setExportDownloads)
+                    },
+                    onClick = { AppSettings.setExportDownloads(!exportDownloads) },
                 )
             }
             val downloadFolderTitle = "Download folder"
@@ -1050,7 +1062,7 @@ fun SettingsScreen(
                 val useDefaultDownloadFolderTitle = "Use default download folder"
                 row(useDefaultDownloadFolderTitle, "folder") {
                     SettingsRow(
-                        icon = SfIcons.LibraryMusic,
+                        icon = SfIcons.Folder,
                         title = useDefaultDownloadFolderTitle,
                         subtitle = "Music/Audify",
                         onClick = {
@@ -1062,11 +1074,14 @@ fun SettingsScreen(
             }
             val syncPlaylistsTitle = stringResource(R.string.sync_downloaded_playlists)
             row(syncPlaylistsTitle, "playlist", "new songs", "background", "automatic") {
-                SettingsSubRow(
+                SettingsRow(
+                    icon = Icons.Rounded.PlaylistPlay,
                     title = syncPlaylistsTitle,
-                    checked = syncDownloadedPlaylists,
-                    onCheckedChange = AppSettings::setSyncDownloadedPlaylists,
                     subtitle = stringResource(R.string.sync_downloaded_playlists_subtitle),
+                    trailing = {
+                        IosSwitch(checked = syncDownloadedPlaylists, onCheckedChange = AppSettings::setSyncDownloadedPlaylists)
+                    },
+                    onClick = { AppSettings.setSyncDownloadedPlaylists(!syncDownloadedPlaylists) },
                 )
             }
         }
@@ -2638,7 +2653,7 @@ fun SettingsScreen(
                                 },
                             )
                         }
-                        HorizontalDivider(modifier = Modifier.padding(vertical = 10.dp), color = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f));
+                        Spacer(Modifier.height(14.dp))
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
                                 Text("Beta updates", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
@@ -2690,7 +2705,7 @@ fun SettingsScreen(
                                 Text(if (releaseNotesExpanded) "⌃" else "⌄", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.titleLarge)
                             }
                             if (releaseNotesExpanded) {
-                                HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
+                                Spacer(Modifier.height(8.dp))
                                 Box(
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -3525,7 +3540,7 @@ private fun AboutSettingsContent(
 
 @Composable
 private fun AboutActionDivider() {
-    HorizontalDivider(Modifier.padding(start = 66.dp), thickness = 0.5.dp, color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
+    Spacer(Modifier.height(6.dp))
 }
 
 @Composable
@@ -4002,11 +4017,12 @@ private class SettingsGroupScope(
  * only came or went whenever something else recomposed the screen.
  */
 @Composable
-private inline fun SearchableSettingsGroup(
+private fun SearchableSettingsGroup(
     search: SettingsSearch,
     header: String? = null,
     footer: String? = null,
     topSpacing: Dp = 26.dp,
+    rowDivider: @Composable () -> Unit = { RowDivider() },
     content: @Composable SettingsGroupScope.() -> Unit,
 ) {
     val scope = SettingsGroupScope(search, header)
@@ -4023,7 +4039,7 @@ private inline fun SearchableSettingsGroup(
     ) {
         scope.entries.forEachIndexed { index, entry ->
             when {
-                index > 0 && entry.divided -> RowDivider()
+                index > 0 && entry.divided -> rowDivider()
                 // An undivided row is drawn tight to the top because something
                 // it belongs to is usually above it. Filtered down to itself it
                 // has nothing to sit under, so it is given that room back.
@@ -4106,11 +4122,10 @@ internal fun SettingsGroup(
 
 @Composable
 internal fun RowDivider() {
-    HorizontalDivider(
-        modifier = Modifier.padding(start = TEXT_INSET),
-        thickness = 0.5.dp,
-        color = MaterialTheme.colorScheme.outline,
-    )
+    // Prefer rhythm and whitespace over hairline rules. Row content already
+    // has its own inset and vertical padding, so a small gap separates settings
+    // without visually cutting the card into a stack of old-style list items.
+    Spacer(Modifier.height(8.dp))
 }
 
 /**
@@ -5346,11 +5361,7 @@ internal fun <T> ChoiceGroup(
     SettingsGroup(footer = footer, topSpacing = 0.dp) {
         options.forEachIndexed { index, option ->
             if (index > 0) {
-                HorizontalDivider(
-                    modifier = Modifier.padding(start = ROW_INSET),
-                    thickness = 0.5.dp,
-                    color = MaterialTheme.colorScheme.outline,
-                )
+                Spacer(Modifier.height(8.dp))
             }
             val available = enabled(option)
             Row(

@@ -2766,7 +2766,6 @@ private fun AudifyApp(
                                 } else if (pageRoute == AppRoute.Recognize) {
                                     RecognizeScreen(
                                         contentPadding = listPadding,
-                                        onOpenHistory = { navigator.push(AppRoute.RecognitionHistory) },
                                         onPlaySong = ::playRecognizedSong,
                                         onPrepareSong = ::prepareRecognizedSong,
                                         onOpenArtist = ::openRecognizedArtist,
@@ -3746,6 +3745,7 @@ private fun AudifyApp(
                     floatingTitle = if (detail == null && selectedMoodGenre == null) {
                         when (route) {
                             AppRoute.Settings -> stringResource(R.string.settings)
+                            AppRoute.Recognize -> "Recognize"
                             is AppRoute.SettingsSection ->
                                 com.music.audify.ui.screens.settingsCategoryBarTitle(route.category)
                             is AppRoute.SettingsChoice ->
@@ -3761,7 +3761,11 @@ private fun AudifyApp(
                         }
                     } else null,
                     floatingTitleAlpha = {
-                        (1f - pageScroll.floatValue / pageTitleFadePx).coerceIn(0f, 1f)
+                        // The large in-page heading owns the top of a page.
+                        // Reveal the compact floating title only as that heading
+                        // scrolls away, rather than showing both at once.
+                        if (route == AppRoute.Recognize) 1f
+                        else (pageScroll.floatValue / pageTitleFadePx).coerceIn(0f, 1f)
                     },
                     actionsHidden = showAccountSelector && !accountSelectorLeaving,
                     scrolled = {
@@ -3958,7 +3962,17 @@ private fun AudifyApp(
                             if (route != AppRoute.Downloads) {
                                 TopBarDownloadButton(onClick = { navigator.push(AppRoute.Downloads) })
                             }
-                            if (
+                            if (route == AppRoute.Recognize) {
+                                // Recognition owns the normal account slot on
+                                // this page: history replaces the avatar here.
+                                IconButton(onClick = { navigator.push(AppRoute.RecognitionHistory) }) {
+                                    Icon(
+                                        Icons.Rounded.History,
+                                        contentDescription = "Recognition history",
+                                        tint = MaterialTheme.colorScheme.onSurface,
+                                    )
+                                }
+                            } else if (
                                 selectedTab == TAB_SEARCH && route == null && detail == null &&
                                 selectedMoodGenre == null
                             ) {
@@ -3974,7 +3988,7 @@ private fun AudifyApp(
                                 }
                             } else if (
                                 selectedTab != TAB_HOME && !isReleaseDetail &&
-                                route != AppRoute.ListenTogether
+                                route != AppRoute.ListenTogether && route != AppRoute.Recognize
                             ) TopBarAccountButton(
                                 account = account ?: googleAccounts
                                     .firstOrNull { it.accountId == activeAccountId }

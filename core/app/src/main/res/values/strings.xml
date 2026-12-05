@@ -668,7 +668,7 @@ Project: AUDIFY
   <string name="full_screen_cover_art_subtitle">Runs the cover to the edges of the player instead of a square sleeve</string>
   <string name="animated_cover_art_subtitle">Plays the looping video some releases ship instead of a still sleeve</string>
   <string name="dont_repeat_songs_subtitle">AutoPlay won’t suggest a song already played or suggested this session</string>
-  <string name="download_quality_subtitle">%1$s per track, whatever the connection</string>
+  <string name="download_quality_subtitle">%1$s per track</string>
   <string name="filter_non_music_audio">Filter non-music audio</string>
   <string name="filter_non_music_audio_subtitle">Hides clips under 30 seconds, WAV files, voice notes, recordings and system sounds</string>
   <string name="performance">Performance</string>
@@ -1347,9 +1347,9 @@ Project: AUDIFY
 
   <string name="export_compatible_downloads">Export compatible downloads</string>
   <string name="sync_downloaded_playlists">Keep playlists updated</string>
-  <string name="sync_downloaded_playlists_subtitle">Checks twice a day and downloads songs newly added to your downloaded playlists</string>
-  <string name="download_liked_songs">Keep Liked Music downloaded</string>
-  <string name="download_liked_songs_subtitle">Keeps your Liked Music playlist available offline and syncs new likes in the background.</string>
+  <string name="sync_downloaded_playlists_subtitle">Checks twice daily for new songs in downloaded playlists</string>
+  <string name="download_liked_songs">Automatically download liked songs</string>
+  <string name="download_liked_songs_subtitle">Keeps your Liked Music playlist offline and downloads new likes automatically.</string>
   <string name="playlist_sync_ask_title">New songs in %1$s: %2$d</string>
   <string name="playlist_sync_ask_text">Tap to download</string>
   <string name="playlist_sync_done_title">Added to %1$s: %2$d</string>
@@ -1561,8 +1561,7 @@ Project: AUDIFY
   <string name="version_switch_in_party">Everyone in Listen Together hears the same version</string>
   <string name="haptic_feedback" translatable="false">Haptic feedback</string>
   <string name="haptic_feedback_subtitle" translatable="false">Vibrate for taps, selections and playback controls</string>
-  <string name="auto_download_liked_songs" translatable="false">Download songs as you like them</string>
-  <string name="auto_download_liked_songs_subtitle" translatable="false">Downloads each song immediately after you like it. Wi-Fi-only rules still apply.</string>
+  <string name="auto_download_liked_songs" translatable="false">Auto-download liked songs</string>
     <string name="crossfade_on_skip">Crossfade on next/previous</string>
     <string name="crossfade_on_skip_subtitle" translatable="false">Fades into the song you skip to, and the cover dissolves along with it</string>
     <string name="local_playlist_subtitle" translatable="false">Local playlist - %1$d tracks</string>

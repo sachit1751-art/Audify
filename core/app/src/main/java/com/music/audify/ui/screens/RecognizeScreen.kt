@@ -33,10 +33,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.GraphicEq
-import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.MicOff
 import androidx.compose.material.icons.rounded.MusicOff
@@ -97,7 +95,6 @@ private enum class RecognitionUiState { Ready, Listening, Result, NoMatch, Netwo
 @Composable
 internal fun RecognizeScreen(
     contentPadding: PaddingValues = PaddingValues(),
-    onOpenHistory: () -> Unit,
     onPlaySong: (String, String) -> Unit,
     onPrepareSong: (String, String) -> Unit,
     onOpenArtist: (String) -> Unit,
@@ -181,14 +178,6 @@ internal fun RecognizeScreen(
     }
 
     Column(Modifier.fillMaxSize().padding(contentPadding)) {
-        Row(
-            Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            IconButton(onClick = onOpenHistory) { Icon(Icons.Rounded.History, contentDescription = "Recognition history") }
-            Text("Recognize", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-            TextButton(onClick = onOpenHistory) { Text("History") }
-        }
         AnimatedContent(state, label = "recognition-state", modifier = Modifier.weight(1f).fillMaxWidth()) { current ->
             when (current) {
                 RecognitionUiState.Ready -> RecognitionReady(onRecognize = {
@@ -313,7 +302,10 @@ private fun RecognitionResult(music: Music, onPlay: () -> Unit, onArtistClick: (
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.primary,
             textAlign = TextAlign.Center,
-            modifier = Modifier.clickable(onClick = onArtistClick),
+            modifier = Modifier.fillMaxWidth().clickable(onClick = onArtistClick),
+            maxLines = 3,
+            softWrap = true,
+            overflow = TextOverflow.Ellipsis,
         )
         music.album?.takeIf(String::isNotBlank)?.let { Text(it, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp)) }
         Spacer(Modifier.height(28.dp))
