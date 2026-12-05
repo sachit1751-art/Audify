@@ -414,7 +414,9 @@ private fun Stage(
 
             HorizontalPager(
                 state = pagerState,
-                modifier = Modifier.fillMaxSize().windowInsetsPadding(safe),
+                // Keep story surfaces edge-to-edge; apply insets to readable
+                // content, not to the pager, to avoid exposed backdrop bands.
+                modifier = Modifier.fillMaxSize(),
             ) { index ->
                 StoryPage(
                     page = pages[index],
@@ -800,6 +802,9 @@ private fun StoryPage(
     capturing: Boolean = false,
 ) {
     val context = LocalContext.current
+    val safe = WindowInsets.statusBarsIgnoringVisibility
+        .union(WindowInsets.displayCutout)
+        .union(WindowInsets.navigationBarsIgnoringVisibility)
     val reveal = remember { Animatable(0f) }
     LaunchedEffect(motion) {
         if (motion) {
@@ -840,6 +845,7 @@ private fun StoryPage(
         } else Column(
             Modifier
                 .fillMaxSize()
+                .windowInsetsPadding(safe)
                 .padding(horizontal = 20.dp)
                 .padding(top = CHROME_HEIGHT, bottom = 18.dp),
         ) {
@@ -940,6 +946,9 @@ private fun IntroPage(
     capturing: Boolean,
 ) {
     val context = LocalContext.current
+    val safe = WindowInsets.statusBarsIgnoringVisibility
+        .union(WindowInsets.displayCutout)
+        .union(WindowInsets.navigationBarsIgnoringVisibility)
     val scope = rememberCoroutineScope()
     // Satu jam 0..1 selama 2 dtk; tiap elemen memakai jendela waktunya sendiri
     // (label 900-1200, tahun 1100-1400, headline 1300-1650, teks 1550-1800,
@@ -971,6 +980,7 @@ private fun IntroPage(
         Column(
             Modifier
                 .fillMaxSize()
+                .windowInsetsPadding(safe)
                 .graphicsLayer {
                     // Transisi keluar ke Story 02: konten terangkat dan meredup.
                     val x = exit.value
@@ -1465,9 +1475,9 @@ private fun ColumnScope.ArtistsStory(
     val lead = summary.artistRows(1).firstOrNull() ?: return
     val name = lead.title
     val nameSize = when {
-        name.length <= 8 -> 84
-        name.length <= 14 -> 64
-        else -> 46
+        name.length <= 8 -> 72
+        name.length <= 14 -> 58
+        else -> 42
     }
     val share = if (summary.totalMs > 0) (lead.ms * 100 / summary.totalMs).toInt() else 0
     Kicker(stringResource(R.string.replay_kicker_top_artist), Modifier.staged(reveal, 0f))
@@ -1513,18 +1523,49 @@ private fun ColumnScope.ArtistsStory(
         Modifier.weight(1f).fillMaxWidth().padding(top = 14.dp),
         contentAlignment = Alignment.BottomCenter,
     ) {
-        val d = minOf(maxWidth * 0.96f, maxHeight)
-        Cover(
-            url = lead.artworkUrl,
-            fallbackText = name,
-            size = d,
-            shape = CircleShape,
-            px = HEADER_ART_PX,
-            modifier = Modifier
-                .popped(reveal, 0.25f, 0.6f, 0.86f)
-                .graphicsLayer { translationX = pageOffset() * this.size.width * 0.25f }
-                .border(1.dp, Color.White.copy(alpha = 0.25f), CircleShape),
-        )
+        // Replace the oversized duplicate circular portrait with a wide,
+        // responsive editorial artwork panel.
+        val panelHeight = minOf(maxHeight * 0.76f, maxWidth * 0.66f)
+        val panelShape = RoundedCornerShape(26.dp)
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(panelHeight)
+                .popped(reveal, 0.25f, 0.6f, 0.94f)
+                .graphicsLayer { translationX = pageOffset() * this.size.width * 0.16f }
+                .clip(panelShape)
+                .border(1.dp, Color.White.copy(alpha = 0.24f), panelShape),
+        ) {
+            if (lead.artworkUrl != null) {
+                AsyncImage(
+                    model = lead.artworkUrl.artworkAt(HEADER_ART_PX),
+                    contentDescription = name,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            } else {
+                Box(Modifier.fillMaxSize().background(Color.White.copy(alpha = 0.10f)), contentAlignment = Alignment.Center) {
+                    Text(name, color = Color.White, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.W800)
+                }
+            }
+            Box(
+                Modifier.fillMaxSize().background(
+                    Brush.verticalGradient(
+                        0f to Color.Transparent,
+                        0.55f to Color.Black.copy(alpha = 0.06f),
+                        1f to Color.Black.copy(alpha = 0.62f),
+                    ),
+                ),
+            )
+            Text(
+                text = "01  /  ${stringResource(R.string.replay_kicker_top_artist).uppercase(Locale.ROOT)}",
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.W800,
+                letterSpacing = 1.8.sp,
+                color = Color.White.copy(alpha = 0.94f),
+                modifier = Modifier.align(Alignment.BottomStart).padding(18.dp),
+            )
+        }
     }
 }
 

@@ -8,7 +8,11 @@ Audify 1.9.6 focuses on playback reliability, lyrics, Home feed stability, local
 
 - Added Shazam-powered song recognition. Open the **Search** tab and tap the waveform/recognition icon in the top bar; Audify listens and shows the identified track. Open **History** from the recognition screen to revisit previous matches.
 - Recognition results and Recognition History now let you tap album artwork to find and play the track in Audify, or tap the artist name to open that artist's page.
+- Recognition now submits progressively earlier match attempts at 2, 3, 5, 8 and 12 seconds; the first valid Shazam result is shown immediately and capture stops instead of waiting for the full recording window.
+- Tightened Recognition History spacing and artwork sizing, and simplified the recognition header so the history action is available from the top bar.
 - Replay story sharing now uses the actual rendered story screen being viewed, preserving that page's live layout, artwork and listening data in the saved/shared image.
+- Fixed Replay story backgrounds to extend edge-to-edge behind system bars while keeping text and controls inside safe areas, removing the visible top and bottom shading seams.
+- Refined the top-artist story into a responsive editorial artwork panel, reduced oversized title scale, and removed the duplicate circular portrait treatment.
 - Removed the listening-summary CSV save/share actions from Replay; Replay sharing remains image-based.
 
 ## Playback and lyrics
@@ -16,6 +20,7 @@ Audify 1.9.6 focuses on playback reliability, lyrics, Home feed stability, local
 - Fixed lyric-line overlap affecting variable-height scripts, including Arabic-script lyrics, while preserving the karaoke highlighting and lyric presentation.
 - Kept manual lyric browsing active until the listener explicitly selects **Back to current line**. Returning to the current line resumes automatic lyric following; changing tracks resets the browsing state.
 - Improved player-control contrast against artwork-derived backgrounds so controls and inactive lyric lines remain legible.
+- Added a Playback setting to turn manual next/previous crossfade off; when enabled, track skips use the crossfade transition.
 - Restored the Skip Segment editor's playable-range controls and retained the selected in/out points through playback transitions.
 - Removed the duplicate artwork layer inside the lyrics panel so the player backdrop can continue behind the lyrics without a separate hard-edged panel.
 
@@ -36,6 +41,7 @@ Audify 1.9.6 focuses on playback reliability, lyrics, Home feed stability, local
 
 - Clarified the two separate automatic-download settings: **Download songs as you like them** and **Keep Liked Music downloaded**.
 - Improved settings-row title wrapping, spacing, and switch alignment for narrow screens and long labels.
+- Reduced excess vertical spacing between Settings groups, including Playback and Downloads, for a more compact and consistent settings layout.
 - Used Audify's existing Liquid Glass renderer for settings groups only when Liquid Glass is enabled and the device supports it; otherwise the normal surface remains in use.
 
 ## Library, History and Replay refinements
