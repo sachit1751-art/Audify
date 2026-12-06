@@ -29,6 +29,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.fadeIn
@@ -3474,8 +3475,30 @@ private fun AudifyApp(
                                         onListenTogetherClick = { navigator.push(AppRoute.ListenTogether) },
                                         onPodcastsClick = { show -> navigator.push(AppRoute.Podcasts(show)) },
                                     )
-                                    TAB_EXPLORE -> selectedMoodGenre?.let { category ->
-                                        MoodGenrePlaylistsScreen(
+                                    TAB_EXPLORE -> {
+                                        AnimatedContent(
+                                            targetState = selectedMoodGenre,
+                                            contentKey = { it?.let { mood -> "${mood.browseId}|${mood.params}" } ?: "explore-grid" },
+                                            transitionSpec = {
+                                                if (targetState != null) {
+                                                    (fadeIn(tween(180)) + slideInVertically(
+                                                        animationSpec = tween(320, easing = MotionTokens.STANDARD_EASING),
+                                                    ) { it / 12 }) togetherWith
+                                                        (fadeOut(tween(140)) + slideOutVertically(
+                                                            animationSpec = tween(280, easing = MotionTokens.STANDARD_EASING),
+                                                        ) { -it / 10 })
+                                                } else {
+                                                    (fadeIn(tween(180)) + slideInVertically(
+                                                        animationSpec = tween(300, easing = MotionTokens.STANDARD_EASING),
+                                                    ) { -it / 10 }) togetherWith
+                                                        (fadeOut(tween(140)) + slideOutVertically(
+                                                            animationSpec = tween(280, easing = MotionTokens.STANDARD_EASING),
+                                                        ) { it / 12 })
+                                                }
+                                            },
+                                            label = "exploreMoodPageTransition",
+                                        ) { category ->
+                                            if (category != null) MoodGenrePlaylistsScreen(
                                             title = category.title,
                                             state = moodGenreShelves,
                                             listState = moodGenreListState,
@@ -3506,8 +3529,7 @@ private fun AudifyApp(
                                             },
                                             onRetry = { viewModel.openMoodGenre(category) },
                                             contentPadding = listPadding,
-                                        )
-                                    } ?: ExploreScreen(
+                                            ) else ExploreScreen(
                                         moodState = exploreState,
                                         onCategoryClick = viewModel::openMoodGenre,
                                         listState = exploreListState,
@@ -3516,7 +3538,9 @@ private fun AudifyApp(
                                         onRefresh = { viewModel.refresh(MainViewModel.Feed.EXPLORE) },
                                         pullState = explorePull,
                                         contentPadding = listPadding,
-                                    )
+                                            )
+                                        }
+                                    }
                                     TAB_SEARCH -> selectedMoodGenre?.let { category ->
                                         MoodGenrePlaylistsScreen(
                                             title = category.title,
