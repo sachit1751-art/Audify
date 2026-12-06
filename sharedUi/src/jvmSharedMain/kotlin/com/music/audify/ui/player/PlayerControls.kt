@@ -1805,6 +1805,31 @@ private fun formatTime(ms: Long): String {
 }
 
 /**
+ * Display the codec and resolution the active decoder reports receiving.
+ *
+ * Deliberately uses the measured renderer format in NerdStats, never the
+ * provider's claimed StreamFormat, so a source label cannot manufacture a
+ * FLAC badge. Shared by every player surface using PlayerControls.
+ */
+private fun confirmedLosslessLabel(stats: NerdStats.Snapshot): String {
+    val codec = NerdStats.codecLabel(stats.mimeType)
+    val resolution = buildList {
+        stats.bitDepth?.takeIf { it > 0 }?.let { add("${it}-bit") }
+        stats.sampleRateHz?.takeIf { it > 0 }?.let { rate ->
+            val whole = rate / 1_000
+            val tenth = (rate % 1_000) / 100
+            add(if (tenth == 0) "${whole} kHz" else "${whole}.${tenth} kHz")
+        }
+    }
+    return when {
+        codec != null && resolution.isNotEmpty() -> "$codec · ${resolution.joinToString(" / ")}"
+        codec != null -> "$codec · ${if (stats.isHiRes) "Hi-Res Lossless" else "Lossless"}"
+        stats.isHiRes -> "Hi-Res Lossless"
+        else -> "Lossless"
+    }
+}
+
+/**
  * The gap between the two timestamps under the seek bar: just the "Lossless"
  * badge when one applies, and nothing otherwise. The stats line that used to
  * fall back to lives inside the sleeve now (see the bottom-centre overlay on
@@ -1856,7 +1881,7 @@ private fun LosslessOrStats(
         nerdStats?.isLossless == true -> LosslessLabel(
             // Same line Tidal, Qobuz and Apple Music draw it at — see
             // [NerdStats.Snapshot.isHiRes].
-            text = stringResource(if (nerdStats.isHiRes) Res.string.hi_res_lossless else Res.string.lossless),
+            text = confirmedLosslessLabel(nerdStats),
             iconPainter = painterResource(Res.drawable.ic_lossless),
             // Shimmer is reserved for the thing that was asked for and
             // confirmed. It is what makes the badge read as an achievement
