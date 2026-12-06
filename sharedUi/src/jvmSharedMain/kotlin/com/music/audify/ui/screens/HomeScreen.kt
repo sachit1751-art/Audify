@@ -1760,6 +1760,7 @@ internal fun SectionHeader(
 ) {
     val displayTitle = localizeShelfTitle(title)
     val displaySubtitle = localizeShelfSubtitle(subtitle)
+    val actionInteraction = remember { MutableInteractionSource() }
     Row(
         modifier = Modifier
             .padding(horizontal = PAGE_GUTTER, vertical = 8.dp)
@@ -1789,7 +1790,13 @@ internal fun SectionHeader(
             Box(
                 modifier = Modifier
                     .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-                    .clickable(role = Role.Button, onClick = onShowAll)
+                    .microPressScale(interactionSource = actionInteraction)
+                    .clickable(
+                        interactionSource = actionInteraction,
+                        indication = null,
+                        role = Role.Button,
+                        onClick = onShowAll,
+                    )
                     .padding(start = 8.dp),
                 contentAlignment = Alignment.Center,
             ) {

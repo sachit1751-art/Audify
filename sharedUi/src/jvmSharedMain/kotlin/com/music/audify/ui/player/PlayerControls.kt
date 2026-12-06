@@ -122,6 +122,7 @@ import com.music.audify.ui.graphics.fadingEdges
 import com.music.audify.ui.haptics.Haptic
 import com.music.audify.ui.haptics.rememberHaptics
 import com.music.audify.ui.icons.AudifyIcons
+import com.music.audify.ui.motion.microPressScale
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.audify.data.NerdStats
 import com.music.audify.data.listentogether.PartyMember
@@ -1362,7 +1363,10 @@ private fun BottomGlyph(
     Box(
         modifier = Modifier
             .size(BOTTOM_ACTION_SIZE)
-            .then(if (fluidPress) Modifier.fluidPress(interaction) else Modifier)
+            .then(
+                if (fluidPress) Modifier.fluidPress(interaction)
+                else Modifier.microPressScale(interactionSource = interaction),
+            )
             // Lit, Apple's way: a rounded tile with the glyph cut out of it, the
             // artwork showing through. The glyph is drawn first and the tile over
             // it with SrcOut, which keeps the tile only where the glyph is not.
