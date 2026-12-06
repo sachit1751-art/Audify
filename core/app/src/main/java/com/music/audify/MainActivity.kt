@@ -3480,20 +3480,52 @@ private fun AudifyApp(
                                             targetState = selectedMoodGenre,
                                             contentKey = { it?.let { mood -> "${mood.browseId}|${mood.params}" } ?: "explore-grid" },
                                             transitionSpec = {
-                                                if (targetState != null) {
-                                                    (fadeIn(tween(180)) + slideInVertically(
-                                                        animationSpec = tween(320, easing = MotionTokens.STANDARD_EASING),
-                                                    ) { it / 12 }) togetherWith
-                                                        (fadeOut(tween(140)) + slideOutVertically(
-                                                            animationSpec = tween(280, easing = MotionTokens.STANDARD_EASING),
-                                                        ) { -it / 10 })
+                                                if (reducePlayerMotion) {
+                                                    EnterTransition.None togetherWith ExitTransition.None
+                                                } else if (targetState != null) {
+                                                    // The destination settles in place; only a short, low-distance
+                                                    // lift and scale cue signals that the category opened.
+                                                    (fadeIn(tween(MotionTokens.CATEGORY_FADE_MS)) +
+                                                        slideInVertically(
+                                                            animationSpec = tween(
+                                                                MotionTokens.CATEGORY_TRANSITION_MS,
+                                                                easing = MotionTokens.STANDARD_EASING,
+                                                            ),
+                                                        ) { it / 18 } +
+                                                        scaleIn(
+                                                            initialScale = .985f,
+                                                            animationSpec = tween(
+                                                                MotionTokens.CATEGORY_TRANSITION_MS,
+                                                                easing = MotionTokens.STANDARD_EASING,
+                                                            ),
+                                                        )) togetherWith
+                                                        (fadeOut(tween(MotionTokens.CATEGORY_EXIT_MS)) + slideOutVertically(
+                                                            animationSpec = tween(
+                                                                MotionTokens.CATEGORY_EXIT_MS,
+                                                                easing = MotionTokens.STANDARD_EASING,
+                                                            ),
+                                                        ) { -it / 24 })
                                                 } else {
-                                                    (fadeIn(tween(180)) + slideInVertically(
-                                                        animationSpec = tween(300, easing = MotionTokens.STANDARD_EASING),
-                                                    ) { -it / 10 }) togetherWith
-                                                        (fadeOut(tween(140)) + slideOutVertically(
-                                                            animationSpec = tween(280, easing = MotionTokens.STANDARD_EASING),
-                                                        ) { it / 12 })
+                                                    (fadeIn(tween(MotionTokens.CATEGORY_FADE_MS)) + slideInVertically(
+                                                        animationSpec = tween(
+                                                            MotionTokens.CATEGORY_TRANSITION_MS,
+                                                            easing = MotionTokens.STANDARD_EASING,
+                                                        ),
+                                                    ) { -it / 24 }) togetherWith
+                                                        (fadeOut(tween(MotionTokens.CATEGORY_EXIT_MS)) +
+                                                            slideOutVertically(
+                                                                animationSpec = tween(
+                                                                    MotionTokens.CATEGORY_EXIT_MS,
+                                                                    easing = MotionTokens.STANDARD_EASING,
+                                                                ),
+                                                            ) { it / 18 } +
+                                                            scaleOut(
+                                                                targetScale = .985f,
+                                                                animationSpec = tween(
+                                                                    MotionTokens.CATEGORY_EXIT_MS,
+                                                                    easing = MotionTokens.STANDARD_EASING,
+                                                                ),
+                                                            ))
                                                 }
                                             },
                                             label = "exploreMoodPageTransition",

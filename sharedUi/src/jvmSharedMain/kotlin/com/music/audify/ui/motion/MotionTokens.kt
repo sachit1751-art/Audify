@@ -23,6 +23,9 @@ object MotionTokens {
     const val SHEET_ENTER_MS = 260
     const val NAVIGATION_TRANSITION_MS = 220
     const val NAVIGATION_FADE_MS = 180
+    const val CATEGORY_TRANSITION_MS = 340
+    const val CATEGORY_EXIT_MS = 220
+    const val CATEGORY_FADE_MS = 190
     const val NAVIGATION_TINT_MS = CONTROL_STATE_MS
 
     val STANDARD_EASING: Easing = FastOutSlowInEasing
