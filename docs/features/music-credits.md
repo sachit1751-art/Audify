@@ -1,3 +1,7 @@
 # Interactive Music Credits
 
-Show available songwriter, producer, engineer and performer credits on track pages. Make credited names explorable so users can discover other work by a contributor or role.
+**Goal:** Make reliable track credits visible and useful for music discovery.
+
+**Requirements:** Display available performers, songwriters, producers and engineers; make credited contributors explorable where the catalogue supports it; identify the source of supplied metadata when appropriate.
+
+**Constraints:** Never fabricate or infer credits. Handle missing, conflicting and incomplete metadata without cluttering the track page or blocking playback.

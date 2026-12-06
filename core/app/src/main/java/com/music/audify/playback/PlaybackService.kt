@@ -81,6 +81,7 @@ import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import kotlinx.coroutines.guava.future
 import com.music.audify.playback.audio.DspChain
+import com.music.audify.playback.audio.VocalReductionProcessor
 import com.music.audify.playback.cast.CastController
 import com.music.audify.playback.cast.CastPlayback
 import com.music.audify.playback.cast.CastSink
@@ -662,6 +663,8 @@ class PlaybackService : MediaLibraryService() {
      */
     private val loudnessA = LoudnessProcessor().apply { gainFor = ::loudnessGainFor }
     private val loudnessB = LoudnessProcessor().apply { gainFor = ::loudnessGainFor }
+    private val vocalReductionA = VocalReductionProcessor()
+    private val vocalReductionB = VocalReductionProcessor()
     private var loudnessRetryJob: Job? = null
 
     /** The platform audio session currently advertised to system audio tools. */
@@ -734,6 +737,7 @@ class PlaybackService : MediaLibraryService() {
     private var listenBrainzStartMs: Long = 0L
 
     private var listenBrainzDurationMs: Long? = null
+    private val listenBrainzJobs = mutableSetOf<Job>()
 
     /**
      * The official Discord Social SDK publisher, or null when the feature is off.
@@ -960,7 +964,7 @@ class PlaybackService : MediaLibraryService() {
             // ListenBrainz: "now playing" on play/resume too, not just on
             // transition — a track started from idle or resumed from pause
             // otherwise stays silent on the site.
-            if (isPlaying && song != null) {
+            if (isPlaying && song != null && !AppSettings.incognitoMode.value) {
                 if (listenBrainzSong?.videoId != song.videoId || listenBrainzStartMs == 0L) {
                     listenBrainzSong = song
                     listenBrainzStartMs = System.currentTimeMillis()
@@ -969,6 +973,10 @@ class PlaybackService : MediaLibraryService() {
                     listenBrainzDurationMs = durationMs
                 }
                 submitListenBrainzPlayingNow(song, exoPlayer.currentPosition, durationMs)
+            } else if (AppSettings.incognitoMode.value) {
+                listenBrainzSong = null
+                listenBrainzStartMs = 0L
+                listenBrainzDurationMs = null
             }
 
             // Discord: a pause has to clear the presence, not just stop
@@ -1816,6 +1824,7 @@ class PlaybackService : MediaLibraryService() {
             equalizerProcessorA,
             transitionFilterA,
             loudnessA,
+            vocalReductionA,
             ownsSession = true,
         )
         val sparePlayer = buildPlayer(
@@ -1823,6 +1832,7 @@ class PlaybackService : MediaLibraryService() {
             equalizerProcessorB,
             transitionFilterB,
             loudnessB,
+            vocalReductionB,
             ownsSession = false,
         )
         player = exoPlayer
@@ -1842,6 +1852,7 @@ class PlaybackService : MediaLibraryService() {
         applySettings(sparePlayer)
         observeSettings()
         observeScrobbling()
+        observeIncognitoMode()
         watchSleepTimer()
         val restored = if (PartyPersonalQueueStash.hasStash()) {
             val stashed = PartyPersonalQueueStash.load()
@@ -3540,9 +3551,10 @@ class PlaybackService : MediaLibraryService() {
         equalizer: EqualizerProcessor,
         filter: TransitionFilterProcessor,
         loudness: LoudnessProcessor,
+        vocalReduction: VocalReductionProcessor,
         ownsSession: Boolean,
     ): ExoPlayer = ExoPlayer.Builder(this)
-        .setRenderersFactory(silenceSkippingRenderers(spatial, equalizer, filter, loudness))
+        .setRenderersFactory(silenceSkippingRenderers(spatial, equalizer, filter, loudness, vocalReduction))
         .setMediaSourceFactory(requireNotNull(mediaSourceFactory))
         .setLoadControl(farBufferingLoadControl())
         .setAudioAttributes(AUDIO_ATTRIBUTES, /* handleAudioFocus = */ ownsSession)
@@ -3893,10 +3905,11 @@ class PlaybackService : MediaLibraryService() {
         if (prevSong != null && ended && prevStart > 0L) {
             submitListenBrainzFinished(prevSong, prevStart, listenBrainzDurationMs)
         }
-        listenBrainzSong = newSong
-        listenBrainzStartMs = if (exoPlayer.isPlaying) System.currentTimeMillis() else 0L
-        listenBrainzDurationMs = durationMs
-        if (newSong != null && exoPlayer.isPlaying) {
+        val privatePlayback = AppSettings.incognitoMode.value
+        listenBrainzSong = newSong.takeUnless { privatePlayback }
+        listenBrainzStartMs = if (exoPlayer.isPlaying && !privatePlayback) System.currentTimeMillis() else 0L
+        listenBrainzDurationMs = durationMs.takeUnless { privatePlayback }
+        if (newSong != null && exoPlayer.isPlaying && !privatePlayback) {
             submitListenBrainzPlayingNow(newSong, 0L, durationMs)
         }
 
@@ -6894,6 +6907,7 @@ class PlaybackService : MediaLibraryService() {
         equalizer: EqualizerProcessor,
         transition: TransitionFilterProcessor,
         loudness: LoudnessProcessor,
+        vocalReduction: VocalReductionProcessor,
     ) = object : FfmpegFallbackRenderersFactory(this) {
         init {
             // Do not force PCM_FLOAT onto an OEM speaker mixer merely because
@@ -6974,7 +6988,7 @@ class PlaybackService : MediaLibraryService() {
             // them for the same reason: it belongs to the listener and
             // the whole session, while the transition filter belongs to
             // one handoff and has to have the last word on it.
-            val dspChain = DspChain(spatial, equalizer, transition, loudness)
+            val dspChain = DspChain(spatial, equalizer, transition, loudness, vocalReduction)
             val precision = PrecisionAudioSink(
                 delegate = defaultSink,
                 dspChain = dspChain,
@@ -7238,6 +7252,7 @@ class PlaybackService : MediaLibraryService() {
             equalizerProcessorA,
             transitionFilterA,
             loudnessA,
+            vocalReductionA,
             ownsSession = true,
         )
         val newSpare = buildPlayer(
@@ -7245,6 +7260,7 @@ class PlaybackService : MediaLibraryService() {
             equalizerProcessorB,
             transitionFilterB,
             loudnessB,
+            vocalReductionB,
             ownsSession = false,
         )
         player = newActive
@@ -7481,6 +7497,9 @@ class PlaybackService : MediaLibraryService() {
                 AppSettings.equalizerBands,
             ) { }.collect { applyEqualizer() }
         }
+        scope.launch {
+            AppSettings.karaokeMode.collect { applyKaraokeMode() }
+        }
     }
 
     /**
@@ -7509,6 +7528,13 @@ class PlaybackService : MediaLibraryService() {
         val balance = AppSettings.equalizerBalance.value
         equalizerProcessorA.setTuning(enabled, curve, balance)
         equalizerProcessorB.setTuning(enabled, curve, balance)
+    }
+
+    /** A conservative centre reduction, applied identically to both crossfade decks. */
+    private fun applyKaraokeMode() {
+        val strength = if (AppSettings.karaokeMode.value) KARAOKE_CENTRE_REDUCTION else 0f
+        vocalReductionA.strength = strength
+        vocalReductionB.strength = strength
     }
 
     /**
@@ -7613,6 +7639,7 @@ class PlaybackService : MediaLibraryService() {
             // the reified vararg combine() infer T lands on an intersection type.
             combine<Any, ScrobblingSnapshot>(
                 AppSettings.lastfmEnabled,
+                AppSettings.incognitoMode,
                 AppSettings.lastfmScrobbleEnabled,
                 AppSettings.lastfmNowPlaying,
                 AppSettings.lastfmPrimaryArtistOnly,
@@ -7626,19 +7653,20 @@ class PlaybackService : MediaLibraryService() {
             ) { values ->
                 ScrobblingSnapshot(
                     lastfmEnabled = values[0] as Boolean,
-                    scrobbleEnabled = values[1] as Boolean,
-                    nowPlaying = values[2] as Boolean,
-                    primaryArtistOnly = values[3] as Boolean,
-                    sessionKey = values[4] as String,
-                    apiKey = values[5] as String,
-                    secret = values[6] as String,
-                    endpoint = values[7] as String,
-                    minDuration = values[8] as Int,
-                    delayPercent = values[9] as Float,
-                    delaySeconds = values[10] as Int,
+                    incognitoMode = values[1] as Boolean,
+                    scrobbleEnabled = values[2] as Boolean,
+                    nowPlaying = values[3] as Boolean,
+                    primaryArtistOnly = values[4] as Boolean,
+                    sessionKey = values[5] as String,
+                    apiKey = values[6] as String,
+                    secret = values[7] as String,
+                    endpoint = values[8] as String,
+                    minDuration = values[9] as Int,
+                    delayPercent = values[10] as Float,
+                    delaySeconds = values[11] as Int,
                 )
             }.collectLatest { snapshot ->
-                val shouldEnable = AppSettings.scrobblingAvailable &&
+                val shouldEnable = !snapshot.incognitoMode && AppSettings.scrobblingAvailable &&
                     snapshot.lastfmEnabled &&
                     snapshot.scrobbleEnabled &&
                     snapshot.sessionKey.isNotBlank() &&
@@ -7681,6 +7709,7 @@ class PlaybackService : MediaLibraryService() {
 
     private data class ScrobblingSnapshot(
         val lastfmEnabled: Boolean,
+        val incognitoMode: Boolean,
         val scrobbleEnabled: Boolean,
         val nowPlaying: Boolean,
         val primaryArtistOnly: Boolean,
@@ -7845,6 +7874,10 @@ class PlaybackService : MediaLibraryService() {
      * track change.
      */
     private fun pushDiscordPresence(exoPlayer: ExoPlayer, paused: Boolean = false) {
+        if (AppSettings.incognitoMode.value) {
+            clearDiscordPresence()
+            return
+        }
         val rpc = discordRpc ?: return
         val song = exoPlayer.currentMediaItem?.toSong() ?: return
         // Read on the main thread, before the push is handed to IO: by the time
@@ -7912,22 +7945,81 @@ class PlaybackService : MediaLibraryService() {
      * stays a no-op whenever ListenBrainz is switched off.
      */
     private fun submitListenBrainzFinished(song: Song, startMs: Long, durationMs: Long?) {
+        if (AppSettings.incognitoMode.value) return
         val lbEnabled = AppSettings.scrobblingAvailable && AppSettings.listenBrainzEnabled.value
         val lbToken = AppSettings.listenBrainzToken.value
         if (!lbEnabled || lbToken.isBlank()) return
         val endMs = System.currentTimeMillis()
-        scope.launch {
+        launchListenBrainz {
             ListenBrainzManager.submitFinished(lbToken, song, startMs, endMs, durationMs, AppSettings.listenBrainzPrimaryArtistOnly.value)
         }
     }
 
     /** Sends a ListenBrainz "now playing" update for the current track. */
     private fun submitListenBrainzPlayingNow(song: Song, positionMs: Long, durationMs: Long?) {
+        if (AppSettings.incognitoMode.value) return
         val lbEnabled = AppSettings.scrobblingAvailable && AppSettings.listenBrainzEnabled.value
         val lbToken = AppSettings.listenBrainzToken.value
         if (!lbEnabled || lbToken.isBlank()) return
-        scope.launch {
+        launchListenBrainz {
             ListenBrainzManager.submitPlayingNow(lbToken, song, positionMs, durationMs, AppSettings.listenBrainzPrimaryArtistOnly.value)
+        }
+    }
+
+    private fun launchListenBrainz(block: suspend () -> Unit) {
+        val job = scope.launch(start = kotlinx.coroutines.CoroutineStart.LAZY) {
+            if (AppSettings.incognitoMode.value) return@launch
+            block()
+        }
+        synchronized(listenBrainzJobs) { listenBrainzJobs += job }
+        job.invokeOnCompletion { synchronized(listenBrainzJobs) { listenBrainzJobs -= job } }
+        job.start()
+    }
+
+    private fun cancelListenBrainzJobs() {
+        val pending = synchronized(listenBrainzJobs) {
+            listenBrainzJobs.toList().also { listenBrainzJobs.clear() }
+        }
+        pending.forEach(Job::cancel)
+    }
+
+    /** Keep provider history, scrobbles and external presence behind one privacy boundary. */
+    private fun observeIncognitoMode() {
+        scope.launch {
+            AppSettings.incognitoMode.collectLatest { enabled ->
+                if (enabled) {
+                    PlaybackTracker.onIncognitoModeChanged(true)
+                    ListeningRecorder.onIncognitoModeChanged(true)
+                    // Cancel a pending Last.fm threshold timer as well as any
+                    // submission already queued. Otherwise turning Incognito
+                    // off before that timer fires could report private listening.
+                    scrobbleManager?.destroy()
+                    cancelListenBrainzJobs()
+                    listenBrainzSong = null
+                    listenBrainzStartMs = 0L
+                    listenBrainzDurationMs = null
+                    clearDiscordPresence()
+                } else {
+                    val active = player ?: return@collectLatest
+                    if (active.isPlaying) {
+                        registerCurrentPlay()
+                        active.currentMediaItem?.toSong()?.let { song ->
+                            scrobbleManager?.onSongStart(song, active.duration.takeIf { it > 0 })
+                            listenBrainzSong = song
+                            listenBrainzStartMs = System.currentTimeMillis()
+                            listenBrainzDurationMs = active.duration.takeIf { it > 0 }
+                            submitListenBrainzPlayingNow(
+                                song,
+                                active.currentPosition,
+                                listenBrainzDurationMs,
+                            )
+                        }
+                        pushDiscordPresence(active)
+                    } else if (!AppSettings.discordHideWhenPaused.value) {
+                        pushDiscordPresence(active, paused = true)
+                    }
+                }
+            }
         }
     }
 
@@ -8006,14 +8098,16 @@ class PlaybackService : MediaLibraryService() {
             val lbEnabled =
                 AppSettings.scrobblingAvailable && AppSettings.listenBrainzEnabled.value
             val lbToken = AppSettings.listenBrainzToken.value
-            if (lbEnabled && lbToken.isNotBlank()) {
+            if (!AppSettings.incognitoMode.value && lbEnabled && lbToken.isNotBlank()) {
                 val lastStart = listenBrainzStartMs
                 val lastDuration = player?.duration?.takeIf { it > 0 }
                 CoroutineScope(Dispatchers.IO).launch {
-                    ListenBrainzManager.submitFinished(
-                        lbToken, lastSong, lastStart, System.currentTimeMillis(), lastDuration,
-                        AppSettings.listenBrainzPrimaryArtistOnly.value,
-                    )
+                    if (!AppSettings.incognitoMode.value) {
+                        ListenBrainzManager.submitFinished(
+                            lbToken, lastSong, lastStart, System.currentTimeMillis(), lastDuration,
+                            AppSettings.listenBrainzPrimaryArtistOnly.value,
+                        )
+                    }
                 }
             }
         }
@@ -9761,6 +9855,7 @@ class PlaybackService : MediaLibraryService() {
 
         /** Shortest gap "skip silence" is allowed to touch. */
         const val MIN_SILENCE_US = 1_000_000L
+        const val KARAOKE_CENTRE_REDUCTION = 0.85f
 
         /** How long the loop mix waits for a song's synced lyrics before planning on the vocal mask. */
         const val LOOP_MIX_LYRICS_TIMEOUT_MS = 10_000L

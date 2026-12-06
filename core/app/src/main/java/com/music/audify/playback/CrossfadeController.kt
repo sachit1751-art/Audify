@@ -48,11 +48,40 @@ import kotlin.math.ceil
 import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.pow
+
 import kotlin.math.round
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
 import kotlin.math.sin
 import java.util.Locale
+
+internal enum class AutoMixRepeatAction { NONE, ANALYSE_NEXT, PLAN_TRANSITION }
+
+/** Repeat-one keeps the following queue item warm but must never blend the loop into itself. */
+internal fun decideAutoMixRepeatAction(
+    hasNextMediaItem: Boolean,
+    repeatMode: Int,
+    smartFadeEnabled: Boolean,
+): AutoMixRepeatAction = when {
+    !hasNextMediaItem -> AutoMixRepeatAction.NONE
+    repeatMode == Player.REPEAT_MODE_ONE ->
+        if (smartFadeEnabled) AutoMixRepeatAction.ANALYSE_NEXT else AutoMixRepeatAction.NONE
+    else -> AutoMixRepeatAction.PLAN_TRANSITION
+}
+
+internal fun shouldPlanAutoMixBetween(currentMediaId: String?, nextMediaId: String?): Boolean =
+    !currentMediaId.isNullOrBlank() && !nextMediaId.isNullOrBlank() && currentMediaId != nextMediaId
+
+/** Media3's nextMediaItemIndex points back to the current item in repeat-one. */
+internal fun autoMixAnalysisNextIndex(
+    repeatMode: Int,
+    nextMediaItemIndex: Int,
+    nextWindowIndexWithoutRepeat: Int,
+): Int = if (repeatMode == Player.REPEAT_MODE_ONE) {
+    nextWindowIndexWithoutRepeat
+} else {
+    nextMediaItemIndex
+}
 
 /**
  * A real crossfade: two tracks audible at once, the outgoing one falling as the
@@ -1109,20 +1138,6 @@ class CrossfadeController(
             return
         }
 
-        // A multi-window skip track is not a continuous playable interval.
-        // Until the transition planner can model disjoint windows on both
-        // decks, keep its hand-off gapless rather than fading through audio
-        // the listener explicitly excluded.
-        val currentId = player.currentMediaItem?.mediaId
-        val nextId = player.getMediaItemAt(player.nextMediaItemIndex).mediaId
-        if (AppSettings.skipSegmentsFor(currentId).isNotEmpty() ||
-            AppSettings.skipSegmentsFor(nextId).isNotEmpty()
-        ) {
-            AppSettings.smartTransitionWindow.value = null
-            AppSettings.smartMixInProgress.value = false
-            return
-        }
-
         val duration = player.duration
         if (duration == C.TIME_UNSET || duration <= 0L) return
 
@@ -1140,12 +1155,45 @@ class CrossfadeController(
         // an unlooped queue would have had it measured minutes earlier. The
         // measurement is the same either way, so it may as well be made during
         // the loop rather than after it.
+        when (decideAutoMixRepeatAction(
+            hasNextMediaItem = true,
+            repeatMode = player.repeatMode,
+            smartFadeEnabled = AppSettings.smartFadeEnabled.value,
+        )) {
+            AutoMixRepeatAction.ANALYSE_NEXT -> requestAnalysisAround(player, duration)
+            AutoMixRepeatAction.NONE -> Unit
+            AutoMixRepeatAction.PLAN_TRANSITION -> Unit
+        }
         if (player.repeatMode == Player.REPEAT_MODE_ONE) {
-            if (AppSettings.smartFadeEnabled.value) requestAnalysisAround(player, duration)
             // Stale otherwise: the marker would keep describing the transition
             // planned for this pair before the loop went on, at a point the
             // playhead now runs past on every lap without anything happening.
             AppSettings.smartTransitionWindow.value = null
+            return
+        }
+
+        // A multi-window skip track is not a continuous playable interval.
+        // Until the transition planner can model disjoint windows on both
+        // decks, keep its hand-off gapless rather than fading through audio
+        // the listener explicitly excluded.
+        val currentId = player.currentMediaItem?.mediaId
+        val nextQueueIndex = player.nextMediaItemIndex
+        if (nextQueueIndex == C.INDEX_UNSET) {
+            AppSettings.smartTransitionWindow.value = null
+            AppSettings.smartMixInProgress.value = false
+            return
+        }
+        val nextId = player.getMediaItemAt(nextQueueIndex).mediaId
+        if (!shouldPlanAutoMixBetween(currentId, nextId)) {
+            AppSettings.smartTransitionWindow.value = null
+            AppSettings.smartMixInProgress.value = false
+            return
+        }
+        if (AppSettings.skipSegmentsFor(currentId).isNotEmpty() ||
+            AppSettings.skipSegmentsFor(nextId).isNotEmpty()
+        ) {
+            AppSettings.smartTransitionWindow.value = null
+            AppSettings.smartMixInProgress.value = false
             return
         }
 
@@ -1436,7 +1484,16 @@ class CrossfadeController(
      */
     private fun requestAnalysisAround(player: ExoPlayer, duration: Long) {
         val currentItem = player.currentMediaItem ?: return
-        val nextIndex = player.nextMediaItemIndex
+        val nextWindowIndexWithoutRepeat = player.currentTimeline.getNextWindowIndex(
+            player.currentMediaItemIndex,
+            Player.REPEAT_MODE_OFF,
+            player.shuffleModeEnabled,
+        )
+        val nextIndex = autoMixAnalysisNextIndex(
+            repeatMode = player.repeatMode,
+            nextMediaItemIndex = player.nextMediaItemIndex,
+            nextWindowIndexWithoutRepeat = nextWindowIndexWithoutRepeat,
+        )
         if (nextIndex == C.INDEX_UNSET) return
         val nextItem = player.getMediaItemAt(nextIndex)
         if (currentItem.isVideoOrigin || nextItem.isVideoOrigin) return

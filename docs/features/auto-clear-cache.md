@@ -1,3 +1,7 @@
 # Automatic Cache Cleanup
 
-Add scheduled and storage-threshold cache cleanup for temporary streams, artwork, thumbnails and Canvas media. Keep offline downloads, playlists, preferences and user data outside the cleanup targets, and report reclaimed space.
+**Goal:** Give users predictable control over storage used by temporary app caches.
+
+**Requirements:** Offer manual cleanup plus optional age- or storage-threshold policies; show cache categories and space reclaimed; apply cleanup consistently across app screens.
+
+**Constraints:** Never delete offline downloads, user files, playlists, preferences, history or other persistent data. Avoid removing actively used cache entries and make automatic cleanup configurable and transparent.

@@ -153,4 +153,7 @@ Project: AUDIFY
     <string name="onboarding_music_heading" translatable="false">Ready to explore.</string>
     <string name="onboarding_music_description" translatable="false">Explore new music, browse your connected services, play audio stored on your device, or start listening with friends.</string>
     <string name="onboarding_explore_music" translatable="false">Explore music</string>
+    <string name="incognito_mode" translatable="false">Incognito mode</string>
+    <string name="incognito_mode_subtitle" translatable="false">Pause local and provider history, Replay, recommendations, scrobbling and Discord presence.</string>
+    <string name="incognito_mode_party_note" translatable="false">Listen Together still shares your current track and playback state with party members.</string>
 </resources>

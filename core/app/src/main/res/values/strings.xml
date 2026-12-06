@@ -3,6 +3,40 @@ Copyright (c) 2026 Sachit. All rights reserved.
 Project: AUDIFY
 -->
 <resources>
+  <string name="automatic_cache_cleanup" translatable="false">Automatic cache cleanup</string>
+  <string name="automatic_cache_cleanup_subtitle" translatable="false">After 30 days, remove unused artwork clips and analysis-only data. Downloads and cached songs are kept.</string>
+  <string name="clean_expired_cache_now" translatable="false">Clean expired temporary caches now</string>
+  <string name="clean_expired_cache_now_subtitle" translatable="false">Remove expired artwork, replay and analysis-only entries. Active, played and offline audio is kept.</string>
+  <string name="clean_expired_cache_queued" translatable="false">Temporary cache cleanup queued</string>
+  <string name="manage_storage" translatable="false">Manage storage</string>
+  <string name="manage_storage_subtitle" translatable="false">Audio cache: %1$s · Animated artwork: %2$s</string>
+  <string name="show_details" translatable="false">Show</string>
+  <string name="hide_details" translatable="false">Hide</string>
+  <string name="clear_temporary_caches" translatable="false">Clear temporary caches</string>
+  <string name="clear_temporary_caches_subtitle" translatable="false">Clears artwork and animation caches, then removes expired temporary files. Keeps cached audio and downloads.</string>
+  <string name="temporary_caches_cleared" translatable="false">Temporary caches cleared</string>
+  <string name="music_samples" translatable="false">Music samples</string>
+  <string name="music_samples_subtitle" translatable="false">Discover sample credits in music you have saved or played</string>
+  <string name="music_samples_description" translatable="false">Sample credits come from the track’s published catalogue description. Only verified credits are shown.</string>
+  <string name="music_samples_need_library" translatable="false">Save or play some YouTube Music tracks to discover their sample credits.</string>
+  <string name="music_samples_scanning" translatable="false">Checking published track credits…</string>
+  <string name="music_samples_empty" translatable="false">No sample credits were found in the tracks checked.</string>
+  <string name="music_samples_load_error" translatable="false">Track credits could not be loaded. Check your connection and retry.</string>
+  <string name="music_samples_credit" translatable="false">Samples: %1$s</string>
+  <string name="music_samples_load_more" translatable="false">Check more tracks</string>
+  <string name="music_samples_partial_error" translatable="false">Some track credits could not be loaded. You can retry the scan.</string>
+  <string name="karaoke_mode" translatable="false">Karaoke mode</string>
+  <string name="karaoke_mode_subtitle" translatable="false">Reduces centred vocals on stereo PCM. Centred instruments may also be reduced; mono, surround and bit-perfect playback bypass it. This is not vocal isolation.</string>
+  <string name="data_usage" translatable="false">Data usage</string>
+  <string name="data_usage_subtitle" translatable="false">Measured network bytes for all Audify processes since device boot</string>
+  <string name="data_usage_since_boot" translatable="false">Since the last device reboot</string>
+  <string name="data_usage_received" translatable="false">Received</string>
+  <string name="data_usage_sent" translatable="false">Sent</string>
+  <string name="data_usage_total" translatable="false">Total: %1$s</string>
+  <string name="data_usage_limits" translatable="false">Counts all Audify app traffic, including playback, artwork, metadata and sync. Does not split Wi-Fi/mobile or attribute usage by provider. Counters reset on reboot; cached and offline playback adds no network bytes.</string>
+  <string name="data_usage_unsupported" translatable="false">This Android build does not expose per-app traffic counters.</string>
+  <string name="data_usage_last_updated" translatable="false">Updated %1$s</string>
+  <string name="refresh_data" translatable="false">Refresh data</string>
 
 
 

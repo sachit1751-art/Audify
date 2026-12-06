@@ -12,7 +12,7 @@ import com.music.audify.playback.TransitionFilterProcessor
 /**
  * Composite DSP chain executing Audify's custom audio processors in their canonical sequence:
  *
- * AudioBlock(Float32) -> SpatialAudioProcessor -> EqualizerProcessor
+ * AudioBlock(Float32) -> SpatialAudioProcessor -> VocalReductionProcessor -> EqualizerProcessor
  *   -> TransitionFilterProcessor -> LoudnessProcessor -> AudioBlock(Float32)
  *
  * Operates purely on in-place Float32 audio blocks without intermediate fixed-point quantization,
@@ -29,7 +29,7 @@ import com.music.audify.playback.TransitionFilterProcessor
  *
  * Every stage here self-bypasses when its own setting is off, returning before
  * it reads a single sample rather than multiplying through by unity. With all
- * three idle the block leaves this class byte-identical to how it arrived,
+ * optional stages idle the block leaves this class byte-identical to how it arrived,
  * which is what lets [PcmBoundary]'s power-of-two scaling round-trip 16- and
  * 24-bit integers unchanged — see `PrecisionAudioSink.publishOutputExactness`.
  */
@@ -38,6 +38,7 @@ class DspChain(
     val equalizer: EqualizerProcessor = EqualizerProcessor(),
     val transition: TransitionFilterProcessor = TransitionFilterProcessor(),
     val loudness: LoudnessProcessor = LoudnessProcessor(),
+    val vocalReduction: VocalReductionProcessor = VocalReductionProcessor(),
 ) : FloatAudioProcessor {
 
     private var currentSampleRate: Int = 0
@@ -49,6 +50,7 @@ class DspChain(
         equalizer.configure(sampleRate, channelCount)
         transition.configure(sampleRate, channelCount)
         loudness.configure(sampleRate, channelCount)
+        vocalReduction.configure(sampleRate, channelCount)
     }
 
     /** A new track has begun gaplessly on this sink; see [LoudnessProcessor.onStreamBoundary]. */
@@ -68,11 +70,12 @@ class DspChain(
                     val sr = currentSampleRate
                     val spatialOn = spatial.enabled
                     val eqOn = equalizer.isEnabled
+                    val karaokeOn = vocalReduction.strength > 0f
                     val transitionOn = transition.isFiltering
                     Log.d(
                         TAG,
                         "process() #$count frames=$frames sr=$sr " +
-                            "spatial=$spatialOn eq=$eqOn transition=$transitionOn",
+                        "spatial=$spatialOn karaoke=$karaokeOn eq=$eqOn transition=$transitionOn",
                     )
                 } catch (_: Throwable) {
                 }
@@ -80,6 +83,7 @@ class DspChain(
         }
 
         spatial.process(block)
+        vocalReduction.process(block)
         equalizer.process(block)
         transition.process(block)
         // The equaliser leaves its overs in place for the stages after it to
@@ -94,6 +98,7 @@ class DspChain(
         equalizer.flush()
         transition.flush()
         loudness.flush()
+        vocalReduction.flush()
     }
 
     override fun reset() {
@@ -102,6 +107,7 @@ class DspChain(
         equalizer.reset()
         transition.reset()
         loudness.reset()
+        vocalReduction.reset()
     }
 
     companion object {

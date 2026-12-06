@@ -495,6 +495,21 @@ data class HomeShelf(
     val discoveryCategory: String? = null,
 )
 
+/** Provider-owned Home header content (Spotify greeting, shortcuts and filters). */
+data class HomeHeader(
+    val greeting: String? = null,
+    val shortcuts: List<ShelfItem> = emptyList(),
+    val chips: List<HomeChip> = emptyList(),
+    val chip: String = "",
+)
+
+/** A provider filter and its optional child filters. */
+data class HomeChip(
+    val id: String,
+    val label: String,
+    val subChips: List<HomeChip> = emptyList(),
+)
+
 /** These shelves without their music videos, and without any shelf that ends up empty. */
 fun List<HomeShelf>.withoutVideos(): List<HomeShelf> = mapNotNull { shelf ->
     if (shelf.layout == ShelfLayout.VIDEO) return@mapNotNull null

@@ -14,9 +14,12 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.*
 import org.jsoup.Jsoup
 import java.time.LocalDate
+import java.util.concurrent.ConcurrentHashMap
 
 data class SongInfo(
     val album: String? = null,
@@ -59,6 +62,12 @@ fun compactCount(raw: String): String {
 
 /** Loaded only when requested. Counts belong to this exact upload, never a search match. */
 object SongInfoRepository {
+    private data class CachedInfo(val loadedAtMs: Long, val info: SongInfo)
+    private val cache = ConcurrentHashMap<String, CachedInfo>()
+    private val locks = ConcurrentHashMap<String, Mutex>()
+    private const val CACHE_TTL_MS = 6 * 60 * 60 * 1000L
+    private const val CACHE_MAX_ENTRIES = 500
+
     private val client = HttpClient(OkHttp) {
         engine { preconfigured = Http.client }
         install(HttpTimeout) { requestTimeoutMillis = 15_000 }
@@ -68,6 +77,26 @@ object SongInfoRepository {
         if (song.localUri != null || !Regex("[A-Za-z0-9_-]{11}").matches(song.videoId)) {
             return@withContext SongInfo(album = song.albumName)
         }
+        val lock = locks.computeIfAbsent(song.videoId) { Mutex() }
+        lock.withLock {
+            val now = System.currentTimeMillis()
+            cache[song.videoId]?.takeIf { now - it.loadedAtMs in 0..CACHE_TTL_MS }?.let {
+                return@withContext it.info
+            }
+            val info = loadUncached(song)
+            if (!info.failed || info.credits.isNotEmpty()) {
+                if (cache.size >= CACHE_MAX_ENTRIES) {
+                    cache.entries.minByOrNull { it.value.loadedAtMs }?.let { oldest ->
+                        cache.remove(oldest.key, oldest.value)
+                    }
+                }
+                cache[song.videoId] = CachedInfo(System.currentTimeMillis(), info)
+            }
+            info
+        }
+    }
+
+    private suspend fun loadUncached(song: Song): SongInfo = withContext(Dispatchers.IO) {
         val statistics = async {
             attempt {
                 val response = client.get("https://www.youtube.com/watch") {

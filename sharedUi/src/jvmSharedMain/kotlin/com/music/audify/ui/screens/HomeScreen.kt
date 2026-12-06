@@ -113,6 +113,7 @@ import coil3.compose.AsyncImage
 import com.music.audify.data.model.CARD_ART_PX
 import com.music.audify.data.model.HEADER_ART_PX
 import com.music.audify.data.model.HomeShelf
+import com.music.audify.data.model.HomeHeader as ProviderHomeHeader
 import com.music.audify.data.model.LOCAL_SPEED_DIAL_TITLE
 import com.music.audify.data.model.ROW_ART_PX
 import com.music.audify.data.model.ShelfItem
@@ -686,6 +687,7 @@ private fun QuickPickTrackRow(
 @Composable
 fun HomeScreen(
     state: UiState<List<HomeShelf>>,
+    providerHeader: ProviderHomeHeader = ProviderHomeHeader(),
     listState: LazyListState,
     /** The tapped item and the recommendation shelf it came from. */
     onItemClick: (ShelfItem, String) -> Unit,
@@ -890,6 +892,15 @@ fun HomeScreen(
                     topPicksWaiting -> topPicksSkeleton()
                 }
             }
+            if (state is UiState.Success && providerHeader.shortcuts.isNotEmpty()) {
+                item(key = "provider-home-shortcuts") {
+                    ProviderShortcutGrid(
+                        shortcuts = providerHeader.shortcuts,
+                        onItemClick = { onItemClick(it, "Shortcuts") },
+                        onItemLongPress = onItemLongPress,
+                    )
+                }
+            }
             when (state) {
                 is UiState.Loading -> {
                     if (homeLayout.isCustom) {
@@ -980,6 +991,55 @@ fun HomeScreen(
                 (layout.visibleItemsInfo.lastOrNull()?.index ?: -1) to layout.totalItemsCount
             }.collect { (lastVisible, total) ->
                 if (!loadingMore && total > 0 && lastVisible >= total - 3) loadMore()
+            }
+        }
+    }
+}
+
+/** Spotify's compact two-column quick-access tiles, separate from its shelves. */
+@Composable
+private fun ProviderShortcutGrid(
+    shortcuts: List<ShelfItem>,
+    onItemClick: (ShelfItem) -> Unit,
+    onItemLongPress: ((ShelfItem) -> Unit)?,
+) {
+    BoxWithConstraints {
+        val columns = if (maxWidth >= 720.dp) 4 else 2
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = PAGE_GUTTER, vertical = 4.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            shortcuts.chunked(columns).forEach { rowItems ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    rowItems.forEach { item ->
+                        Row(
+                            modifier = Modifier.weight(1f).height(56.dp)
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(MaterialTheme.colorScheme.surfaceVariant)
+                                .longPressMenuClickable(
+                                    onClick = { onItemClick(item) },
+                                    onLongClick = onItemLongPress?.let { { it(item) } },
+                                ),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            AsyncImage(
+                                model = item.thumbnailUrl.artworkAt(maxOf(ROW_ART_PX, 256)),
+                                contentDescription = null,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.size(48.dp).clip(RoundedCornerShape(6.dp)),
+                            )
+                            Text(
+                                text = item.title,
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f).padding(horizontal = 10.dp),
+                            )
+                        }
+                    }
+                    repeat(columns - rowItems.size) { Spacer(Modifier.weight(1f)) }
+                }
             }
         }
     }

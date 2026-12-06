@@ -1,3 +1,7 @@
 # Tablet and Landscape Layout
 
-Create responsive tablet and landscape layouts with adaptive sidebar navigation, multi-column library views and an accessible persistent Now Playing area. Make the experience purpose-built for larger screens rather than stretching the phone layout.
+**Goal:** Make Audify feel intentionally designed on tablets, foldables and landscape screens.
+
+**Requirements:** Adapt navigation, spacing and content density to available width; use useful multi-column layouts and a persistent, accessible Now Playing area; support resize and orientation changes without losing UI state.
+
+**Constraints:** Preserve the phone experience and shared design language. Avoid stretched controls, clipped content, fixed-width assumptions and duplicated navigation patterns.

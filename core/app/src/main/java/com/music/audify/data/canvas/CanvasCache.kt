@@ -9,6 +9,10 @@ import androidx.media3.datasource.cache.ContentMetadata
 import androidx.media3.datasource.cache.SimpleCache
 import com.music.audify.data.settings.AppSettings
 import com.music.audify.playback.DynamicLruCacheEvictor
+import com.music.audify.data.storage.isCacheEntryExpired
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.withContext
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -58,6 +62,8 @@ object CanvasCache {
     @Volatile
     private var cacheReady = false
 
+    val isReady: Boolean get() = cacheReady
+
     /** Opened once per process, alongside [com.music.audify.playback.AudioCache.init]. */
     fun init(context: Context) {
         CanvasIndex.init(context)
@@ -84,6 +90,22 @@ object CanvasCache {
 
     /** How many clips are stored. */
     fun clipCount(): Int = if (cacheReady) cache.keys.size else 0
+
+    /** Remove old artwork clips only; a currently-read span remains locked and is skipped. */
+    suspend fun cleanupExpired(maxAgeMs: Long, nowMs: Long = System.currentTimeMillis()): Int = withContext(Dispatchers.IO) {
+        if (!cacheReady || maxAgeMs <= 0L) return@withContext 0
+        var removed = 0
+        cache.keys.toList().forEach { key ->
+            currentCoroutineContext().ensureActive()
+            val lastAccess = runCatching {
+                cache.getCachedSpans(key).maxOfOrNull { it.lastTouchTimestamp }
+            }.getOrNull()
+            if (!isCacheEntryExpired(lastAccess, nowMs, maxAgeMs)) return@forEach
+            runCatching { cache.removeResource(key) }
+                .onSuccess { removed++ }
+        }
+        removed
+    }
 
     /**
      * Whether the clip at [url] is stored on disk in full, so playing it needs

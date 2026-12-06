@@ -27,6 +27,9 @@ import java.io.IOException
 import com.music.audify.data.innertube.StreamResolver
 import com.music.audify.data.model.Song
 import com.music.audify.data.settings.AppSettings
+import com.music.audify.data.storage.isCacheEntryExpired
+import com.music.audify.data.storage.isDisposableAnalysisCacheEntry
+import kotlinx.coroutines.currentCoroutineContext
 import com.music.audify.data.sources.DeviceCodecs
 import com.music.audify.data.sources.SourceKind
 import com.music.audify.data.sources.SourceRegistry
@@ -1174,6 +1177,42 @@ object AudioCache {
             }
             if (dropped > 0) TrackLog.d(TAG, "dropped $dropped addon / analysis-only cache entries")
         }
+    }
+
+    /**
+     * Reclaim stale analysis-only downloads. Playback-backed and played entries
+     * are deliberately excluded because the Cached songs shelf is user data.
+     * Cache locks protect any analysis span still being consumed by a decoder.
+     */
+    suspend fun cleanupExpiredAnalysisEntries(maxAgeMs: Long, nowMs: Long = System.currentTimeMillis()): Int = withContext(Dispatchers.IO) {
+        if (!cacheReady || maxAgeMs <= 0L) return@withContext 0
+        var removed = 0
+        cache.keys.toList().forEach { key ->
+            currentCoroutineContext().ensureActive()
+            val metadata = runCatching { cache.getContentMetadata(key) }.getOrNull() ?: return@forEach
+            if (!isDisposableAnalysisCacheEntry(
+                    hasAnalysis = metadata.get(META_ANALYSIS, null as String?) != null,
+                    hasPlayback = metadata.get(META_PLAYBACK, null as String?) != null,
+                    hasBeenPlayed = metadata.get(META_PLAYED, null as String?) != null,
+                )
+            ) return@forEach
+            val lastAccess = runCatching {
+                cache.getCachedSpans(key).maxOfOrNull { it.lastTouchTimestamp }
+            }.getOrNull()
+            if (!isCacheEntryExpired(lastAccess, nowMs, maxAgeMs)) return@forEach
+            runCatching { cache.removeResource(key) }
+                .onSuccess {
+                    removed++
+                    metadata.get(META_MEDIA_ID, null as String?)?.let { mediaId ->
+                        analysisHeads.remove(mediaId)
+                        analysisHeadWant.remove(mediaId)
+                        renditionKeys.remove(mediaId)
+                    }
+                }
+                .onFailure { TrackLog.d(TAG, "expired analysis cache entry $key remains in use: ${it.message}") }
+        }
+        if (removed > 0) TrackLog.d(TAG, "removed $removed expired analysis-only cache entries")
+        removed
     }
 
     /**

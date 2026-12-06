@@ -1,3 +1,7 @@
 # Seamless Audio and Video Switching
 
-Let users switch between an available audio track and its corresponding official music video without losing the current playback position. Preserve queue context and handle unavailable or mismatched versions gracefully.
+**Goal:** Let users move between a track's audio and its matching video without interrupting the listening session.
+
+**Requirements:** Preserve playback position, queue position, repeat/shuffle state and relevant playback controls; clearly identify the selected version.
+
+**Constraints:** Switch only to a verified matching source. Handle missing, region-restricted or mismatched videos without losing the current audio playback.

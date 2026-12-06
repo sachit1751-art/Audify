@@ -3,12 +3,15 @@
 package com.music.audify
 
 import androidx.core.net.toUri
+import android.app.PictureInPictureParams
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.content.res.Configuration
+import android.util.Rational
 import android.view.KeyEvent
 import android.view.View
 import android.widget.Toast
@@ -81,6 +84,8 @@ import androidx.compose.material.icons.rounded.Groups
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.History
 import com.music.audify.ui.icons.SfIcons
+import com.music.audify.ui.player.AndroidMusicVideo
+import com.music.audify.ui.player.MusicVideoEngine
 import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.automirrored.rounded.Sort
 import androidx.compose.material.icons.rounded.Settings
@@ -101,6 +106,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableFloatStateOf
@@ -144,6 +150,7 @@ import com.music.audify.data.NerdStats
 import com.music.audify.data.model.HomeShelf
 import com.music.audify.data.model.MoodGenre
 import com.music.audify.data.stats.ListeningStats
+import com.music.audify.data.stats.LocalLibraryStore
 import com.music.audify.data.stats.ReplayPeriod
 import com.music.audify.data.stats.ListeningHourBlock
 import com.music.audify.data.stats.selectTimeAwareHourBlock
@@ -223,6 +230,8 @@ import com.music.audify.ui.screens.WearOsScreen
 import com.music.audify.ui.screens.SourceEditorAlert
 import com.music.audify.ui.screens.SourcesScreen
 import com.music.audify.ui.screens.SpotifyCanvasAuthScreen
+import com.music.audify.ui.screens.SampleDiscoverySheet
+import com.music.audify.ui.screens.NetworkUsageSheet
 import com.music.audify.ui.screens.SpotifyLibraryScreen
 import com.music.audify.data.spotify.SPOTIFY_PAGE_PREFIX
 import com.music.audify.playback.AudioCache
@@ -357,7 +366,6 @@ import com.music.audify.data.model.TopPickKind
 import com.music.audify.data.model.TopPickMood
 import com.music.audify.ui.screens.MoodGridPage
 import com.music.audify.ui.player.NowPlayingScreen
-import com.music.audify.ui.player.MusicVideoEngine
 import com.music.audify.ui.player.PlayerSheetMotion
 import com.music.audify.ui.player.AddSongsRequest
 import com.music.audify.ui.components.AddSongsDialog
@@ -440,10 +448,66 @@ internal fun shouldSkipAfterDislike(
 class MainActivity : AppCompatActivity() {
     private var lastAppliedHighPerformance: Boolean? = null
     private var lastAppliedRefreshRate: Int? = null
+    private var pipMode by mutableStateOf(false)
 
     override fun onStart() {
         super.onStart()
         DiscordSocialPresence.attachActivity(this)
+    }
+
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || isInPictureInPictureMode) return
+        if (MusicVideoEngine.shownVideoId.value == null || !MusicVideoEngine.hasActiveSurface.value) return
+        enterPictureInPictureMode(pictureInPictureParams())
+    }
+
+    override fun onPictureInPictureModeChanged(
+        isInPictureInPictureMode: Boolean,
+        newConfig: Configuration,
+    ) {
+        super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
+        pipMode = isInPictureInPictureMode
+    }
+
+    private fun pictureInPictureParams(): PictureInPictureParams {
+        val aspect = pictureInPictureAspectRatio(MusicVideoEngine.aspect.value)
+        return PictureInPictureParams.Builder()
+            .setAspectRatio(Rational((aspect * 1_000).toInt(), 1_000))
+            .apply {
+                val source = android.graphics.Rect()
+                if (MusicVideoEngine.frameOn.value?.getGlobalVisibleRect(source) == true && !source.isEmpty) {
+                    setSourceRectHint(source)
+                }
+            }
+            .apply {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    setAutoEnterEnabled(MusicVideoEngine.shownVideoId.value != null)
+                    setSeamlessResizeEnabled(true)
+                }
+            }
+            .build()
+    }
+
+    private fun updatePictureInPictureAvailability(available: Boolean, aspect: Float) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+        val ratio = pictureInPictureAspectRatio(aspect)
+        val params = PictureInPictureParams.Builder()
+            .setAspectRatio(Rational((ratio * 1_000).toInt(), 1_000))
+            .apply {
+                val source = android.graphics.Rect()
+                if (MusicVideoEngine.frameOn.value?.getGlobalVisibleRect(source) == true && !source.isEmpty) {
+                    setSourceRectHint(source)
+                }
+            }
+            .apply {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    setAutoEnterEnabled(available)
+                    setSeamlessResizeEnabled(true)
+                }
+            }
+            .build()
+        runCatching { setPictureInPictureParams(params) }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -534,13 +598,36 @@ class MainActivity : AppCompatActivity() {
                     },
                 ) {
                     com.music.audify.ui.components.PopupTapOriginTracker()
+                    val pipVideoId by MusicVideoEngine.shownVideoId.collectAsStateWithLifecycle()
+                    val pipAspect by MusicVideoEngine.aspect.collectAsStateWithLifecycle()
+                    val pipSurfaceActive by MusicVideoEngine.hasActiveSurface.collectAsStateWithLifecycle()
+                    SideEffect {
+                        updatePictureInPictureAvailability(pipVideoId != null && pipSurfaceActive, pipAspect)
+                    }
                     BoxWithConstraints(Modifier.fillMaxSize()) {
-                        AudifyApp(
-                            darkTheme = darkTheme,
-                            windowWidth = maxWidth,
-                            windowHeight = maxHeight,
-                            appBackdrop = appBackdrop,
-                        )
+                        val appWindowWidth = maxWidth
+                        val appWindowHeight = maxHeight
+                        Box(Modifier.fillMaxSize().graphicsLayer { alpha = if (pipMode) 0f else 1f }) {
+                            AudifyApp(
+                                darkTheme = darkTheme,
+                                windowWidth = appWindowWidth,
+                                windowHeight = appWindowHeight,
+                                appBackdrop = appBackdrop,
+                            )
+                        }
+                        if (pipMode) {
+                            pipVideoId?.let { videoId ->
+                                Box(Modifier.fillMaxSize().background(Color.Black)) {
+                                    AndroidMusicVideo(
+                                        videoId = videoId,
+                                        fit = true,
+                                        onRenderedChanged = {},
+                                        modifier = Modifier.fillMaxSize(),
+                                        priority = 100,
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -594,6 +681,11 @@ class MainActivity : AppCompatActivity() {
     }
 }
 
+/** Android PiP accepts a narrower range than every video aspect ratio. */
+internal fun pictureInPictureAspectRatio(aspect: Float): Float =
+    aspect.takeIf { it.isFinite() && it > 0f }?.coerceIn(1f / 2.39f, 2.39f) ?: (16f / 9f)
+
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun AudifyApp(
@@ -604,6 +696,8 @@ private fun AudifyApp(
     viewModel: MainViewModel = viewModel(),
 ) {
     val context = LocalContext.current
+    val sampleHistory by LocalLibraryStore.history.collectAsStateWithLifecycle()
+    val sampleFavorites by LocalLibraryStore.favorites.collectAsStateWithLifecycle()
     val resources = LocalResources.current
     val webdavUploadSummaryTemplate = stringResource(R.string.webdav_upload_summary)
     val noAudioVersionMessage = stringResource(R.string.no_audio_version)
@@ -689,6 +783,8 @@ private fun AudifyApp(
     var showReplayShare by rememberSaveable { mutableStateOf(false) }
     var replaySharePage by rememberSaveable { mutableStateOf<ReplayStoryPage?>(null) }
     var showSpotifyCanvasAuth by remember { mutableStateOf(false) }
+    var showSampleDiscovery by remember { mutableStateOf(false) }
+    var showDataUsage by remember { mutableStateOf(false) }
 
     var editingSource by remember { mutableStateOf<SourceConfig?>(null) }
     var confirmJioSaavn by remember { mutableStateOf(false) }
@@ -818,6 +914,8 @@ private fun AudifyApp(
         }
     }
     val homeState by viewModel.home.collectAsStateWithLifecycle()
+    val homeProviderHeader by viewModel.homeHeader.collectAsStateWithLifecycle()
+    val selectedHomeProvider by AppSettings.homeProvider.collectAsStateWithLifecycle()
     val hideHomeRecents by AppSettings.hideHomeRecents.collectAsStateWithLifecycle()
     val hideHomeBranding by AppSettings.hideHomeBranding.collectAsStateWithLifecycle()
     val hideHomeVideos by AppSettings.hideHomeVideos.collectAsStateWithLifecycle()
@@ -827,8 +925,10 @@ private fun AudifyApp(
     val homeLayoutForFeed = remember(homeLayout, homeState) {
         homeLayout.remapShelfKeys((homeState as? UiState.Success)?.data.orEmpty())
     }
-    LaunchedEffect(homeLayoutForFeed) {
-        if (homeLayoutForFeed != homeLayout) AppSettings.setHomeLayout(homeLayoutForFeed)
+    LaunchedEffect(homeLayoutForFeed, selectedHomeProvider) {
+        if (selectedHomeProvider != com.music.audify.data.settings.HomeProvider.SPOTIFY && homeLayoutForFeed != homeLayout) {
+            AppSettings.setHomeLayout(homeLayoutForFeed)
+        }
     }
     val libraryArtistsRow by AppSettings.libraryArtistsRow.collectAsStateWithLifecycle()
     val libraryLayout by AppSettings.libraryLayout.collectAsStateWithLifecycle()
@@ -1893,9 +1993,7 @@ private fun AudifyApp(
                         .getPlaylist("smart_$definitionId")?.songs.orEmpty(),
                 ),
             )
-        } else if (id != null && id.startsWith(SPOTIFY_PAGE_PREFIX)) {
-            if (id in AppSettings.pinnedPlaylists.value) AppSettings.togglePinnedPlaylist(id)
-        } else if (id != null && type != BrowseType.ARTIST) {
+        } else if (id != null && type != BrowseType.ARTIST && type != BrowseType.OTHER) {
             openBrowseMenu(
                 BrowseTarget(
                     browseId = id,
@@ -2006,6 +2104,10 @@ private fun AudifyApp(
     }
     val onLibraryItemClick: (ShelfItem) -> Unit = { item ->
         item.browseId?.let { id ->
+            if (id == "local:samples") {
+                showSampleDiscovery = true
+                return@let
+            }
             if (id.startsWith(SMART_PLAYLIST_BROWSE_PREFIX)) {
                 val definitionId = id.removePrefix(SMART_PLAYLIST_BROWSE_PREFIX)
                 val playlist = localPlaylists.firstOrNull { it.id == "smart_$definitionId" }
@@ -3009,6 +3111,7 @@ private fun AudifyApp(
                                             replayLandingPage = ReplayStoryPage.INTRO
                                             navigator.push(AppRoute.Replay)
                                         },
+                                        onOpenDataUsage = { showDataUsage = true },
                                         onWearOs = { navigator.push(AppRoute.WearOs) },
                                         youtubeSyncStatus = youtubeSyncStatus,
                                         youtubeSyncRefreshing = youtubeSyncRefreshing,
@@ -3039,6 +3142,7 @@ private fun AudifyApp(
                                         onSpotifyCanvasAuth = { showSpotifyCanvasAuth = true },
                                         onAppLanguage = { showAppLanguage = true },
                                         onCustomizeHome = { showHomeLayout = true },
+                                        onHomeProviderChanged = { viewModel.loadHome() },
                                         onEditSignatureApi = { editingSignatureApi = true },
                                         onConfirmBitPerfect = { confirmBitPerfect = it },
                                         onConfirmFixedVolume = { confirmFixedVolume = true },
@@ -3293,6 +3397,7 @@ private fun AudifyApp(
                                 ) {
                                     TAB_HOME -> HomeScreen(
                                         state = visibleHomeState,
+                                        providerHeader = homeProviderHeader,
                                         listState = homeListState,
                                         currentSong = player.song,
                                         isPlaying = player.isPlaying,
@@ -3336,12 +3441,17 @@ private fun AudifyApp(
                                         onLoadMore = viewModel::loadMoreHome,
                                         loadingMore = homeLoadingMore,
                                         recentlyPlayedLoading = homeRecentlyPlayedLoading && !hideHomeRecents,
+                                        leadHero = true,
                                         listenerName = account?.name,
                                         onTopPickClick = null,
-                                        onMoodClick = playMood.takeUnless { hideHomeMoods },
+                                        onMoodClick = playMood.takeUnless {
+                                            hideHomeMoods || selectedHomeProvider == com.music.audify.data.settings.HomeProvider.SPOTIFY
+                                        },
                                         onMoodsShowAll = { navigator.push(AppRoute.Moods) },
                                         homeLayout = homeLayoutForFeed,
-                                        timeAwareShelf = timeAwareShelf,
+                                        timeAwareShelf = timeAwareShelf.takeUnless {
+                                            selectedHomeProvider == com.music.audify.data.settings.HomeProvider.SPOTIFY
+                                        },
                                         onPlaySongs = { songs -> play(songs, 0) },
                                         artworkMotion = homeArtworkMotion,
                                         onSearchClick = { selectedTab = TAB_SEARCH },
@@ -4919,7 +5029,9 @@ private fun AudifyApp(
                     }
                 }
                 LaunchedEffect(target.browseId) {
-                    if (smartDefinition == null) viewModel.resolvePlaylistOwnership(target.browseId)
+                    if (smartDefinition == null && target.browseId?.startsWith(SPOTIFY_PAGE_PREFIX) != true) {
+                        viewModel.resolvePlaylistOwnership(target.browseId)
+                    }
                 }
                 val ownedPlaylists by viewModel.playlistOwned.collectAsStateWithLifecycle()
                 val playlist = target.browseId
@@ -5020,7 +5132,11 @@ private fun AudifyApp(
                         ?.takeIf { remote && (target.type == BrowseType.ALBUM || target.type == BrowseType.PLAYLIST) }
                         ?.let { id ->
                             {
-                                val url = if (target.type == BrowseType.PLAYLIST) {
+                                val url = if (id.startsWith(SPOTIFY_PAGE_PREFIX)) {
+                                    "https://open.spotify.com/playlist/${id.removePrefix(SPOTIFY_PAGE_PREFIX)}"
+                                } else if (id.startsWith(com.music.audify.data.spotify.SPOTIFY_ALBUM_PREFIX)) {
+                                    "https://open.spotify.com/album/${id.removePrefix(com.music.audify.data.spotify.SPOTIFY_ALBUM_PREFIX)}"
+                                } else if (target.type == BrowseType.PLAYLIST) {
                                     "https://music.youtube.com/playlist?list=${id.removePrefix("VL")}"
                                 } else {
                                     "https://music.youtube.com/browse/$id"
@@ -5603,6 +5719,27 @@ private fun AudifyApp(
                 SpotifyCanvasAuthScreen(
                     onNavigateUp = { showSpotifyCanvasAuth = false }
                 )
+            }
+
+            if (showSampleDiscovery) {
+                BackHandler { showSampleDiscovery = false }
+                SampleDiscoverySheet(
+                    songs = (sampleHistory + sampleFavorites).distinctBy { it.videoId },
+                    onPlay = { song ->
+                        showSampleDiscovery = false
+                        playFrom(
+                            listOf(song),
+                            0,
+                            QueueSource("Music Samples", PlaybackSourceType.BROWSE, "local:samples"),
+                        )
+                    },
+                    onDismiss = { showSampleDiscovery = false },
+                )
+            }
+
+            if (showDataUsage) {
+                BackHandler { showDataUsage = false }
+                NetworkUsageSheet(onDismiss = { showDataUsage = false })
             }
 
             discordDialog?.let { which ->

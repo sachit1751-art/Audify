@@ -1,3 +1,7 @@
 # Music Video Picture-in-Picture
 
-Allow supported music videos to continue in a floating Android Picture-in-Picture window while users navigate elsewhere. Handle lifecycle, playback controls and platform restrictions correctly.
+**Goal:** Keep a supported music video visible in Android Picture-in-Picture while the user navigates elsewhere.
+
+**Requirements:** Enter and exit PiP through supported lifecycle events; provide working playback controls and correct aspect ratio; restore the in-app player state when PiP closes.
+
+**Constraints:** Respect Android version, source and content restrictions. Handle interruptions, app backgrounding and unsupported devices without stopping or duplicating audio unexpectedly.

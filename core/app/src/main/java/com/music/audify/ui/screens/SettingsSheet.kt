@@ -51,6 +51,7 @@ import androidx.compose.material.icons.rounded.SmartDisplay
 import androidx.compose.material.icons.automirrored.rounded.Notes
 import androidx.compose.material.icons.automirrored.rounded.VolumeOff
 import androidx.compose.material.icons.rounded.Animation
+import androidx.compose.material.icons.rounded.Album
 import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.AutoAwesome
@@ -97,6 +98,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatDelegate
 import com.music.audify.data.lyrics.translationLanguageName
+import com.music.audify.data.storage.CacheCleanupScheduler
 import com.music.audify.ui.components.MacOSAlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.AlertDialog
@@ -193,6 +195,7 @@ import com.music.audify.data.NerdStats
 import com.music.audify.data.scrobbling.LastFM
 import com.music.audify.data.listentogether.ListenTogether
 import com.music.audify.data.settings.AppSettings
+import com.music.audify.data.settings.HomeProvider
 import com.music.audify.data.settings.AppBackgroundStyle
 import com.music.audify.data.settings.SearchHistory
 import com.music.audify.data.settings.OutputPcmMode
@@ -248,6 +251,7 @@ fun SettingsScreen(
     onAccountScrobbling: () -> Unit,
     onEqualizer: () -> Unit,
     onOpenReplay: () -> Unit,
+    onOpenDataUsage: () -> Unit = {},
     modifier: Modifier = Modifier,
     onWearOs: () -> Unit = {},
     youtubeSyncStatus: String? = null,
@@ -280,6 +284,7 @@ fun SettingsScreen(
     onOpenChoice: (SettingsChoiceKind) -> Unit = {},
     /** Opens the dialog that orders and hides Home's rows. */
     onCustomizeHome: () -> Unit = {},
+    onHomeProviderChanged: () -> Unit = {},
 ) {
     val context = LocalContext.current
     // About has no dependency on playback, DAC, download or theme state. Keep
@@ -333,6 +338,8 @@ fun SettingsScreen(
     val listenTogetherButton by AppSettings.showListenTogetherButton.collectAsStateWithLifecycle()
     val listenTogetherTab by AppSettings.showListenTogetherTab.collectAsStateWithLifecycle()
     val reduceAnimation by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
+    val incognitoMode by AppSettings.incognitoMode.collectAsStateWithLifecycle()
+    val karaokeMode by AppSettings.karaokeMode.collectAsStateWithLifecycle()
     val coverSlideAnimation by AppSettings.coverSlideAnimation.collectAsStateWithLifecycle()
     val coverFluidAnimation by AppSettings.coverFluidAnimation.collectAsStateWithLifecycle()
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
@@ -426,6 +433,7 @@ fun SettingsScreen(
     val scrobbleDelaySeconds by AppSettings.scrobbleDelaySeconds.collectAsStateWithLifecycle()
     val listenBrainzEnabled by AppSettings.listenBrainzEnabled.collectAsStateWithLifecycle()
     val listenBrainzToken by AppSettings.listenBrainzToken.collectAsStateWithLifecycle()
+    val automaticCacheCleanup by AppSettings.automaticCacheCleanup.collectAsStateWithLifecycle()
 
     val replayGenres by AppSettings.replayGenres.collectAsStateWithLifecycle()
     val showTimeAwareShelf by AppSettings.showTimeAwareShelf.collectAsStateWithLifecycle()
@@ -439,6 +447,8 @@ fun SettingsScreen(
     // exactly as if the field weren't there.
     // Saveable so a search survives a trip into one of the pages it found.
     var searchQuery by rememberSaveable { mutableStateOf("") }
+    var showHomeProviderPicker by remember { mutableStateOf(false) }
+    val homeProvider by AppSettings.homeProvider.collectAsStateWithLifecycle()
     // What the last export or import did, shown on the row that did it rather
     // than as a toast: a backup is the one action here whose outcome nobody can
     // check by looking at the app afterwards. Held per direction, or an import's
@@ -452,7 +462,7 @@ fun SettingsScreen(
     var showYouTubeSyncDialog by remember { mutableStateOf(false) }
     var importPreview by remember { mutableStateOf<Backup.Preview?>(null) }
     var pendingImportUri by remember { mutableStateOf<Uri?>(null) }
-    var confirmClearSongCache by remember { mutableStateOf(false) }
+    var storageDetailsExpanded by rememberSaveable { mutableStateOf(false) }
     // Popup konfirmasi unduh model Automix: 0 tidak tampil, 1 tanya.
     // Unduhannya berjalan di AutomixModelService dan tampil di manager unduhan.
     var automixModelStep by remember { mutableIntStateOf(0) }
@@ -478,7 +488,6 @@ fun SettingsScreen(
             }
         }
     }
-    var confirmClearCanvasCache by remember { mutableStateOf(false) }
     // Batas baru yang lebih kecil dari isi cache ditahan dulu (belum disimpan) sampai user setuju.
     var pendingSongLimitBytes by remember { mutableStateOf<Long?>(null) }
     var pendingCanvasLimitBytes by remember { mutableStateOf<Long?>(null) }
@@ -496,7 +505,6 @@ fun SettingsScreen(
             confirmCanvasShrink = true
         }
     }
-    var confirmClearImageCache by remember { mutableStateOf(false) }
     var showPerformanceWarning by remember { mutableStateOf(false) }
     var showPerformanceConfirmation by remember { mutableStateOf(false) }
     val backupScope = rememberCoroutineScope()
@@ -832,6 +840,18 @@ fun SettingsScreen(
             )
 
             SearchableSettingsGroup(search, header = null) {
+                val catalogueTitle = "Spotify or YouTube Music"
+                row(catalogueTitle, "music catalogue", "spotify", "youtube", "home", "feed", "source") {
+                    SettingsRow(
+                        icon = Icons.Rounded.Album,
+                        title = catalogueTitle,
+                        subtitle = homeProvider.let {
+                            if (it == HomeProvider.SPOTIFY) "Spotify · Home catalogue and feed"
+                            else "YouTube Music · Home catalogue and feed"
+                        },
+                        onClick = { showHomeProviderPicker = true },
+                    )
+                }
                 val accountTitle = stringResource(R.string.account_integrations)
                 // What the row opens is the scrobbling screen, so the services it
                 // signs into are worth typing at this field even though none of
@@ -1384,6 +1404,23 @@ fun SettingsScreen(
                         title = equalizerTitle,
                         subtitle = stringResource(R.string.equalizer_subtitle),
                         onClick = onEqualizer,
+                    )
+                }
+            }
+            val karaokeTitle = stringResource(R.string.karaoke_mode)
+            row(karaokeTitle, "karaoke", "vocal reduction", "centre channel") {
+                BypassedByBitPerfect(bitPerfectReady) {
+                    SettingsRow(
+                        icon = SfIcons.MusicNote,
+                        title = karaokeTitle,
+                        subtitle = stringResource(R.string.karaoke_mode_subtitle),
+                        trailing = {
+                            IosSwitch(
+                                checked = karaokeMode,
+                                onCheckedChange = AppSettings::setKaraokeMode,
+                            )
+                        },
+                        onClick = { AppSettings.setKaraokeMode(!karaokeMode) },
                     )
                 }
             }
@@ -2051,6 +2088,39 @@ fun SettingsScreen(
         val unlimitedLabel = stringResource(R.string.song_cache_unlimited)
         val cacheLimitLabel = if (cacheUnlimited) unlimitedLabel else formatCacheSize(cacheLimitMb)
         if (shows(SettingsCategory.STORAGE)) SearchableSettingsGroup(search, header = stringResource(R.string.storage)) {
+            // Keep the everyday view short. Detailed limits and diagnostics are
+            // available on demand and automatically revealed while searching.
+            val songCacheStats by produceState(initialValue = 0L to 0) {
+                while (true) {
+                    value = withContext(Dispatchers.IO) {
+                        AudioCache.usedBytes() to AudioCache.cachedSongs().size
+                    }
+                    delay(3_000)
+                }
+            }
+            val canvasCacheStats by produceState(initialValue = 0L to 0) {
+                while (true) {
+                    value = withContext(Dispatchers.IO) {
+                        CanvasCache.usedBytes() to CanvasCache.clipCount()
+                    }
+                    delay(3_000)
+                }
+            }
+            val manageStorageTitle = stringResource(R.string.manage_storage)
+            row(manageStorageTitle, "storage", "cache", "audio", "artwork", "animation", "cleanup", "space") {
+                SettingsRow(
+                    icon = SfIcons.Storage,
+                    title = manageStorageTitle,
+                    subtitle = stringResource(
+                        R.string.manage_storage_subtitle,
+                        formatStoredBytes(songCacheStats.first),
+                        formatStoredBytes(canvasCacheStats.first),
+                    ),
+                    value = stringResource(if (storageDetailsExpanded) R.string.hide_details else R.string.show_details),
+                    onClick = { storageDetailsExpanded = !storageDetailsExpanded },
+                )
+            }
+            if (storageDetailsExpanded || searchQuery.isNotBlank()) {
             val songCacheLimitTitle = stringResource(R.string.song_cache_limit)
             row(songCacheLimitTitle, "cache", "space", "unlimited") {
                 SliderRow(
@@ -2079,23 +2149,6 @@ fun SettingsScreen(
                         CACHE_UNLIMITED_STOP_MB.toFloat(),
                     steps = 19,
                 )
-            }
-            // Live numbers, re-read every few seconds while this page is open.
-            val songCacheStats by produceState(initialValue = 0L to 0) {
-                while (true) {
-                    value = withContext(Dispatchers.IO) {
-                        AudioCache.usedBytes() to AudioCache.cachedSongs().size
-                    }
-                    delay(3_000)
-                }
-            }
-            val canvasCacheStats by produceState(initialValue = 0L to 0) {
-                while (true) {
-                    value = withContext(Dispatchers.IO) {
-                        CanvasCache.usedBytes() to CanvasCache.clipCount()
-                    }
-                    delay(3_000)
-                }
             }
             val songCacheUsageTitle = stringResource(R.string.song_cache_usage)
             row(songCacheUsageTitle, "cache", "size", "used", "songs") {
@@ -2150,36 +2203,52 @@ fun SettingsScreen(
                     ),
                 )
             }
-            val clearCanvasCacheTitle = stringResource(R.string.clear_canvas_cache)
-            row(clearCanvasCacheTitle, "cache", "canvas", "animated", "cover", "free space") {
+            val automaticCacheCleanupTitle = stringResource(R.string.automatic_cache_cleanup)
+            row(automaticCacheCleanupTitle, "cache", "automatic", "cleanup", "temporary", "age") {
                 SettingsRow(
                     icon = SfIcons.DeleteSweep,
-                    title = clearCanvasCacheTitle,
-                    subtitle = stringResource(R.string.clear_canvas_cache_subtitle),
-                    onClick = { confirmClearCanvasCache = true },
+                    title = automaticCacheCleanupTitle,
+                    subtitle = stringResource(R.string.automatic_cache_cleanup_subtitle),
+                    trailing = {
+                        IosSwitch(
+                            checked = automaticCacheCleanup,
+                            onCheckedChange = AppSettings::setAutomaticCacheCleanup,
+                        )
+                    },
+                    onClick = { AppSettings.setAutomaticCacheCleanup(!automaticCacheCleanup) },
                 )
             }
-            val clearSongCacheTitle = stringResource(R.string.clear_song_cache)
-            row(clearSongCacheTitle, "cache", "free space") {
+            val clearTemporaryCachesTitle = stringResource(R.string.clear_temporary_caches)
+            row(clearTemporaryCachesTitle, "cache", "clean", "expired", "temporary", "artwork", "animated", "cover", "free space") {
                 SettingsRow(
                     icon = SfIcons.DeleteSweep,
-                    title = clearSongCacheTitle,
-                    subtitle = stringResource(R.string.clear_song_cache_subtitle),
-                    onClick = { confirmClearSongCache = true },
+                    title = clearTemporaryCachesTitle,
+                    subtitle = stringResource(R.string.clear_temporary_caches_subtitle),
+                    onClick = {
+                        CacheCleanupScheduler.runNow(context)
+                        backupScope.launch {
+                            withContext(Dispatchers.IO) { CanvasCache.clear() }
+                            val loader = SingletonImageLoader.get(context)
+                            loader.memoryCache?.clear()
+                            loader.diskCache?.clear()
+                            Toast.makeText(context, R.string.temporary_caches_cleared, Toast.LENGTH_SHORT).show()
+                        }
+                    },
                 )
             }
-            val clearImageCacheTitle = stringResource(R.string.clear_image_cache)
-            row(clearImageCacheTitle, "cache", "artwork", "free space") {
-                SettingsRow(
-                    icon = SfIcons.DeleteSweep,
-                    title = clearImageCacheTitle,
-                    subtitle = stringResource(R.string.clear_image_cache_subtitle),
-                    onClick = { confirmClearImageCache = true },
-                )
             }
         }
 
         if (shows(SettingsCategory.PRIVACY_AND_DATA)) SearchableSettingsGroup(search, header = stringResource(R.string.settings_privacy_data)) {
+            val dataUsageTitle = stringResource(R.string.data_usage)
+            row(dataUsageTitle, "network", "bytes", "mobile data", "wifi", "usage") {
+                SettingsRow(
+                    icon = SfIcons.SignalCellularAlt,
+                    title = dataUsageTitle,
+                    subtitle = stringResource(R.string.data_usage_subtitle),
+                    onClick = onOpenDataUsage,
+                )
+            }
             val replayTitle = stringResource(R.string.replay)
             row(replayTitle, "stats", "history", "wrapped") {
                 SettingsRow(
@@ -2187,6 +2256,27 @@ fun SettingsScreen(
                     title = replayTitle,
                     subtitle = stringResource(R.string.replay_subtitle),
                     onClick = onOpenReplay,
+                )
+            }
+            val incognitoTitle = stringResource(R.string.incognito_mode)
+            row(incognitoTitle, "privacy", "incognito", "history", "stats", "scrobble") {
+                SettingsRow(
+                    icon = SfIcons.History,
+                    title = incognitoTitle,
+                    subtitle = buildString {
+                        append(stringResource(R.string.incognito_mode_subtitle))
+                        if (party.inParty) {
+                            append(" ")
+                            append(stringResource(R.string.incognito_mode_party_note))
+                        }
+                    },
+                    trailing = {
+                        IosSwitch(
+                            checked = incognitoMode,
+                            onCheckedChange = AppSettings::setIncognitoMode,
+                        )
+                    },
+                    onClick = { AppSettings.setIncognitoMode(!incognitoMode) },
                 )
             }
             val clearSearchHistoryTitle = "Clear search history"
@@ -2918,6 +3008,50 @@ fun SettingsScreen(
         }
     }
 
+    if (showHomeProviderPicker) {
+        AlertDialog(
+            onDismissRequest = { showHomeProviderPicker = false },
+            title = { Text("Music catalogue") },
+            text = {
+                Column {
+                    TextButton(onClick = {
+                        showHomeProviderPicker = false
+                        if (homeProvider != HomeProvider.YOUTUBE) {
+                            AppSettings.setHomeProvider(HomeProvider.YOUTUBE)
+                            onHomeProviderChanged()
+                        }
+                    }) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f), horizontalAlignment = Alignment.Start) {
+                                Text("YouTube Music", fontWeight = if (homeProvider == HomeProvider.YOUTUBE) FontWeight.Bold else FontWeight.Normal)
+                                Text("YouTube Music's own Home and catalogue feed", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            if (homeProvider == HomeProvider.YOUTUBE) Icon(Icons.Rounded.Check, contentDescription = "Selected")
+                        }
+                    }
+                    TextButton(onClick = {
+                        showHomeProviderPicker = false
+                        if (homeProvider != HomeProvider.SPOTIFY) {
+                            AppSettings.setHomeProvider(HomeProvider.SPOTIFY)
+                            onHomeProviderChanged()
+                        }
+                    }) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f), horizontalAlignment = Alignment.Start) {
+                                Text("Spotify", fontWeight = if (homeProvider == HomeProvider.SPOTIFY) FontWeight.Bold else FontWeight.Normal)
+                                Text("Personalised Home and your library need Spotify sign-in; public genres and new releases work signed out", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            if (homeProvider == HomeProvider.SPOTIFY) Icon(Icons.Rounded.Check, contentDescription = "Selected")
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showHomeProviderPicker = false }) { Text("Done") }
+            },
+        )
+    }
+
     if (showFeedbackDialog) FeedbackDialog(kind = feedbackKind, onDismiss = { showFeedbackDialog = false })
 
     if (showCreateThemeDialog) {
@@ -3007,46 +3141,6 @@ fun SettingsScreen(
         }
     }
 
-    if (confirmClearCanvasCache) {
-        IosConfirmDialog(
-            title = stringResource(R.string.clear_canvas_cache_title),
-            message = stringResource(R.string.clear_canvas_cache_warning),
-            confirmText = stringResource(R.string.clear),
-            dismissText = stringResource(R.string.cancel),
-            destructive = true,
-            onDismiss = { confirmClearCanvasCache = false },
-            onConfirm = {
-                confirmClearCanvasCache = false
-                backupScope.launch {
-                    withContext(Dispatchers.IO) { CanvasCache.clear() }
-                    Toast.makeText(
-                        context,
-                        canvasCacheClearedMessage,
-                        Toast.LENGTH_SHORT,
-                    ).show()
-                }
-            },
-        )
-    }
-
-    if (confirmClearImageCache) {
-        IosConfirmDialog(
-            title = stringResource(R.string.clear_image_cache_title),
-            message = stringResource(R.string.clear_image_cache_warning),
-            confirmText = stringResource(R.string.clear),
-            dismissText = stringResource(R.string.cancel),
-            destructive = true,
-            onDismiss = { confirmClearImageCache = false },
-            onConfirm = {
-                confirmClearImageCache = false
-                val loader = SingletonImageLoader.get(context)
-                loader.memoryCache?.clear()
-                loader.diskCache?.clear()
-                Toast.makeText(context, imageCacheClearedMessage, Toast.LENGTH_SHORT).show()
-            },
-        )
-    }
-
     // Automix needs two models that are not in the APK; ask before fetching them.
     if (automixModelStep == 1) {
         IosConfirmDialog(
@@ -3058,24 +3152,6 @@ fun SettingsScreen(
             onConfirm = { startAutomixDownload() },
         )
     }
-    // Everything in the Cached songs folder goes with it, so say so first.
-    if (confirmClearSongCache) {
-        IosConfirmDialog(
-            title = stringResource(R.string.clear_song_cache_title),
-            message = stringResource(R.string.clear_song_cache_warning),
-            confirmText = stringResource(R.string.clear),
-            dismissText = stringResource(R.string.cancel),
-            destructive = true,
-            onDismiss = { confirmClearSongCache = false },
-            onConfirm = {
-                confirmClearSongCache = false
-                AudioCache.clear {
-                    Toast.makeText(context, songCacheClearedMessage, Toast.LENGTH_SHORT).show()
-                }
-            },
-        )
-    }
-
     importPreview?.let { preview ->
         IosConfirmDialog(
             title = "Restore backup?",

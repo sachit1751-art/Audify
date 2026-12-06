@@ -23,6 +23,9 @@ import okhttp3.RequestBody.Companion.toRequestBody
 
 /** A Spotify playlist's page id in the detail stack: this plus the playlist id (or [SpotifyLibrary.LIKED_ID]). */
 const val SPOTIFY_PAGE_PREFIX = "spotify:playlist:"
+const val SPOTIFY_ALBUM_PREFIX = "spotify:album:"
+const val SPOTIFY_ARTIST_PREFIX = "spotify:artist:"
+const val SPOTIFY_CATEGORY_PREFIX = "spotify:category:"
 
 data class SpotifyPlaylist(
     val id: String,
@@ -50,7 +53,13 @@ object SpotifyLibrary {
      */
     fun interface Auth {
         suspend fun tokens(): Tokens?
+
+        suspend fun anonymousTokens(): Tokens? = null
+        suspend fun invalidate() = Unit
     }
+
+    @Volatile
+    var operationHash: ((String) -> String?)? = null
 
     /** Installed by each application at start-up; until then every call fails as signed out. */
     @Volatile
@@ -73,10 +82,10 @@ object SpotifyLibrary {
 
     /** Every playlist in the library, however many pages it takes. */
     suspend fun playlists(): List<SpotifyPlaylist> = withContext(Dispatchers.IO) {
-        val headers = authHeaders()
         val collected = mutableListOf<SpotifyPlaylist>()
         var offset = 0
         while (true) {
+            val headers = authHeaders()
             val (items, total, raw) = playlistPage(headers, offset)
             collected += items
             offset += raw
@@ -96,11 +105,11 @@ object SpotifyLibrary {
         playlistId: String,
         onPage: (List<SpotifyTrack>) -> Unit = {},
     ): List<SpotifyTrack> = withContext(Dispatchers.IO) {
-        val headers = authHeaders()
         val collected = mutableListOf<SpotifyTrack>()
         var offset = 0
         var expectedTotal: Int? = null
         while (true) {
+            val headers = authHeaders(allowAnonymousFallback = playlistId != LIKED_ID)
             val (items, total, raw) = if (playlistId == LIKED_ID) {
                 likedPage(headers, offset)
             } else {
@@ -118,13 +127,21 @@ object SpotifyLibrary {
         collected
     }
 
+    /** First [limit] tracks only, for compact Home previews; does not page an entire playlist. */
+    suspend fun preview(playlistId: String, limit: Int = 12): List<SpotifyTrack> = withContext(Dispatchers.IO) {
+        if (limit <= 0) return@withContext emptyList()
+        val headers = authHeaders()
+        val page = if (playlistId == LIKED_ID) likedPage(headers, 0) else trackPage(headers, playlistId, 0)
+        page.first.take(limit)
+    }
+
     internal fun takeWithinPlaylistTotal(
         items: List<SpotifyTrack>,
         offset: Int,
         total: Int,
     ): List<SpotifyTrack> = items.take((total - offset).coerceAtLeast(0))
 
-    private fun playlistPage(headers: Map<String, String>, offset: Int): Triple<List<SpotifyPlaylist>, Int, Int> {
+    private suspend fun playlistPage(headers: Map<String, String>, offset: Int): Triple<List<SpotifyPlaylist>, Int, Int> {
         val variables = buildJsonObject {
             putJsonArray("filters") { add("Playlists") }
             put("order", null as String?)
@@ -142,10 +159,10 @@ object SpotifyLibrary {
             put("folderUri", null as String?)
             put("includeFoldersWhenFlattening", false)
         }
-        return parsePlaylistPage(gql("libraryV3", LIBRARY, variables, headers))
+        return parsePlaylistPage(gql("libraryV3", libraryHash(), variables, headers))
     }
 
-    private fun trackPage(
+    private suspend fun trackPage(
         headers: Map<String, String>,
         playlistId: String,
         offset: Int,
@@ -156,7 +173,7 @@ object SpotifyLibrary {
             put("limit", 100)
             put("enableWatchFeedEntrypoint", false)
         }
-        return parseTrackPage(gql("fetchPlaylist", PLAYLIST, variables, headers))
+        return parseTrackPage(gql("fetchPlaylist", playlistHash(), variables, headers, allowAnonymousFallback = true))
     }
 
     /**
@@ -172,21 +189,29 @@ object SpotifyLibrary {
             put("limit", 1)
             put("enableWatchFeedEntrypoint", false)
         }
-        val root = gql("fetchPlaylist", PLAYLIST, variables, authHeaders())
+        val root = gql("fetchPlaylist", playlistHash(), variables, authHeaders(allowAnonymousFallback = true), allowAnonymousFallback = true)
         largestSource(root.obj("data")?.obj("playlistV2")?.obj("images"))
     }
 
-    private fun likedPage(headers: Map<String, String>, offset: Int): Triple<List<SpotifyTrack>, Int, Int> {
+    private suspend fun likedPage(headers: Map<String, String>, offset: Int): Triple<List<SpotifyTrack>, Int, Int> {
         val variables = buildJsonObject {
             put("offset", offset)
             put("limit", 100)
         }
-        return parseLikedPage(gql("fetchLibraryTracks", LIKED, variables, headers))
+        return parseLikedPage(gql("fetchLibraryTracks", likedHash(), variables, headers))
     }
 
-    private suspend fun authHeaders(): Map<String, String> {
-        val tokens = auth?.tokens()
-            ?: throw IllegalStateException("Spotify sign-in expired")
+    private suspend fun authHeaders(allowAnonymousFallback: Boolean = false, anonymousOnly: Boolean = false): Map<String, String> {
+        val provider = auth ?: throw IllegalStateException("Spotify authentication is not configured")
+        val tokens = if (anonymousOnly) provider.anonymousTokens() else {
+            provider.tokens() ?: if (allowAnonymousFallback) provider.anonymousTokens() else null
+        } ?: throw IllegalStateException(
+            if (allowAnonymousFallback || anonymousOnly) {
+                "Spotify's public playlist session could not be refreshed; retry when the connection is available"
+            } else {
+                "Spotify sign-in expired; reconnect the account to read its private library"
+            },
+        )
         return buildMap {
             put("Authorization", "Bearer ${tokens.bearer}")
             put("Accept", "application/json")
@@ -198,7 +223,13 @@ object SpotifyLibrary {
         }
     }
 
-    private fun gql(operation: String, hash: String, variables: JsonObject, headers: Map<String, String>): JsonObject {
+    private suspend fun gql(
+        operation: String,
+        hash: String,
+        variables: JsonObject,
+        headers: Map<String, String>,
+        allowAnonymousFallback: Boolean = false,
+    ): JsonObject {
         val body = buildJsonObject {
             put("variables", variables)
             put("operationName", operation)
@@ -209,23 +240,45 @@ object SpotifyLibrary {
                 }
             }
         }
-        val request = Request.Builder()
-            .url(GQL)
-            .post(body.toString().toRequestBody(mediaType))
-            .apply { headers.forEach { (name, value) -> header(name, value) } }
-            .build()
-        val text = Http.client.newCall(request).execute().use { response ->
-            val payload = response.body.string().orEmpty()
-            if (!response.isSuccessful) {
-                throw IllegalStateException("Spotify $operation failed (${response.code})")
+        var activeHeaders = headers
+        var attempt = 0
+        var responseText = ""
+        while (true) {
+            val request = Request.Builder()
+                .url(GQL)
+                .post(body.toString().toRequestBody(mediaType))
+                .apply { activeHeaders.forEach { (name, value) -> header(name, value) } }
+                .build()
+            val (code, payload) = Http.client.newCall(request).execute().use { response ->
+                response.code to response.body.string().orEmpty()
             }
-            payload
+            if (code == 401 && attempt == 0) {
+                auth?.invalidate()
+                activeHeaders = runCatching { authHeaders() }.getOrElse { error ->
+                    if (!allowAnonymousFallback) throw error
+                    authHeaders(anonymousOnly = true)
+                }
+                attempt++
+                continue
+            }
+            if (code == 401 && allowAnonymousFallback && attempt == 1) {
+                activeHeaders = authHeaders(anonymousOnly = true)
+                attempt++
+                continue
+            }
+            if (code !in 200..299) throw IllegalStateException("Spotify $operation failed (HTTP $code)")
+            responseText = payload
+            break
         }
-        val root = json.parseToJsonElement(text).jsonObject
+        val root = json.parseToJsonElement(responseText).jsonObject
         val error = root.arr("errors")?.firstOrNull()?.jsonObject?.str("message")
         if (!error.isNullOrBlank()) throw IllegalStateException(error)
         return root
     }
+
+    private fun libraryHash() = operationHash?.invoke("libraryV3") ?: LIBRARY
+    private fun playlistHash() = operationHash?.invoke("fetchPlaylist") ?: PLAYLIST
+    private fun likedHash() = operationHash?.invoke("fetchLibraryTracks") ?: LIKED
 }
 
 /** The playlists kept, the library's total, and how many entries the page held before filtering. */

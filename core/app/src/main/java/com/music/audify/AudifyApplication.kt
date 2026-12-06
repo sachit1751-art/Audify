@@ -84,9 +84,16 @@ class AudifyApplication : Application(), SingletonImageLoader.Factory {
             }
         }
         // The Spotify library and import live in the shared module; the tokens are the WebView's.
-        SpotifyLibrary.auth = SpotifyLibrary.Auth {
-            SpotifyToken.accessToken()?.let { SpotifyLibrary.Tokens(it, SpotifyToken.clientToken()) }
+        SpotifyLibrary.auth = object : SpotifyLibrary.Auth {
+            override suspend fun tokens(): SpotifyLibrary.Tokens? =
+                SpotifyToken.accessToken()?.let { SpotifyLibrary.Tokens(it, SpotifyToken.clientToken()) }
+
+            override suspend fun anonymousTokens(): SpotifyLibrary.Tokens? =
+                SpotifyToken.anonymousToken()?.let { SpotifyLibrary.Tokens(it, SpotifyToken.clientToken()) }
+
+            override suspend fun invalidate() = SpotifyToken.invalidate()
         }
+        SpotifyLibrary.operationHash = com.music.audify.data.spotify.SpotifyOps::hash
         // The per-app language picker, which YouTube Music's `hl` follows.
         // Full tag (zh-Hant / zh-Hans preserved); Innertube maps to hl/gl.
         Innertube.appLanguage = { AppCompatDelegate.getApplicationLocales().get(0)?.toLanguageTag() }
@@ -147,6 +154,7 @@ class AudifyApplication : Application(), SingletonImageLoader.Factory {
             CoroutineScope(Dispatchers.IO).launch { Innertube.ensureSessionScope() }
         }
         AppSettings.init(this, authStore)
+        com.music.audify.data.storage.CacheCleanupScheduler.schedule(this)
         // Room's compatibility mirror uses the actual qualified play counts
         // from the listening-statistics store. Open it before Room starts.
         ListeningStats.init(this)
@@ -202,6 +210,7 @@ class AudifyApplication : Application(), SingletonImageLoader.Factory {
         // suspend call chain that reaches it (a track's canvas lookup) has
         // one to hand — see SpotifyToken's doc for why.
         SpotifyToken.init(this)
+        com.music.audify.data.spotify.SpotifyOps.init(this)
         // A sideloaded update is just a new APK over the old one, so app data —
         // including whatever the old build left in the image cache — survives
         // it untouched. Wipe that on the first launch of a higher versionCode so

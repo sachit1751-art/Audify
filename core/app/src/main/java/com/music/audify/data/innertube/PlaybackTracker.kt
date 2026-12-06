@@ -3,9 +3,10 @@ package com.music.audify.data.innertube
 import com.music.audify.data.TrackLog
 import com.music.audify.data.settings.AppSettings
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -14,7 +15,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.withContext
+import kotlin.coroutines.CoroutineContext
+import kotlin.coroutines.EmptyCoroutineContext
 
 /**
  * Registers plays against the signed-in account's YouTube Music history, so
@@ -84,6 +86,7 @@ object PlaybackTracker {
     }
 
     private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+    private val reportingJobs = mutableSetOf<Job>()
 
     private val _registeredPlays = MutableStateFlow(0)
 
@@ -111,6 +114,10 @@ object PlaybackTracker {
      * a pause/resume does not register a second play.
      */
     fun onPlaying(videoId: String) {
+        if (AppSettings.incognitoMode.value) {
+            onIncognitoModeChanged(true)
+            return
+        }
         if (!VIDEO_ID.matches(videoId)) return
         if (Innertube.cookie == null) return
         // A downloaded track plays perfectly well with the radio off — the
@@ -124,7 +131,7 @@ object PlaybackTracker {
         if (AppSettings.meteredConnection.value == null) return
         if (session?.videoId == videoId || opening == videoId) return
         opening = videoId
-        scope.launch(TrackLog.about(videoId)) {
+        launchReporting(TrackLog.about(videoId)) {
             try {
                 openWithRetries(videoId)
             } finally {
@@ -139,8 +146,23 @@ object PlaybackTracker {
      * to [toVideoId] instead of a second history entry being registered.
      */
     fun onVersionSwapped(fromVideoId: String, toVideoId: String) {
+        if (AppSettings.incognitoMode.value) {
+            onIncognitoModeChanged(true)
+            return
+        }
         session?.takeIf { it.videoId == fromVideoId }?.videoId = toVideoId
         if (opening == fromVideoId) opening = toVideoId
+    }
+
+    /** Drop the active provider session and cancel pending reports at the privacy boundary. */
+    fun onIncognitoModeChanged(enabled: Boolean) {
+        if (!enabled) return
+        session = null
+        opening = null
+        val pending = synchronized(reportingJobs) {
+            reportingJobs.toList().also { reportingJobs.clear() }
+        }
+        pending.forEach(Job::cancel)
     }
 
     /**
@@ -149,9 +171,13 @@ object PlaybackTracker {
      * two-minute mark is reported as two minutes rather than lost.
      */
     fun onTrackChanged(positionSeconds: Long) {
+        if (AppSettings.incognitoMode.value) {
+            onIncognitoModeChanged(true)
+            return
+        }
         val closing = session ?: return
         session = null
-        scope.launch(TrackLog.about(closing.videoId)) {
+        launchReporting(TrackLog.about(closing.videoId)) {
             runCatching { flush(closing, positionSeconds, final = true) }
                 .onFailure {
                     TrackLog.w(TAG, "final watchtime ping failed for ${closing.videoId}: ${it.message}")
@@ -165,13 +191,17 @@ object PlaybackTracker {
      * [REPORT_INTERVAL_SECONDS] of new audio.
      */
     fun onProgress(videoId: String, positionSeconds: Long) {
+        if (AppSettings.incognitoMode.value) {
+            onIncognitoModeChanged(true)
+            return
+        }
         val current = session ?: return
         if (current.videoId != videoId) return
         if (!current.atrSent && positionSeconds >= current.tracking.atrAfterSeconds) {
             current.atrSent = true
             val atrUrl = current.tracking.atrUrl
             if (atrUrl != null) {
-                scope.launch(TrackLog.about(videoId)) {
+                launchReporting(TrackLog.about(videoId)) {
                     runCatching { Innertube.pingAtr(atrUrl, current.cpn) }
                         .onFailure { TrackLog.w(TAG, "atr ping failed for $videoId: ${it.message}") }
                 }
@@ -182,7 +212,7 @@ object PlaybackTracker {
         // so gating on a value only written *after* the request returned fired
         // the same report several times over.
         if (positionSeconds - maxOf(current.reportedSeconds, current.flushingTo) < REPORT_INTERVAL_SECONDS) return
-        scope.launch(TrackLog.about(videoId)) {
+        launchReporting(TrackLog.about(videoId)) {
             runCatching { flush(current, positionSeconds) }
                 .onFailure { TrackLog.w(TAG, "watchtime ping failed for $videoId: ${it.message}") }
         }
@@ -194,19 +224,22 @@ object PlaybackTracker {
      *
      * Neither of those fires a track transition, so without this a session that
      * ended by finishing its last song reported everything except the part that
-     * says it finished. [withContext] `NonCancellable` because the usual caller
-     * is a teardown that is about to cancel everything in sight.
+     * says it finished. The tracker owns its IO scope, which outlives the
+     * playback service; keeping this job cancellable lets Incognito suppress a
+     * report that was queued just before the privacy setting changed.
      */
     fun onPlaybackFinished(positionSeconds: Long) {
+        if (AppSettings.incognitoMode.value) {
+            onIncognitoModeChanged(true)
+            return
+        }
         val closing = session ?: return
         session = null
-        scope.launch(TrackLog.about(closing.videoId)) {
-            withContext(NonCancellable) {
-                runCatching { flush(closing, positionSeconds, final = true) }
-                    .onFailure {
-                        TrackLog.w(TAG, "closing watchtime ping failed for ${closing.videoId}: ${it.message}")
-                    }
-            }
+        launchReporting(TrackLog.about(closing.videoId)) {
+            runCatching { flush(closing, positionSeconds, final = true) }
+                .onFailure {
+                    TrackLog.w(TAG, "closing watchtime ping failed for ${closing.videoId}: ${it.message}")
+                }
         }
     }
 
@@ -220,6 +253,7 @@ object PlaybackTracker {
      */
     private suspend fun openWithRetries(videoId: String) {
         repeat(OPEN_ATTEMPTS) { attempt ->
+            if (AppSettings.incognitoMode.value) return
             if (opening != videoId) return
             val settled = try {
                 open(videoId)
@@ -245,6 +279,7 @@ object PlaybackTracker {
      *   worth repeating — the answer was a failure, not a verdict.
      */
     private suspend fun open(videoId: String): Boolean = lock.withLock {
+        if (AppSettings.incognitoMode.value) return@withLock true
         // The one thing the tracking request cannot be answered without. Fetched
         // through [StreamResolver] so it is shared with — and usually already
         // warmed by — the resolve that is starting this very track.
@@ -253,6 +288,7 @@ object PlaybackTracker {
             TrackLog.w(TAG, "no signature timestamp yet; retrying history for $videoId")
             return@withLock false
         }
+        if (AppSettings.incognitoMode.value) return@withLock true
         val tracking = Innertube.playbackTracking(videoId, signatureTimestamp)
         if (tracking == null) {
             TrackLog.d(TAG, "no playback tracking for $videoId (guest, or the player declined)")
@@ -261,7 +297,9 @@ object PlaybackTracker {
             return@withLock true
         }
         val fresh = Session(videoId, Innertube.newCpn(), tracking)
+        if (AppSettings.incognitoMode.value) return@withLock true
         val status = Innertube.pingPlayback(tracking.playbackUrl, fresh.cpn)
+        if (AppSettings.incognitoMode.value) return@withLock true
         session = fresh
         _registeredPlays.value++
         TrackLog.d(TAG, "history entry created for $videoId (HTTP $status)")
@@ -269,12 +307,14 @@ object PlaybackTracker {
     }
 
     private suspend fun flush(target: Session, positionSeconds: Long, final: Boolean = false) {
+        if (AppSettings.incognitoMode.value) return
         val url = target.tracking.watchtimeUrl ?: return
         // A final report is worth sending even at a position already covered:
         // it is the `final=1` that matters, not the number.
         if (!final && positionSeconds <= target.reportedSeconds) return
         target.flushingTo = maxOf(target.flushingTo, positionSeconds)
         lock.withLock {
+            if (AppSettings.incognitoMode.value) return@withLock
             val status = Innertube.pingWatchtime(url, target.cpn, positionSeconds, final)
             target.reportedSeconds = maxOf(target.reportedSeconds, positionSeconds)
             TrackLog.d(
@@ -283,5 +323,15 @@ object PlaybackTracker {
                     "${if (final) " (final)" else ""} (HTTP $status)",
             )
         }
+    }
+
+    private fun launchReporting(context: CoroutineContext = EmptyCoroutineContext, block: suspend () -> Unit) {
+        val job = scope.launch(context = context, start = CoroutineStart.LAZY) {
+            if (AppSettings.incognitoMode.value) return@launch
+            block()
+        }
+        synchronized(reportingJobs) { reportingJobs += job }
+        job.invokeOnCompletion { synchronized(reportingJobs) { reportingJobs -= job } }
+        job.start()
     }
 }

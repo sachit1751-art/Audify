@@ -34,9 +34,14 @@ import kotlin.coroutines.cancellation.CancellationException
 import com.music.audify.data.model.SPOTIFY_MISSING_PREFIX
 import com.music.audify.data.model.SPOTIFY_PENDING_PREFIX
 import com.music.audify.data.spotify.SPOTIFY_PAGE_PREFIX
+import com.music.audify.data.spotify.SPOTIFY_ALBUM_PREFIX
+import com.music.audify.data.spotify.SPOTIFY_ARTIST_PREFIX
+import com.music.audify.data.spotify.SPOTIFY_CATEGORY_PREFIX
 import com.music.audify.data.spotify.SpotifyImporter
 import com.music.audify.data.spotify.SpotifyLibrary
 import com.music.audify.data.spotify.SpotifyTrack
+import com.music.audify.data.spotify.SpotifyHomeSource
+import com.music.audify.data.spotify.SpotifyPages
 import com.music.audify.data.lyrics.EmbeddedLyrics
 import com.music.audify.data.lyrics.LyricLine
 import com.music.audify.data.lyrics.LyricsRepository
@@ -53,6 +58,7 @@ import com.music.audify.data.model.AccountChannel
 import com.music.audify.data.model.BrowseType
 import com.music.audify.data.model.DetailPage
 import com.music.audify.data.model.HomeShelf
+import com.music.audify.data.model.HomeHeader
 import com.music.audify.data.model.withoutRepeatsOf
 import com.music.audify.data.model.LibraryPage
 import com.music.audify.data.model.LibraryState
@@ -78,6 +84,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
@@ -141,6 +148,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     private val _home = MutableStateFlow<UiState<List<HomeShelf>>>(UiState.Loading)
     val home: StateFlow<UiState<List<HomeShelf>>> = _home.asStateFlow()
+    private val _homeHeader = MutableStateFlow(HomeHeader())
+    val homeHeader: StateFlow<HomeHeader> = _homeHeader.asStateFlow()
 
     /**
      * Token for the next page of Home shelves; null once there's nothing
@@ -2049,11 +2058,63 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         homePreviousSessionVideoIds.addAll(homeSeenVideoIds)
         homeSeenVideoIds.clear()
         homeSeenContinuationTokens.clear()
-        _home.value = UiState.Loading
+        val spotifyHome = AppSettings.homeProvider.value == com.music.audify.data.settings.HomeProvider.SPOTIFY
+        if (spotifyHome) {
+            val cached = SpotifyHomeSource.cached()
+            if (cached != null) {
+                _homeHeader.value = cached.header
+                _home.value = UiState.Success(filterExplicitHomeShelves(cached.shelves))
+            } else {
+                _home.value = UiState.Loading
+            }
+        } else {
+            _home.value = UiState.Loading
+        }
+        if (!spotifyHome) _homeHeader.value = HomeHeader()
         homeContinuation = null
         homeSeenTitles.clear()
         _homeLoadingMore.value = false
         _homeRecentlyPlayedLoading.value = _signedIn.value && !AppSettings.hideHomeRecents.value
+        if (spotifyHome) {
+            _homeRecentlyPlayedLoading.value = false
+            _homePendingShelves.value = 1
+            viewModelScope.launch {
+                try {
+                    val result = SpotifyHomeSource.load()
+                    if (isCurrentHomeLoad(identity, generation)) {
+                        _homeHeader.value = result.header
+                        homeContinuation = null
+                        homeSeenTitles.clear()
+                        homeSeenVideoIds.clear()
+                        val visible = filterExplicitHomeShelves(result.shelves)
+                        if (visible.isEmpty() && result.header.shortcuts.isEmpty()) {
+                            _home.value = UiState.Error("Spotify returned no Home shelves. Refresh or switch the catalogue to YouTube Music.")
+                        } else {
+                            // Spotify has already curated and ordered these
+                            // shelves. Do not run YouTube's track dedupe or
+                            // recommendation shuffling over its collection cards.
+                            _home.value = UiState.Success(visible)
+                        }
+                    }
+                } catch (error: CancellationException) {
+                    throw error
+                } catch (error: Exception) {
+                    if (isCurrentHomeLoad(identity, generation)) {
+                        // Keep the last good Spotify feed on screen when a
+                        // background refresh fails; a transient 429 or expired
+                        // session must not turn a populated Home into a blank page.
+                        if (_home.value !is UiState.Success) {
+                            _home.value = UiState.Error(error.message ?: "Spotify Home could not be loaded.")
+                        } else {
+                            Log.w("SpotifyHome", "Keeping cached Home after refresh failure: ${error.message}", error)
+                        }
+                    }
+                } finally {
+                    homeShelfRequestSettled(identity, generation)
+                }
+            }
+            return
+        }
         // The core feed plus one browse per supplement. Recently played is left
         // out: it has its own skeleton at the head of the page rather than the
         // one at the tail.
@@ -2339,6 +2400,23 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private suspend fun refreshHome(identity: String?) = coroutineScope {
         val loadGeneration = homeLoadGeneration.get()
         val pagingGeneration = homePagingGeneration.incrementAndGet()
+        if (AppSettings.homeProvider.value == com.music.audify.data.settings.HomeProvider.SPOTIFY) {
+            val result = SpotifyHomeSource.load()
+            if (identity == listenerKey() && loadGeneration == homeLoadGeneration.get() &&
+                pagingGeneration == homePagingGeneration.get()
+            ) {
+                _homeLoadingMore.value = false
+                homeContinuation = null
+                homeSeenTitles.clear()
+                homeSeenVideoIds.clear()
+                _homeHeader.value = result.header
+                val visible = filterExplicitHomeShelves(result.shelves)
+                _home.value = if (visible.isEmpty() && result.header.shortcuts.isEmpty()) UiState.Error(
+                    "Spotify returned no Home shelves. Refresh or switch the catalogue to YouTube Music.",
+                ) else UiState.Success(visible)
+            }
+            return@coroutineScope
+        }
         val refreshSeed = kotlin.random.Random.nextLong() xor homeVariationSeed
         homePreviousSessionVideoIds.clear()
         homePreviousSessionVideoIds.addAll(homeSeenVideoIds)
@@ -3348,6 +3426,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
          */
 
         fun browseTypeOf(browseId: String, fallback: BrowseType = BrowseType.OTHER): BrowseType = when {
+            browseId.startsWith(SPOTIFY_ALBUM_PREFIX) -> BrowseType.ALBUM
+            browseId.startsWith(SPOTIFY_ARTIST_PREFIX) -> BrowseType.ARTIST
+            browseId.startsWith(SPOTIFY_PAGE_PREFIX) -> BrowseType.PLAYLIST
             // Imported Spotify playlists are stored locally under this namespace.
             // Treat them as real playlists so their detail page uses the same
             // bounded, playlist-owned playback path as YouTube Music playlists.
@@ -3433,6 +3514,13 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         ) return
         if (browseId.startsWith(SPOTIFY_PAGE_PREFIX)) {
             openSpotifyPage(browseId, title, subtitle, thumbnailUrl, replaceExisting)
+            return
+        }
+        if (browseId.startsWith(SPOTIFY_ALBUM_PREFIX) ||
+            browseId.startsWith(SPOTIFY_ARTIST_PREFIX) ||
+            browseId.startsWith(SPOTIFY_CATEGORY_PREFIX)
+        ) {
+            openSpotifyCataloguePage(browseId, title, subtitle, thumbnailUrl, replaceExisting)
             return
         }
         val resolved = browseTypeOf(browseId, type)
@@ -3608,6 +3696,106 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /**
+     * A Spotify album, artist or category opened as a native catalogue page.
+     * Its metadata and shelves are Spotify's; its playable track rows are
+     * resolved through the existing YouTube Music matcher.
+     */
+    private suspend fun matchSpotifyTrackCached(track: SpotifyTrack): Song? {
+        return SpotifyHomeSource.matchTrackCached(track)
+    }
+
+    private fun openSpotifyCataloguePage(
+        browseId: String,
+        title: String,
+        subtitle: String,
+        thumbnailUrl: String?,
+        replaceExisting: Boolean = false,
+    ) {
+        val type = when {
+            browseId.startsWith(SPOTIFY_ALBUM_PREFIX) -> BrowseType.ALBUM
+            browseId.startsWith(SPOTIFY_ARTIST_PREFIX) -> BrowseType.ARTIST
+            else -> BrowseType.OTHER
+        }
+        val currentPage = _detailStack.value.lastOrNull()
+        if (replaceExisting) {
+            if (currentPage?.browseId != browseId) return
+            _detailStack.value = _detailStack.value.dropLast(1) + currentPage.copy(songs = UiState.Loading)
+        } else {
+            _detailStack.value += DetailPage(
+                browseId = browseId,
+                title = title,
+                subtitle = subtitle,
+                thumbnailUrl = thumbnailUrl,
+                songs = UiState.Loading,
+                type = type,
+            )
+        }
+
+        viewModelScope.launch {
+            fun isOpen() = _detailStack.value.any { it.browseId == browseId }
+            fun update(transform: (DetailPage) -> DetailPage) {
+                _detailStack.value = _detailStack.value.map { page ->
+                    if (page.browseId == browseId) transform(page) else page
+                }
+            }
+            val page = runCatching {
+                when {
+                    browseId.startsWith(SPOTIFY_ALBUM_PREFIX) ->
+                        SpotifyPages.album(browseId.removePrefix(SPOTIFY_ALBUM_PREFIX))
+                    browseId.startsWith(SPOTIFY_ARTIST_PREFIX) ->
+                        SpotifyPages.artist(browseId.removePrefix(SPOTIFY_ARTIST_PREFIX))
+                    else -> SpotifyPages.category(browseId.removePrefix(SPOTIFY_CATEGORY_PREFIX))
+                }
+            }.getOrElse { error ->
+                update { it.copy(songs = UiState.Error(error.message ?: text(R.string.failed))) }
+                return@launch
+            }
+
+            update {
+                it.copy(
+                    title = page.title.ifBlank { it.title },
+                    subtitle = page.subtitle.ifBlank { it.subtitle },
+                    thumbnailUrl = page.imageUrl ?: it.thumbnailUrl,
+                    sections = page.shelves,
+                )
+            }
+
+            if (page.tracks.isEmpty()) {
+                update {
+                    it.copy(songs = if (page.shelves.isEmpty()) {
+                        UiState.Error(text(R.string.no_tracks_here), retryable = false)
+                    } else {
+                        UiState.Success(emptyList())
+                    })
+                }
+                return@launch
+            }
+
+            val tracks = page.tracks
+            update { it.copy(songs = UiState.Success(tracks.map { track -> track.asPendingSong() })) }
+            val gate = Semaphore(SPOTIFY_MATCH_PARALLELISM)
+            coroutineScope {
+                tracks.forEachIndexed { index, track ->
+                    launch {
+                        gate.withPermit {
+                            if (!isOpen()) return@withPermit
+                            val match = matchSpotifyTrackCached(track)
+                            val resolved = match?.copy(thumbnailUrl = match.thumbnailUrl ?: track.imageUrl)
+                                ?: track.asPendingSong().copy(videoId = SPOTIFY_MISSING_PREFIX + track.id)
+                            update { current ->
+                                val rows = (current.songs as? UiState.Success<List<Song>>)?.data ?: return@update current
+                                if (index !in rows.indices) current else current.copy(
+                                    songs = UiState.Success(rows.toMutableList().also { it[index] = resolved }),
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /**
      * A Spotify playlist opened as an ordinary playlist page.
      *
      * Spotify's rows go up as soon as they are read, each marked as still
@@ -3657,7 +3845,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     setSongs(UiState.Success(soFar.map { it.asPendingSong() }))
                 }
             }.getOrElse {
-                setSongs(UiState.Error(text(R.string.failed)))
+                setSongs(UiState.Error(it.message ?: text(R.string.failed)))
                 return@launch
             }
             if (tracks.isEmpty()) {
@@ -3670,7 +3858,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     launch {
                         gate.withPermit {
                             if (!open()) return@withPermit
-                            val match = runCatching { SpotifyImporter.matchTrack(track) }.getOrNull()
+                            val match = matchSpotifyTrackCached(track)
                             val found = match?.copy(thumbnailUrl = match.thumbnailUrl ?: track.imageUrl)
                                 ?: track.asPendingSong().let {
                                     it.copy(videoId = SPOTIFY_MISSING_PREFIX + track.id)
@@ -4102,11 +4290,37 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         onResult: (Result<List<Song>>) -> Unit,
     ) {
         viewModelScope.launch {
-            val result = when (val local = localPageState(browseId)) {
-                is UiState.Success -> Result.success(local.data)
-                is UiState.Error -> Result.failure(IllegalStateException(local.message))
-                UiState.Loading -> Result.failure(IllegalStateException(text(R.string.no_tracks_here)))
-                null -> YtMusicRepository.allSongs(browseId)
+            val result = runCatching {
+                when {
+                    browseId.startsWith(SPOTIFY_PAGE_PREFIX) ||
+                        browseId.startsWith(SPOTIFY_ALBUM_PREFIX) ||
+                        browseId.startsWith(SPOTIFY_ARTIST_PREFIX) -> {
+                        val tracks = when {
+                            browseId.startsWith(SPOTIFY_PAGE_PREFIX) ->
+                                SpotifyLibrary.tracks(browseId.removePrefix(SPOTIFY_PAGE_PREFIX))
+                            browseId.startsWith(SPOTIFY_ALBUM_PREFIX) ->
+                                SpotifyPages.album(browseId.removePrefix(SPOTIFY_ALBUM_PREFIX)).tracks
+                            else -> SpotifyPages.artist(browseId.removePrefix(SPOTIFY_ARTIST_PREFIX)).tracks
+                        }
+                        if (tracks.isEmpty()) throw IllegalStateException("This Spotify collection has no playable tracks")
+                        val gate = Semaphore(SPOTIFY_MATCH_PARALLELISM)
+                        coroutineScope<List<Song>> {
+                            tracks.map { track ->
+                                async {
+                                    gate.withPermit { matchSpotifyTrackCached(track) }
+                                }
+                            }.awaitAll().filterNotNull()
+                        }.ifEmpty {
+                            throw IllegalStateException("Spotify returned ${tracks.size} tracks, but none could be matched to YouTube Music. Try again or open the collection to inspect unavailable tracks.")
+                        }
+                    }
+                    else -> when (val local = localPageState(browseId)) {
+                        is UiState.Success -> local.data
+                        is UiState.Error -> throw IllegalStateException(local.message)
+                        UiState.Loading -> throw IllegalStateException(text(R.string.no_tracks_here))
+                        null -> YtMusicRepository.allSongs(browseId).getOrThrow()
+                    }
+                }
             }
             onResult(result.map { it.withArtwork(artworkFallback) })
         }

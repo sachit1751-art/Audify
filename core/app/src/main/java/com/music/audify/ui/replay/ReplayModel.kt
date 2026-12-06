@@ -12,6 +12,7 @@ import com.music.audify.data.stats.ArtistFacts
 import com.music.audify.data.stats.ListeningStats
 import com.music.audify.data.stats.ReplayPeriod
 import com.music.audify.data.stats.ReplaySummary
+import com.music.audify.data.settings.AppSettings
 import com.music.audify.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -78,7 +79,12 @@ fun rememberReplayState(active: Boolean): Pair<ReplayState, (ReplayPeriod) -> Un
         // A directory listing, so off the composition's thread.
         val first = withContext(Dispatchers.IO) { ListeningStats.months().firstOrNull() }
         firstMonth = first
-        memberSince = first?.let { "%02d/%02d".format(Locale.ROOT, it.monthValue, it.year % 100) }
+        val savedMonth = AppSettings.memberSinceMonth()
+        val resolvedMonth = resolveMemberSinceMonth(savedMonth, first)
+        if (savedMonth == null && resolvedMonth != null) {
+            AppSettings.setMemberSinceMonthIfAbsent(resolvedMonth.toString())
+        }
+        memberSince = resolvedMonth?.let(::formatMemberSince)
     }
     LaunchedEffect(period, anchor, active) {
         if (!active) return@LaunchedEffect
@@ -114,6 +120,12 @@ fun rememberReplayState(active: Boolean): Pair<ReplayState, (ReplayPeriod) -> Un
     ) to
         { next: ReplayPeriod -> period = next }
 }
+
+internal fun resolveMemberSinceMonth(saved: String?, earliestAvailable: YearMonth?): YearMonth? =
+    saved?.let { runCatching { YearMonth.parse(it) }.getOrNull() } ?: earliestAvailable
+
+internal fun formatMemberSince(month: YearMonth): String =
+    "%02d/%02d".format(Locale.ROOT, month.monthValue, month.year % 100)
 
 /** Keep one recap available for the current Monday-based week until opened or dismissed. */
 fun shouldShowWeeklyRecap(enabled: Boolean, hasData: Boolean, seenWeek: Long, currentWeek: Long): Boolean =

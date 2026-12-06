@@ -781,6 +781,9 @@ object AppSettings {
     /** The manual tab's seven gains, in decibels, low to high. */
     val equalizerBands = MutableStateFlow(EqualizerPreset.FLAT.bands)
 
+    /** Stereo centre reduction; not source separation and intentionally bypassed outside stereo PCM. */
+    val karaokeMode = MutableStateFlow(false)
+
     /**
      * Which preset the bands currently are, or [EqualizerPreset.CUSTOM].
      *
@@ -830,6 +833,9 @@ object AppSettings {
 
     /** Freezes the main player's mesh gradient instead of letting it drift/crossfade. */
     val reduceAnimation = MutableStateFlow(false)
+
+    /** Pauses local listening records and external scrobbling while enabled. */
+    val incognitoMode = MutableStateFlow(false)
 
     /** Cover pemutar bergeser/menyapu ke lagu baru saat ganti lagu; mati = cover langsung berganti. */
     val coverSlideAnimation = MutableStateFlow(true)
@@ -1111,6 +1117,9 @@ object AppSettings {
      */
     val canvasCacheLimitBytes = MutableStateFlow(DEFAULT_CANVAS_CACHE_LIMIT_BYTES)
 
+    /** Automatically prune only temporary artwork and analysis-only cache entries. */
+    val automaticCacheCleanup = MutableStateFlow(true)
+
     /**
      * Whether Library's "On device" shelf carries the Cached songs folder —
      * the YouTube and JioSaavn tracks the song cache is holding. Off by
@@ -1240,6 +1249,8 @@ object AppSettings {
     val listenBrainzToken = MutableStateFlow("")
     val listenBrainzPrimaryArtistOnly = MutableStateFlow(false)
     val spotifySpdcToken = MutableStateFlow("")
+    /** Catalogue used for Home recommendations; it does not select the audio source. */
+    val homeProvider = MutableStateFlow(HomeProvider.YOUTUBE)
 
     // ── Discord Rich Presence ───────────────────────────────────────────
 
@@ -1838,6 +1849,7 @@ object AppSettings {
         equalizerFocused.value = prefs.getBoolean(KEY_EQ_FOCUSED, false)
         equalizerBalance.value = prefs.getFloat(KEY_EQ_BALANCE, 0f).coerceIn(-1f, 1f)
         equalizerBands.value = readEqualizerBands()
+        karaokeMode.value = prefs.getBoolean(KEY_KARAOKE_MODE, false)
         equalizerPreset.value = EqualizerPreset.matching(equalizerBands.value)
         // KEY_SPEED lama adalah laju tanpa pitch (= tempo): dipindah jadi tempo
         // bila kunci tempo baru belum pernah ditulis.
@@ -1876,6 +1888,7 @@ object AppSettings {
         showListenTogetherButton.value = prefs.getBoolean(KEY_LISTEN_TOGETHER_BUTTON, false)
         showListenTogetherTab.value = prefs.getBoolean(KEY_LISTEN_TOGETHER_TAB, false)
         reduceAnimation.value = prefs.getBoolean(KEY_REDUCE_ANIMATION, false)
+        incognitoMode.value = prefs.getBoolean(KEY_INCOGNITO_MODE, false)
         coverSlideAnimation.value = prefs.getBoolean(KEY_COVER_SLIDE_ANIMATION, true)
         coverFluidAnimation.value = prefs.getBoolean(KEY_COVER_FLUID_ANIMATION, false)
         coverMixOnlyEffects.value = prefs.getBoolean(KEY_COVER_MIX_ONLY_EFFECTS, false)
@@ -2007,6 +2020,7 @@ object AppSettings {
         audioCacheLimitBytes.value = clampCacheLimit(prefs.getLong(KEY_CACHE_LIMIT, DEFAULT_CACHE_LIMIT_BYTES))
         canvasCacheLimitBytes.value = prefs.getLong(KEY_CANVAS_CACHE_LIMIT, DEFAULT_CANVAS_CACHE_LIMIT_BYTES)
             .coerceIn(MIN_CANVAS_CACHE_LIMIT_BYTES, MAX_CANVAS_CACHE_LIMIT_BYTES)
+        automaticCacheCleanup.value = prefs.getBoolean(KEY_AUTOMATIC_CACHE_CLEANUP, true)
         showCacheFolder.value = prefs.getBoolean(KEY_SHOW_CACHE_FOLDER, false)
         lastfmEnabled.value = prefs.getBoolean(KEY_LASTFM_ENABLED, false)
         lastfmUsername.value = prefs.getString(KEY_LASTFM_USERNAME, "").orEmpty()
@@ -2024,6 +2038,7 @@ object AppSettings {
         listenBrainzToken.value = prefs.getString(KEY_LISTENBRAINZ_TOKEN, "").orEmpty()
         listenBrainzPrimaryArtistOnly.value = prefs.getBoolean(KEY_LISTENBRAINZ_PRIMARY_ARTIST_ONLY, false)
         spotifySpdcToken.value = prefs.getString(KEY_SPOTIFY_SPDC_TOKEN, "").orEmpty()
+        homeProvider.value = HomeProvider.fromStored(prefs.getString(KEY_HOME_PROVIDER, null))
         replayGenres.value = prefs.getBoolean(KEY_REPLAY_GENRES, true)
         showWeeklyRecapCard.value = prefs.getBoolean(KEY_SHOW_WEEKLY_RECAP_CARD, true)
         showTimeAwareShelf.value = prefs.getBoolean(KEY_SHOW_TIME_AWARE_SHELF, true)
@@ -2371,6 +2386,11 @@ object AppSettings {
         prefs.edit {putString(KEY_EQ_BANDS, clamped.joinToString(","))}
     }
 
+    fun setKaraokeMode(enabled: Boolean) {
+        karaokeMode.value = enabled
+        prefs.edit { putBoolean(KEY_KARAOKE_MODE, enabled) }
+    }
+
     /** Applies a preset's curve. [EqualizerPreset.CUSTOM] carries none, so it does nothing. */
     fun setEqualizerPreset(preset: EqualizerPreset) {
         if (preset == EqualizerPreset.CUSTOM) return
@@ -2508,6 +2528,13 @@ object AppSettings {
         prefs.edit { putBoolean(KEY_REDUCE_ANIMATION, value)
             if (value) putBoolean(KEY_HIGH_PERFORMANCE_MODE, false)
         }
+    }
+
+    fun setIncognitoMode(value: Boolean) {
+        if (incognitoMode.value == value) return
+        com.music.audify.data.stats.ListeningRecorder.onIncognitoModeChanged(value)
+        incognitoMode.value = value
+        prefs.edit { putBoolean(KEY_INCOGNITO_MODE, value) }
     }
 
     fun setOnboardingComplete() {
@@ -3121,6 +3148,11 @@ object AppSettings {
         prefs.edit {putLong(KEY_CANVAS_CACHE_LIMIT, clamped)}
     }
 
+    fun setAutomaticCacheCleanup(value: Boolean) {
+        automaticCacheCleanup.value = value
+        prefs.edit { putBoolean(KEY_AUTOMATIC_CACHE_CLEANUP, value) }
+    }
+
     fun setShowCacheFolder(value: Boolean) {
         showCacheFolder.value = value
         prefs.edit {putBoolean(KEY_SHOW_CACHE_FOLDER, value)}
@@ -3160,6 +3192,11 @@ object AppSettings {
         spotifySpdcToken.value = value
         prefs.edit {putString(KEY_SPOTIFY_SPDC_TOKEN, value)}
         SpotifyToken.invalidate()
+    }
+
+    fun setHomeProvider(value: HomeProvider) {
+        homeProvider.value = value
+        prefs.edit { putString(KEY_HOME_PROVIDER, value.name) }
     }
 
     fun setLastfmScrobbleEnabled(value: Boolean) {
@@ -3303,6 +3340,27 @@ object AppSettings {
                 .putString(KEY_PROFILE_PHOTO, photoPath)
             }
         if (oldPhoto.isNotEmpty() && oldPhoto != photoPath) runCatching { java.io.File(oldPhoto).delete() }
+    }
+
+    /**
+     * The first month represented by this listener's Replay data. Kept in the
+     * normal exportable preferences so it follows an explicit backup/restore,
+     * but never inferred again once a valid value has been saved.
+     */
+    fun memberSinceMonth(): String? {
+        if (!this::prefs.isInitialized) return null
+        return prefs.getString(KEY_MEMBER_SINCE_MONTH, null)
+            ?.takeIf { runCatching { java.time.YearMonth.parse(it) }.isSuccess }
+    }
+
+    /** Save the legacy fallback once without replacing an established date. */
+    fun setMemberSinceMonthIfAbsent(month: String) {
+        if (!this::prefs.isInitialized || runCatching { java.time.YearMonth.parse(month) }.isFailure) return
+        synchronized(prefs) {
+            val existing = prefs.getString(KEY_MEMBER_SINCE_MONTH, null)
+                ?.takeIf { runCatching { java.time.YearMonth.parse(it) }.isSuccess }
+            if (existing == null) prefs.edit { putString(KEY_MEMBER_SINCE_MONTH, month) }
+        }
     }
 
     fun clearProfileOverride() = setProfileOverride("", "", "")
@@ -3712,6 +3770,7 @@ object AppSettings {
      * Downloads page would read as empty while the space stayed used.
      */
     private val DEVICE_LOCAL = setOf(
+        KEY_INCOGNITO_MODE,
         "downloaded_tracks",
         "downloaded_tracks_metadata",
         "downloaded_collections",
@@ -3786,6 +3845,7 @@ object AppSettings {
     private const val KEY_SPATIAL_AUDIO_BY_TRACK = "spatial_audio_by_track"
     private const val MAX_SPATIAL_TRACKS = 5000
     private const val KEY_EQ_ENABLED = "equalizer_enabled"
+    private const val KEY_KARAOKE_MODE = "karaoke_mode"
     private const val KEY_EQ_MODE = "equalizer_mode"
     private const val KEY_EQ_TONE_X = "equalizer_tone_x"
     private const val KEY_EQ_TONE_Y = "equalizer_tone_y"
@@ -3810,7 +3870,9 @@ object AppSettings {
     private const val KEY_LISTEN_TOGETHER_TAB = "show_listen_together_tab_v2"
     private const val KEY_CACHE_LIMIT = "audio_cache_limit_bytes"
     private const val KEY_CANVAS_CACHE_LIMIT = "canvas_cache_limit_bytes"
+    private const val KEY_AUTOMATIC_CACHE_CLEANUP = "automatic_cache_cleanup"
     private const val KEY_REDUCE_ANIMATION = "reduce_animation"
+    private const val KEY_INCOGNITO_MODE = "incognito_mode"
     private const val KEY_COVER_SLIDE_ANIMATION = "cover_slide_animation"
     private const val KEY_COVER_FLUID_ANIMATION = "cover_fluid_animation"
     private const val KEY_COVER_MIX_ONLY_EFFECTS = "cover_mix_only_effects"
@@ -3940,10 +4002,12 @@ object AppSettings {
     private const val KEY_LISTENBRAINZ_TOKEN = "listenbrainz_token"
     private const val KEY_LISTENBRAINZ_PRIMARY_ARTIST_ONLY = "listenbrainz_primary_artist_only"
     private const val KEY_SPOTIFY_SPDC_TOKEN = "spotify_spdc_token"
+    private const val KEY_HOME_PROVIDER = "home_provider"
 
     private const val KEY_PROFILE_OWNER = "profile_override_owner"
     private const val KEY_PROFILE_NAME = "profile_override_name"
     private const val KEY_PROFILE_PHOTO = "profile_override_photo"
+    private const val KEY_MEMBER_SINCE_MONTH = "member_since_month"
     private const val KEY_DISCORD_RPC_ENABLED = "discord_rpc_enabled"
     private const val KEY_DISCORD_USE_DETAILS = "discord_use_details"
     private const val KEY_DISCORD_SHOW_AUDIO_QUALITY = "discord_show_audio_quality"

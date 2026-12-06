@@ -3,6 +3,7 @@ package com.music.audify.data.stats
 import com.music.audify.data.YtMusicRepository
 import com.music.audify.data.model.Song
 import com.music.audify.data.model.durationMillis
+import com.music.audify.data.settings.AppSettings
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -70,6 +71,17 @@ object ListeningRecorder {
             historyRecorded = false
             return
         }
+        val incognito = AppSettings.incognitoMode.value
+        if (!shouldRecordListeningSample(incognito)) {
+            // Incognito is a boundary in the listening timeline. Do not accrue
+            // either minutes or a play, and discard any partial threshold so
+            // turning it off cannot backfill time spent privately.
+            lastSampleAt = now
+            playedThisTrack = 0L
+            playCounted = false
+            historyRecorded = incognito
+            return
+        }
         val step = (now - lastSampleAt).coerceIn(0L, MAX_STEP_MS)
         lastSampleAt = now
         if (step <= 0L) return
@@ -116,6 +128,20 @@ object ListeningRecorder {
         historyRecorded = false
         samplesSinceFlush = 0
         ListeningStats.flush()
+    }
+
+    /** Reset the current track's accounting at the exact privacy-mode boundary. */
+    @Synchronized
+    fun onIncognitoModeChanged(enabled: Boolean) {
+        if (currentId == null) return
+        if (enabled) {
+            ListeningStats.flush()
+            samplesSinceFlush = 0
+        }
+        lastSampleAt = System.currentTimeMillis()
+        playedThisTrack = 0L
+        playCounted = false
+        historyRecorded = enabled
     }
 
     // ── Filling in what the queue didn't carry ──────────────────────────────
@@ -200,3 +226,5 @@ object ListeningRecorder {
     /** What a YouTube video id looks like, and nothing else this app plays does. */
     private const val YOUTUBE_ID_LENGTH = 11
 }
+
+internal fun shouldRecordListeningSample(incognitoMode: Boolean): Boolean = !incognitoMode

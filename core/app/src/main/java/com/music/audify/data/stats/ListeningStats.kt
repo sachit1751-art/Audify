@@ -301,10 +301,11 @@ object ListeningStats {
             writer.launch { write(previous.key, stale) }
         }
         val loaded = read(key) ?: StoredBucket(month = key)
-        return OpenBucket.of(key, loaded).also {
-            open = it
-            prune()
-        }
+        // Listening history is user data, not a rolling cache. Older monthly
+        // buckets and low-frequency tracks must survive imports and month
+        // rollovers; storage pressure is handled by the OS, never by silently
+        // deleting listening records here.
+        return OpenBucket.of(key, loaded).also { open = it }
     }
 
     // ── Reading ─────────────────────────────────────────────────────────────
@@ -413,29 +414,6 @@ object ListeningStats {
             .getOrNull()
     }
 
-    // ── Housekeeping ────────────────────────────────────────────────────────
-
-    /**
-     * Keeps the folder to [KEEP_MONTHS] and each bucket to its entry caps.
-     *
-     * Both are the same bet: what survives is what was actually listened to, so
-     * eviction is by time played rather than by recency. A track heard once in
-     * passing is the first thing out of a full bucket, and it was never going to
-     * appear on any page this data exists to draw.
-     */
-    private fun prune() {
-        val existing = months()
-        if (existing.size > KEEP_MONTHS) {
-            existing.take(existing.size - KEEP_MONTHS).forEach {
-                File(directory, "$it.json").delete()
-            }
-        }
-        val bucket = open ?: return
-        bucket.tracks.trimTo(MAX_TRACKS) { it.ms }
-        bucket.artists.trimTo(MAX_NAMES) { it.ms }
-        bucket.albums.trimTo(MAX_NAMES) { it.ms }
-    }
-
     /**
      * [this] keyed by [key], with anything that lands on the same key added
      * together rather than overwriting.
@@ -460,13 +438,6 @@ object ListeningStats {
             }
         }
         return into
-    }
-
-    private inline fun <K, V> MutableMap<K, V>.trimTo(limit: Int, crossinline weight: (V) -> Long) {
-        if (size <= limit) return
-        entries.sortedBy { weight(it.value) }
-            .take(size - limit)
-            .forEach { remove(it.key) }
     }
 
     // ── Backup ──────────────────────────────────────────────────────────────
@@ -869,15 +840,6 @@ object ListeningStats {
     /** How far down the artist chart a page opening will send lookups for. */
     private const val ARTISTS_TO_RESOLVE = 15
 
-    /** Three years, which is longer than "all time" means to most people. */
-    private const val KEEP_MONTHS = 36
-
-    /**
-     * Per-month caps. Generous enough that nobody reaches them by listening,
-     * tight enough that a bucket stays well under a hundred kilobytes.
-     */
-    private const val MAX_TRACKS = 600
-    private const val MAX_NAMES = 400
 }
 
 /** Daily-level listening for a single track or artist. */

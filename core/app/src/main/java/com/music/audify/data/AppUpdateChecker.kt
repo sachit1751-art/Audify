@@ -169,6 +169,21 @@ object AppUpdateChecker {
         File(context.cacheDir, CACHE_SUBDIR).listFiles()?.forEach { it.delete() }
     }
 
+    /** Remove abandoned installer downloads without touching a ready or active update. */
+    suspend fun cleanupExpiredCache(context: Context, maxAgeMs: Long, nowMs: Long = System.currentTimeMillis()): Int =
+        withContext(Dispatchers.IO) {
+            if (maxAgeMs <= 0L || _download.value is DownloadState.Downloading ||
+                _download.value is DownloadState.Ready
+            ) return@withContext 0
+            val files = File(context.applicationContext.cacheDir, CACHE_SUBDIR)
+                .listFiles()?.filter { it.isFile } ?: return@withContext 0
+            files.count { file ->
+                val touched = file.lastModified()
+                touched > 0L && touched <= nowMs && nowMs - touched >= maxAgeMs &&
+                    runCatching { file.delete() }.getOrDefault(false)
+            }
+        }
+
     /**
      * One release carries the phone app and the TV app, each as a universal
      * APK plus per-ABI splits:

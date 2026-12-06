@@ -2,7 +2,9 @@ package com.music.audify.data.scrobbling
 
 import com.music.audify.data.DebugLog as Log
 import com.music.audify.data.model.Song
+import com.music.audify.data.settings.AppSettings
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -17,6 +19,8 @@ class ScrobbleManager(
     var scrobbleDelaySeconds: Int = 180,
 ) {
     private var scrobbleJob: Job? = null
+    private val scrobbleSubmissionJobs = mutableSetOf<Job>()
+    private var nowPlayingSubmissionJob: Job? = null
     private var scrobbleRemainingMillis: Long = 0L
     private var scrobbleTimerStartedAt: Long = 0L
     private var songStartedAt: Long = 0L
@@ -26,6 +30,12 @@ class ScrobbleManager(
 
     fun destroy() {
         scrobbleJob?.cancel()
+        val pendingScrobbles = synchronized(scrobbleSubmissionJobs) {
+            scrobbleSubmissionJobs.toList().also { scrobbleSubmissionJobs.clear() }
+        }
+        pendingScrobbles.forEach(Job::cancel)
+        nowPlayingSubmissionJob?.cancel()
+        nowPlayingSubmissionJob = null
         scrobbleRemainingMillis = 0L
         scrobbleTimerStartedAt = 0L
         songStartedAt = 0L
@@ -36,6 +46,10 @@ class ScrobbleManager(
         song: Song?,
         durationMs: Long? = null,
     ) {
+        if (AppSettings.incognitoMode.value) {
+            destroy()
+            return
+        }
         if (song == null) return
         songStartedAt = System.currentTimeMillis() / 1000
         songStarted = true
@@ -46,6 +60,10 @@ class ScrobbleManager(
     }
 
     fun onSongResume(song: Song) {
+        if (AppSettings.incognitoMode.value) {
+            destroy()
+            return
+        }
         resumeScrobbleTimer(song)
     }
 
@@ -115,8 +133,10 @@ class ScrobbleManager(
     }
 
     private fun scrobbleSong(song: Song, durationSeconds: Int) {
+        if (AppSettings.incognitoMode.value) return
         val scrobbleArtist = song.artist.forScrobble()
-        scope.launch {
+        val job = scope.launch(start = CoroutineStart.LAZY) {
+            if (AppSettings.incognitoMode.value) return@launch
             LastFM
                 .scrobble(
                     artist = scrobbleArtist,
@@ -131,11 +151,17 @@ class ScrobbleManager(
                     Log.e(TAG, "Failed to scrobble: ${song.title}", throwable)
                 }
         }
+        synchronized(scrobbleSubmissionJobs) { scrobbleSubmissionJobs += job }
+        job.invokeOnCompletion { synchronized(scrobbleSubmissionJobs) { scrobbleSubmissionJobs -= job } }
+        job.start()
     }
 
     private fun updateNowPlaying(song: Song) {
+        if (AppSettings.incognitoMode.value) return
         val scrobbleArtist = song.artist.forScrobble()
-        scope.launch {
+        nowPlayingSubmissionJob?.cancel()
+        nowPlayingSubmissionJob = scope.launch {
+            if (AppSettings.incognitoMode.value) return@launch
             LastFM
                 .updateNowPlaying(
                     artist = scrobbleArtist,

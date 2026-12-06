@@ -153,6 +153,9 @@ object MusicVideoEngine {
 
     /** The video whose frames are on screen now, once its first one has landed. */
     val shownVideoId: StateFlow<String?> = _shownVideoId.asStateFlow()
+    private val _hasActiveSurface = MutableStateFlow(false)
+    /** True only while a composed video surface is actually attached to the player host. */
+    val hasActiveSurface: StateFlow<Boolean> = _hasActiveSurface.asStateFlow()
 
     private val _frameOn = MutableStateFlow<TextureView?>(null)
 
@@ -268,6 +271,7 @@ object MusicVideoEngine {
         releaseJob?.cancel()
         surfaces.removeAll { it.view === view }
         surfaces += Surface(view, priority)
+        _hasActiveSurface.value = true
         val app = view.context.applicationContext
         if (prefs == null) {
             prefs = app.getSharedPreferences("music_video", Context.MODE_PRIVATE).also { stored ->
@@ -285,6 +289,7 @@ object MusicVideoEngine {
         return release@{
             val wasTop = top() === view
             surfaces.removeAll { it.view === view }
+            _hasActiveSurface.value = surfaces.isNotEmpty()
             if (!wasTop) return@release
             if (_frameOn.value === view) _frameOn.value = null
             val next = top()

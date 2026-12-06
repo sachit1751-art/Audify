@@ -11,6 +11,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 
 /**
  * Embedded covers for remote tracks, extracted lazily and cached.
@@ -90,8 +92,26 @@ object RemoteArtworkStore {
         val match = dir.listFiles { _, name -> name.startsWith("${cacheKey(key)}.") }
             ?.filter { it.isFile && it.length() > 0 }
             ?.maxByOrNull { it.lastModified() }
+        match?.setLastModified(System.currentTimeMillis())
         return match?.let { Uri.fromFile(it).toString() }
     }
+
+    /** Removes only extracted artwork files that have not been used within [maxAgeMs]. */
+    suspend fun cleanupExpired(context: Context, maxAgeMs: Long, nowMs: Long = System.currentTimeMillis()): Int =
+        withContext(Dispatchers.IO) {
+            if (maxAgeMs <= 0L) return@withContext 0
+            val dir = File(context.applicationContext.cacheDir, "remote_art")
+            val files = dir.listFiles()?.filter { it.isFile } ?: return@withContext 0
+            var removed = 0
+            files.forEach { file ->
+                currentCoroutineContext().ensureActive()
+                val lastAccess = file.lastModified()
+                if (lastAccess > 0L && lastAccess <= nowMs && nowMs - lastAccess >= maxAgeMs &&
+                    runCatching { file.delete() }.getOrDefault(false)
+                ) removed++
+            }
+            removed
+        }
 
     private fun extensionFor(mime: String): String = when (mime.lowercase()) {
         "image/jpeg" -> "jpg"

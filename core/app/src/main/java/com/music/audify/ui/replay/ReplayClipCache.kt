@@ -70,6 +70,24 @@ object ReplayClipCache {
     private var cache: SimpleCache? = null
     private var session = 0
 
+    /**
+     * Reclaims a Replay cache left by a process that died before closeSession.
+     * Never touches a cache opened by this process: it may belong to a live
+     * Replay, and SimpleCache's database/files must remain paired while open.
+     */
+    suspend fun cleanupExpired(context: Context, maxAgeMs: Long, nowMs: Long = System.currentTimeMillis()): Boolean =
+        withContext(Dispatchers.IO) {
+            if (maxAgeMs <= 0L) return@withContext false
+            val dir = File(context.applicationContext.cacheDir, DIR_NAME)
+            val safeToDelete = synchronized(lock) { cache == null }
+            if (!safeToDelete || !dir.exists()) return@withContext false
+            val lastAccess = dir.listFiles()?.maxOfOrNull { it.lastModified() } ?: dir.lastModified()
+            if (lastAccess <= 0L || lastAccess > nowMs || nowMs - lastAccess < maxAgeMs) {
+                return@withContext false
+            }
+            dir.deleteRecursively()
+        }
+
     private fun open(context: Context): SimpleCache = synchronized(lock) {
         cache ?: run {
             val app = context.applicationContext

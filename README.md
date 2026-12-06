@@ -21,7 +21,7 @@ Project: AUDIFY
 </p>
 
 <p align="center">
-  <a href="https://github.com/sachit1751-art/Audify/releases/latest"><strong>↓ Download the latest Audify release</strong> 
+  <a href="https://github.com/sachit1751-art/Audify/releases/latest"><strong>↓ Download the latest Audify release</strong></a>
 </p>
 
 <p align="center">
@@ -186,17 +186,16 @@ The desktop app has its own native interface. These screenshots show the experie
 
 ## Downloads
 
-The current stable release is **Audify 1.9.0**. Download the build for your device from the links below, or open the [complete GitHub release](https://github.com/sachit1751-art/Audify/releases/tag/v1.9.0) to view every asset and its checksum metadata.
+The latest published stable release is **Audify 1.9.4**. Builds for newer versions may exist in development or as unpublished drafts; they are not stable downloads until a GitHub release is published.
 
-| Platform | Download | Notes |
-| --- | --- | --- |
-| Android phone / tablet | [Universal APK](https://github.com/sachit1751-art/Audify/releases/download/v1.9.1/Audify-1.9.1.apk) | Recommended for most devices. |
-| Android phone / tablet | [ARM64 APK](https://github.com/sachit1751-art/Audify/releases/download/v1.9.1/Audify-1.9.1_arm64-v8a.apk) · [ARMv7 APK](https://github.com/sachit1751-art/Audify/releases/download/v1.9.1/Audify-1.9.1_armeabi-v7a.apk) · [x86_64 APK](https://github.com/sachit1751-art/Audify/releases/download/v1.9.1/Audify-1.9.1_x86_64.apk) | Choose the ABI matching your device if you specifically need an architecture-specific package. |
-| Android TV / Google TV | [AudifyTV 1.9.1 APK](https://github.com/sachit1751-art/Audify/releases/download/v1.9.1/AudifyTV-1.9.1.apk) | TV-specific interface; not the phone app. |
-| Wear OS | [Universal Wear OS APK](https://github.com/sachit1751-art/Audify/releases/download/v1.9.1/AudifyWear-prod-universal-release.apk) | Companion app; requires a compatible phone app. |
-| Windows x64 | [Audify Setup](https://github.com/sachit1751-art/Audify/releases/download/v1.9.1/Audify-Setup.exe) | Windows installer; currently unsigned. |
+Open the [latest published GitHub release](https://github.com/sachit1751-art/Audify/releases/latest) and choose the asset for your device:
 
-For installation notes and platform-specific requirements, see the [Android TV guide](platforms/tv/README.md), [Wear OS guide](platforms/wearos/README.md), and [Desktop guide](desktop/README.md). Linux and macOS desktop downloads are not available in 1.9.0.
+- **Android phone / tablet:** use the universal APK unless you specifically need an ABI-specific build.
+- **Android TV / Google TV:** choose the TV APK. It is a separate app from the phone version.
+- **Wear OS:** choose the Wear OS APK; it is a companion to the phone app.
+- **Windows:** choose the Windows x64 installer when one is attached to the release.
+
+The release page lists the available files and checksums. For platform-specific setup, see the [Android TV guide](platforms/tv/README.md), [Wear OS guide](platforms/wearos/README.md), and [Desktop guide](desktop/README.md). Linux and macOS desktop installers are not currently listed as supported release downloads.
 ## Community
 
 - **Questions and ideas:** [GitHub Discussions](https://github.com/sachit1751-art/Audify/discussions)
@@ -236,7 +235,7 @@ Desktop is a separate native Rust/GPUI application. Its toolchain, platform depe
 On Windows, build the production release variants with:
 
 ```bat
-build-apks.bat
+scripts\build-apks.bat
 ```
 
 Or use the Gradle wrapper for an individual target:

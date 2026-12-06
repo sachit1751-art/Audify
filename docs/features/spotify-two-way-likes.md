@@ -1,3 +1,7 @@
 # Spotify Two-Way Like Sync
 
-Add an opt-in integration setting to synchronize likes and unlikes between Audify and Spotify. Use reliable track matching, prevent sync loops, queue offline writes for retry and expose sync status or errors. Keep this independent from play reporting.
+**Goal:** Keep liked-track state aligned between Audify and Spotify when the user explicitly enables sync.
+
+**Requirements:** Sync likes and unlikes in both directions; use reliable track matching, conflict handling, loop prevention and retryable offline writes; show connection and sync errors.
+
+**Constraints:** Off by default. Respect Spotify permissions and API limits; never silently overwrite an unmatched track or couple like sync to play reporting.
