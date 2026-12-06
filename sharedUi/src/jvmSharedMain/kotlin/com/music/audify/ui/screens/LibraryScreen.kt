@@ -198,12 +198,7 @@ fun LibraryScreen(
         ) {
             if (showTitle) {
                 item {
-                    Text(
-                        text = stringResource(Res.string.library),
-                        style = MaterialTheme.typography.displayLarge,
-                        color = MaterialTheme.colorScheme.onBackground,
-                        modifier = Modifier.padding(horizontal = PAGE_GUTTER, vertical = 8.dp),
-                    )
+                    LargePageHeading(stringResource(Res.string.library))
                 }
             }
             // Tiap bagian halaman adalah satu slot, supaya urutan dan sembunyinya

@@ -1578,6 +1578,22 @@ private fun HomeTitle(title: String, hideBranding: Boolean, modifier: Modifier =
     }
 }
 
+/** Shared large heading for root tabs and pushed catalogue pages. */
+@Composable
+internal fun LargePageHeading(
+    title: String,
+    modifier: Modifier = Modifier,
+) {
+    Text(
+        text = title,
+        style = MaterialTheme.typography.displayLarge,
+        color = MaterialTheme.colorScheme.onBackground,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier = modifier.padding(horizontal = PAGE_GUTTER, vertical = 8.dp),
+    )
+}
+
 /** Compact Home header: brand mark, time-aware greeting, and working page actions. */
 @Composable
 private fun HomeHeader(
