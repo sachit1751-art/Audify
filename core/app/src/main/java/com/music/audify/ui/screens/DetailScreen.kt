@@ -2,6 +2,7 @@ package com.music.audify.ui.screens
 
 import androidx.core.content.edit
 import com.music.audify.ui.components.trackArtSize
+import com.music.audify.ui.motion.MotionTokens
 import com.music.audify.ui.components.OrganicFluidBackground
 import android.os.Build
 import android.content.Context
@@ -623,7 +624,8 @@ fun DetailScreen(
     AnimatedContent(
         targetState = activeShelf,
         transitionSpec = {
-            fadeIn(animationSpec = tween(220)) togetherWith fadeOut(animationSpec = tween(180))
+            fadeIn(animationSpec = tween(MotionTokens.CONTENT_TRANSITION_MS, easing = MotionTokens.STANDARD_EASING)) togetherWith
+                fadeOut(animationSpec = tween(MotionTokens.SHORT_FADE_MS, easing = MotionTokens.STANDARD_EASING))
         },
         label = "artist_shelf_transition",
         modifier = modifier.fillMaxSize(),

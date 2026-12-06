@@ -39,6 +39,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.CircularProgressIndicator
@@ -86,6 +87,7 @@ import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.materials.ExperimentalHazeMaterialsApi
 import dev.chrisbanes.haze.materials.HazeMaterials
 import kotlin.math.roundToInt
+import com.music.audify.ui.motion.microPressScale
 
 /**
  * The bar's own height, above whatever inset it is sitting under.
@@ -326,9 +328,14 @@ fun FrostedTopBar(
                             .padding(start = BAR_GUTTER),
                     )
                 } else {
+                    val backInteraction = remember { MutableInteractionSource() }
                     IconButton(
                         onClick = onBack,
-                        modifier = Modifier.align(Alignment.CenterStart).padding(start = 4.dp),
+                        interactionSource = backInteraction,
+                        modifier = Modifier
+                            .align(Alignment.CenterStart)
+                            .padding(start = 4.dp)
+                            .microPressScale(backInteraction),
                     ) {
                         Icon(
                             SfIcons.ArrowBack,
@@ -402,6 +409,7 @@ private fun ArtworkPageBackButton(
     hazeState: HazeState?,
     modifier: Modifier = Modifier,
 ) {
+    val interaction = remember { MutableInteractionSource() }
     val shape = CircleShape
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     val useLiquidGlass = LocalLiquidGlassEnabled.current && isGlassSupported()
@@ -413,8 +421,10 @@ private fun ArtworkPageBackButton(
 
     IconButton(
         onClick = onClick,
+        interactionSource = interaction,
         modifier = modifier
             .size(TOP_CONTROL_SIZE)
+            .microPressScale(interaction)
             .then(Modifier.artworkPageSurface(shape = shape, hazeState = hazeState)),
     ) {
         Icon(
@@ -667,6 +677,7 @@ fun TopBarAccountButton(
     hidden: Boolean = false,
 ) {
     val translation = remember { Animatable(0f) }
+    val interaction = remember { MutableInteractionSource() }
     // Gone at once as the card opens over it; back with a short fade as the card leaves.
     val visibility = animateFloatAsState(
         targetValue = if (hidden) 0f else 1f,
@@ -714,7 +725,8 @@ fun TopBarAccountButton(
             }
             .minimumInteractiveComponentSize()
             .clip(CircleShape)
-            .clickable(role = Role.Button, onClick = onClick),
+            .microPressScale(interaction)
+            .clickable(interactionSource = interaction, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         val photo = account?.thumbnailUrl
