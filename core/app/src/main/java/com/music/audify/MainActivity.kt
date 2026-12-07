@@ -99,7 +99,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
@@ -1007,7 +1006,6 @@ private fun AudifyApp(
     val libraryState by viewModel.library.collectAsStateWithLifecycle()
     val filter by viewModel.filter.collectAsStateWithLifecycle()
     val searchSource by viewModel.searchSource.collectAsStateWithLifecycle()
-    var searchSourceMenuOpen by remember { mutableStateOf(false) }
     val libraryResults by viewModel.libraryResults.collectAsStateWithLifecycle()
     val addonResults by viewModel.addonResults.collectAsStateWithLifecycle()
     val addonCeiling = AppSettings.ceilingFor(
@@ -1272,9 +1270,11 @@ private fun AudifyApp(
         selectedTab == TAB_LIBRARY -> MainViewModel.Feed.LIBRARY
         else -> null
     }
-    LaunchedEffect(currentFeed) {
+    LaunchedEffect(currentFeed, selectedHomeProvider) {
         if (currentFeed == MainViewModel.Feed.HOME) viewModel.onHomeShown()
-        if (currentFeed == MainViewModel.Feed.LIBRARY) viewModel.onLibraryShown()
+        if (currentFeed == MainViewModel.Feed.LIBRARY && selectedHomeProvider != com.music.audify.data.settings.HomeProvider.SPOTIFY) {
+            viewModel.onLibraryShown()
+        }
     }
     LaunchedEffect(selectedTab) { cancelCoverFlight() }
 
@@ -3748,6 +3748,17 @@ private fun AudifyApp(
                                         contentPadding = listPadding,
                                         topPadding = topBarHeight() + 4.dp,
                                         showField = false,
+                                        sourceSwitcher = {
+                                            SegmentedControl(
+                                                options = listOf(
+                                                    stringResource(R.string.search_source_youtube),
+                                                    stringResource(R.string.library),
+                                                    stringResource(R.string.search_source_addons),
+                                                ),
+                                                selectedIndex = searchSource.ordinal,
+                                                onSelect = { index -> onSearchSourceChange(SearchSource.entries[index]) },
+                                            )
+                                        },
                                         exploreState = exploreState,
                                         onCategoryClick = viewModel::openMoodGenre,
                                         onExploreRetry = viewModel::loadExplore,
@@ -3788,7 +3799,21 @@ private fun AudifyApp(
                                             )
                                         },
                                     )
-                                    else -> LibraryScreen(
+                                    else -> if (selectedHomeProvider == com.music.audify.data.settings.HomeProvider.SPOTIFY) {
+                                        SpotifyLibraryScreen(
+                                            onOpenPlaylist = { playlist ->
+                                                viewModel.openDetail(
+                                                    browseId = SPOTIFY_PAGE_PREFIX + playlist.id,
+                                                    title = playlist.name,
+                                                    subtitle = playlist.owner ?: spotifyLabel,
+                                                    thumbnailUrl = playlist.imageUrl,
+                                                    type = BrowseType.PLAYLIST,
+                                                )
+                                            },
+                                            onOpenLogin = { showSpotifyLogin = true },
+                                            contentPadding = listPadding,
+                                        )
+                                    } else LibraryScreen(
                                         signedIn = signedIn,
                                         state = libraryState,
                                         listState = libraryListState,
@@ -4036,47 +4061,6 @@ private fun AudifyApp(
                     } else null,
                     actions = {
                         if (route == AppRoute.ListenTogether) ListenTogetherStatusIndicator()
-                        if (route == null && detail == null && selectedTab == TAB_SEARCH) {
-                            Box {
-                                TextButton(onClick = { searchSourceMenuOpen = true }) {
-                                    Text(
-                                        text = when (searchSource) {
-                                            SearchSource.YOUTUBE -> stringResource(R.string.search_source_youtube)
-                                            SearchSource.LIBRARY -> stringResource(R.string.library)
-                                            SearchSource.ADDONS -> stringResource(R.string.search_source_addons)
-                                        },
-                                        color = MaterialTheme.colorScheme.onSurface,
-                                    )
-                                    Icon(
-                                        Icons.Rounded.KeyboardArrowDown,
-                                        contentDescription = stringResource(R.string.more),
-                                        tint = MaterialTheme.colorScheme.onSurface,
-                                    )
-                                }
-                                DropdownMenu(
-                                    expanded = searchSourceMenuOpen,
-                                    onDismissRequest = { searchSourceMenuOpen = false },
-                                ) {
-                                    SearchSource.entries.forEach { source ->
-                                        DropdownMenuItem(
-                                            text = {
-                                                Text(
-                                                    when (source) {
-                                                        SearchSource.YOUTUBE -> stringResource(R.string.search_source_youtube)
-                                                        SearchSource.LIBRARY -> stringResource(R.string.library)
-                                                        SearchSource.ADDONS -> stringResource(R.string.search_source_addons)
-                                                    },
-                                                )
-                                            },
-                                            onClick = {
-                                                searchSourceMenuOpen = false
-                                                onSearchSourceChange(source)
-                                            },
-                                        )
-                                    }
-                                }
-                            }
-                        }
                         if (route == null && detail == null && selectedTab == TAB_HOME) {
                             updateNotice?.let { update ->
                                 IconButton(onClick = { showUpdateDialog = true }) {

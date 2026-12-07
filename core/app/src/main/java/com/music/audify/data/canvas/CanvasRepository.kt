@@ -21,11 +21,10 @@ import kotlinx.coroutines.withContext
  * the community index is the only one that reaches back catalogue, and
  * Spotify has the original Canvas but needs the listener's own session
  * cookie to reach (see [SpotifyCanvas]) and is a free no-op without one.
- * Spotify goes last by default even once it's set up: it's the heaviest of the
- * four to reach (an offscreen WebView, not just a request) and the other three
- * between them already cover most of what it would have answered. The Spotify
- * integration setting can deliberately put it first when its original Canvas
- * is more important to the listener than that lookup cost.
+ * When the listener has a Spotify session, Spotify is asked first so the
+ * original account-specific Canvas wins. Without a session, public animated
+ * artwork providers are tried instead; YouTube Music does not expose a
+ * Spotify-Canvas-equivalent endpoint of its own.
  *
  * Every one of them is a public endpoint belonging to someone else, reached
  * without an account, and all of them will confidently answer a search with
@@ -88,7 +87,9 @@ object CanvasRepository {
         // a second time. [reusable] decides when the earlier answer still
         // stands instead.
         val album = song.albumName
-        val spotifyFirst = AppSettings.prioritizeSpotifyCanvas.value
+        // Spotify's own Canvas is account-scoped. Once a Spotify session is
+        // connected, its clip must win over third-party catalogue matches.
+        val spotifyFirst = AppSettings.spotifySpdcToken.value.isNotBlank()
         val key = cacheKey("song|${song.videoId}", spotifyFirst)
 
         return resolve(key, album != null) {
@@ -118,15 +119,16 @@ object CanvasRepository {
      * through the settling delay again to arrive back at the same clip.
      */
     fun cached(song: Song): CanvasArtwork? {
+        val spotifyFirst = AppSettings.spotifySpdcToken.value.isNotBlank()
         val key = cacheKey(
             base = "song|${song.videoId}",
-            spotifyFirst = AppSettings.prioritizeSpotifyCanvas.value,
+            spotifyFirst = spotifyFirst,
         )
         synchronized(cache) { cache[key]?.artwork }?.let { return it }
         // Offline (no active network) the lookup cannot run at all, so the
         // clip already worked out in an earlier session is the only answer.
         if (AppSettings.meteredConnection.value != null) return null
-        return CanvasIndex.get("song|${song.videoId}")
+        return CanvasIndex.get(key) ?: legacyIndex("song|${song.videoId}", spotifyFirst)
     }
 
     /**
@@ -138,12 +140,14 @@ object CanvasRepository {
     @androidx.annotation.OptIn(markerClass = [UnstableApi::class])
     fun cachedOnDisk(song: Song): CanvasArtwork? {
         if (song.videoId.isBlank()) return null
+        val spotifyFirst = AppSettings.spotifySpdcToken.value.isNotBlank()
         val key = cacheKey(
             base = "song|${song.videoId}",
-            spotifyFirst = AppSettings.prioritizeSpotifyCanvas.value,
+            spotifyFirst = spotifyFirst,
         )
         val artwork = synchronized(cache) { cache[key]?.artwork }
-            ?: CanvasIndex.get("song|${song.videoId}")
+            ?: CanvasIndex.get(key)
+            ?: legacyIndex("song|${song.videoId}", spotifyFirst)
         return artwork?.takeIf { CanvasCache.isCached(it) }
     }
 
@@ -160,7 +164,7 @@ object CanvasRepository {
         val credit = artist.cleaned()
         if (name.isBlank() || credit.isBlank()) return null
 
-        val spotifyFirst = AppSettings.prioritizeSpotifyCanvas.value
+        val spotifyFirst = AppSettings.spotifySpdcToken.value.isNotBlank()
         return resolve(cacheKey("album|$name|$credit", spotifyFirst), withAlbum = true) {
             if (spotifyFirst) {
                 firstHit(
@@ -187,6 +191,10 @@ object CanvasRepository {
     /** The question without its priority order — what the on-disk index is keyed on. */
     private fun baseKey(key: String): String = key.substringBeforeLast("|spotifyFirst=")
 
+    /** Legacy entries are provider-agnostic; never reuse a Spotify clip without its session. */
+    private fun legacyIndex(key: String, spotifyFirst: Boolean): CanvasArtwork? =
+        if (spotifyFirst) null else CanvasIndex.get(key)?.takeUnless { it.source == CanvasSource.SPOTIFY }
+
     private suspend fun resolve(
         key: String,
         withAlbum: Boolean,
@@ -195,7 +203,11 @@ object CanvasRepository {
         synchronized(cache) {
             cache[key]?.let { if (it.reusable(withAlbum)) return@withLock it.artwork }
         }
-        val saved = CanvasIndex.get(baseKey(key))
+        val spotifyFirst = key.endsWith("|spotifyFirst=true")
+        // Old index entries have no provider-order suffix. They remain a safe
+        // fallback for unsigned-in listeners, but must never mask Spotify's
+        // account-specific Canvas after a session is connected.
+        val saved = CanvasIndex.get(key) ?: legacyIndex(baseKey(key), spotifyFirst)
         // Offline there is nothing to ask. Answer from the on-disk index and
         // do not remember a miss: it would outlive the outage and keep the
         // canvas off after the network is back.
@@ -203,7 +215,7 @@ object CanvasRepository {
         // A lookup that fails online (no internet behind the Wi-Fi, provider
         // down) falls back to the clip that was found before.
         val found = withContext(Dispatchers.IO) { lookUp() } ?: saved
-        if (found != null) CanvasIndex.put(baseKey(key), found)
+        if (found != null) CanvasIndex.put(key, found)
         synchronized(cache) { cache[key] = Entry(found, withAlbum) }
         found
     }

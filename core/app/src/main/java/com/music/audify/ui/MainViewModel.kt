@@ -2577,12 +2577,23 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         if (libraryRequested && !force) return
         libraryRequested = true
         val identity = listenerKey()
-        _library.value = UiState.Loading
+        // Keep the last successful page visible while refreshing. A cold
+        // launch still gets the loading state, but returning to Library never
+        // blanks the whole screen for one slow collection request.
+        if (_library.value !is UiState.Success) _library.value = UiState.Loading
         viewModelScope.launch { fetchLibrary(identity) }
     }
 
     private suspend fun fetchLibrary(identity: String?) {
-        val next = YtMusicRepository.library().fold(
+        val next = YtMusicRepository.library(onPartial = { partial ->
+            if (identity == listenerKey() && !partial.isEmpty) {
+                _library.value = withPlaylistCovers(
+                    UiState.Success(
+                        partial.copy(shelves = filterExplicitHomeShelves(partial.shelves)),
+                    ),
+                )
+            }
+        }).fold(
             onSuccess = { page ->
                 // Liked Music is published with just its first page on the tab;
                 // the rest of the collection is synced into LikeState here, in

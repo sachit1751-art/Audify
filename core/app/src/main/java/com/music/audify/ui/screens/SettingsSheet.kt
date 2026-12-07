@@ -2096,6 +2096,10 @@ fun SettingsScreen(
         val unlimitedLabel = stringResource(R.string.song_cache_unlimited)
         val cacheLimitLabel = if (cacheUnlimited) unlimitedLabel else formatCacheSize(cacheLimitMb)
         if (shows(SettingsCategory.STORAGE)) SearchableSettingsGroup(search, header = stringResource(R.string.storage)) {
+            // Playback normally opens the song cache lazily. Settings must be
+            // able to report real disk usage even before the listener has played
+            // anything, so start its index scan when Storage is first opened.
+            LaunchedEffect(Unit) { AudioCache.initAsync(context) }
             // Keep the everyday view short. Detailed limits and diagnostics are
             // available on demand and automatically revealed while searching.
             val songCacheStats by produceState(initialValue = 0L to 0) {

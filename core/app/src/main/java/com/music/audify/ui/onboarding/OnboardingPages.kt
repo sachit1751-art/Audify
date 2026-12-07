@@ -52,6 +52,9 @@ import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import org.jetbrains.compose.resources.painterResource
+import com.music.audify.sharedui.resources.Res
+import com.music.audify.sharedui.resources.spotify_logo
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -968,55 +971,32 @@ private fun ProviderCard(
 @Composable
 internal fun ProviderMark(provider: HomeProvider, size: androidx.compose.ui.unit.Dp) {
     val youtube = provider == HomeProvider.YOUTUBE
+    if (!youtube) {
+        Icon(
+            painter = painterResource(Res.drawable.spotify_logo),
+            contentDescription = "Spotify",
+            tint = Color.Unspecified,
+            modifier = Modifier.size(size),
+        )
+        return
+    }
     Box(
         modifier = Modifier
             .size(size)
             .clip(RoundedCornerShape(size * 0.3f))
-            .background(if (youtube) Color(0xFFFF0033) else Color(0xFF1DB954)),
+            .background(Color(0xFFFF0033)),
         contentAlignment = Alignment.Center,
     ) {
         Canvas(Modifier.fillMaxSize()) {
             val w = this.size.width
             val h = this.size.height
-            if (youtube) {
-                val triangle = Path().apply {
-                    moveTo(w * 0.40f, h * 0.31f)
-                    lineTo(w * 0.71f, h * 0.50f)
-                    lineTo(w * 0.40f, h * 0.69f)
-                    close()
-                }
-                drawPath(triangle, Color.White)
-            } else {
-                // Three arcs, thick to thin: Spotify's mark without the note.
-                val stroke = Stroke(width = w * 0.075f, cap = StrokeCap.Round)
-                drawArc(
-                    color = Color.White,
-                    startAngle = 200f,
-                    sweepAngle = 140f,
-                    useCenter = false,
-                    topLeft = Offset(w * 0.20f, h * 0.22f),
-                    size = androidx.compose.ui.geometry.Size(w * 0.60f, h * 0.34f),
-                    style = stroke,
-                )
-                drawArc(
-                    color = Color.White,
-                    startAngle = 205f,
-                    sweepAngle = 130f,
-                    useCenter = false,
-                    topLeft = Offset(w * 0.27f, h * 0.40f),
-                    size = androidx.compose.ui.geometry.Size(w * 0.46f, h * 0.26f),
-                    style = stroke,
-                )
-                drawArc(
-                    color = Color.White,
-                    startAngle = 210f,
-                    sweepAngle = 120f,
-                    useCenter = false,
-                    topLeft = Offset(w * 0.34f, h * 0.57f),
-                    size = androidx.compose.ui.geometry.Size(w * 0.32f, h * 0.18f),
-                    style = stroke,
-                )
+            val triangle = Path().apply {
+                moveTo(w * 0.40f, h * 0.31f)
+                lineTo(w * 0.71f, h * 0.50f)
+                lineTo(w * 0.40f, h * 0.69f)
+                close()
             }
+            drawPath(triangle, Color.White)
         }
     }
 }
@@ -1239,28 +1219,54 @@ internal fun DoneStep(
     name: String,
     quality: AudioQuality,
     provider: HomeProvider,
-    artists: Int,
     footer: @Composable ColumnScope.() -> Unit,
 ) {
     OnboardingPage(
         badge = { PageBadge(Icons.Rounded.CheckCircle) },
-        title = if (name.isBlank()) "You're all set" else "You're all set, ${name.trim()}",
-        subtitle = "Everything here can be changed later — nothing is locked in.",
+        title = if (name.isBlank()) "Ready when you are." else "Ready when you are, ${name.trim()}.",
+        subtitle = "Your listening setup is saved.",
         footer = footer,
     ) {
-        SummaryChip("Sound", quality.label)
-        Spacer(Modifier.height(9.dp))
-        SummaryChip("Catalogue", if (provider == HomeProvider.SPOTIFY) "Spotify" else "YouTube Music")
-        Spacer(Modifier.height(9.dp))
-        SummaryChip("Artists", if (artists == 0) "None yet" else "$artists picked")
-        Spacer(Modifier.height(20.dp))
-        Text(
-            text = "Audify is built for people who can hear the difference. Put on something with a real " +
-                "master and open the Automix panel.",
-            color = Onb.Subtitle,
-            fontSize = 13.sp,
-            lineHeight = 18.sp,
-        )
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(26.dp))
+                .background(
+                    Brush.linearGradient(
+                        listOf(Color(0xFF171A2C), Color(0xFF25213D), Color(0xFF123A3D)),
+                    ),
+                )
+                .padding(22.dp),
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        Modifier.size(38.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.12f)),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(Icons.Rounded.CheckCircle, contentDescription = null, tint = Color(0xFF72E0B1))
+                    }
+                    Spacer(Modifier.width(10.dp))
+                    Text("SETUP COMPLETE", color = Color.White.copy(alpha = 0.72f), fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.16.em)
+                }
+                Text("Everything is in place.", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Bold, lineHeight = 28.sp)
+                Text("Your catalogue and sound preferences are ready. Press Start listening to open Audify.", color = Color.White.copy(alpha = 0.76f), fontSize = 13.sp, lineHeight = 19.sp)
+            }
+        }
+        SummaryChip("AUDIO QUALITY", quality.label)
+        OnbCard(Modifier.fillMaxWidth()) {
+            Row(
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 13.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text("YOUR CATALOGUE", color = Onb.Faint, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.weight(1f))
+                ProviderMark(provider, 25.dp)
+                Spacer(Modifier.width(8.dp))
+                Text(if (provider == HomeProvider.SPOTIFY) "Spotify" else "YouTube Music", color = Onb.Title, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+            }
+        }
+        Text("You can change these choices any time in Settings.", color = Onb.Subtitle, fontSize = 12.sp, lineHeight = 17.sp)
     }
 }
 

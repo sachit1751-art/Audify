@@ -12,9 +12,10 @@
 
 ## First-run experience
 
-- Added a first-launch welcome screen with an animated shifting RGB gradient and an onboarding flow for listener name, audio quality, catalogue provider, account sign-in and artist preferences.
+- Added a first-launch welcome screen with an animated shifting RGB gradient and an onboarding flow for listener name, audio quality, catalogue provider and account sign-in.
 - Added a replay entry point for the setup flow in Advanced Options.
 - Kept onboarding limited to genuinely fresh installs; updating an existing installation does not unexpectedly restart setup. Added regression tests for fresh-install versus upgrade detection.
+- Removed the nonfunctional artist-picking step, replaced the drawn Spotify mark with the actual Spotify logo, and rebuilt the final setup summary around the saved sound and catalogue choices.
 
 ## Settings and provider identity
 
@@ -27,17 +28,26 @@
 - Connected Spotify Canvas authentication to the normal in-app Spotify sign-in flow. Audify captures the session cookie and obtains the web-player bearer automatically; separate manual `sp_dc` entry is no longer required.
 - Updated Canvas status text in Settings and removed the obsolete manual-token setup screen and controls.
 - Refined Spotify Home's “Made for you” response so batched recommendations render as individual vertical picks while other shelf types retain their multi-card layout.
+- When Spotify is the selected Home catalogue, the Library tab now shows playlists from the connected Spotify account instead of the YouTube Music library.
+- Spotify Canvas is now preferred automatically whenever a Spotify session is connected. Spotify search results are checked against the requested track, artist and available album metadata before their Canvas is accepted, and provider-specific cache keys prevent an older third-party clip from overriding Spotify's result.
 
 ## Search and shared screens
 
-- Moved the search-source selector into the Search top bar as a compact dropdown, keeping YouTube, Library and add-on search choices available without occupying the Explore header.
+- Restored the three-way segmented Search source selector (YouTube, Library and Add-ons) to its previous position below the Search top bar.
 - Refined mixed Search results with a horizontal playlist-card shelf and restored the standard song-row interaction for the promoted top track.
 - Updated shared desktop Home and Search screen behavior alongside the Android navigation changes.
 - Updated localized strings and regression coverage affected by the Settings, Spotify and onboarding changes.
 
+## Updates, storage and loading
+
+- Simplified the update prompt to one primary action for each state, removing duplicate release-page and secondary actions.
+- Start the audio-cache index scan when Storage settings are opened, so usage details can populate even before playback has initialized the cache.
+- Keep a previously loaded Library visible during refresh and publish Library sections as their parallel requests complete, rather than waiting for every shelf before showing anything.
+
 ## Validation
 
 - The Settings SVG crash was reproduced from Android logs, traced to Compose resource decoding, and fixed by shipping the YouTube Music logo as a PNG.
-- The production ARM64 APK installed and launched on a Realme RMX3950 test device as version 1.9.6 (versionCode 48). The app process remained running and no startup fatal exception was found; full Settings navigation still needs device-level confirmation.
-- `:app:compileProdReleaseKotlin` and `:app:testProdDebugUnitTest` completed successfully with all tasks forced to rerun.
-- Release version metadata is still 1.9.6 (versionCode 48) in the current build configuration. A 1.9.7 version bump and release APK build have not been made as part of this source push.
+- Release version metadata is 1.9.7 (versionCode 49).
+- No APK was built or installed for this update, as requested.
+- The previous 1.9.6 production ARM64 APK installed and launched on a Realme RMX3950 test device; full Settings navigation still needs device-level confirmation.
+- `:app:compileProdReleaseKotlin` and `:app:testProdDebugUnitTest` completed successfully.

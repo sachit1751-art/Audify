@@ -2000,7 +2000,6 @@ object AppSettings {
         animatedCanvas.value = prefs.getBoolean(KEY_ANIMATED_CANVAS, true)
         canvasOverCellular.value = prefs.getBoolean(KEY_CANVAS_OVER_CELLULAR, false)
         spotifyCanvasAutoHide.value = prefs.getBoolean(KEY_SPOTIFY_CANVAS_AUTO_HIDE, true)
-        prioritizeSpotifyCanvas.value = prefs.getBoolean(KEY_PRIORITIZE_SPOTIFY_CANVAS, false)
         signatureApiEnabled.value = prefs.getBoolean(KEY_SIGNATURE_API_ENABLED, false)
         signatureApiUrl.value = normalizeSignatureApiUrl(prefs.getString(KEY_SIGNATURE_API_URL, "").orEmpty())
         fullBleedArtwork.value = prefs.getBoolean(KEY_FULL_BLEED_ARTWORK, true)
@@ -2038,6 +2037,9 @@ object AppSettings {
         listenBrainzToken.value = prefs.getString(KEY_LISTENBRAINZ_TOKEN, "").orEmpty()
         listenBrainzPrimaryArtistOnly.value = prefs.getBoolean(KEY_LISTENBRAINZ_PRIMARY_ARTIST_ONLY, false)
         spotifySpdcToken.value = prefs.getString(KEY_SPOTIFY_SPDC_TOKEN, "").orEmpty()
+        // Canvas source order follows the real Spotify session, not a stale
+        // preference left behind after sign-in or sign-out.
+        prioritizeSpotifyCanvas.value = spotifySpdcToken.value.isNotBlank()
         homeProvider.value = HomeProvider.fromStored(prefs.getString(KEY_HOME_PROVIDER, null))
         replayGenres.value = prefs.getBoolean(KEY_REPLAY_GENRES, true)
         showWeeklyRecapCard.value = prefs.getBoolean(KEY_SHOW_WEEKLY_RECAP_CARD, true)
@@ -3191,6 +3193,8 @@ object AppSettings {
     fun setSpotifySpdcToken(value: String) {
         spotifySpdcToken.value = value
         prefs.edit {putString(KEY_SPOTIFY_SPDC_TOKEN, value)}
+        prioritizeSpotifyCanvas.value = value.isNotBlank()
+        prefs.edit { putBoolean(KEY_PRIORITIZE_SPOTIFY_CANVAS, value.isNotBlank()) }
         SpotifyToken.invalidate()
     }
 

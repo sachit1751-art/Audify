@@ -226,14 +226,6 @@ internal fun SoftwareUpdateSettingsContent(
                     )
                 }
             }
-            if (available && release.apkUrl == null) {
-                Text(
-                    "Open release page",
-                    Modifier.padding(top = 8.dp).clip(CircleShape).clickable(onClick = onOpenReleasePage).padding(8.dp),
-                    color = colors.primary,
-                    style = MaterialTheme.typography.labelLarge,
-                )
-            }
         }
 
         if (release != null) {

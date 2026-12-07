@@ -118,7 +118,6 @@ fun SetupWizard(
     // where it started, so the restart only happens if the listener moved it.
     val providerAtEntry = remember { AppSettings.homeProvider.value }
     var provider by remember { mutableStateOf(providerAtEntry) }
-    var picks by remember { mutableStateOf(OnboardingState.picks(context)) }
     var demo by remember { mutableStateOf<Song?>(null) }
     var ytSignedIn by remember { mutableStateOf(AudifyApplication.authStore.isSignedIn) }
     var ytName by remember { mutableStateOf(AudifyApplication.authStore.activeSession?.name) }
@@ -169,11 +168,9 @@ fun SetupWizard(
      * Everything the flow promised, made true.
      *
      * The settings are written as they are chosen — that is what makes the flow
-     * honest — so this is only the part that has to happen once: the picks, the
-     * catalogue, and the record that it is over.
+     * honest — so finishing only commits the catalogue and completion record.
      */
     fun finish() {
-        OnboardingState.savePicks(context, picks)
         name.trim().takeIf { it.isNotEmpty() }?.let(ListenTogether::setNickname)
         AppSettings.setHomeProvider(provider)
         OnboardingState.markCompleted(context)
@@ -235,12 +232,9 @@ fun SetupWizard(
                     val advance = { step = (current + 1).coerceAtMost(STEP_COUNT - 1) }
                     val footer: @Composable ColumnScope.() -> Unit = {
                         OnbPillButton(
-                            text = continueLabel(current, picks.size),
+                            text = continueLabel(current),
                             onClick = { if (current == STEP_COUNT - 1) finish() else advance() },
                         )
-                        if (current == ARTIST_STEP) {
-                            OnbTextAction("Skip for now", advance)
-                        }
                     }
                     when (current) {
                         WELCOME_STEP -> WelcomeStep(footer = footer)
@@ -269,22 +263,10 @@ fun SetupWizard(
                             onSpotify = { signIn = SignIn.SPOTIFY },
                             footer = footer,
                         )
-                        ARTIST_STEP -> ArtistsStep(
-                            picked = picks,
-                            onToggle = { artist ->
-                                picks = if (picks.any { it.name == artist.name }) {
-                                    picks.filterNot { it.name == artist.name }
-                                } else {
-                                    picks + artist
-                                }
-                            },
-                            footer = footer,
-                        )
                         else -> DoneStep(
                             name = name,
                             quality = wifi,
                             provider = provider,
-                            artists = picks.size,
                             footer = footer,
                         )
                     }
@@ -328,19 +310,17 @@ private const val WELCOME_STEP = 0
 private const val NAME_STEP = 1
 private const val SOUND_STEP = 2
 private const val ACCOUNT_STEP = 3
-private const val ARTIST_STEP = 4
-private const val STEP_COUNT = 6
+private const val STEP_COUNT = 5
 
-private fun continueLabel(step: Int, picks: Int): String = when {
+private fun continueLabel(step: Int): String = when {
     step == STEP_COUNT - 1 -> "Start listening"
-    step == ARTIST_STEP && picks > 0 -> "Continue with $picks"
     else -> "Continue"
 }
 
 /**
  * The sheet's top: its handle, the step rail, and the way out.
  *
- * Segments rather than a bar, because six steps is a small enough number that
+ * Segments rather than a bar, because five steps is a small enough number that
  * the listener can see how much is left without reading a fraction — and the
  * one being worked on stretches, so the rail itself says where they are.
  */

@@ -771,7 +771,7 @@ object YtMusicRepository {
      * parallel and a feed that fails or is simply empty (a fresh account has
      * no saved albums) is dropped rather than failing the whole page.
      */
-    suspend fun library(): Result<LibraryPage> = call("library") {
+    suspend fun library(onPartial: (LibraryPage) -> Unit = {}): Result<LibraryPage> = call("library") {
         coroutineScope {
             // Liked Music is read one page at a time. The first page is what
             // the Library tab needs to fill and is published straight away;
@@ -779,12 +779,48 @@ object YtMusicRepository {
             // background, so a liked track past the first page still reads as
             // liked without holding this page open behind the whole list —
             // see [syncLikedMusic] and MainViewModel's fetchLibrary.
-            val liked = async { browseSongs(LIKED_MUSIC).getOrNull() }
-            val added = async { runCatching { songsPaged(LIBRARY_SONGS) }.getOrDefault(emptyList()) }
+            val partialLock = Any()
+            var partialLikedSongs = emptyList<Song>()
+            var partialAddedSongs = emptyList<Song>()
+            var partialShelves = emptyMap<String, HomeShelf>()
+            fun publishPartial() {
+                runCatching {
+                    onPartial(
+                        LibraryPage(
+                            likedSongs = partialLikedSongs,
+                            librarySongs = partialAddedSongs.filterNot { song ->
+                                partialLikedSongs.any { it.videoId == song.videoId }
+                            },
+                            shelves = LIBRARY_FEEDS.mapNotNull { (title, _) -> partialShelves[title] },
+                        ),
+                    )
+                }
+            }
+            val liked = async {
+                browseSongs(LIKED_MUSIC).getOrNull().also { page ->
+                    synchronized(partialLock) {
+                        partialLikedSongs = page?.songs.orEmpty()
+                        publishPartial()
+                    }
+                }
+            }
+            val added = async {
+                runCatching { songsPaged(LIBRARY_SONGS) }.getOrDefault(emptyList()).also { songs ->
+                    synchronized(partialLock) {
+                        partialAddedSongs = songs
+                        publishPartial()
+                    }
+                }
+            }
             val shelves = LIBRARY_FEEDS
                 .map { (title, browseId) ->
                     async {
-                        HomeShelf(title, runCatching { libraryItemsPaged(browseId) }.getOrDefault(emptyList()))
+                        HomeShelf(title, runCatching { libraryItemsPaged(browseId) }.getOrDefault(emptyList())).also { shelf ->
+                            if (shelf.items.isNotEmpty()) synchronized(partialLock) {
+                                partialShelves = partialShelves + (title to shelf)
+                                publishPartial()
+                            }
+                        }
                     }
                 }
                 .awaitAll()
