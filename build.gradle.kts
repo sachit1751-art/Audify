@@ -34,7 +34,7 @@ plugins {
  */
 // Keep upgrades monotonic for devices already running versionCode 49.
 extra["audifyVersionCode"] = 50
-extra["audifyVersionName"] = "1.9.8"
+extra["audifyVersionName"] = "1.9.7"
 
 /*
  * Bump this by hand before cutting each sideloaded test build ("beta2",
