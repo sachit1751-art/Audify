@@ -491,6 +491,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     return@launch
                 }
             }
+            // Data Saver still permits lyrics already embedded in an offline
+            // file, but does not contact lyric providers over metered data.
+            if (AppSettings.dataSaverActiveOnMetered) {
+                _lyricsChecked.value = true
+                return@launch
+            }
             if (durationMs <= 0L) {
                 // Duration arrives a beat after the track does; wait for it.
                 lyricsFor = null
@@ -1880,7 +1886,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
      * puluhan request artwork-nya, supaya tidak bersaing dengan Home.
      */
     fun prefetchExploreCharts() {
-        if (exploreRequested) return
+        if (exploreRequested || AppSettings.dataSaverActiveOnMetered) return
         startExploreCharts()
     }
 
@@ -3320,6 +3326,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
      * own audio by default; catalogue matching is only requested manually.
      */
     private fun prefetchTopResult(rows: List<SearchResult>) {
+        if (AppSettings.dataSaverActiveOnMetered) return
         val song = rows.firstNotNullOfOrNull {
             when (it) {
                 is SearchResult.TopTrack -> it.song

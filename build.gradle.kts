@@ -32,9 +32,9 @@ plugins {
  * No "v" in the name — the in-app updater reads it as a number; the "v" is the
  * release tag's alone.
  */
-// Keep upgrades monotonic for devices already running versionCode 48.
-extra["audifyVersionCode"] = 49
-extra["audifyVersionName"] = "1.9.7"
+// Keep upgrades monotonic for devices already running versionCode 49.
+extra["audifyVersionCode"] = 50
+extra["audifyVersionName"] = "1.9.8"
 
 /*
  * Bump this by hand before cutting each sideloaded test build ("beta2",

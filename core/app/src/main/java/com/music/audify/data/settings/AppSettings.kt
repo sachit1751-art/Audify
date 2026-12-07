@@ -16,6 +16,7 @@ import com.music.audify.auth.AuthStore
 import com.music.audify.data.canvas.SpotifyToken
 import com.music.audify.data.lyrics.LyricsSource
 import com.music.audify.data.model.HOME_SLOT_MOODS
+import com.music.audify.data.model.ArtworkRequestPolicy
 import com.music.audify.data.model.homeShelfKey
 import com.music.audify.data.model.HOME_SLOT_TOP_PICKS
 import com.music.audify.data.model.HomeLayout
@@ -530,6 +531,9 @@ object AppSettings {
      */
     val audioQualityWifi = MutableStateFlow(AudioQuality.LOSSLESS)
     val audioQualityCellular = MutableStateFlow(AudioQuality.LOSSLESS)
+
+    /** Master data-saving policy. It only applies its stricter rules on metered networks. */
+    val dataSaverEnabled = MutableStateFlow(false)
 
     /** Allowed duration difference when replacing a playing stream with one from a source. */
     val upgradeLengthSlackSeconds = MutableStateFlow(DEFAULT_UPGRADE_LENGTH_SLACK_SECONDS)
@@ -1221,6 +1225,9 @@ object AppSettings {
      */
     val pinnedPlaylists = MutableStateFlow<List<String>>(emptyList())
 
+    /** Home-feed playlists hidden on this device, keyed by provider browse id. */
+    val hiddenHomePlaylists = MutableStateFlow<Map<String, String>>(emptyMap())
+
     /** How many playlists [pinnedPlaylists] can hold at once. */
     const val MAX_PINNED_PLAYLISTS = 6
 
@@ -1383,6 +1390,10 @@ object AppSettings {
      */
     val streamCeilingOverride = MutableStateFlow<AudioQuality?>(null)
 
+    /** The master switch is intentionally dormant on unmetered connections. */
+    val dataSaverActiveOnMetered: Boolean
+        get() = dataSaverEnabled.value && meteredConnection.value == true
+
     /** The ceiling that applies to a stream started right now. */
     val effectiveAudioQuality: AudioQuality
         get() = ceilingFor(
@@ -1390,7 +1401,11 @@ object AppSettings {
             cellular = audioQualityCellular.value,
             metered = meteredConnection.value,
             override = streamCeilingOverride.value,
-        )
+        ).let { selected ->
+            if (dataSaverActiveOnMetered && selected.ordinal > AudioQuality.LOW.ordinal) {
+                AudioQuality.LOW
+            } else selected
+        }
 
     /**
      * [effectiveAudioQuality] from values a caller already holds — a screen
@@ -1416,7 +1431,7 @@ object AppSettings {
      * would blame a Wi-Fi setting for an outage.
      */
     val downloadsAllowedNow: Boolean
-        get() = !wifiOnlyDownloads.value || meteredConnection.value != true
+        get() = meteredConnection.value != true || (!wifiOnlyDownloads.value && !dataSaverActiveOnMetered)
 
     /**
      * [authStore] is the application's own, passed in rather than opened again:
@@ -1805,6 +1820,7 @@ object AppSettings {
         migrateDownloadQuality()
         downloadQuality.value = readDownloadQuality()
         wifiOnlyDownloads.value = prefs.getBoolean(KEY_WIFI_ONLY_DOWNLOADS, true)
+        dataSaverEnabled.value = prefs.getBoolean(KEY_DATA_SAVER_ENABLED, false)
         automaticUpdateChecks.value = prefs.getBoolean(KEY_AUTOMATIC_UPDATE_CHECKS, true)
         includePreReleaseUpdates.value = prefs.getBoolean(KEY_INCLUDE_PRERELEASE_UPDATES, false)
         betaUpdatesEnabled.value = prefs.getBoolean(KEY_BETA_UPDATES_ENABLED, false)
@@ -2085,6 +2101,7 @@ object AppSettings {
             webdavPassword.value,
         )
         pinnedPlaylists.value = readPinnedPlaylists()
+        hiddenHomePlaylists.value = readHiddenHomePlaylists()
         pinnedCards.value = readPinnedCards()
         // Remove stale profile metadata from the retired user-token integration.
         prefs.edit {
@@ -2197,6 +2214,7 @@ object AppSettings {
             meteredConnection.value = runCatching {
                 if (manager.activeNetwork == null) null else manager.isActiveNetworkMetered
             }.getOrNull()
+            updateArtworkRequestPolicy()
         }
         refresh()
         runCatching {
@@ -2211,6 +2229,10 @@ object AppSettings {
                 },
             )
         }
+    }
+
+    private fun updateArtworkRequestPolicy() {
+        ArtworkRequestPolicy.maxPixels = if (dataSaverActiveOnMetered) 256 else null
     }
 
     fun setAutoplay(value: Boolean) {
@@ -2255,6 +2277,12 @@ object AppSettings {
     fun setWifiOnlyDownloads(value: Boolean) {
         wifiOnlyDownloads.value = value
         prefs.edit {putBoolean(KEY_WIFI_ONLY_DOWNLOADS, value)}
+    }
+
+    fun setDataSaverEnabled(value: Boolean) {
+        dataSaverEnabled.value = value
+        prefs.edit { putBoolean(KEY_DATA_SAVER_ENABLED, value) }
+        updateArtworkRequestPolicy()
     }
 
     fun setAutomaticUpdateChecks(value: Boolean) {
@@ -3666,6 +3694,32 @@ object AppSettings {
         return pinned
     }
 
+    fun hideHomePlaylist(browseId: String, title: String) {
+        if (browseId.isBlank()) return
+        val updated = LinkedHashMap(hiddenHomePlaylists.value).apply { put(browseId, title) }
+        hiddenHomePlaylists.value = updated
+        val json = org.json.JSONObject()
+        updated.forEach { (id, name) -> json.put(id, name) }
+        prefs.edit { putString(KEY_HIDDEN_HOME_PLAYLISTS, json.toString()) }
+    }
+
+    fun restoreHomePlaylist(browseId: String) {
+        if (browseId !in hiddenHomePlaylists.value) return
+        val updated = LinkedHashMap(hiddenHomePlaylists.value).apply { remove(browseId) }
+        hiddenHomePlaylists.value = updated
+        val json = org.json.JSONObject()
+        updated.forEach { (id, name) -> json.put(id, name) }
+        prefs.edit { putString(KEY_HIDDEN_HOME_PLAYLISTS, json.toString()) }
+    }
+
+    private fun readHiddenHomePlaylists(): Map<String, String> {
+        val raw = prefs.getString(KEY_HIDDEN_HOME_PLAYLISTS, null) ?: return emptyMap()
+        return runCatching {
+            val json = org.json.JSONObject(raw)
+            buildMap { json.keys().forEach { id -> json.optString(id).takeIf(String::isNotBlank)?.let { put(id, it) } } }
+        }.getOrDefault(emptyMap())
+    }
+
     private fun readDetailSongSorts(): Map<String, SongSort> =
         prefs.getString(KEY_DETAIL_SONG_SORTS, null)
             ?.split(",")
@@ -3838,6 +3892,7 @@ object AppSettings {
     private const val KEY_UPGRADE_LENGTH_SLACK_SECONDS = "upgrade_length_slack_seconds"
     private const val KEY_QUALITY_DOWNLOAD = "audio_quality_download"
     private const val KEY_WIFI_ONLY_DOWNLOADS = "wifi_only_downloads"
+    private const val KEY_DATA_SAVER_ENABLED = "data_saver_enabled"
     private const val KEY_AUTOMATIC_UPDATE_CHECKS = "automatic_update_checks"
     private const val KEY_INCLUDE_PRERELEASE_UPDATES = "include_prerelease_updates"
     private const val KEY_BETA_UPDATES_ENABLED = "beta_updates_enabled"
@@ -4009,6 +4064,7 @@ object AppSettings {
     private const val KEY_SMB_USERNAME = "smb_username"
     private const val KEY_PINNED_PLAYLISTS = "pinned_playlists"
     private const val KEY_PINNED_CARDS = "pinned_cards"
+    private const val KEY_HIDDEN_HOME_PLAYLISTS = "hidden_home_playlists"
 
     private const val KEY_LASTFM_ENABLED = "lastfm_enabled"
     private const val KEY_LASTFM_USERNAME = "lastfm_username"

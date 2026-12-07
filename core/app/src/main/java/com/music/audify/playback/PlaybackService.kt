@@ -1448,13 +1448,26 @@ class PlaybackService : MediaLibraryService() {
                 AppSettings.audioQualityCellular,
                 AppSettings.meteredConnection,
                 AppSettings.streamCeilingOverride,
-            ) { _, _, _, _ -> AppSettings.effectiveAudioQuality }
+                AppSettings.dataSaverEnabled,
+            ) { _, _, _, _, _ -> AppSettings.effectiveAudioQuality }
                 .distinctUntilChanged()
                 .collect { ceiling ->
                     val lost = SourceKind.entries.filter { previous.permits(it) && !ceiling.permits(it) }
                     previous = ceiling
                     if (lost.isNotEmpty()) onCeilingLowered(ceiling, lost)
                 }
+        }
+        scope.launch {
+            combine(AppSettings.dataSaverEnabled, AppSettings.meteredConnection) { enabled, metered ->
+                enabled && metered == true
+            }.distinctUntilChanged().collect { active ->
+                if (active) {
+                    cancelPrefetch()
+                    AudioCache.cancelDirect()
+                } else {
+                    player?.takeIf { it.isPlaying }?.let(::prefetchAround)
+                }
+            }
         }
 
         val streamResolver = ResolvingDataSource.Resolver { dataSpec ->
@@ -6571,6 +6584,12 @@ class PlaybackService : MediaLibraryService() {
      * tracks is more than it does anything with, but it decides that, not this.
      */
     private fun prefetchAround(player: ExoPlayer) {
+        // On a metered connection, Data Saver keeps read-ahead to the track
+        // currently requested. This also covers Direct Source Stream's window.
+        if (AppSettings.dataSaverActiveOnMetered) {
+            cancelPrefetch()
+            return
+        }
         // Direct Source Stream reads ahead from its own window instead — see
         // [driveDirectWindow]. Anything the ordinary read-ahead had running
         // for the old queue is dropped with it.
@@ -6725,6 +6744,10 @@ class PlaybackService : MediaLibraryService() {
             if (crossfade?.isTransitioning() == true) spare?.currentMediaItem?.mediaId?.let(::add)
         }
         if (DirectSourceGate.onPlaying(audible)) AudioCache.cancelDirect()
+        if (AppSettings.dataSaverActiveOnMetered) {
+            AudioCache.cancelDirect()
+            return
+        }
         if (!DirectSourceGate.isActive() || !exoPlayer.isPlaying) return
         if (SystemClock.elapsedRealtime() - lastSeekAt < SEEK_SETTLE_MS) return
         val current = exoPlayer.currentMediaItem ?: return
@@ -8190,7 +8213,7 @@ class PlaybackService : MediaLibraryService() {
             if (localUri != null) {
                 lines = EmbeddedLyrics.forUri(this@PlaybackService, localUri)
             }
-            if (lines == null) {
+            if (lines == null && !(AppSettings.dataSaverEnabled.value && AppSettings.meteredConnection.value == true)) {
                 val found = LyricsRepository.lyrics(
                     videoId = currentSong.videoId,
                     title = currentSong.title,

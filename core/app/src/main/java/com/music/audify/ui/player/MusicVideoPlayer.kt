@@ -52,6 +52,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -145,6 +146,17 @@ object MusicVideoEngine {
                 streams.clear()
                 refused.clear()
                 refresh()
+            }
+        }
+        scope.launch {
+            combine(AppSettings.dataSaverEnabled, AppSettings.meteredConnection) { enabled, metered ->
+                enabled && metered == true
+            }.drop(1).collect {
+                val id = loadedId ?: return@collect
+                if (surfaces.isEmpty()) return@collect
+                streams.remove(id)
+                stepDown.remove(id)
+                load(id)
             }
         }
     }
@@ -367,9 +379,18 @@ object MusicVideoEngine {
     /** The height asked for: the held one, else what Auto opens at for this connection. */
     private fun capFor(videoId: String): Int {
         val metered = AppSettings.meteredConnection.value == true
-        val auto = if (metered) METERED_HEIGHT else AUTO_HEIGHT
+        val dataSaver = AppSettings.dataSaverActiveOnMetered
+        val auto = when {
+            dataSaver -> DATA_SAVER_HEIGHT
+            metered -> METERED_HEIGHT
+            else -> AUTO_HEIGHT
+        }
         val held = _quality.value.held ?: return auto
-        return if (videoId in stepDown) minOf(held, AUTO_HEIGHT) else held
+        return when {
+            dataSaver -> minOf(held, auto)
+            videoId in stepDown -> minOf(held, AUTO_HEIGHT)
+            else -> held
+        }
     }
 
     /** A refusal from googlevideo itself, as opposed to a decoder or network failure. */
@@ -534,6 +555,7 @@ object MusicVideoEngine {
     /** Where Auto opens, as on the web player: the top of YouTube's H.264 ladder. */
     private const val AUTO_HEIGHT = 1080
     private const val METERED_HEIGHT = 480
+    private const val DATA_SAVER_HEIGHT = 360
     private const val KEY_QUALITY = "quality"
 
     /** The same as the audio's: googlevideo's ways of refusing a URL. */

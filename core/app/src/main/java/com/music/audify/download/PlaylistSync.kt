@@ -98,13 +98,19 @@ object PlaylistSync {
             var was: Pair<Boolean, Boolean>? = null
             AppSettings.syncDownloadedPlaylists
                 .combine(AppSettings.downloadLikedSongs) { playlists, liked -> playlists to liked }
-                .combine(AppSettings.wifiOnlyDownloads) { settings, wifiOnly -> settings to wifiOnly }
+                .combine(AppSettings.wifiOnlyDownloads) { settings, wifiOnly ->
+                    Triple(settings.first, settings.second, wifiOnly)
+                }
+                .combine(AppSettings.dataSaverEnabled) { state, dataSaver -> state to dataSaver }
+                .combine(AppSettings.meteredConnection) { state, metered ->
+                    Triple(state.first.first, state.first.second, state.first.third || (state.second && metered == true))
+                }
                 .distinctUntilChanged()
-                .collect { (settings, wifiOnly) ->
-                    val (playlists, liked) = settings
+                .collect { (playlists, liked, requireUnmetered) ->
+                    val settings = playlists to liked
                     val before = was
                     if (playlists || liked) {
-                        schedule(app, wifiOnly, replace = before != null)
+                        schedule(app, wifiOnlyDownloads = requireUnmetered, replace = before != null)
                         val turnedOn = before != null &&
                             ((playlists && !before.first) || (liked && !before.second))
                         if (turnedOn) checkNow(app)
@@ -139,7 +145,7 @@ object PlaylistSync {
      */
     fun checkNow(context: Context, approved: Boolean = false) {
         val request = OneTimeWorkRequestBuilder<PlaylistSyncWorker>()
-            .setConstraints(constraints(AppSettings.wifiOnlyDownloads.value))
+            .setConstraints(constraints(AppSettings.wifiOnlyDownloads.value || AppSettings.dataSaverActiveOnMetered))
             .setInputData(workDataOf(KEY_APPROVED to approved))
             .build()
         val policy = if (approved) ExistingWorkPolicy.REPLACE else ExistingWorkPolicy.KEEP
@@ -148,7 +154,7 @@ object PlaylistSync {
 
     private fun checkLikedSoon(context: Context) {
         val request = OneTimeWorkRequestBuilder<PlaylistSyncWorker>()
-            .setConstraints(constraints(AppSettings.wifiOnlyDownloads.value))
+            .setConstraints(constraints(AppSettings.wifiOnlyDownloads.value || AppSettings.dataSaverActiveOnMetered))
             .setInitialDelay(LIKED_SETTLE_SECONDS, TimeUnit.SECONDS)
             .setInputData(workDataOf(KEY_LIKED_ONLY to true))
             .build()
@@ -162,13 +168,13 @@ object PlaylistSync {
         work.cancelUniqueWork(LIKED_WORK)
     }
 
-    private fun schedule(context: Context, wifiOnly: Boolean, replace: Boolean) {
+    private fun schedule(context: Context, wifiOnlyDownloads: Boolean, replace: Boolean) {
         val request = PeriodicWorkRequestBuilder<PlaylistSyncWorker>(
             PERIOD_HOURS,
             TimeUnit.HOURS,
             FLEX_HOURS,
             TimeUnit.HOURS,
-        ).setConstraints(constraints(wifiOnly)).build()
+        ).setConstraints(constraints(wifiOnlyDownloads)).build()
         WorkManager.getInstance(context).enqueueUniquePeriodicWork(
             PERIODIC_WORK,
             if (replace) ExistingPeriodicWorkPolicy.UPDATE else ExistingPeriodicWorkPolicy.KEEP,

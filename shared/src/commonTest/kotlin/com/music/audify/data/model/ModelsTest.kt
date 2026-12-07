@@ -37,6 +37,23 @@ class ModelsTest {
         )
     }
 
+    @Test
+    fun dataSaverCapsArtworkRequestsWithoutChangingNormalSizing() {
+        try {
+            ArtworkRequestPolicy.maxPixels = 256
+            assertEquals(
+                "https://example.test/w256-h256.jpg",
+                "https://example.test/w120-h120.jpg".artworkAt(720),
+            )
+            assertEquals(
+                "https://yt3.ggpht.com/ytc/AIdro_x123=s256-c",
+                "https://yt3.ggpht.com/ytc/AIdro_x123=s88-c".artworkAt(512),
+            )
+        } finally {
+            ArtworkRequestPolicy.maxPixels = null
+        }
+    }
+
     private fun album(id: String) = ShelfItem(id, "", null, null, id)
     private fun song(id: String) = ShelfItem(id, "", null, id, null)
 

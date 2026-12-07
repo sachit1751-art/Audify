@@ -49,12 +49,14 @@ import androidx.compose.runtime.rememberUpdatedState
 internal fun rememberCanvasArtwork(song: Song): CanvasArtwork? {
     val canvasEnabled by PlayerSettings.animatedCanvas.collectAsStateWithLifecycle()
     val canvasOverCellular by PlayerSettings.canvasOverCellular.collectAsStateWithLifecycle()
+    val dataSaverEnabled by PlayerSettings.dataSaverEnabled.collectAsStateWithLifecycle()
     val prioritizeSpotifyCanvas by PlayerSettings.prioritizeSpotifyCanvas.collectAsStateWithLifecycle()
     val meteredConnection by PlayerSettings.meteredConnection.collectAsStateWithLifecycle()
     // The switch turns the feature off outright; this is the narrower "not
     // over cellular" case — see [PlayerSettings.canvasOverCellular] for why a
     // clip's own loop makes that worth guarding separately from a still image.
-    val canvasAllowedNow = canvasEnabled && (meteredConnection != true || canvasOverCellular)
+    val dataSaverActive = dataSaverEnabled && meteredConnection == true
+    val canvasAllowedNow = canvasEnabled && !dataSaverActive && (meteredConnection != true || canvasOverCellular)
     // Keyed on the song's identity rather than its videoId: a version switch
     // swaps the videoId for another cut of the *same* song, and a canvas is
     // searched for by title and artist — resetting here threw the clip out
@@ -63,7 +65,7 @@ internal fun rememberCanvasArtwork(song: Song): CanvasArtwork? {
     // clean; the same-titled-impostor case is guarded where the clip is
     // adopted, by [CanvasArtwork.matches].
     var canvas by remember(song.title, song.artist) { mutableStateOf<CanvasArtwork?>(null) }
-    LaunchedEffect(song.videoId, song.albumName, canvasEnabled, canvasAllowedNow, prioritizeSpotifyCanvas) {
+    LaunchedEffect(song.videoId, song.albumName, canvasEnabled, canvasAllowedNow, prioritizeSpotifyCanvas, dataSaverActive) {
         if (!canvasAllowedNow) {
             // Fitur hidup tapi data seluler tidak diizinkan: hanya klip yang
             // sudah utuh di cache disk yang diputar. Selain itu, still art.
@@ -542,7 +544,7 @@ internal fun rememberArtworkDissolve(
     val skipFadeNow by rememberUpdatedState(skipFadeMs)
     val mixFadeNow by rememberUpdatedState(mixFadeMs)
     val mixOnlyNow by rememberUpdatedState(coverMixOnly)
-    LaunchedEffect(art) {
+    LaunchedEffect(art, mixing, skipFadeMs, mixFadeMs) {
         if (dissolve.outgoing == null) {
             // Tanpa efek: cover lama ditahan sampai cover baru termuat dan
             // tergambar, lalu diganti seketika tanpa frame kosong.
@@ -570,12 +572,14 @@ internal fun rememberArtworkDissolve(
         // Dinilai ulang saat animasi mulai: flag mix/crossfade bisa menyala sesaat
         // setelah cover berganti, dan cover baru sudah termuat di titik ini.
         dissolve.light = mixOnlyNow && (!mixingNow || skipFadeNow > 0L) && dissolve.frame == null
+        val startProgress = dissolve.progress.coerceIn(0f, 1f)
+        val remaining = (1f - startProgress).coerceAtLeast(0.01f)
         val duration = when {
             // Crossfade next/prev: cover lama melebur ke cover baru selama
             // audio-nya memudar, bukan lebih cepat atau lebih lambat.
-            mixingNow && skipFadeNow > 0L -> skipFadeNow.toInt().coerceIn(400, 6_000)
+            mixingNow && skipFadeNow > 0L -> (skipFadeNow.toInt().coerceIn(400, 6_000) * remaining).toInt().coerceAtLeast(120)
             // Mix/crossfade otomatis: transisi cover sepanjang lama mix-nya.
-            mixingNow && mixFadeNow > 0L -> mixFadeNow.toInt().coerceIn(400, 60_000)
+            mixingNow && mixFadeNow > 0L -> (mixFadeNow.toInt().coerceIn(400, 60_000) * remaining).toInt().coerceAtLeast(120)
             mixingNow -> MIX_DISSOLVE_MS
             dissolve.frame != null -> FRAME_DISSOLVE_MS
             dissolve.light -> LIGHT_DISSOLVE_MS
@@ -600,7 +604,7 @@ internal fun rememberArtworkDissolve(
             return@LaunchedEffect
         }
         val easing = if (dissolve.fluid && dissolve.frame == null) FLUID_EASING else ARTWORK_FLOW_EASING
-        animate(0f, 1f, animationSpec = tween(duration, easing = easing)) { value, _ ->
+        animate(startProgress, 1f, animationSpec = tween(duration, easing = easing)) { value, _ ->
             dissolve.progress = value
         }
         dissolve.finish()

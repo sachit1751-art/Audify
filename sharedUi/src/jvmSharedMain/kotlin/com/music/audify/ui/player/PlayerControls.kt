@@ -369,6 +369,7 @@ internal fun PlaybackQualityLabel(
     if (!showNerdStats) return
     val wifiQuality by PlayerSettings.audioQualityWifi.collectAsStateWithLifecycle()
     val cellularQuality by PlayerSettings.audioQualityCellular.collectAsStateWithLifecycle()
+    val dataSaverEnabled by PlayerSettings.dataSaverEnabled.collectAsStateWithLifecycle()
     val metered by PlayerSettings.meteredConnection.collectAsStateWithLifecycle()
     val ceilingOverride by PlayerSettings.streamCeilingOverride.collectAsStateWithLifecycle()
     val nerdStats by NerdStats.current.collectAsStateWithLifecycle()
@@ -378,9 +379,10 @@ internal fun PlaybackQualityLabel(
     // flight, not on every buffering YouTube track. Override included: while
     // the watch caps the stream nothing lossless is being looked for.
     val chosenQuality = if (metered == true) cellularQuality else wifiQuality
-    val effectiveQuality = ceilingOverride
+    val preferredEffectiveQuality = ceilingOverride
         ?.takeIf { it.ordinal < chosenQuality.ordinal }
         ?: chosenQuality
+    val effectiveQuality = if (dataSaverEnabled && metered == true) AudioQuality.LOW else preferredEffectiveQuality
     // Whether a module is still racing YouTube for this exact track — see
     // [NerdStats.racingLossless]. YouTube can win that race and already be
     // playing while the module lookup is still running detached, and the badge

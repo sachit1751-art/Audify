@@ -303,12 +303,20 @@ fun String?.durationMillis(): Long {
     return (seconds * 1_000).coerceAtLeast(0L)
 }
 
+/** Shared network policy for remote artwork sizing. */
+object ArtworkRequestPolicy {
+    /** Null leaves provider sizing untouched; Data Saver caps remote artwork at 256px. */
+    @Volatile
+    var maxPixels: Int? = null
+}
+
 /** As [Song.artworkAt], for artwork that isn't a track's. */
 fun String?.artworkAt(px: Int): String? {
     if (this == null) return null
-    val sized = this.replace(SIZE_HINT, "w$px-h$px")
+    val requested = ArtworkRequestPolicy.maxPixels?.let { minOf(px, it) } ?: px
+    val sized = this.replace(SIZE_HINT, "w$requested-h$requested")
     return if (isGoogleImageHost(this)) {
-        sized.replace(PARAM_SIZE_HINT, "=s$px")
+        sized.replace(PARAM_SIZE_HINT, "=s$requested")
     } else {
         sized
     }

@@ -13,6 +13,7 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -55,6 +56,7 @@ import androidx.compose.material3.Text
 import org.jetbrains.compose.resources.painterResource
 import com.music.audify.sharedui.resources.Res
 import com.music.audify.sharedui.resources.spotify_logo
+import com.music.audify.sharedui.resources.audify_logo
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -107,7 +109,13 @@ internal fun WelcomeStep(footer: @Composable ColumnScope.() -> Unit) {
         label = "gradientPhase",
     )
     OnboardingPage(
-        badge = { PageBadge(Icons.Rounded.GraphicEq, tint = Onb.Ink) },
+        badge = {
+            Image(
+                painter = painterResource(Res.drawable.audify_logo),
+                contentDescription = "Audify",
+                modifier = Modifier.size(width = 58.dp, height = 39.dp),
+            )
+        },
         title = "Welcome to Audify.",
         subtitle = "Your music. Your world. One place to listen.",
         footer = footer,
@@ -130,6 +138,12 @@ internal fun WelcomeStep(footer: @Composable ColumnScope.() -> Unit) {
             contentAlignment = Alignment.Center,
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Image(
+                    painter = painterResource(Res.drawable.audify_logo),
+                    contentDescription = null,
+                    modifier = Modifier.size(width = 74.dp, height = 49.dp),
+                )
+                Spacer(Modifier.height(8.dp))
                 Text(
                     "AUDIFY",
                     color = Color.White,
@@ -147,7 +161,7 @@ internal fun WelcomeStep(footer: @Composable ColumnScope.() -> Unit) {
                 )
             }
         }
-        Spacer(Modifier.height(18.dp))
+        Spacer(Modifier.height(14.dp))
         Text(
             "A listening experience built around you — discover, connect, and make every session yours.",
             color = Onb.Subtitle,

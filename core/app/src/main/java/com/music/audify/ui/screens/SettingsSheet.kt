@@ -28,6 +28,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -43,6 +44,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -88,6 +92,7 @@ import androidx.compose.material.icons.rounded.Extension
 import androidx.compose.material.icons.rounded.Draw
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.PlaylistPlay
+import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.SignalCellularAlt
 import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.material.icons.rounded.SurroundSound
@@ -287,6 +292,8 @@ fun SettingsScreen(
     section: SettingsCategory? = null,
     /** Opens one category as a page of its own. */
     onOpenSection: (SettingsCategory) -> Unit = {},
+    /** Opens the dedicated grid of playlists hidden from Home. */
+    onOpenHiddenPlaylists: () -> Unit = {},
     /** Opens a choice with more options than its row can show, as a page. */
     onOpenChoice: (SettingsChoiceKind) -> Unit = {},
     /** Opens the dialog that orders and hides Home's rows. */
@@ -389,6 +396,7 @@ fun SettingsScreen(
     val canvasCacheLimitBytes by AppSettings.canvasCacheLimitBytes.collectAsStateWithLifecycle()
     val downloadQuality by AppSettings.downloadQuality.collectAsStateWithLifecycle()
     val wifiOnlyDownloads by AppSettings.wifiOnlyDownloads.collectAsStateWithLifecycle()
+    val dataSaverEnabled by AppSettings.dataSaverEnabled.collectAsStateWithLifecycle()
     val betaUpdatesEnabled by AppSettings.betaUpdatesEnabled.collectAsStateWithLifecycle()
     val automaticUpdateChecks by AppSettings.automaticUpdateChecks.collectAsStateWithLifecycle()
     val includePreReleaseUpdates by AppSettings.includePreReleaseUpdates.collectAsStateWithLifecycle()
@@ -2098,6 +2106,21 @@ fun SettingsScreen(
         val unlimitedLabel = stringResource(R.string.song_cache_unlimited)
         val cacheLimitLabel = if (cacheUnlimited) unlimitedLabel else formatCacheSize(cacheLimitMb)
         if (shows(SettingsCategory.STORAGE)) SearchableSettingsGroup(search, header = stringResource(R.string.storage)) {
+            row("Data Saver", "mobile data", "network", "streaming", "lyrics", "prefetch", "background sync") {
+                SettingsRow(
+                    icon = SfIcons.SignalCellularAlt,
+                    title = "Data Saver",
+                    subtitle = "Reduce streaming quality and pause optional network activity on metered connections.",
+                    badge = "Active on mobile data".takeIf { dataSaverEnabled && metered == true },
+                    trailing = {
+                        IosSwitch(
+                            checked = dataSaverEnabled,
+                            onCheckedChange = AppSettings::setDataSaverEnabled,
+                        )
+                    },
+                    onClick = { AppSettings.setDataSaverEnabled(!dataSaverEnabled) },
+                )
+            }
             LaunchedEffect(Unit) { AudioCache.initAsync(context) }
             StorageUsagePanel(
                 context = context,
@@ -2733,6 +2756,15 @@ fun SettingsScreen(
         }
 
         if (shows(SettingsCategory.ADVANCED)) SearchableSettingsGroup(search, header = stringResource(R.string.advanced_options)) {
+            val hiddenHomePlaylists by AppSettings.hiddenHomePlaylists.collectAsStateWithLifecycle()
+            row("Hidden playlists", "hidden", "restore", "home", "playlist") {
+                SettingsRow(
+                    icon = SfIcons.VisibilityOff,
+                    title = "Hidden playlists",
+                    subtitle = if (hiddenHomePlaylists.isEmpty()) "Playlists you hide from Home will appear here" else "${hiddenHomePlaylists.size} hidden · Tap a playlist to restore it",
+                    onClick = onOpenHiddenPlaylists,
+                )
+            }
             row("Replay onboarding", "setup", "welcome", "first launch", "wizard") {
                 SettingsRow(
                     icon = SfIcons.AutoAwesome,
@@ -3678,19 +3710,11 @@ private fun StorageUsagePanel(
     val hasSelection = selectedBytes > 0L
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     val accent = MaterialTheme.colorScheme.primary
-    val cardColor = MaterialTheme.colorScheme.surfaceContainerLow
     val borderColor = MaterialTheme.colorScheme.outlineVariant
 
     @Composable
-    fun SectionCard(content: @Composable ColumnScope.() -> Unit) {
-        Surface(color = cardColor, shape = RoundedCornerShape(18.dp), border = BorderStroke(1.dp, borderColor), modifier = Modifier.fillMaxWidth()) {
-            Column(modifier = Modifier.padding(16.dp), content = content)
-        }
-    }
-
-    @Composable
     fun CacheRow(checked: Boolean, title: String, detail: String, bytes: Long, onChecked: (Boolean) -> Unit) {
-        Row(modifier = Modifier.fillMaxWidth().heightIn(min = 70.dp).toggleable(value = checked, role = Role.Checkbox, onValueChange = onChecked).padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).toggleable(value = checked, role = Role.Checkbox, onValueChange = onChecked).padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Checkbox(checked = checked, onCheckedChange = null)
             Column(Modifier.weight(1f).padding(start = 8.dp)) {
                 Text(title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
@@ -3704,45 +3728,40 @@ private fun StorageUsagePanel(
         }
     }
 
-    Column(verticalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.fillMaxWidth()) {
-        SectionCard {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text("CACHE CONSUMPTION", style = MaterialTheme.typography.labelSmall, color = muted)
-                Text("Audio limit: ${if (songLimitBytes == AppSettings.UNLIMITED_CACHE_LIMIT_BYTES) "Unlimited" else formatCacheSize((songLimitBytes / (1024 * 1024)).toInt())}", style = MaterialTheme.typography.labelSmall, color = muted)
-            }
-            Text(formatStoredBytes(totalBytes), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-            Text("Measured space used by audio, artwork and animated-cover caches.", style = MaterialTheme.typography.bodySmall, color = muted)
-            Spacer(Modifier.height(12.dp))
-            Row(Modifier.fillMaxWidth().height(10.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainerHighest)) {
-                if (totalBytes > 0L) {
-                    if (songBytes > 0) Box(Modifier.weight(songBytes.toFloat()).fillMaxSize().background(MaterialTheme.colorScheme.primary))
-                    if (artworkBytes > 0) Box(Modifier.weight(artworkBytes.toFloat()).fillMaxSize().background(MaterialTheme.colorScheme.tertiary))
-                    if (clipBytes > 0) Box(Modifier.weight(clipBytes.toFloat()).fillMaxSize().background(MaterialTheme.colorScheme.secondary))
-                }
-            }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("? Songs", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
-                Text("? Artwork", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.tertiary)
-                Text("? Animated clips", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary)
+    Column(
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        // SearchableSettingsGroup already supplies the same inset surface used
+        // by every other Settings category. Keep all storage content inside it;
+        // don't let the summary or controls run flush against the card edge.
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 12.dp)
+            .clip(RoundedCornerShape(18.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainerLow)
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.34f), RoundedCornerShape(18.dp))
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+    ) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Text("Cache used", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Text(formatStoredBytes(totalBytes), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+        }
+        Text("Audio, artwork and animated covers", style = MaterialTheme.typography.bodySmall, color = muted)
+        Row(Modifier.fillMaxWidth().height(7.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainerHighest)) {
+            if (totalBytes > 0L) {
+                if (songBytes > 0) Box(Modifier.weight(songBytes.toFloat()).fillMaxSize().background(MaterialTheme.colorScheme.primary))
+                if (artworkBytes > 0) Box(Modifier.weight(artworkBytes.toFloat()).fillMaxSize().background(MaterialTheme.colorScheme.tertiary))
+                if (clipBytes > 0) Box(Modifier.weight(clipBytes.toFloat()).fillMaxSize().background(MaterialTheme.colorScheme.secondary))
             }
         }
+        Text("Audio cache limit: ${if (songLimitBytes == AppSettings.UNLIMITED_CACHE_LIMIT_BYTES) "Unlimited" else formatCacheSize((songLimitBytes / (1024 * 1024)).toInt())}", style = MaterialTheme.typography.labelSmall, color = muted)
+        RowDivider()
 
-        SectionCard {
-            CacheRow(selectedSongs, "Song audio cache", "$songCount cached tracks", songBytes) { selectedSongs = it }
-            HorizontalDivider(color = borderColor)
-            CacheRow(selectedArtwork, "Album & artist artwork", "$artworkCount cached image files", artworkBytes) { selectedArtwork = it }
-            HorizontalDivider(color = borderColor)
-            CacheRow(selectedClips, "Animated cover clips", "$clipCount cached video clips", clipBytes) { selectedClips = it }
-            HorizontalDivider(color = borderColor)
-            Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Rounded.Info, null, tint = muted)
-                Column(Modifier.weight(1f).padding(start = 12.dp)) {
-                    Text("Synced lyrics & metadata", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = muted)
-                    Text("No separate disposable lyrics cache is stored.", style = MaterialTheme.typography.bodySmall, color = muted)
-                }
-                Text("?", color = muted)
-            }
-        }
+        CacheRow(selectedSongs, "Song audio", "$songCount cached tracks", songBytes) { selectedSongs = it }
+        RowDivider()
+        CacheRow(selectedArtwork, "Artwork", "$artworkCount cached images", artworkBytes) { selectedArtwork = it }
+        RowDivider()
+        CacheRow(selectedClips, "Animated covers", "$clipCount cached clips", clipBytes) { selectedClips = it }
+        Text("Synced lyrics and metadata are not stored in a separate disposable cache.", style = MaterialTheme.typography.bodySmall, color = muted, modifier = Modifier.padding(vertical = 4.dp))
 
         androidx.compose.material3.Button(
             onClick = {
@@ -3765,53 +3784,60 @@ private fun StorageUsagePanel(
             },
             enabled = hasSelection,
             colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = accent, contentColor = MaterialTheme.colorScheme.onPrimary),
-            modifier = Modifier.fillMaxWidth().height(50.dp), shape = RoundedCornerShape(15.dp),
-        ) { Text(if (hasSelection) "Clear selected  ?  ${formatStoredBytes(selectedBytes)}" else "Select caches to clear", fontWeight = FontWeight.Bold) }
-        Text("Cached media can be downloaded again while browsing or playing. Saved downloads and playlists are not affected.", style = MaterialTheme.typography.bodySmall, color = muted, textAlign = TextAlign.Center, modifier = Modifier.padding(horizontal = 8.dp))
+            modifier = Modifier.fillMaxWidth().height(48.dp), shape = RoundedCornerShape(12.dp),
+        ) { Text(if (hasSelection) "Clear selected · ${formatStoredBytes(selectedBytes)}" else "Select caches to clear") }
+        Text("Saved downloads and playlists are not affected.", style = MaterialTheme.typography.bodySmall, color = muted)
         statusMessage?.let { Text(it, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall) }
 
-        SectionCard {
-            Text("Song cache limit", fontWeight = FontWeight.SemiBold)
-            Text(if (songSlider >= 10752f) "Unlimited" else formatCacheSize(songSlider.toInt()), color = accent, style = MaterialTheme.typography.labelLarge)
-            Text("Maximum disk space for cached audio. Lowering the limit evicts least-recently-used entries.", color = muted, style = MaterialTheme.typography.bodySmall)
-            Slider(value = songSlider, onValueChange = { songSlider = it }, valueRange = 512f..10752f, steps = 39, onValueChangeFinished = {
+        RowDivider()
+        Text("Song cache limit", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+        Text(if (songSlider >= 10752f) "Unlimited" else formatCacheSize(songSlider.toInt()), color = accent, style = MaterialTheme.typography.labelLarge)
+        IosSlider(
+            value = songSlider,
+            onValueChange = { songSlider = it },
+            valueRange = 512f..10752f,
+            steps = 39,
+            onValueChangeFinished = {
                 onSongLimitSelected(if (songSlider >= 10752f) AppSettings.UNLIMITED_CACHE_LIMIT_BYTES else songSlider.toLong() * 1024 * 1024)
-            })
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("512 MB", color = muted, style = MaterialTheme.typography.labelSmall); Text("2 GB", color = muted, style = MaterialTheme.typography.labelSmall)
-                Text("4 GB", color = muted, style = MaterialTheme.typography.labelSmall); Text("10 GB+", color = muted, style = MaterialTheme.typography.labelSmall)
-            }
-            HorizontalDivider(color = borderColor, modifier = Modifier.padding(vertical = 10.dp))
-            Text("Animated cover cache limit", fontWeight = FontWeight.SemiBold)
-            Text(formatCacheSize(clipSlider.toInt()), color = accent, style = MaterialTheme.typography.labelLarge)
-            Text("Maximum disk space reserved for looping cover videos.", color = muted, style = MaterialTheme.typography.bodySmall)
-            Slider(value = clipSlider, onValueChange = { clipSlider = it }, valueRange = 128f..5120f, steps = 38,
-                onValueChangeFinished = { onCanvasLimitSelected(clipSlider.toLong() * 1024 * 1024) })
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("128 MB", color = muted, style = MaterialTheme.typography.labelSmall); Text("1 GB", color = muted, style = MaterialTheme.typography.labelSmall)
-                Text("2.5 GB", color = muted, style = MaterialTheme.typography.labelSmall); Text("5 GB", color = muted, style = MaterialTheme.typography.labelSmall)
-            }
+            },
+            modifier = Modifier.fillMaxWidth(),
+            activeColor = accent,
+        )
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text("512 MB", color = muted, style = MaterialTheme.typography.labelSmall); Text("10 GB+", color = muted, style = MaterialTheme.typography.labelSmall)
+        }
+        RowDivider()
+        Text("Animated cover cache limit", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+        Text(formatCacheSize(clipSlider.toInt()), color = accent, style = MaterialTheme.typography.labelLarge)
+        IosSlider(
+            value = clipSlider,
+            onValueChange = { clipSlider = it },
+            valueRange = 128f..5120f,
+            steps = 38,
+            onValueChangeFinished = { onCanvasLimitSelected(clipSlider.toLong() * 1024 * 1024) },
+            modifier = Modifier.fillMaxWidth(),
+            activeColor = accent,
+        )
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text("128 MB", color = muted, style = MaterialTheme.typography.labelSmall); Text("5 GB", color = muted, style = MaterialTheme.typography.labelSmall)
         }
 
-        SectionCard {
+        RowDivider()
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Rounded.DeleteSweep, null, tint = muted)
-                Column(Modifier.weight(1f).padding(start = 12.dp)) {
-                    Text("Auto-remove cached media", fontWeight = FontWeight.SemiBold)
-                    Text("Prune expired temporary artwork and analysis cache.", style = MaterialTheme.typography.bodySmall, color = muted)
+                Column(Modifier.weight(1f)) {
+                    Text("Automatic cleanup", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
+                    Text("Remove expired temporary cache files.", style = MaterialTheme.typography.bodySmall, color = muted)
                 }
                 IosSwitch(checked = automaticCleanup, onCheckedChange = AppSettings::setAutomaticCacheCleanup)
             }
-            HorizontalDivider(color = borderColor, modifier = Modifier.padding(vertical = 8.dp))
-            Row(Modifier.fillMaxWidth().clickable { showCleanupOptions = !showCleanupOptions }, verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Rounded.DeleteSweep, null, tint = muted)
-                Column(Modifier.weight(1f).padding(start = 12.dp)) {
+            Row(Modifier.fillMaxWidth().clickable { showCleanupOptions = !showCleanupOptions }.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
                     Text("Clear temporary caches", fontWeight = FontWeight.SemiBold)
-                    Text("Remove expired artwork and temporary media.", style = MaterialTheme.typography.bodySmall, color = muted)
+                    Text("Clean items unused for 30 days", style = MaterialTheme.typography.bodySmall, color = muted)
                 }
                 Icon(Icons.Rounded.ChevronRight, null, tint = muted)
             }
-            if (showCleanupOptions) TextButton(onClick = {
+            if (showCleanupOptions) androidx.compose.material3.Button(onClick = {
                 scope.launch {
                     CacheCleanupScheduler.runNow(context)
                     withContext(Dispatchers.IO) {
@@ -3821,24 +3847,31 @@ private fun StorageUsagePanel(
                     statusMessage = "Expired temporary media cleaned"
                     showCleanupOptions = false
                 }
-            }) { Text("Clean items unused for 30 days") }
-            HorizontalDivider(color = borderColor, modifier = Modifier.padding(vertical = 8.dp))
+            }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp)) { Text("Run cleanup now") }
+            RowDivider()
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text("Clear song cache", fontWeight = FontWeight.SemiBold)
                     Text("Remove cached audio only", style = MaterialTheme.typography.bodySmall, color = muted)
                 }
-                TextButton(onClick = { pendingClearCategory = "songs" }) { Text("Clear") }
+                androidx.compose.material3.Button(
+                    onClick = { pendingClearCategory = "songs" },
+                    shape = RoundedCornerShape(10.dp),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                ) { Text("Clear") }
             }
-            HorizontalDivider(color = borderColor)
+            RowDivider()
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text("Clear artwork cache", fontWeight = FontWeight.SemiBold)
                     Text("Remove cached images only", style = MaterialTheme.typography.bodySmall, color = muted)
                 }
-                TextButton(onClick = { pendingClearCategory = "artwork" }) { Text("Clear") }
+                androidx.compose.material3.Button(
+                    onClick = { pendingClearCategory = "artwork" },
+                    shape = RoundedCornerShape(10.dp),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                ) { Text("Clear") }
             }
-        }
     }
 
     pendingClearCategory?.let { category ->
@@ -3862,6 +3895,80 @@ private fun StorageUsagePanel(
             },
             dismissButton = { TextButton(onClick = { pendingClearCategory = null }) { Text("Cancel") } },
         )
+    }
+}
+
+/** A dedicated, playable grid for playlists hidden from the Home feed. */
+@Composable
+fun HiddenPlaylistsScreen(
+    contentPadding: PaddingValues,
+    onOpenPlaylist: (browseId: String, title: String) -> Unit,
+) {
+    val hiddenPlaylists by AppSettings.hiddenHomePlaylists.collectAsStateWithLifecycle()
+    if (hiddenPlaylists.isEmpty()) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(contentPadding)
+                .padding(horizontal = 20.dp, vertical = 24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            Icon(SfIcons.PlaylistPlay, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(42.dp))
+            Spacer(Modifier.height(12.dp))
+            Text("No hidden playlists", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Text("Playlists you hide from Home will appear here.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        return
+    }
+
+    LazyVerticalGrid(
+        columns = GridCells.Fixed(2),
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = contentPadding,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        items(hiddenPlaylists.toList(), key = { it.first }) { (browseId, title) ->
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(MaterialTheme.colorScheme.surfaceContainerLow)
+                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.34f), RoundedCornerShape(16.dp))
+                    .clickable { onOpenPlaylist(browseId, title) }
+                    .padding(12.dp),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .aspectRatio(1f)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(SfIcons.PlaylistPlay, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(42.dp))
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .padding(8.dp)
+                            .size(34.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.primary),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(Icons.Rounded.PlayArrow, contentDescription = "Open playlist", tint = MaterialTheme.colorScheme.onPrimary)
+                    }
+                }
+                Spacer(Modifier.height(10.dp))
+                Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, minLines = 2)
+                Text("Playlist · Hidden from Home", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                TextButton(
+                    onClick = { AppSettings.restoreHomePlaylist(browseId) },
+                    contentPadding = PaddingValues(horizontal = 0.dp, vertical = 4.dp),
+                ) { Text("Restore to Home") }
+            }
+        }
     }
 }
 

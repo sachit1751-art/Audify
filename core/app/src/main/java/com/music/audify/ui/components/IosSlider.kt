@@ -68,6 +68,7 @@ fun IosSlider(
     enabled: Boolean = true,
     activeColor: Color? = null,
     inactiveColor: Color? = null,
+    onValueChangeFinished: (() -> Unit)? = null,
 ) {
     val density = LocalDensity.current
     val dark = MaterialTheme.colorScheme.background.luminance() < 0.5f
@@ -82,6 +83,7 @@ fun IosSlider(
     val thumbWidthPx = with(density) { SliderThumbWidth.toPx() }
     val scope = rememberCoroutineScope()
     val latestOnValueChange by rememberUpdatedState(onValueChange)
+    val latestOnValueChangeFinished by rememberUpdatedState(onValueChangeFinished)
 
     var widthPx by remember { mutableFloatStateOf(0f) }
     var didDrag by remember { mutableStateOf(false) }
@@ -135,6 +137,7 @@ fun IosSlider(
                     latestOnValueChange(v)
                 }
                 didDrag = false
+                latestOnValueChangeFinished?.invoke()
             },
             onDragCancelled = { didDrag = false },
         )

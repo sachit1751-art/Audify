@@ -877,6 +877,7 @@ private fun AudifyApp(
     var creatingOfflinePlaylist by remember { mutableStateOf(false) }
     var showSpotifyImportDialog by remember { mutableStateOf(false) }
     var browseActions by remember { mutableStateOf<BrowseTarget?>(null) }
+    var homeHideCandidateId by remember { mutableStateOf<String?>(null) }
     var browseMenuOrigin by remember { mutableStateOf<HeldItem?>(null) }
     var browseMenuAnchor by remember { mutableStateOf<Rect?>(null) }
     var browseRenameInSheet by remember { mutableStateOf(false) }
@@ -955,6 +956,7 @@ private fun AudifyApp(
     val hideHomeBranding by AppSettings.hideHomeBranding.collectAsStateWithLifecycle()
     val hideHomeVideos by AppSettings.hideHomeVideos.collectAsStateWithLifecycle()
     val hideExplicitContent by AppSettings.hideExplicitContent.collectAsStateWithLifecycle()
+    val hiddenHomePlaylists by AppSettings.hiddenHomePlaylists.collectAsStateWithLifecycle()
     val hideHomeMoods by AppSettings.hideHomeMoods.collectAsStateWithLifecycle()
     val dismissHomeSignInBanner by AppSettings.dismissHomeSignInBanner.collectAsStateWithLifecycle()
     val homeLayout by AppSettings.homeLayout.collectAsStateWithLifecycle()
@@ -968,10 +970,18 @@ private fun AudifyApp(
     }
     val libraryArtistsRow by AppSettings.libraryArtistsRow.collectAsStateWithLifecycle()
     val libraryLayout by AppSettings.libraryLayout.collectAsStateWithLifecycle()
-    val visibleHomeState = remember(homeState, hideHomeVideos, hideHomeRecents, hideExplicitContent) {
+    val visibleHomeState = remember(homeState, hideHomeVideos, hideHomeRecents, hideExplicitContent, hiddenHomePlaylists) {
         val loaded = homeState as? UiState.Success
-        if (loaded != null && (hideHomeVideos || hideHomeRecents || hideExplicitContent)) {
+        if (loaded != null && (hideHomeVideos || hideHomeRecents || hideExplicitContent || hiddenHomePlaylists.isNotEmpty())) {
             var shelves = loaded.data
+            if (hiddenHomePlaylists.isNotEmpty()) {
+                shelves = shelves.mapNotNull { shelf ->
+                    val visible = shelf.items.filterNot { item ->
+                        item.videoId == null && item.browseId != null && item.browseId in hiddenHomePlaylists
+                    }
+                    shelf.copy(items = visible).takeIf { visible.isNotEmpty() }
+                }
+            }
             if (hideHomeRecents) shelves = shelves.filterNot { it.title == YtMusicRepository.RECENT_TITLE }
             if (hideHomeVideos) shelves = shelves.withoutVideosPreservingQuickPicks()
             if (hideExplicitContent) {
@@ -1009,12 +1019,16 @@ private fun AudifyApp(
     val searchSource by viewModel.searchSource.collectAsStateWithLifecycle()
     val libraryResults by viewModel.libraryResults.collectAsStateWithLifecycle()
     val addonResults by viewModel.addonResults.collectAsStateWithLifecycle()
+    val dataSaverEnabled by AppSettings.dataSaverEnabled.collectAsStateWithLifecycle()
+    val meteredForQuality by AppSettings.meteredConnection.collectAsStateWithLifecycle()
     val addonCeiling = AppSettings.ceilingFor(
         wifi = AppSettings.audioQualityWifi.collectAsStateWithLifecycle().value,
         cellular = AppSettings.audioQualityCellular.collectAsStateWithLifecycle().value,
         metered = AppSettings.meteredConnection.collectAsStateWithLifecycle().value,
         override = AppSettings.streamCeilingOverride.collectAsStateWithLifecycle().value,
-    )
+    ).let { selected ->
+        if (dataSaverEnabled && meteredForQuality == true) com.music.audify.data.settings.AudioQuality.LOW else selected
+    }
     val signedIn by viewModel.signedIn.collectAsStateWithLifecycle()
     val incomingJamInvite by JamInviteLink.pending.collectAsStateWithLifecycle()
     var activeJamInviteCode by rememberSaveable { mutableStateOf<String?>(null) }
@@ -2825,7 +2839,8 @@ private fun AudifyApp(
                                     is AppDestination.PrimaryTab -> index == settingsTabIndex
                                     is AppDestination.Route -> entry.route == AppRoute.Settings ||
                                         entry.route is AppRoute.SettingsSection ||
-                                        entry.route is AppRoute.SettingsChoice
+                                        entry.route is AppRoute.SettingsChoice ||
+                                        entry.route == AppRoute.HiddenPlaylists
                                     else -> false
                                 }
                                 val settingsPageSwap = initial.isSettingsDestination() && target.isSettingsDestination()
@@ -3119,7 +3134,20 @@ private fun AudifyApp(
                                         onChosen = { navigator.pop() },
                                         contentPadding = listPadding,
                                     )
-                                } else if (pageRoute is AppRoute.SettingsChoice) {
+                                    } else if (pageRoute == AppRoute.HiddenPlaylists) {
+                                        com.music.audify.ui.screens.HiddenPlaylistsScreen(
+                                            contentPadding = listPadding,
+                                            onOpenPlaylist = { browseId, title ->
+                                                viewModel.openDetail(
+                                                    browseId = browseId,
+                                                    title = title,
+                                                    subtitle = "Playlist",
+                                                    thumbnailUrl = null,
+                                                    type = BrowseType.PLAYLIST,
+                                                )
+                                            },
+                                        )
+                                    } else if (pageRoute is AppRoute.SettingsChoice) {
                                     SettingsChoicePage(
                                         choice = pageRoute.choice,
                                         onChosen = { navigator.pop() },
@@ -3131,6 +3159,7 @@ private fun AudifyApp(
                                     SettingsScreen(
                                         section = (pageRoute as? AppRoute.SettingsSection)?.category,
                                         onOpenSection = { navigator.push(AppRoute.SettingsSection(it)) },
+                                        onOpenHiddenPlaylists = { navigator.push(AppRoute.HiddenPlaylists) },
                                         onOpenChoice = { navigator.push(AppRoute.SettingsChoice(it)) },
                                         windowWidth = windowWidth,
                                         signedIn = signedIn,
@@ -3469,7 +3498,10 @@ private fun AudifyApp(
                                                 )
                                             }
                                         },
-                                        onItemLongPress = onShelfLongPress,
+                                        onItemLongPress = { item ->
+                                            homeHideCandidateId = item.browseId?.takeIf { item.videoId == null }
+                                            onShelfLongPress(item)
+                                        },
                                         onRetry = viewModel::loadHome,
                                         refreshing = MainViewModel.Feed.HOME in refreshing,
                                         onRefresh = { viewModel.refresh(MainViewModel.Feed.HOME) },
@@ -3942,6 +3974,7 @@ private fun AudifyApp(
                         AppRoute.Settings -> stringResource(R.string.settings)
                         is AppRoute.SettingsSection -> stringResource(route.category.title)
                         is AppRoute.SettingsChoice -> stringResource(route.choice.title)
+                        AppRoute.HiddenPlaylists -> "Hidden playlists"
                         AppRoute.EqualizerPresets -> stringResource(R.string.equalizer_preset)
                         AppRoute.Replay -> stringResource(R.string.replay)
                         AppRoute.SmartPlaylists, AppRoute.SmartPlaylistCreate, is AppRoute.SmartPlaylistDetail -> stringResource(R.string.smart_playlists)
@@ -3969,6 +4002,7 @@ private fun AudifyApp(
                                 com.music.audify.ui.screens.settingsCategoryBarTitle(route.category)
                             is AppRoute.SettingsChoice ->
                                 com.music.audify.ui.screens.settingsChoiceBarTitle(route.choice)
+                            AppRoute.HiddenPlaylists -> "Hidden playlists"
                             AppRoute.AccountScrobbling -> stringResource(R.string.bar_title_account)
                             AppRoute.Discord -> stringResource(R.string.discord)
                             AppRoute.Equalizer -> stringResource(R.string.equalizer)
@@ -5231,6 +5265,15 @@ private fun AudifyApp(
                             }
                         },
                     isPinned = pinnableId != null && pinnableId in pinnedPlaylists,
+                    onHideFromHome = target.browseId?.takeIf { id ->
+                        target.type == BrowseType.PLAYLIST && id == homeHideCandidateId
+                    }?.let { id ->
+                        {
+                            AppSettings.hideHomePlaylist(id, target.title)
+                            homeHideCandidateId = null
+                            browseActions = null
+                        }
+                    },
                     onTogglePin = pinnableId?.let { id ->
                         {
                             val nowPinned = AppSettings.togglePinnedPlaylist(
@@ -5399,6 +5442,7 @@ private fun AudifyApp(
                 }
                 LaunchedEffect(browseActions == null) {
                     if (browseActions == null) {
+                        homeHideCandidateId = null
                         browseMenuOrigin = null
                         browseMenuAnchor = null
                         browseRenameInSheet = false

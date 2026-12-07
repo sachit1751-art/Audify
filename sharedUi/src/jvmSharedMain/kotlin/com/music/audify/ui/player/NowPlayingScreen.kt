@@ -2900,7 +2900,11 @@ fun NowPlayingScreen(
                 val legacyMeshBackdrop = !tabletArtworkBackdrop && !spotifyCanvasPresentation && legacyMesh
                 val artworkMeshBackdrop = !tabletArtworkBackdrop && !legacyMeshBackdrop
                 val artworkMeshAlpha by animateFloatAsState(
-                    targetValue = if (artworkMeshBackdrop && !spotifyCanvasPresentation && !lyricsOpen && !queueOpen) 1f else 0f,
+                    targetValue = when {
+                        !artworkMeshBackdrop || lyricsOpen || queueOpen -> 0f
+                        spotifyCanvasPresentation -> 0.22f
+                        else -> 1f
+                    },
                     animationSpec = tween(durationMillis = 360, easing = FastOutSlowInEasing),
                     label = "artworkMeshBackdropCrossfade",
                 )
@@ -2935,6 +2939,7 @@ fun NowPlayingScreen(
                         modifier = Modifier.graphicsLayer { alpha = artworkMeshAlpha },
                         seam = artworkMeshSeam,
                         blurRadius = 0.dp,
+                        blurEnabled = !canvasRendered,
                     )
                 }
                 if (legacyMeshBackdrop) {

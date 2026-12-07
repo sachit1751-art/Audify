@@ -106,7 +106,7 @@ internal object Onb {
     val MaxContentWidth = 560.dp
 
     /** Room the sheet's handle needs above the page's own badge. */
-    val TopClearance = 58.dp
+    val TopClearance = 22.dp
 }
 
 /** Home's heading tracking; the looser default made these read wider than the text under them. */
@@ -162,7 +162,7 @@ internal fun OnboardingPage(
                     .padding(top = Onb.TopClearance, bottom = 16.dp),
             ) {
                 badge()
-                Spacer(Modifier.height(20.dp))
+                Spacer(Modifier.height(12.dp))
                 Text(
                     text = title,
                     color = Onb.Title,
