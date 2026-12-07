@@ -175,6 +175,27 @@ The desktop app has its own native interface. These screenshots show the experie
     </td>
   </tr>
 </table>
+
+## Optional lossless / FLAC audio
+
+Audify supports self-hosted audio addons. You can deploy the community-maintained **Audify Lossless** addon to your own hosting account and connect its endpoint to Audify. It searches multiple third-party providers for available higher-quality versions of tracks.
+
+<p align="center">
+  <a href="https://deploy.workers.cloudflare.com/?url=https%3A%2F%2Fgithub.com%2Fsachit1751-art%2FAudify-Lossless-Extension"><img src="https://deploy.workers.cloudflare.com/button" alt="Deploy Audify Lossless to Cloudflare Workers"></a>
+  &nbsp;
+  <a href="https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fsachit1751-art%2FAudify-Lossless-Extension&project-name=audify-lossless-extension&repository-name=audify-lossless-extension&env=QOBUZ_ID_SECRET"><img src="https://vercel.com/button" alt="Deploy Audify Lossless to Vercel"></a>
+</p>
+
+### Set up lossless playback
+
+1. **Deploy the addon:** choose one button above and follow the setup in the [Audify Lossless Extension guide](https://github.com/sachit1751-art/Audify-Lossless-Extension#one-click-deployment). The required `QOBUZ_ID_SECRET` must be configured as a private hosting secret before the service will work. Cloudflare requires adding the secret after the initial deployment and redeploying; Vercel prompts for it during setup.
+2. **Copy your endpoint:** use the base Worker or Vercel URL only. Do not append `/search`, `/stream`, or `/manifest.json`.
+3. **Add it in Audify:** open **Settings → Sources → Add an Addon**, name it `Audify Lossless`, paste the endpoint, save, and enable the addon.
+4. **Allow lossless quality:** if the addon exposes a quality selector on the Sources screen, choose **Lossless**. In **Settings → Audio Quality**, set the Wi-Fi and/or cellular quality ceiling to **Lossless** for the connections where you want it available.
+5. **Play and verify:** search from the **Add-ons** search source to browse the addon's catalogue, or play a matching track normally and let Audify check enabled sources for a better version. Check the player's reported format/quality; a configured addon or a selected Lossless preference does not by itself prove that a particular track is being delivered as FLAC.
+
+**Availability and accuracy:** lossless versions are not available for every track. Results depend on upstream provider availability, matching the correct recording, your network, and the selected quality ceiling. Treat FLAC/Hi-Res as confirmed only when Audify's playback information reports the stream format; do not infer bit depth or sample rate from the addon's name or a catalogue label. The addon is self-hosted, uses independent third-party services, and is not affiliated with Echo Music or those providers. Use only content and services you are authorised to access. See the [extension repository](https://github.com/sachit1751-art/Audify-Lossless-Extension) for provider details, troubleshooting, and licensing.
+
 ## Platforms
 
 | Platform | Experience |
@@ -186,7 +207,7 @@ The desktop app has its own native interface. These screenshots show the experie
 
 ## Downloads
 
-The latest published stable release is **Audify 1.9.4**. Builds for newer versions may exist in development or as unpublished drafts; they are not stable downloads until a GitHub release is published.
+The latest published stable release is **Audify 1.9.4**. The current `main` source is configured as **1.9.7** (versionCode 49), but that source update has no APK or published GitHub release yet. A source version is not a downloadable release; use the GitHub release page below for the actual stable assets.
 
 Open the [latest published GitHub release](https://github.com/sachit1751-art/Audify/releases/latest) and choose the asset for your device:
 
