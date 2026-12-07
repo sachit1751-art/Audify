@@ -16,7 +16,7 @@ This document records the published release inventory and the checks required fo
 - Tag: [`v1.9.4`](https://github.com/sachit1751-art/Audify/releases/tag/v1.9.4)
 - Publication state: **published** (2026-11-20)
 - Current source on `main`: `1.9.7` / versionCode `51`.
-- Current source publication state: **not published**. Four production phone APKs (ARM64, ARMv7, x86_64 and universal) have been rebuilt after the version-code-51 brand unification and signature-verified locally. Release notes and current SHA-256 checksums are committed on `main`; no GitHub release or downloadable assets have been published for this update.
+- Current source publication state: **not published**. Four production phone APKs (ARM64, ARMv7, x86_64 and universal) have been rebuilt after the version-code-51 brand unification and signature-verified locally. Release notes and current SHA-256 checksums are committed on `main`; a GitHub draft release exists with the four phone APKs attached; the draft is not published and does not change the latest stable release.
 - Do not infer the current draft inventory from old snapshots; query GitHub Releases before describing any draft or asset as present.
 - Download page: <https://github.com/sachit1751-art/Audify/releases/tag/v1.9.4>
 
