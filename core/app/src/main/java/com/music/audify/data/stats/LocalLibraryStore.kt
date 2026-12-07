@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import androidx.core.content.edit
 import com.music.audify.data.model.Song
+import com.music.audify.data.settings.AppSettings
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import org.json.JSONArray
@@ -51,7 +52,7 @@ object LocalLibraryStore {
 
     @Synchronized
     fun recordPlay(song: Song) {
-        if (!this::prefs.isInitialized || song.videoId.isBlank()) return
+        if (AppSettings.incognitoMode.value || !this::prefs.isInitialized || song.videoId.isBlank()) return
         val next = (listOf(song) + _history.value.filterNot { it.videoId == song.videoId })
             .take(HISTORY_LIMIT)
         // Playback sampling can run on a latency-sensitive service thread;

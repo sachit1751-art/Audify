@@ -7500,6 +7500,9 @@ class PlaybackService : MediaLibraryService() {
         scope.launch {
             AppSettings.karaokeMode.collect { applyKaraokeMode() }
         }
+        scope.launch {
+            AppSettings.karaokeStrength.collect { applyKaraokeMode() }
+        }
     }
 
     /**
@@ -7532,7 +7535,7 @@ class PlaybackService : MediaLibraryService() {
 
     /** A conservative centre reduction, applied identically to both crossfade decks. */
     private fun applyKaraokeMode() {
-        val strength = if (AppSettings.karaokeMode.value) KARAOKE_CENTRE_REDUCTION else 0f
+        val strength = if (AppSettings.karaokeMode.value) AppSettings.karaokeStrength.value else 0f
         vocalReductionA.strength = strength
         vocalReductionB.strength = strength
     }
@@ -9855,8 +9858,6 @@ class PlaybackService : MediaLibraryService() {
 
         /** Shortest gap "skip silence" is allowed to touch. */
         const val MIN_SILENCE_US = 1_000_000L
-        const val KARAOKE_CENTRE_REDUCTION = 0.85f
-
         /** How long the loop mix waits for a song's synced lyrics before planning on the vocal mask. */
         const val LOOP_MIX_LYRICS_TIMEOUT_MS = 10_000L
 

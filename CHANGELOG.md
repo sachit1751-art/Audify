@@ -12,7 +12,7 @@ GitHub Releases are the source of truth for publication status and downloadable 
 
 ## Unpublished work
 
-- **1.9.5** is currently a GitHub draft. Its uploaded draft assets are not public stable downloads. Do not treat it as the latest stable release until it is published.
-- **1.9.6** is being prepared as a GitHub draft. Its APK assets and release notes are not public stable downloads until publication.
+- **1.9.7** is the current source version (`versionCode` 49) on `main`. Its source and release notes are committed, but no APK was built and no GitHub release was published for this update. It is not a downloadable stable release.
+- Earlier draft and unpublished versions are not public stable downloads. Verify the GitHub Releases page before making claims about draft status or downloadable assets.
 
 For older versions, see the [complete GitHub release history](https://github.com/sachit1751-art/Audify/releases).

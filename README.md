@@ -137,6 +137,7 @@ The desktop app has its own native interface. These screenshots show the experie
 - Search songs, albums, artists and playlists through YouTube Music.
 - Sign in with a Google account for supported personalized content.
 - Browse recommendations and explore music.
+- Identify nearby music with Shazam-powered recognition from the Search screen; save matches to a separate recognition history.
 
     </td>
   </tr>
@@ -175,6 +176,16 @@ The desktop app has its own native interface. These screenshots show the experie
     </td>
   </tr>
 </table>
+
+### Identify music with Shazam
+
+When a song is playing nearby, open **Search** and tap the **music-recognition** icon in the top bar. Tap **Recognize** and allow microphone access when Android asks. Audify captures audio only after you start a recognition attempt, then submits short audio fingerprints to Shazam for matching. Recognition checks progressively, so a match can return before the full capture window ends.
+
+- **Results:** view the matched track, artist and available album artwork, then play the song in Audify or open the artist.
+- **Try another song:** start a new recognition directly from the result screen.
+- **Recognition History:** open the history icon on the recognition screen to revisit previous matches. Clear this list independently of playback history and playlists.
+- **Privacy:** microphone access is requested only when you start recognition. A short audio sample is sent to Shazam's recognition service for matching; Audify does not run an always-listening background recognizer.
+- **Accuracy:** results depend on audible music, recording quality, network access and Shazam's catalogue. A no-match result does not necessarily mean the track is unavailable.
 
 ## Optional lossless / FLAC audio
 

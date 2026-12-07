@@ -783,6 +783,8 @@ object AppSettings {
 
     /** Stereo centre reduction; not source separation and intentionally bypassed outside stereo PCM. */
     val karaokeMode = MutableStateFlow(false)
+    /** Amount of centre-channel attenuation used by Karaoke Mode (0..1). */
+    val karaokeStrength = MutableStateFlow(0.85f)
 
     /**
      * Which preset the bands currently are, or [EqualizerPreset.CUSTOM].
@@ -1850,6 +1852,7 @@ object AppSettings {
         equalizerBalance.value = prefs.getFloat(KEY_EQ_BALANCE, 0f).coerceIn(-1f, 1f)
         equalizerBands.value = readEqualizerBands()
         karaokeMode.value = prefs.getBoolean(KEY_KARAOKE_MODE, false)
+        karaokeStrength.value = prefs.getFloat(KEY_KARAOKE_STRENGTH, 0.85f).coerceIn(0f, 1f)
         equalizerPreset.value = EqualizerPreset.matching(equalizerBands.value)
         // KEY_SPEED lama adalah laju tanpa pitch (= tempo): dipindah jadi tempo
         // bila kunci tempo baru belum pernah ditulis.
@@ -2391,6 +2394,12 @@ object AppSettings {
     fun setKaraokeMode(enabled: Boolean) {
         karaokeMode.value = enabled
         prefs.edit { putBoolean(KEY_KARAOKE_MODE, enabled) }
+    }
+
+    fun setKaraokeStrength(value: Float) {
+        val clamped = value.takeIf(Float::isFinite)?.coerceIn(0f, 1f) ?: 0.85f
+        karaokeStrength.value = clamped
+        prefs.edit { putFloat(KEY_KARAOKE_STRENGTH, clamped) }
     }
 
     /** Applies a preset's curve. [EqualizerPreset.CUSTOM] carries none, so it does nothing. */
@@ -3850,6 +3859,7 @@ object AppSettings {
     private const val MAX_SPATIAL_TRACKS = 5000
     private const val KEY_EQ_ENABLED = "equalizer_enabled"
     private const val KEY_KARAOKE_MODE = "karaoke_mode"
+    private const val KEY_KARAOKE_STRENGTH = "karaoke_strength"
     private const val KEY_EQ_MODE = "equalizer_mode"
     private const val KEY_EQ_TONE_X = "equalizer_tone_x"
     private const val KEY_EQ_TONE_Y = "equalizer_tone_y"

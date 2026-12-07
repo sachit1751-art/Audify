@@ -5,6 +5,17 @@ import org.junit.Test
 
 class VocalReductionProcessorTest {
     @Test
+    fun strengthIsBoundedAndNonFiniteValuesDisableReduction() {
+        val processor = VocalReductionProcessor()
+        processor.strength = 1.5f
+        assertEquals(1f, processor.strength, 0f)
+        processor.strength = Float.NaN
+        assertEquals(0f, processor.strength, 0f)
+        processor.strength = Float.POSITIVE_INFINITY
+        assertEquals(0f, processor.strength, 0f)
+    }
+
+    @Test
     fun fullReductionRemovesCentreAndPreservesSideSignal() {
         val processor = VocalReductionProcessor().apply {
             configure(sampleRate = 48_000, channelCount = 2)

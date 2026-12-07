@@ -21,7 +21,7 @@ data and playback layers, resources, native code — is built straight from
 
 ## Download and install
 
-Download the **AudifyTV 1.9.0 universal APK** from the [GitHub release](https://github.com/sachit1751-art/Audify/releases/download/v1.9.0/AudifyTV-1.9.0.apk). This is the Android TV / Google TV package; do not install the phone APK on a TV device. The [release page](https://github.com/sachit1751-art/Audify/releases/tag/v1.9.0) contains the complete release inventory.
+Download the latest published TV build from the [GitHub Releases page](https://github.com/sachit1751-art/Audify/releases/latest). Choose an Android TV / Google TV APK; do not install the phone APK on a TV device. The release page is authoritative for the version and exact asset inventory. A version configured in source is not downloadable until a release is published.
 
 Install the APK using your preferred Android TV sideloading method. The device must allow installation from the source you use.
 ## Build

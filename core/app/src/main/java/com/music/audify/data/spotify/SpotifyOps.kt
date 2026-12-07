@@ -5,9 +5,14 @@ import com.music.audify.data.DebugLog as Log
 import com.music.audify.data.Http
 import com.music.audify.data.canvas.CANVAS_UA
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
@@ -105,6 +110,17 @@ internal object SpotifyOps {
     @Volatile
     private var refreshed = false
 
+    /** Operation-table refresh must never sit in front of the first Home request. */
+    private val refreshScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    @Volatile private var refreshJob: Job? = null
+
+    /** Starts the periodic web-player hash refresh without blocking the caller. */
+    fun refreshInBackground(): Job? = synchronized(this) {
+        refreshJob?.takeIf { it.isActive }?.let { return@synchronized it }
+        if (!due()) return@synchronized null
+        refreshScope.launch { refresh() }.also { refreshJob = it }
+    }
+
     /**
      * The hash for [name], or null when this build has never heard of it.
      *
@@ -169,8 +185,11 @@ internal object SpotifyOps {
      */
     suspend fun refresh(): Map<String, String>? = withContext(Dispatchers.IO) {
         if (refreshed) return@withContext null
-        refreshed = true
         if (!due()) return@withContext null
+        // Do not consume this process's refresh opportunity when the cached
+        // table is still within its freshness window. A long-lived process may
+        // cross that window later and should then be able to refresh on demand.
+        refreshed = true
 
         val html = get("https://open.spotify.com/") ?: return@withContext null
         val urls = LinkedHashSet<String>()

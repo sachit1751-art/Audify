@@ -14,12 +14,11 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.togetherWith
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -60,6 +59,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -69,6 +69,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.text.font.FontWeight
@@ -114,6 +117,7 @@ internal fun RecognizeScreen(
     var state by rememberSaveable { mutableStateOf(RecognitionUiState.Ready) }
     var result by remember { mutableStateOf<Music?>(null) }
     var seconds by remember { mutableIntStateOf(0) }
+    var audioLevel by remember { mutableFloatStateOf(0f) }
     var attempt by remember { mutableIntStateOf(0) }
     var hasPermission by remember { mutableStateOf(ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) }
     val activeRecorder = remember { AtomicReference<AudioRecord?>(null) }
@@ -139,6 +143,7 @@ internal fun RecognizeScreen(
         state = RecognitionUiState.Listening
         result = null
         seconds = 0
+        audioLevel = 0f
         attempt++
         val thisAttempt = attempt
         val cancelled = AtomicBoolean(false)
@@ -158,6 +163,7 @@ internal fun RecognizeScreen(
                             cancelled = cancelled,
                             onRecorder = { activeRecorder.set(it) },
                             onSecond = { value -> scope.launch { seconds = value } },
+                            onAudioLevel = { value -> scope.launch { audioLevel = value } },
                             onCheckpoint = { duration, audio ->
                                 requests += recognitionScope.launch(Dispatchers.IO) {
                                     val attemptResult = runCatching { repository.identify(duration, audio) }
@@ -222,7 +228,7 @@ internal fun RecognizeScreen(
                     if (hasPermission || ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) identify()
                     else permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
                 })
-                RecognitionUiState.Listening -> RecognitionListening(seconds, onCancel = {
+                RecognitionUiState.Listening -> RecognitionListening(seconds, audioLevel, onCancel = {
                     attempt++
                     activeCaptureCancelled.getAndSet(null)?.set(true)
                     runCatching { activeRecorder.getAndSet(null)?.stop() }
@@ -264,16 +270,40 @@ internal fun RecognizeScreen(
 }
 
 @Composable
-private fun RecognitionWaveform(isListening: Boolean, pulse: Float = 1f) {
-    val heights = listOf(16, 28, 44, 30, 62, 38, 76, 50, 84, 58, 74, 42, 64, 34, 52, 26, 16)
-    Row(modifier = Modifier.fillMaxWidth().height(96.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-        heights.forEachIndexed { index, height ->
-            Box(
-                Modifier.padding(horizontal = 4.dp).width(4.dp)
-                    .height((height * if (isListening) pulse else 1f).dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.32f + (index % 4) * 0.16f)),
+private fun RecognitionWaveform(isListening: Boolean, audioLevel: Float = 0f) {
+    val level by animateFloatAsState(
+        targetValue = ((audioLevel - 0.012f) / 0.22f).coerceIn(0f, 1f),
+        animationSpec = spring(dampingRatio = 0.78f, stiffness = 340f),
+        label = "recognition-input-level",
+    )
+    val tint = if (isListening) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+    Canvas(Modifier.width(176.dp).height(56.dp)) {
+        // A compact six-stroke sound signature: deliberately uneven widths,
+        // a lopsided height profile, and tiny baseline offsets avoid the
+        // stock equalizer look. Only microphone level animates the shape.
+        val widths = floatArrayOf(3.5f, 4.5f, 5.5f, 5f, 4f, 3.5f).map { it.dp.toPx() }
+        val profile = floatArrayOf(0.25f, 0.49f, 0.84f, 0.68f, 0.40f, 0.22f)
+        val sensitivity = floatArrayOf(0.72f, 0.91f, 1.08f, 0.98f, 0.79f, 0.64f)
+        val baseline = floatArrayOf(2f, -1f, 0f, 1.5f, -1.5f, 2.5f).map { it.dp.toPx() }
+        val gap = 8.5f.dp.toPx()
+        val totalWidth = widths.sum() + gap * (widths.size - 1)
+        val startX = (size.width - totalWidth) / 2f
+        val centerY = size.height / 2f
+        val maxHalfHeight = size.height * 0.44f
+        var left = startX
+        widths.forEachIndexed { index, barWidth ->
+            val inputResponse = (0.12f + level * sensitivity[index]).coerceIn(0.12f, 1.12f)
+            val scale = if (isListening) inputResponse else 0.78f
+            val halfHeight = maxHalfHeight * profile[index] * scale
+            val barCenterY = centerY + baseline[index]
+            val alpha = if (isListening) 0.84f + level * 0.16f else 0.70f
+            drawRoundRect(
+                color = tint.copy(alpha = alpha),
+                topLeft = Offset(left, barCenterY - halfHeight),
+                size = Size(barWidth, halfHeight * 2f),
+                cornerRadius = CornerRadius(barWidth / 2f, barWidth / 2f),
             )
+            left += barWidth + gap
         }
     }
 }
@@ -298,11 +328,9 @@ private fun RecognitionReady(onRecognize: () -> Unit) {
 }
 
 @Composable
-private fun RecognitionListening(seconds: Int, onCancel: () -> Unit) {
-    val transition = rememberInfiniteTransition(label = "listening-pulse")
-    val pulse by transition.animateFloat(0.92f, 1.08f, infiniteRepeatable(tween(900), RepeatMode.Reverse), label = "pulse")
+private fun RecognitionListening(seconds: Int, audioLevel: Float, onCancel: () -> Unit) {
     Column(Modifier.fillMaxSize().padding(28.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-        RecognitionWaveform(isListening = true, pulse = pulse)
+        RecognitionWaveform(isListening = true, audioLevel = audioLevel)
         Spacer(Modifier.height(34.dp))
         Text("Listening…", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
         Spacer(Modifier.height(8.dp))
@@ -476,6 +504,7 @@ private suspend fun captureRecognitionAudio(
     cancelled: AtomicBoolean,
     onRecorder: (AudioRecord?) -> Unit,
     onSecond: (Int) -> Unit,
+    onAudioLevel: (Float) -> Unit,
     onCheckpoint: suspend (durationSeconds: Int, audio: ByteArray) -> Unit,
 ) {
     if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
@@ -500,6 +529,17 @@ private suspend fun captureRecognitionAudio(
             if (cancelled.get()) throw CancellationException("Recognition cancelled")
             check(read > 0) { "Microphone capture was interrupted." }
             chunk.copyInto(output, offset, 0, read)
+            var energy = 0.0
+            var sampleCount = 0
+            var sampleIndex = 0
+            while (sampleIndex + 1 < read) {
+                val sample = ((chunk[sampleIndex + 1].toInt() shl 8) or (chunk[sampleIndex].toInt() and 0xff)).toShort().toInt()
+                energy += sample.toDouble() * sample.toDouble()
+                sampleCount++
+                sampleIndex += 2
+            }
+            val rms = if (sampleCount == 0) 0.0 else kotlin.math.sqrt(energy / sampleCount)
+            onAudioLevel((rms / 12_000.0).toFloat().coerceIn(0f, 1f))
             offset += read
             val currentSecond = (offset / (SAMPLE_RATE * 2)).coerceAtMost(RECORD_SECONDS)
             if (currentSecond > reportedSecond) { reportedSecond = currentSecond; onSecond(currentSecond) }

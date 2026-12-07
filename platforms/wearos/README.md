@@ -33,7 +33,7 @@ build type, and the app listens only while it is on screen or playing.
 
 ## Download the 1.9.0 release
 
-The [AudifyWear 1.9.0 universal APK](https://github.com/sachit1751-art/Audify/releases/download/v1.9.0/AudifyWear-prod-universal-release.apk) is published with the [Audify 1.9.0 release](https://github.com/sachit1751-art/Audify/releases/tag/v1.9.0). Wear OS is a companion to the phone app, not a standalone music player. Phone and watch builds must have matching application flavor, package identity, and signing key to pair through the Wearable Data Layer. If pairing fails, verify that both devices are running compatible builds from the same release channel.
+Download the latest published Wear OS build from the [GitHub Releases page](https://github.com/sachit1751-art/Audify/releases/latest). Choose the Wear OS companion APK, not the phone or TV package. The release page is authoritative for the version and exact asset inventory. Wear OS is a companion to the phone app, not a standalone music player. Phone and watch builds must have matching application flavor, package identity, and signing key to pair through the Wearable Data Layer. If pairing fails, verify that both devices are running compatible builds from the same release channel.
 ## Dev and prod
 
 The Wearable Data Layer only connects apps that have the same package name and

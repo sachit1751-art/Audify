@@ -1674,10 +1674,14 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         startTypeaheadMediaPipeline()
         loadHome()
         if (_signedIn.value) {
-            // Account identity is used by the Home profile surface. Library,
-            // playlists and Explore are demand-loaded when their tabs open;
-            // starting those requests here competes with Home's first feed.
-            loadAccount()
+            // Account identity is used by the Home profile surface, but the
+            // account endpoint is not needed to render the first feed. Wait
+            // until Home has useful content (or an error) before spending a
+            // request slot and response-parsing time on the profile.
+            viewModelScope.launch {
+                withTimeoutOrNull(5_000L) { _home.first { it !is UiState.Loading } }
+                loadAccount()
+            }
         }
         viewModelScope.launch {
             // drop(1): the current value is just the count so far, not a play.

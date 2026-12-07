@@ -6,7 +6,7 @@ Project: AUDIFY
 
 > **Purpose:** durable product brief for contributors and implementation agents. This document describes the product evidenced by the current repository and distinguishes shipped behavior from planned work. It is not a promise that every upstream service or optional integration is always available.
 >
-> **Context snapshot:** reviewed 2026-11-04 against repository `main` at `a135811c` (Audify `1.8.9`, versionCode `37`) and GitHub Releases. The latest published stable release remains `1.8.7` (`v1.8.7`). The `1.8.9` release workflow is a dry run and is currently in progress; it has not yet produced verified APK artifacts or a published release. The production build now gives Gradle a 6 GiB heap and serializes APK assembly workers to reduce R8 memory pressure. Do not describe `1.8.9` as released until CI completes package, signature, and native-payload verification and the release is explicitly published.
+> **Context snapshot:** reviewed 2026-12-07 against repository `main` at `438a79ea`. Source metadata is Audify `1.9.7` / versionCode `49`; the latest published stable release remains `1.9.4` (`v1.9.4`). The 1.9.7 source and release notes are committed, but no APK was built and no GitHub release was published for that update. Treat source version, verified build artifacts, and published release as separate states.
 
 ## Product summary
 
@@ -37,6 +37,7 @@ The following is a repository-backed snapshot, not a guarantee that each third-p
 ### Discovery and library
 - YouTube Music-oriented search and discovery for songs, albums, artists, and playlists.
 - Google-account sign-in and supported personalized library content.
+- Spotify account integration includes Spotify Home/catalogue surfaces, account playlists in Library when Spotify is selected, and Spotify Canvas preference when a Spotify session is active. Provider availability and exact-track Canvas matches remain dependent on Spotify's interfaces and account session.
 - Playlist creation and supported playlist editing/management.
 - Local audio browsing/playback and selected-folder access.
 - Home discovery includes mood shortcuts and a time-aware shelf based on existing feed content and on-device listening-hour patterns.
@@ -53,6 +54,7 @@ The following is a repository-backed snapshot, not a guarantee that each third-p
 ### Lyrics and presentation
 - Synchronized line-/word-level lyrics from supported providers, lyric navigation/seeking, provider selection, and offset controls.
 - Artwork-driven theming/backdrop effects, progressive top/bottom scroll-edge blur with an independent Settings toggle, and a shared Compose motion-token foundation.
+- Library refresh retains previously loaded content and publishes independently completed sections progressively; this improves perceived loading time but does not guarantee faster upstream provider responses.
 - Profile listening aggregates and a weekly recap; monthly/time-aware discovery surfaces exist.
 
 ### Downloads and integrations
@@ -91,7 +93,7 @@ Do not describe these as shipped merely because a plan exists:
 - New transparent same-recording source fallback policy beyond existing source-health/cache behavior.
 - Expanded Automix controls, tablet two-pane redesign, accessibility-first lyrics preference suite, redesigned statistics dashboard, or unified contextual player actions.
 
-The selected feature expansions are tracked in `plans/README.md` as plans 051–068. They are planned, not shipped. Older plans 025–050 remain relevant and must be reconciled before overlapping work.
+Feature proposals and implementation status are tracked in `plans/README.md` and the individual plan files. A plan is not evidence of a shipped feature; verify source, tests, and device/provider behavior before changing its status.
 
 ## Architecture and implementation constraints
 
@@ -105,7 +107,7 @@ The selected feature expansions are tracked in `plans/README.md` as plans 051–
 
 ### Hard project rules
 
-- Never change app `versionCode` or `versionName` unless specifically authorized.
+- Change app `versionCode` or `versionName` only when specifically authorized. Current source metadata is 1.9.7 / 49; the latest published stable release is still 1.9.4.
 - Never change Room/database schemas or migrations without explicit human approval.
 - English Android string edits belong only in `core/app/src/main/res/values/sachit_strings.xml`; do not edit translated resource files unless specifically authorized.
 - Do not commit, push, merge, or rewrite history unless explicitly authorized.
@@ -117,7 +119,7 @@ The selected feature expansions are tracked in `plans/README.md` as plans 051–
 
 ## Planning and status source of truth
 
-`plans/README.md` is the implementation-plan index and status ledger. It distinguishes completed, partial, blocked, in-progress, and planned work. `docs/future%20updates/RELEASE_PROCESS.md` is the CI/release status and artifact contract. Versioned release notes live in `docs/releases/` and may contain release-candidate limitations. When documents disagree, verify current source, tests, and GitHub release state before asserting a feature is shipped.
+`plans/README.md` is the implementation-plan index and status ledger. It distinguishes completed, partial, blocked, in-progress, and planned work. `docs/future%20updates/RELEASE_PROCESS.md` is the release status and artifact contract. Versioned release notes live in `docs/releases/` and may contain release-candidate limitations. When documents disagree, verify current source, tests, and GitHub release state before asserting a feature is shipped.
 
 ## Definition of product completion
 

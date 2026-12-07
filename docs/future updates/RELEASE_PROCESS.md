@@ -4,7 +4,7 @@ Project: AUDIFY
 -->
 # Production release process
 
-**Last reviewed:** 2026-11-21
+**Last reviewed:** 2026-12-07
 **Workflow:** [Audify Release](../../.github/workflows/android.yml)
 **Latest published stable release:** [Audify 1.9.4](https://github.com/sachit1751-art/Audify/releases/tag/v1.9.4)
 
@@ -15,7 +15,9 @@ This document records the published release inventory and the checks required fo
 - Stable release: `1.9.4`
 - Tag: [`v1.9.4`](https://github.com/sachit1751-art/Audify/releases/tag/v1.9.4)
 - Publication state: **published** (2026-11-20)
-- Draft: `1.9.5` is still unpublished. Its assets are uploaded to a draft release entry and are not public stable downloads.
+- Current source on `main`: `1.9.7` / versionCode `49` (commit `438a79ea`).
+- Current source publication state: **not published**. The 1.9.7 source and release notes are committed, but no APK was built and no GitHub release was published for this update.
+- Do not infer the current draft inventory from old snapshots; query GitHub Releases before describing any draft or asset as present.
 - Download page: <https://github.com/sachit1751-art/Audify/releases/tag/v1.9.4>
 
 ## Published assets
@@ -41,7 +43,7 @@ The TV APK is a separate TV-targeted application, not a phone build. No Windows,
 
 ## Release notes and download links
 
-The published release notes must match the actual attached asset names. Do not list an asset unless its upload state is `uploaded` in the GitHub Release API. The repository [README](../../README.md) uses GitHub's `releases/latest` redirect so stable download links advance automatically. The [changelog](../../CHANGELOG.md) distinguishes published releases from drafts.
+The published release notes must match the actual attached asset names. Do not list an asset unless its upload state is `uploaded` in the GitHub Release API. The repository [README](../../README.md) uses GitHub's `releases/latest` redirect so stable download links advance automatically. The [changelog](../../CHANGELOG.md) distinguishes published releases from source versions and drafts.
 
 ## Validation requirements for future releases
 

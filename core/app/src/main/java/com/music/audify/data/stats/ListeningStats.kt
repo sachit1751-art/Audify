@@ -3,6 +3,7 @@ package com.music.audify.data.stats
 import android.content.Context
 import android.util.Log
 import com.music.audify.data.model.Song
+import com.music.audify.data.settings.AppSettings
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -129,6 +130,7 @@ object ListeningStats {
      * the same threshold the scrobbler uses.
      */
     fun record(song: Song, playedMs: Long, countsAsPlay: Boolean) {
+        if (AppSettings.incognitoMode.value) return
         if (!ready) return
         if (playedMs <= 0 && !countsAsPlay) return
         if (song.videoId.isBlank()) return

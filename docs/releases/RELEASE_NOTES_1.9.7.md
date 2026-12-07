@@ -44,10 +44,23 @@
 - Start the audio-cache index scan when Storage settings are opened, so usage details can populate even before playback has initialized the cache.
 - Keep a previously loaded Library visible during refresh and publish Library sections as their parallel requests complete, rather than waiting for every shelf before showing anything.
 
+## Recognition and Spotify
+
+- Reworked the recognition listening indicator into a compact six-bar waveform with an intentionally irregular profile. Its movement follows microphone input rather than relying on a generic looping pulse.
+- Bound Spotify Home cache entries to the active Spotify session identity so cached shelves are not reused across account changes.
+- Bounded Spotify playlist paging for Home shelves while preserving full-library paging where the complete playlist collection is requested.
+
+## Playback, privacy and dialogs
+
+- Added a persisted vocal-reduction strength control for Karaoke Mode. The control adjusts centre-channel reduction; it is not AI stem separation and cannot remove every vocal or preserve every centre-positioned instrument perfectly.
+- Strengthened Incognito Mode guards for search history, listening statistics and local-library play records so new activity is not recorded while Incognito Mode is active. Existing saved history is not automatically erased.
+- Replaced translucent/blurred shared account-alert surfaces with solid, theme-aware backgrounds for more readable dialogs, including YouTube Music synchronization.
+- Reviewed Network Usage reporting: it continues to show per-app sent, received and total byte counters where Android exposes them. These counters are not a separate Wi-Fi-versus-mobile breakdown.
+
 ## Validation
 
 - The Settings SVG crash was reproduced from Android logs, traced to Compose resource decoding, and fixed by shipping the YouTube Music logo as a PNG.
 - Release version metadata is 1.9.7 (versionCode 49).
-- No APK was built or installed for this update, as requested.
-- The previous 1.9.6 production ARM64 APK installed and launched on a Realme RMX3950 test device; full Settings navigation still needs device-level confirmation.
-- `:app:compileProdReleaseKotlin` and `:app:testProdDebugUnitTest` completed successfully.
+- `:app:compileProdReleaseKotlin` and `:app:testProdDebugUnitTest` completed successfully for the implementation changes.
+- `:app:assembleProdRelease` completed successfully; production APKs were generated for ARM64, ARMv7, x86_64 and universal targets.
+- The current production APK has not been installed or runtime-tested on a device. The previous 1.9.6 production ARM64 APK installed and launched on a Realme RMX3950 test device; full Settings navigation still needs device-level confirmation.

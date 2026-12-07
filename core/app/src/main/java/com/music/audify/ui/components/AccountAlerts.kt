@@ -816,7 +816,7 @@ private fun ChoiceRow(
     }
 }
 
-/** The scrim + frosted card frame shared by every UIAlertController-style dialog. */
+/** The scrim + opaque card frame shared by every UIAlertController-style dialog. */
 @OptIn(ExperimentalHazeMaterialsApi::class)
 @Composable
 internal fun AlertScaffold(
@@ -871,36 +871,18 @@ internal fun AlertScaffold(
     }
 }
 
-private const val ALERT_FROST_ALPHA_DARK = 0.80f
-private const val ALERT_FROST_ALPHA_LIGHT = 0.72f
-
 /**
- * The card of an alert drawn in a window of its own: the same frost as the
- * audio output popup and the iOS menu ([menuBackdropFrost]), sampling the menu
- * or app backdrop. Haze cannot do this job — it reads only its own window.
- * Solid fill where glass is unsupported or under "reduce dynamic blur".
+ * The card of an alert drawn in a window of its own. Alerts stay opaque so
+ * text and controls remain legible regardless of the content behind them.
  */
 @Composable
 internal fun Modifier.alertGlass(shape: RoundedCornerShape): Modifier {
-    val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     val colors = iosMenuColors()
-    val backdrop = LocalMenuBackdrop.current ?: LocalAppBackdrop.current
-    return if (isGlassSupported() && !reduceDynamicBlur) {
-        menuBackdropFrost(
-            backdrop = backdrop,
-            shape = shape,
-            fill = colors.fill.copy(alpha = if (colors.dark) ALERT_FROST_ALPHA_DARK else ALERT_FROST_ALPHA_LIGHT),
-        )
-    } else {
-        background(colors.fill, shape)
-    }
+    return background(colors.fill, shape)
 }
 
 /**
- * The one surface every alert card is drawn on: the audio output popup's frost
- * (backdrop frost in its own window, Haze frost in the activity window, solid
- * under "reduce dynamic blur") plus the [touchGlow] that follows the finger.
- * Call it after the card's clip.
+ * The one opaque surface every alert card is drawn on. Call it after the card's clip.
  */
 @Composable
 internal fun Modifier.alertSurface(
@@ -908,20 +890,8 @@ internal fun Modifier.alertSurface(
     frosted: Boolean,
     shape: RoundedCornerShape,
 ): Modifier {
-    val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     val colors = iosMenuColors()
-    val surface = when {
-        reduceDynamicBlur -> background(colors.fill)
-        !frosted || hazeState == null -> alertGlass(shape)
-        else -> optimizedHazeEffect(
-            state = hazeState,
-            style = menuFrost(
-                colors.fill,
-                alpha = if (colors.dark) ALERT_FROST_ALPHA_DARK else ALERT_FROST_ALPHA_LIGHT,
-            ),
-        )
-    }
-    return surface.touchGlow()
+    return background(colors.fill, shape)
 }
 
 /**

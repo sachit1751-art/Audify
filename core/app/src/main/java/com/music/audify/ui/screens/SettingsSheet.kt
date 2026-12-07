@@ -345,6 +345,7 @@ fun SettingsScreen(
     val reduceAnimation by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
     val incognitoMode by AppSettings.incognitoMode.collectAsStateWithLifecycle()
     val karaokeMode by AppSettings.karaokeMode.collectAsStateWithLifecycle()
+    val karaokeStrength by AppSettings.karaokeStrength.collectAsStateWithLifecycle()
     val coverSlideAnimation by AppSettings.coverSlideAnimation.collectAsStateWithLifecycle()
     val coverFluidAnimation by AppSettings.coverFluidAnimation.collectAsStateWithLifecycle()
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
@@ -1418,18 +1419,32 @@ fun SettingsScreen(
             val karaokeTitle = stringResource(R.string.karaoke_mode)
             row(karaokeTitle, "karaoke", "vocal reduction", "centre channel") {
                 BypassedByBitPerfect(bitPerfectReady) {
-                    SettingsRow(
-                        icon = SfIcons.MusicNote,
-                        title = karaokeTitle,
-                        subtitle = stringResource(R.string.karaoke_mode_subtitle),
-                        trailing = {
-                            IosSwitch(
-                                checked = karaokeMode,
-                                onCheckedChange = AppSettings::setKaraokeMode,
+                    Column {
+                        SettingsRow(
+                            icon = SfIcons.MusicNote,
+                            title = karaokeTitle,
+                            subtitle = stringResource(R.string.karaoke_mode_subtitle),
+                            trailing = {
+                                IosSwitch(
+                                    checked = karaokeMode,
+                                    onCheckedChange = AppSettings::setKaraokeMode,
+                                )
+                            },
+                            onClick = { AppSettings.setKaraokeMode(!karaokeMode) },
+                        )
+                        if (karaokeMode) {
+                            SliderRow(
+                                icon = SfIcons.Tune,
+                                title = "Vocal reduction",
+                                value = "${(karaokeStrength * 100).toInt()}%",
+                                sliderValue = karaokeStrength,
+                                onSliderValue = AppSettings::setKaraokeStrength,
+                                valueRange = 0f..1f,
+                                steps = 9,
+                                subtitle = "Adjust how strongly centred vocals are reduced",
                             )
-                        },
-                        onClick = { AppSettings.setKaraokeMode(!karaokeMode) },
-                    )
+                        }
+                    }
                 }
             }
         }

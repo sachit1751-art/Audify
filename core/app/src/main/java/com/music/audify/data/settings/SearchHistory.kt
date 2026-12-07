@@ -61,6 +61,7 @@ object SearchHistory {
     val addonRecent: StateFlow<List<String>> = _addonRecent.asStateFlow()
 
     fun recordAddonQuery(query: String) {
+        if (!shouldRecordSearchHistory(AppSettings.incognitoMode.value)) return
         val text = query.trim()
         if (text.isEmpty()) return
         mutateAddon { current ->
@@ -118,6 +119,7 @@ object SearchHistory {
      * Matching is by id so re-tapping an existing entity updates its timestamp.
      */
     fun record(entity: SearchHistoryEntity) {
+        if (!shouldRecordSearchHistory(AppSettings.incognitoMode.value)) return
         mutateRecent { current ->
             (listOf(entity) + current.filterNot { it.id.equals(entity.id, ignoreCase = true) }).take(MAX_ENTRIES)
         }
@@ -165,3 +167,5 @@ object SearchHistory {
     private const val KEY_HISTORY = "search_history"
     private const val KEY_ADDON_HISTORY = "addon_search_history"
 }
+
+internal fun shouldRecordSearchHistory(incognitoMode: Boolean): Boolean = !incognitoMode

@@ -20,6 +20,7 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonObject
 import java.util.concurrent.ConcurrentHashMap
+import java.security.MessageDigest
 
 /** Spotify's own Home catalogue, rendered through Audify's existing shelf UI. */
 internal object SpotifyHomeSource {
@@ -31,6 +32,7 @@ internal object SpotifyHomeSource {
     private val matches = ConcurrentHashMap<String, com.music.audify.data.model.Song>()
     private val matchLocks = ConcurrentHashMap<String, Mutex>()
     @Volatile private var cachedFacet: String? = null
+    @Volatile private var cachedIdentity: String? = null
     @Volatile private var cachedResult: Result? = null
 
     /**
@@ -45,16 +47,25 @@ internal object SpotifyHomeSource {
     data class Result(val header: HomeHeader, val shelves: List<HomeShelf>)
 
     /** Last successful feed, kept so returning to Home does not flash blank. */
-    fun cached(facet: String = ""): Result? =
-        cachedResult?.takeIf { cachedFacet == facet }
+    fun cached(facet: String = ""): Result? {
+        val identity = spotifyHomeCacheIdentity(AppSettings.spotifySpdcToken.value)
+        return cachedResult?.takeIf { cachedFacet == facet && cachedIdentity == identity }
+    }
 
     suspend fun load(facet: String = ""): Result = withContext(Dispatchers.IO) {
+        // A Home response belongs to the Spotify session that requested it.
+        // Capture the identity once so a login/logout during the request cannot
+        // label one account's response as another account's cached feed.
+        val sessionToken = AppSettings.spotifySpdcToken.value
+        val identity = spotifyHomeCacheIdentity(sessionToken)
 
-        // Persisted operation hashes are build-specific. Refresh the cached
-        // table when Spotify's web player has shipped a newer build.
-        runCatching { SpotifyOps.refresh() }
+        // Use the persisted/bundled operation hashes immediately. Fetching the
+        // web player's bundles can mean downloading several megabytes of JS;
+        // it must not delay the Home GraphQL request. Refresh in parallel so
+        // the updated hashes are ready for the next Spotify operation.
+        SpotifyOps.refreshInBackground()
 
-        val signedIn = AppSettings.spotifySpdcToken.value.isNotBlank()
+        val signedIn = sessionToken.isNotBlank()
         val diagnostics = java.util.concurrent.CopyOnWriteArrayList<String>()
         run {
             val personalized = runCatching {
@@ -99,7 +110,7 @@ internal object SpotifyHomeSource {
                     accountShelf?.let(shelves::add)
                 }
                 if (shelves.isNotEmpty() || header.shortcuts.isNotEmpty()) {
-                    return@withContext Result(header, shelves).also { remember(facet, it) }
+                    return@withContext Result(header, shelves).also { remember(facet, identity, it) }
                 }
             }
         }
@@ -114,7 +125,7 @@ internal object SpotifyHomeSource {
             emptyList()
             }
             if (library.isNotEmpty()) {
-                return@withContext Result(HomeHeader(), library).also { remember(facet, it) }
+                return@withContext Result(HomeHeader(), library).also { remember(facet, identity, it) }
             }
             throw IllegalStateException(
                 (diagnostics + "Spotify could not load this account's personalised Home or library. Reconnect Spotify and retry.")
@@ -126,7 +137,7 @@ internal object SpotifyHomeSource {
         // signed-in feed.
         val publicShelves = publicShelves(diagnostics)
         if (publicShelves.isNotEmpty()) {
-            return@withContext Result(HomeHeader(), publicShelves).also { remember(facet, it) }
+            return@withContext Result(HomeHeader(), publicShelves).also { remember(facet, identity, it) }
         }
         throw IllegalStateException(
             (diagnostics + "Spotify's public catalogue could not be loaded. Check your connection and retry.")
@@ -134,8 +145,9 @@ internal object SpotifyHomeSource {
         )
     }
 
-    private fun remember(facet: String, result: Result) {
+    private fun remember(facet: String, identity: String, result: Result) {
         cachedFacet = facet
+        cachedIdentity = identity
         cachedResult = result
     }
 
@@ -145,7 +157,11 @@ internal object SpotifyHomeSource {
             .flatMap { it.items.asSequence() }
             .mapNotNull { it.browseId?.removePrefix(SPOTIFY_PAGE_PREFIX)?.takeIf { id -> id != it.browseId } }
             .toSet()
-        val playlists = SpotifyLibrary.playlists()
+        // Existing Home sections may already contain some of the first rows.
+        // Read a bounded extra window so filtering duplicates still leaves a
+        // full shelf in the common case, without paging the entire library.
+        val playlistLimit = (30 + alreadyShown.size).coerceAtMost(100)
+        val playlists = SpotifyLibrary.playlists(limit = playlistLimit)
             .filterNot { it.id in alreadyShown }
             .take(30)
         val items = playlists.map { playlist ->
@@ -161,13 +177,13 @@ internal object SpotifyHomeSource {
     }
 
     private suspend fun libraryRows(diagnostics: MutableList<String>): List<HomeShelf> = coroutineScope {
-        val playlists = runCatching { SpotifyLibrary.playlists() }.getOrElse { error ->
+        val playlists = runCatching { SpotifyLibrary.playlists(limit = LIBRARY_ROWS) }.getOrElse { error ->
             throw IllegalStateException("Spotify's library could not be read: ${error.message}", error)
         }
         // One shared gate across all shelves. More account playlists should
         // increase the choices on Home, not multiply simultaneous match calls.
         val gate = Semaphore(MATCH_CONCURRENCY)
-        playlists.take(LIBRARY_ROWS).map { playlist ->
+        playlists.map { playlist ->
             async {
                 val tracks = runCatching { SpotifyLibrary.preview(playlist.id, TRACKS_PER_ROW) }
                     .getOrElse {
@@ -340,3 +356,9 @@ internal fun SpotifyCard.item(): ShelfItem? {
     } ?: return null
     return ShelfItem(title, subtitle, imageUrl, videoId = null, browseId = browseId)
 }
+
+/** A non-reversible in-memory key; never retain the Spotify session cookie itself. */
+internal fun spotifyHomeCacheIdentity(sessionToken: String): String =
+    MessageDigest.getInstance("SHA-256")
+        .digest(sessionToken.toByteArray(Charsets.UTF_8))
+        .joinToString(separator = "") { byte -> "%02x".format(byte) }

@@ -80,21 +80,41 @@ object SpotifyLibrary {
     private val json = Json { ignoreUnknownKeys = true; isLenient = true }
     private val mediaType = "application/json; charset=utf-8".toMediaType()
 
-    /** Every playlist in the library, however many pages it takes. */
-    suspend fun playlists(): List<SpotifyPlaylist> = withContext(Dispatchers.IO) {
+    /**
+     * Playlists in the library. When [limit] is supplied, stop paging as soon
+     * as enough rows have been collected instead of downloading the listener's
+     * entire library just to render a small Home shelf.
+     *
+     * The limit includes the synthetic Liked Songs row, which remains first.
+     * The default stays unbounded for callers that explicitly need the library.
+     */
+    suspend fun playlists(limit: Int? = null): List<SpotifyPlaylist> = withContext(Dispatchers.IO) {
+        if (limit != null && limit <= 0) return@withContext emptyList()
         val collected = mutableListOf<SpotifyPlaylist>()
         var offset = 0
-        while (true) {
+        while (limit == null || collected.size < (limit - 1).coerceAtLeast(0)) {
             val headers = authHeaders()
-            val (items, total, raw) = playlistPage(headers, offset)
+            val remaining = limit?.let { (it - 1 - collected.size).coerceAtLeast(1) }
+            val pageLimit = remaining?.coerceAtMost(50) ?: 50
+            val (items, total, raw) = playlistPage(headers, offset, pageLimit)
             collected += items
             offset += raw
-            if (raw == 0 || offset >= total) break
+            if (!shouldFetchAnotherPlaylistPage(collected.size, raw, offset, total, limit)) break
         }
         // Liked Songs is not a playlist to Spotify's library query, so it is
         // always offered first rather than depending on it turning up there.
-        listOf(SpotifyPlaylist(id = LIKED_ID, name = "Liked Songs", owner = null, imageUrl = LIKED_COVER)) + collected
+        (listOf(SpotifyPlaylist(id = LIKED_ID, name = "Liked Songs", owner = null, imageUrl = LIKED_COVER)) + collected)
+            .let { rows -> if (limit == null) rows else rows.take(limit) }
     }
+
+    internal fun shouldFetchAnotherPlaylistPage(
+        collectedCount: Int,
+        rawCount: Int,
+        nextOffset: Int,
+        total: Int,
+        limit: Int?,
+    ): Boolean = rawCount > 0 && nextOffset < total &&
+        (limit == null || collectedCount < (limit - 1).coerceAtLeast(0))
 
     /**
      * Every track of a playlist, however long. [onPage] gets the running list
@@ -141,7 +161,11 @@ object SpotifyLibrary {
         total: Int,
     ): List<SpotifyTrack> = items.take((total - offset).coerceAtLeast(0))
 
-    private suspend fun playlistPage(headers: Map<String, String>, offset: Int): Triple<List<SpotifyPlaylist>, Int, Int> {
+    private suspend fun playlistPage(
+        headers: Map<String, String>,
+        offset: Int,
+        limit: Int,
+    ): Triple<List<SpotifyPlaylist>, Int, Int> {
         val variables = buildJsonObject {
             putJsonArray("filters") { add("Playlists") }
             put("order", null as String?)
@@ -152,7 +176,7 @@ object SpotifyLibrary {
                 add("PRERELEASES")
                 add("EVENTS")
             }
-            put("limit", 50)
+            put("limit", limit)
             put("offset", offset)
             put("flatten", true)
             putJsonArray("expandedFolders") {}

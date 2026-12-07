@@ -65,6 +65,50 @@ class SpotifyLibraryTest {
     }
 
     @Test
+    fun limitedPlaylistReadsStopPagingAfterEnoughRowsForHome() {
+        assertEquals(
+            false,
+            SpotifyLibrary.shouldFetchAnotherPlaylistPage(
+                collectedCount = 29,
+                rawCount = 50,
+                nextOffset = 50,
+                total = 500,
+                limit = 30,
+            ),
+        )
+        assertEquals(
+            true,
+            SpotifyLibrary.shouldFetchAnotherPlaylistPage(
+                collectedCount = 10,
+                rawCount = 50,
+                nextOffset = 50,
+                total = 500,
+                limit = 30,
+            ),
+        )
+        assertEquals(
+            true,
+            SpotifyLibrary.shouldFetchAnotherPlaylistPage(
+                collectedCount = 50,
+                rawCount = 50,
+                nextOffset = 50,
+                total = 500,
+                limit = null,
+            ),
+        )
+        assertEquals(
+            false,
+            SpotifyLibrary.shouldFetchAnotherPlaylistPage(
+                collectedCount = 10,
+                rawCount = 0,
+                nextOffset = 50,
+                total = 500,
+                limit = 30,
+            ),
+        )
+    }
+
+    @Test
     fun playlistIdsComeFromLinksAndUris() {
         val id = "37i9dQZF1DXcBWIGoYBM5M"
         assertEquals(id, SpotifyImporter.extractPlaylistId("https://open.spotify.com/playlist/$id"))
