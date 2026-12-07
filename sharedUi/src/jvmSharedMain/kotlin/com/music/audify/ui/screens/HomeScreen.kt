@@ -2184,7 +2184,12 @@ internal fun Shelf(
         val isCurrentItem = shelf.items.playingItemMatcher(currentSong)
         val itemKeys = remember(shelf.items) { shelfItemKeys(shelf.items) }
         ShelfRow(
-            state = rememberShelfListState("shelf:${shelf.title}"),
+            // Spotify can return several one-card "Made for you" shelves.
+            // A title-only key makes those independent rows share scroll
+            // state; include the first item identity so each shelf stays put.
+            state = rememberShelfListState(
+                "shelf:${shelf.title}:${shelf.items.firstOrNull()?.browseId ?: shelf.items.firstOrNull()?.videoId ?: shelf.items.firstOrNull()?.title.orEmpty()}"
+            ),
             contentPadding = PaddingValues(horizontal = PAGE_GUTTER),
             horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {

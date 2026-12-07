@@ -32,6 +32,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -43,15 +44,11 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.NorthWest
-import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
 import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -93,7 +90,6 @@ import com.music.audify.ui.components.rememberRevealSeenState
 import com.music.audify.ui.components.revealOnAppear
 import com.music.audify.ui.components.PAGE_GUTTER
 import com.music.audify.ui.components.PAGE_CONTENT_MAX_WIDTH
-import com.music.audify.ui.components.RowMoreButton
 import com.music.audify.ui.components.ROW_DIVIDER_INSET
 import com.music.audify.ui.components.SearchField
 import com.music.audify.ui.components.SongRow
@@ -124,7 +120,6 @@ fun SearchScreen(
     /** Rightward swipe action; leftward swipe remains Add to Queue. */
     onSongPlayNext: (Song) -> Unit = onSongSwipe,
     onTopResultPlay: (Song) -> Unit,
-    onTopResultPlaylist: (Song) -> Unit,
     onBrowseClick: (BrowseItem) -> Unit,
     /**
      * Holding an album or playlist hit rather than tapping it — the same menu
@@ -390,21 +385,44 @@ fun SearchScreen(
                     val topResult = results.data.filterIsInstance<SearchResult.TopTrack>().firstOrNull()
                     if (filter == SearchFilter.ALL && topResult != null) {
                         item(key = "search:top-result:${topResult.song.videoId}") {
-                            SwipeToQueueBox(
+                            SongRow(
+                                song = topResult.song,
+                                onClick = { onTopResultPlay(topResult.song) },
+                                onLongPress = { onSongLongPress(topResult.song) },
                                 onSwipeToQueue = { onSongSwipe(topResult.song) },
                                 onSwipeToPlayNext = { onSongPlayNext(topResult.song) },
-                                modifier = Modifier.fillMaxWidth(),
-                            ) {
-                                TopResultCard(
-                                    song = topResult.song,
-                                    onPlay = { onTopResultPlay(topResult.song) },
-                                    onPlaylist = { onTopResultPlaylist(topResult.song) },
-                                    onLongPress = { onSongLongPress(topResult.song) },
-                                )
-                            }
+                                isCurrent = isCurrentRow(topResult.song),
+                                isPlaying = isPlaying && isCurrentRow(topResult.song),
+                            )
                         }
                     }
                     searchSections(results.data, filter).forEach { section ->
+                        if (filter == SearchFilter.ALL && section.title == "Playlists") {
+                            item(key = "search-section:Playlists") {
+                                Column(Modifier.fillMaxWidth()) {
+                                    Text(
+                                        text = "Playlists",
+                                        modifier = Modifier.padding(start = PAGE_GUTTER, end = PAGE_GUTTER, top = 12.dp, bottom = 8.dp),
+                                        style = MaterialTheme.typography.titleSmall,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                    )
+                                    LazyRow(
+                                        contentPadding = PaddingValues(horizontal = PAGE_GUTTER),
+                                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                    ) {
+                                        items(section.rows, key = { row -> (row as SearchResult.Browse).item.browseId }) { row ->
+                                            val item = (row as SearchResult.Browse).item
+                                            PlaylistSearchCard(
+                                                item = item,
+                                                onClick = { onBrowseClick(item) },
+                                                onLongPress = onBrowseLongPress?.let { { it(item) } },
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                            return@forEach
+                        }
                         section.title?.let { title ->
                             item(key = "search-section:$title") {
                                 Text(
@@ -485,6 +503,43 @@ fun SearchScreen(
 }
 
 private data class SearchSection(val title: String?, val rows: List<SearchResult>)
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun PlaylistSearchCard(item: BrowseItem, onClick: () -> Unit, onLongPress: (() -> Unit)?) {
+    Column(
+        modifier = Modifier
+            .width(116.dp)
+            .longPressMenuClickable(onClick = onClick, onLongClick = onLongPress)
+            .contextClick(onLongPress),
+    ) {
+        AsyncImage(
+            model = item.thumbnailUrl.artworkAt(ROW_ART_PX),
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier
+                .size(116.dp)
+                .clip(RoundedCornerShape(8.dp))
+                .thumbnailBorder(RoundedCornerShape(8.dp))
+                .background(MaterialTheme.colorScheme.surfaceVariant),
+        )
+        Spacer(Modifier.height(6.dp))
+        Text(
+            text = item.title,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onBackground,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Text(
+            text = item.subtitle,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
 
 /** The unfiltered page is useful only when its mixed result types are readable at a glance. */
 private fun searchSections(rows: List<SearchResult>, filter: SearchFilter): List<SearchSection> {
@@ -579,82 +634,6 @@ private fun LazyListScope.librarySearchResults(
                         color = MaterialTheme.colorScheme.outline,
                     )
                 }
-            }
-        }
-    }
-}
-
-/** The All response carries its highest-confidence music hit as a promoted card. */
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
-private fun TopResultCard(
-    song: Song,
-    onPlay: () -> Unit,
-    onPlaylist: () -> Unit,
-    onLongPress: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(start = PAGE_GUTTER, end = PAGE_GUTTER, top = 18.dp, bottom = 8.dp)
-            .longPressMenuClickable(onClick = onPlay, onLongClick = onLongPress)
-            .contextClick(onLongPress),
-    ) {
-        Text(
-            text = stringResource(Res.string.search_top_result),
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurface,
-        )
-        Spacer(Modifier.height(10.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            AsyncImage(
-                model = if (song.isVideo) song.thumbnailUrl else song.thumbnailUrl?.artworkAt(ROW_ART_PX),
-                contentDescription = null,
-                contentScale = if (song.isVideo) ContentScale.Fit else ContentScale.Crop,
-                modifier = Modifier.trackArtSize(72.dp, song.isVideo).clip(RoundedCornerShape(10.dp)),
-            )
-            Spacer(Modifier.width(14.dp))
-            Column(Modifier.weight(1f)) {
-                Text(
-                    text = song.title,
-                    style = MaterialTheme.typography.titleLarge,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    text = song.artist,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            RowMoreButton(
-                onClick = onLongPress,
-                tint = MaterialTheme.colorScheme.onSurface,
-                iconSize = 24.dp,
-            )
-        }
-        Spacer(Modifier.height(12.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            OutlinedButton(
-                onClick = onPlay,
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
-            ) {
-                Icon(Icons.Rounded.PlayArrow, contentDescription = null)
-                Spacer(Modifier.width(6.dp))
-                Text(stringResource(Res.string.play))
-            }
-            OutlinedButton(
-                onClick = onPlaylist,
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
-            ) {
-                Icon(Icons.AutoMirrored.Rounded.PlaylistAdd, contentDescription = null)
-                Spacer(Modifier.width(6.dp))
-                Text(stringResource(Res.string.playlist_action))
             }
         }
     }

@@ -10,7 +10,34 @@
 - Aligned artist and album detail shelf transitions with shared motion timing and easing tokens. Explore mood-category navigation continues to use the shared category transition and reduced-motion preference.
 - Improved accessibility announcements for shared empty and error messages using polite live-region semantics. Existing retry actions and screen-specific recovery behaviour remain unchanged.
 
+## First-run experience
+
+- Added a first-launch welcome screen with an animated shifting RGB gradient and an onboarding flow for listener name, audio quality, catalogue provider, account sign-in and artist preferences.
+- Added a replay entry point for the setup flow in Advanced Options.
+- Kept onboarding limited to genuinely fresh installs; updating an existing installation does not unexpectedly restart setup. Added regression tests for fresh-install versus upgrade detection.
+
+## Settings and provider identity
+
+- Standardized Settings row icon slots and vertical alignment, including multi-line descriptions and provider artwork.
+- Added official-style JioSaavn and YouTube Music logos to source and provider-selection rows while keeping their artwork at a consistent size.
+- Replaced the YouTube Music SVG resource with a PNG resource to avoid Android's unsupported SVG decoding path that caused Settings to crash.
+
+## Spotify integration
+
+- Connected Spotify Canvas authentication to the normal in-app Spotify sign-in flow. Audify captures the session cookie and obtains the web-player bearer automatically; separate manual `sp_dc` entry is no longer required.
+- Updated Canvas status text in Settings and removed the obsolete manual-token setup screen and controls.
+- Refined Spotify Home's “Made for you” response so batched recommendations render as individual vertical picks while other shelf types retain their multi-card layout.
+
+## Search and shared screens
+
+- Moved the search-source selector into the Search top bar as a compact dropdown, keeping YouTube, Library and add-on search choices available without occupying the Explore header.
+- Refined mixed Search results with a horizontal playlist-card shelf and restored the standard song-row interaction for the promoted top track.
+- Updated shared desktop Home and Search screen behavior alongside the Android navigation changes.
+- Updated localized strings and regression coverage affected by the Settings, Spotify and onboarding changes.
+
 ## Validation
 
-- Release version metadata and APK artifacts must be verified against the 1.9.7 build before publication.
-- Build, automated test and device-level visual validation results should be recorded here after the 1.9.7 release build is produced.
+- The Settings SVG crash was reproduced from Android logs, traced to Compose resource decoding, and fixed by shipping the YouTube Music logo as a PNG.
+- The production ARM64 APK installed and launched on a Realme RMX3950 test device as version 1.9.6 (versionCode 48). The app process remained running and no startup fatal exception was found; full Settings navigation still needs device-level confirmation.
+- `:app:compileProdReleaseKotlin` and `:app:testProdDebugUnitTest` completed successfully with all tasks forced to rerun.
+- Release version metadata is still 1.9.6 (versionCode 48) in the current build configuration. A 1.9.7 version bump and release APK build have not been made as part of this source push.

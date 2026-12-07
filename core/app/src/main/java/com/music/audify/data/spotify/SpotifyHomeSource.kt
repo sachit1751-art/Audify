@@ -81,7 +81,14 @@ internal object SpotifyHomeSource {
                     chips = feed.chips.map { it.toHomeChip() },
                     chip = facet,
                 )
-                val shelves = feed.shelves.mapNotNull { section -> toHomeShelf(section) }.toMutableList()
+                // Spotify's "Made for you" feed is editorially composed as
+                // one recommendation per vertical shelf. Some web-player
+                // responses batch several cards into the same section; split
+                // those back into individual rows to preserve the native Home
+                // rhythm. Other sections (artists, albums, stations, etc.)
+                // remain horizontal multi-card shelves.
+                val shelves = mutableListOf<HomeShelf>()
+                feed.shelves.forEach { section -> shelves += toHomeShelves(section) }
                 if (signedIn) {
                     val accountShelf = runCatching { accountPlaylistShelf(shelves) }
                         .onFailure {
@@ -263,14 +270,16 @@ internal object SpotifyHomeSource {
         subChips = subChips.map { it.toHomeChip() },
     )
 
-    private suspend fun toHomeShelf(section: SpotifyHomeSection): HomeShelf? {
+    private suspend fun toHomeShelves(section: SpotifyHomeSection): List<HomeShelf> {
         val cards = toHomeItems(section.cards)
-        if (cards.isEmpty()) return null
-        return HomeShelf(
-            title = section.title.ifBlank { "Spotify picks" },
-            subtitle = section.subtitle,
-            items = cards,
-        )
+        if (cards.isEmpty()) return emptyList()
+        val title = section.title.ifBlank { "Spotify picks" }
+        if (title.equals("Made for you", ignoreCase = true)) {
+            return cards.map { item ->
+                HomeShelf(title = title, subtitle = section.subtitle, items = listOf(item))
+            }
+        }
+        return listOf(HomeShelf(title = title, subtitle = section.subtitle, items = cards))
     }
 
     /** Resolve track cards before drawing them, so Spotify Quick Picks is a real playable shelf. */

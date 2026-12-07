@@ -39,19 +39,14 @@ Project: AUDIFY
     <string name="sachit_listening_summary_saved">Listening summary saved.</string>
     <string name="sachit_listening_summary_save_failed">Could not save the listening summary.</string>
 
-    <plurals name="sachit_local_playlist_subtitle" translatable="false">
-        <item quantity="one">On this device · %1$d song</item>
-        <item quantity="other">On this device · %1$d songs</item>
-    </plurals>
+
+
+
+
+
+
     <string name="download_storage_unavailable" translatable="false">Not enough storage space to save this download. Free up space and try again.</string>
-    <string name="move_section_up" translatable="false">Move section up</string>
-    <string name="move_section_down" translatable="false">Move section down</string>
-    <string name="pin_section" translatable="false">Pin section to the top</string>
-    <string name="unpin_section" translatable="false">Unpin section</string>
     <string name="onboarding_step_progress" translatable="false">Step %1$d of %2$d</string>
-    <string name="sachit_playlist_saved_locally" translatable="false">Playlist saved on this device.</string>
-    <string name="sachit_playlist_created_remote" translatable="false">Playlist created in YouTube Music.</string>
-    <string name="sachit_playlist_create_failed" translatable="false">Could not create the playlist. Please try again.</string>
     <string name="automix_downloading_models" translatable="false">Downloading analysis models · %1$d%%</string>
     <string name="automix_on_models_verified" translatable="false">On · both analysis models verified on this device</string>
     <string name="automix_off_models_verified" translatable="false">Off · both analysis models are installed and verified</string>
@@ -96,7 +91,6 @@ Project: AUDIFY
     <string name="prerelease_updates_disabled_subtitle" translatable="false">Stable releases only. Enable to receive beta builds.</string>
     <string name="latest_beta_release" translatable="false">Latest beta release · v%1$s</string>
     <string name="latest_stable_release" translatable="false">Latest stable release · v%1$s</string>
-    <string name="update_channel_check_failed" translatable="false">Couldn\'t check the selected release channel.</string>
     <string name="update_manual_migration_body" translatable="false">This older installation uses a retired signing certificate. Open the release page for the supported migration instructions; this APK cannot be installed as a normal in-place update.</string>
     <string name="open_migration_instructions" translatable="false">Open migration instructions</string>
 

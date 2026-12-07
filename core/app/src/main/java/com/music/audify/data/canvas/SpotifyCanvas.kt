@@ -27,10 +27,10 @@ import java.io.ByteArrayOutputStream
  * bearer token minted from the listener's own session — see [SpotifyToken].
  * The older protobuf endpoint ([CANVAS_URL]) is kept as a fallback for when
  * that query fails outright.
- * That means this source is the one of the four that needs the listener to
- * hand something over first (Settings > their `sp_dc` session cookie); with
- * no cookie set [SpotifyToken.accessToken] returns null before any request is
- * made, so this is a free no-op until then.
+ * That means this source needs the listener's Spotify session cookie. Audify
+ * captures it during the normal in-app Spotify sign-in and warms the web-player
+ * bearer automatically; no separate Canvas token setup is required. With no
+ * Spotify session [SpotifyToken.accessToken] returns null before any request.
  *
  * The wire format is hand-rolled rather than generated: the message shapes
  * are tiny — one string in, a handful of strings out — and pulling in protoc

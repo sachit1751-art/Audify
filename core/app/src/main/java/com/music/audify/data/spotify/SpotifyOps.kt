@@ -239,7 +239,7 @@ internal object SpotifyOps {
         val request = Request.Builder().url(url).header("User-Agent", CANVAS_UA).build()
         Http.client.newCall(request).execute().use { response ->
             if (!response.isSuccessful) return@use null
-            response.body?.string()
+            response.body.string()
         }
     }.getOrNull()
 

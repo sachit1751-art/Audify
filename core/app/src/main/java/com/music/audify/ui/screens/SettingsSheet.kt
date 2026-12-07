@@ -5,6 +5,9 @@ package com.music.audify.ui.screens
 import androidx.core.graphics.toColorInt
 import androidx.core.net.toUri
 import com.music.audify.ui.icons.SfIcons
+import com.music.audify.sharedui.resources.Res
+import com.music.audify.sharedui.resources.spotify_logo
+import com.music.audify.sharedui.resources.youtube_music_logo
 import android.content.Context
 import androidx.annotation.StringRes
 import android.content.Intent
@@ -151,6 +154,7 @@ import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
+import org.jetbrains.compose.resources.painterResource as composePainterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.viewinterop.AndroidView
 import com.music.audify.AppIcon
@@ -195,6 +199,7 @@ import com.music.audify.data.NerdStats
 import com.music.audify.data.scrobbling.LastFM
 import com.music.audify.data.listentogether.ListenTogether
 import com.music.audify.data.settings.AppSettings
+import com.music.audify.ui.onboarding.OnboardingState
 import com.music.audify.data.settings.HomeProvider
 import com.music.audify.data.settings.AppBackgroundStyle
 import com.music.audify.data.settings.SearchHistory
@@ -843,7 +848,10 @@ fun SettingsScreen(
                 val catalogueTitle = "Spotify or YouTube Music"
                 row(catalogueTitle, "music catalogue", "spotify", "youtube", "home", "feed", "source") {
                     SettingsRow(
-                        icon = Icons.Rounded.Album,
+                        iconPainter = composePainterResource(
+                            if (homeProvider == HomeProvider.SPOTIFY) Res.drawable.spotify_logo
+                            else Res.drawable.youtube_music_logo,
+                        ),
                         title = catalogueTitle,
                         subtitle = homeProvider.let {
                             if (it == HomeProvider.SPOTIFY) "Spotify · Home catalogue and feed"
@@ -2293,7 +2301,7 @@ fun SettingsScreen(
             }
             row("YouTube Music sync", "youtube", "smart playlist", "sync", "pending", "conflict", "cloud") {
                 SettingsRow(
-                    icon = SfIcons.Cloud,
+                    iconPainter = composePainterResource(Res.drawable.youtube_music_logo),
                     title = "YouTube Music sync",
                     subtitle = if (syncSmartPlaylistsToYouTubeMusic) {
                         "Smart Playlist sync is enabled · Tap to manage sync and view errors"
@@ -2856,6 +2864,14 @@ fun SettingsScreen(
         }
 
         if (shows(SettingsCategory.ADVANCED)) SearchableSettingsGroup(search, header = stringResource(R.string.advanced_options)) {
+            row("Replay onboarding", "setup", "welcome", "first launch", "wizard") {
+                SettingsRow(
+                    icon = SfIcons.AutoAwesome,
+                    title = "Replay onboarding",
+                    subtitle = "Run the first-time setup again",
+                    onClick = { OnboardingState.requestReplay() },
+                )
+            }
             val smartAlignmentTitle = stringResource(R.string.smart_version_alignment)
             row(smartAlignmentTitle, "alignment", "sync", "waveform", "video", "audio", "skit", "intro") {
                 SettingsRow(
@@ -3022,6 +3038,13 @@ fun SettingsScreen(
                         }
                     }) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
+                            Image(
+                                painter = composePainterResource(Res.drawable.youtube_music_logo),
+                                contentDescription = null,
+                                modifier = Modifier.size(24.dp),
+                                contentScale = ContentScale.Fit,
+                            )
+                            Spacer(Modifier.width(12.dp))
                             Column(Modifier.weight(1f), horizontalAlignment = Alignment.Start) {
                                 Text("YouTube Music", fontWeight = if (homeProvider == HomeProvider.YOUTUBE) FontWeight.Bold else FontWeight.Normal)
                                 Text("YouTube Music's own Home and catalogue feed", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -3037,6 +3060,13 @@ fun SettingsScreen(
                         }
                     }) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
+                            Image(
+                                painter = composePainterResource(Res.drawable.spotify_logo),
+                                contentDescription = null,
+                                modifier = Modifier.size(24.dp),
+                                contentScale = ContentScale.Fit,
+                            )
+                            Spacer(Modifier.width(12.dp))
                             Column(Modifier.weight(1f), horizontalAlignment = Alignment.Start) {
                                 Text("Spotify", fontWeight = if (homeProvider == HomeProvider.SPOTIFY) FontWeight.Bold else FontWeight.Normal)
                                 Text("Personalised Home and your library need Spotify sign-in; public genres and new releases work signed out", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -4017,10 +4047,11 @@ internal val GroupShape = RoundedCornerShape(16.dp)
 internal val GROUP_INSET = 16.dp
 internal val ROW_INSET = 16.dp
 internal val ICON_SIZE = 22.dp
+internal val ICON_SLOT_WIDTH = 36.dp
 internal val ICON_GAP = 14.dp
 
 /** Where a row's text starts â€” dividers are inset to match, as on iOS. */
-internal val TEXT_INSET = ROW_INSET + ICON_SIZE + ICON_GAP
+internal val TEXT_INSET = ROW_INSET + ICON_SLOT_WIDTH + 10.dp
 
 /**
  * What is typed into the field under the Settings title, and whether anything
@@ -4252,29 +4283,33 @@ internal fun SettingsRow(
             .alpha(if (enabled) 1f else 0.45f)
             .heightIn(min = 52.dp)
             .padding(horizontal = 12.dp, vertical = 10.dp),
-        // Descriptions may wrap to several lines. Keep the icon and trailing
-        // control anchored to the first line instead of centring them through
-        // a tall row; compact title-only rows remain vertically centred.
-        verticalAlignment = if (subtitle != null || subtitleContent != null) {
-            Alignment.Top
-        } else {
-            Alignment.CenterVertically
-        },
+        // Keep leading artwork and trailing controls centred against the full
+        // row height, including rows with multi-line descriptions.
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (iconPainter != null) {
-            Icon(
-                painter = iconPainter,
-                contentDescription = null,
-                tint = iconTint ?: MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(ICON_SIZE).padding(top = 2.dp),
-            )
-        } else if (icon != null) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = iconTint ?: MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(ICON_SIZE).padding(top = 2.dp),
-            )
+        if (iconPainter != null || icon != null) {
+            Box(
+                modifier = Modifier.width(ICON_SLOT_WIDTH).height(ICON_SIZE),
+                contentAlignment = Alignment.Center,
+            ) {
+                if (iconPainter != null) {
+                    // Preserve official multi-colour provider artwork; vector
+                    // settings glyphs continue to use the theme accent below.
+                    Image(
+                        painter = iconPainter,
+                        contentDescription = null,
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier.fillMaxWidth().height(ICON_SIZE),
+                    )
+                } else if (icon != null) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = iconTint ?: MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(ICON_SIZE),
+                    )
+                }
+            }
         }
         Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f)) {
@@ -5207,10 +5242,11 @@ fun SettingsChoicePage(
     /** Asks before a bit-perfect mode is turned on â€” see [SettingsScreen]. */
     onConfirmBitPerfect: (BitPerfectMode) -> Unit,
     modifier: Modifier = Modifier,
-    /** Opens the Spotify Canvas sign-in, from the Cover animation page. */
+    /** Opens Spotify sign-in when the listener wants to connect or refresh Canvas access. */
     onSpotifyCanvasAuth: () -> Unit = {},
     contentPadding: PaddingValues,
 ) {
+    val spotifyCanvasConnected by AppSettings.spotifySpdcToken.collectAsStateWithLifecycle()
     Column(
         modifier
             .fillMaxWidth()
@@ -5392,9 +5428,15 @@ fun SettingsChoicePage(
                 }
                 SettingsGroup(header = stringResource(R.string.cover_section_spotify)) {
                     SettingsRow(
-                        icon = SfIcons.Key,
+                        icon = SfIcons.Video,
                         title = stringResource(R.string.integrate_spotify_canvas),
-                        subtitle = if (animatedCanvas) null else stringResource(R.string.animated_cover_locked),
+                        subtitle = stringResource(
+                            when {
+                                !animatedCanvas -> R.string.animated_cover_locked
+                                spotifyCanvasConnected.isNotBlank() -> R.string.spotify_canvas_connected_auto
+                                else -> R.string.spotify_canvas_needs_login
+                            },
+                        ),
                         enabled = animatedCanvas,
                         trailing = { Chevron() },
                         onClick = onSpotifyCanvasAuth,

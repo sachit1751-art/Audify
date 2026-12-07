@@ -10,6 +10,16 @@ class OnboardingMigrationPolicyTest {
     private val migrationKey = "audify_prefs_migrated"
 
     @Test
+    fun `fresh package install shows first run even when settings are restored`() {
+        assertTrue(isFreshPackageInstall(10_000_000L, 10_000_500L))
+    }
+
+    @Test
+    fun `updated existing package skips first run`() {
+        assertFalse(isFreshPackageInstall(1_000L, 10_000_000L))
+    }
+
+    @Test
     fun `legacy onboarding completion migrates on app update`() {
         assertTrue(shouldMigrateLegacyOnboardingCompletion(1_000L, 10_000_000L, true))
     }

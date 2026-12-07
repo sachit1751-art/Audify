@@ -1,4 +1,4 @@
-@file:androidx.annotation.OptIn(markerClass = [androidx.media3.common.util.UnstableApi::class])
+﻿@file:androidx.annotation.OptIn(markerClass = [androidx.media3.common.util.UnstableApi::class])
 
 package com.music.audify
 
@@ -69,6 +69,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.foundation.lazy.LazyListState
@@ -84,6 +85,7 @@ import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material.icons.rounded.Groups
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import com.music.audify.ui.icons.SfIcons
 import com.music.audify.ui.player.AndroidMusicVideo
 import com.music.audify.ui.player.MusicVideoEngine
@@ -96,6 +98,8 @@ import com.music.audify.wear.WearBridge
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
@@ -142,6 +146,7 @@ import com.music.audify.auth.SpotifyLoginScreen
 import com.music.audify.auth.WebSessionMode
 import com.music.audify.auth.YtMusicLoginScreen
 import com.music.audify.data.AppUpdateChecker
+import com.music.audify.data.canvas.SpotifyToken
 import com.music.audify.data.LocalMediaRepository
 import com.music.audify.data.local.LocalFirstRepository
 import com.music.audify.data.listentogether.JamInviteLink
@@ -230,7 +235,6 @@ import com.music.audify.ui.screens.SettingsScreen
 import com.music.audify.ui.screens.WearOsScreen
 import com.music.audify.ui.screens.SourceEditorAlert
 import com.music.audify.ui.screens.SourcesScreen
-import com.music.audify.ui.screens.SpotifyCanvasAuthScreen
 import com.music.audify.ui.screens.SampleDiscoverySheet
 import com.music.audify.ui.screens.NetworkUsageSheet
 import com.music.audify.ui.screens.SpotifyLibraryScreen
@@ -404,7 +408,8 @@ import com.music.audify.ui.screens.LibraryScreen
 import com.music.audify.ui.screens.MoodGenrePlaylistsScreen
 import com.music.audify.ui.screens.SearchScreen
 import com.music.audify.data.settings.SongSort
-import com.music.audify.ui.onboarding.OnboardingScreen
+import com.music.audify.ui.onboarding.OnboardingState
+import com.music.audify.ui.onboarding.SetupWizard
 import com.music.audify.ui.replay.ReplayScreen
 import com.music.audify.ui.replay.cards
 import com.music.audify.ui.replay.ReplayShareSheet
@@ -458,7 +463,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onUserLeaveHint() {
         super.onUserLeaveHint()
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || isInPictureInPictureMode) return
+        if (isInPictureInPictureMode) return
         if (MusicVideoEngine.shownVideoId.value == null || !MusicVideoEngine.hasActiveSurface.value) return
         enterPictureInPictureMode(pictureInPictureParams())
     }
@@ -491,7 +496,6 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun updatePictureInPictureAvailability(available: Boolean, aspect: Float) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val ratio = pictureInPictureAspectRatio(aspect)
         val params = PictureInPictureParams.Builder()
             .setAspectRatio(Rational((ratio * 1_000).toInt(), 1_000))
@@ -540,6 +544,21 @@ class MainActivity : AppCompatActivity() {
             val liquidGlassEnabled by AppSettings.liquidGlass.collectAsStateWithLifecycle()
             val iosOverscrollFactory = rememberIosOverscrollFactory()
             val performanceRefreshRate by AppSettings.performanceRefreshRate.collectAsStateWithLifecycle()
+            var onboardingReveal by remember { mutableFloatStateOf(0f) }
+            var showOnboarding by remember {
+                mutableStateOf(OnboardingState.shouldShow(this@MainActivity))
+            }
+            val onboardingReplay by OnboardingState.replay.collectAsStateWithLifecycle()
+            LaunchedEffect(onboardingReplay) {
+                if (onboardingReplay) {
+                    onboardingReveal = 0f
+                    showOnboarding = true
+                    OnboardingState.replayHandled()
+                }
+            }
+            LaunchedEffect(showOnboarding) {
+                if (!showOnboarding) onboardingReveal = 0f
+            }
             val composeView = LocalView.current
             LaunchedEffect(highPerformance, performanceRefreshRate, composeView) {
                 applyPerformanceMode(highPerformance, performanceRefreshRate, composeView)
@@ -608,12 +627,26 @@ class MainActivity : AppCompatActivity() {
                     BoxWithConstraints(Modifier.fillMaxSize()) {
                         val appWindowWidth = maxWidth
                         val appWindowHeight = maxHeight
-                        Box(Modifier.fillMaxSize().graphicsLayer { alpha = if (pipMode) 0f else 1f }) {
+                        Box(
+                            Modifier
+                                .fillMaxSize()
+                                .graphicsLayer {
+                                    alpha = if (pipMode) 0f else 1f
+                                    val p = onboardingReveal
+                                    val scale = 1f - 0.06f * p
+                                    scaleX = scale
+                                    scaleY = scale
+                                    translationY = -size.height * 0.02f * p
+                                    clip = true
+                                    shape = RoundedCornerShape((30f * p).dp)
+                                },
+                        ) {
                             AudifyApp(
                                 darkTheme = darkTheme,
                                 windowWidth = appWindowWidth,
                                 windowHeight = appWindowHeight,
                                 appBackdrop = appBackdrop,
+                                onboardingVisible = showOnboarding,
                             )
                         }
                         if (pipMode) {
@@ -628,6 +661,12 @@ class MainActivity : AppCompatActivity() {
                                     )
                                 }
                             }
+                        }
+                        if (showOnboarding) {
+                            SetupWizard(
+                                onFinished = { showOnboarding = false },
+                                onReveal = { onboardingReveal = it },
+                            )
                         }
                     }
                 }
@@ -694,6 +733,7 @@ private fun AudifyApp(
     windowWidth: Dp,
     windowHeight: Dp,
     appBackdrop: LayerBackdrop,
+    onboardingVisible: Boolean,
     viewModel: MainViewModel = viewModel(),
 ) {
     val context = LocalContext.current
@@ -783,7 +823,6 @@ private fun AudifyApp(
     var replayStory by rememberSaveable { mutableStateOf<ReplayStoryPage?>(null) }
     var showReplayShare by rememberSaveable { mutableStateOf(false) }
     var replaySharePage by rememberSaveable { mutableStateOf<ReplayStoryPage?>(null) }
-    var showSpotifyCanvasAuth by remember { mutableStateOf(false) }
     var showSampleDiscovery by remember { mutableStateOf(false) }
     var showDataUsage by remember { mutableStateOf(false) }
 
@@ -862,10 +901,6 @@ private fun AudifyApp(
     var activeRadioSeed by remember { mutableStateOf<Pair<String, String>?>(null) }
 
     val onboardingComplete by AppSettings.onboardingComplete.collectAsStateWithLifecycle()
-    val onboardingSpotifyConnected by AppSettings.spotifySpdcToken.collectAsStateWithLifecycle()
-    val onboardingShown = remember { MutableTransitionState(!onboardingComplete) }
-    onboardingShown.targetState = !onboardingComplete
-    val onboardingVisible = onboardingShown.currentState || onboardingShown.targetState
 
     val navigator = viewModel.navigator
     val detailStack by viewModel.detailStack.collectAsStateWithLifecycle()
@@ -972,6 +1007,7 @@ private fun AudifyApp(
     val libraryState by viewModel.library.collectAsStateWithLifecycle()
     val filter by viewModel.filter.collectAsStateWithLifecycle()
     val searchSource by viewModel.searchSource.collectAsStateWithLifecycle()
+    var searchSourceMenuOpen by remember { mutableStateOf(false) }
     val libraryResults by viewModel.libraryResults.collectAsStateWithLifecycle()
     val addonResults by viewModel.addonResults.collectAsStateWithLifecycle()
     val addonCeiling = AppSettings.ceilingFor(
@@ -2802,7 +2838,7 @@ private fun AudifyApp(
                                     EnterTransition.None togetherWith ExitTransition.None
                                 } else {
                                     val forward = when {
-                                        tabSwap -> targetTabIndex!! >= initialTabIndex!!
+                                        tabSwap -> targetTabIndex >= initialTabIndex
                                         libraryShowAllSwap -> target.isShowAll()
                                         initial is AppDestination.Route && target is AppDestination.Route ->
                                             target.entry.id >= initial.entry.id
@@ -3013,7 +3049,6 @@ private fun AudifyApp(
                                             )
                                         },
                                         onOpenLogin = { showSpotifyLogin = true },
-                                        onOpenTokenSetup = { showSpotifyCanvasAuth = true },
                                         contentPadding = listPadding,
                                     )
                                 } else if (pageRoute == AppRoute.Discord) {
@@ -3090,7 +3125,7 @@ private fun AudifyApp(
                                         choice = pageRoute.choice,
                                         onChosen = { navigator.pop() },
                                         onConfirmBitPerfect = { confirmBitPerfect = it },
-                                        onSpotifyCanvasAuth = { showSpotifyCanvasAuth = true },
+                                        onSpotifyCanvasAuth = { showSpotifyLogin = true },
                                         contentPadding = listPadding,
                                     )
                                 } else if (pageRoute == AppRoute.Settings || pageRoute is AppRoute.SettingsSection) {
@@ -3140,7 +3175,7 @@ private fun AudifyApp(
                                         onTranslationLanguage = { showTranslationLanguage = true },
                                         onSources = { navigator.push(AppRoute.Sources) },
                                         onListenTogether = { navigator.push(AppRoute.ListenTogether) },
-                                        onSpotifyCanvasAuth = { showSpotifyCanvasAuth = true },
+                                        onSpotifyCanvasAuth = { showSpotifyLogin = true },
                                         onAppLanguage = { showAppLanguage = true },
                                         onCustomizeHome = { showHomeLayout = true },
                                         onHomeProviderChanged = { viewModel.loadHome() },
@@ -3644,17 +3679,6 @@ private fun AudifyApp(
                                             ))
                                             playRadio(song, QueueSource(searchLabel, PlaybackSourceType.SEARCH))
                                         },
-                                        onTopResultPlaylist = { song ->
-                                            viewModel.recordEntity(SearchHistoryEntity(
-                                                id = song.videoId,
-                                                title = song.title,
-                                                subtitle = song.artist.ifEmpty { "" },
-                                                artworkUrl = song.thumbnailUrl,
-                                                entityType = EntityType.TRACK,
-                                            ))
-                                            viewModel.loadPlaylists()
-                                            playlistTarget = song
-                                        },
                                         onBrowseClick = { item ->
                                             viewModel.recordEntity(SearchHistoryEntity(
                                                 id = item.browseId,
@@ -3724,17 +3748,6 @@ private fun AudifyApp(
                                         contentPadding = listPadding,
                                         topPadding = topBarHeight() + 4.dp,
                                         showField = false,
-                                        sourceSwitcher = {
-                                            SegmentedControl(
-                                                options = listOf(
-                                                    stringResource(R.string.search_source_youtube),
-                                                    stringResource(R.string.library),
-                                                    stringResource(R.string.search_source_addons),
-                                                ),
-                                                selectedIndex = searchSource.ordinal,
-                                                onSelect = { index -> onSearchSourceChange(SearchSource.entries[index]) },
-                                            )
-                                        },
                                         exploreState = exploreState,
                                         onCategoryClick = viewModel::openMoodGenre,
                                         onExploreRetry = viewModel::loadExplore,
@@ -4023,6 +4036,47 @@ private fun AudifyApp(
                     } else null,
                     actions = {
                         if (route == AppRoute.ListenTogether) ListenTogetherStatusIndicator()
+                        if (route == null && detail == null && selectedTab == TAB_SEARCH) {
+                            Box {
+                                TextButton(onClick = { searchSourceMenuOpen = true }) {
+                                    Text(
+                                        text = when (searchSource) {
+                                            SearchSource.YOUTUBE -> stringResource(R.string.search_source_youtube)
+                                            SearchSource.LIBRARY -> stringResource(R.string.library)
+                                            SearchSource.ADDONS -> stringResource(R.string.search_source_addons)
+                                        },
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                    )
+                                    Icon(
+                                        Icons.Rounded.KeyboardArrowDown,
+                                        contentDescription = stringResource(R.string.more),
+                                        tint = MaterialTheme.colorScheme.onSurface,
+                                    )
+                                }
+                                DropdownMenu(
+                                    expanded = searchSourceMenuOpen,
+                                    onDismissRequest = { searchSourceMenuOpen = false },
+                                ) {
+                                    SearchSource.entries.forEach { source ->
+                                        DropdownMenuItem(
+                                            text = {
+                                                Text(
+                                                    when (source) {
+                                                        SearchSource.YOUTUBE -> stringResource(R.string.search_source_youtube)
+                                                        SearchSource.LIBRARY -> stringResource(R.string.library)
+                                                        SearchSource.ADDONS -> stringResource(R.string.search_source_addons)
+                                                    },
+                                                )
+                                            },
+                                            onClick = {
+                                                searchSourceMenuOpen = false
+                                                onSearchSourceChange(source)
+                                            },
+                                        )
+                                    }
+                                }
+                            }
+                        }
                         if (route == null && detail == null && selectedTab == TAB_HOME) {
                             updateNotice?.let { update ->
                                 IconButton(onClick = { showUpdateDialog = true }) {
@@ -5315,7 +5369,7 @@ private fun AudifyApp(
                             browseActions = null
                             val localId = "local:playlist:smart_${definition.id}"
                             if (detail?.browseId == localId) viewModel.closeDetail()
-                            target.browseId?.takeIf { it in pinnedPlaylists }?.let(AppSettings::togglePinnedPlaylist)
+                            target.browseId.takeIf { it in pinnedPlaylists }?.let(AppSettings::togglePinnedPlaylist)
                             com.music.audify.data.playlist.SmartPlaylistStore.delete(definition.id)
                             scope.launch {
                                 com.music.audify.data.spotify.LocalPlaylistStore.deletePlaylist(localId)
@@ -5379,32 +5433,6 @@ private fun AudifyApp(
                         browseRenameInSheet = false
                     }
                 }
-            }
-
-            AnimatedVisibility(
-                visibleState = onboardingShown,
-                enter = EnterTransition.None,
-                exit = fadeOut(
-                    animationSpec = tween(durationMillis = 360, easing = MotionTokens.STANDARD_EASING),
-                ) + slideOutVertically(
-                    tween<IntOffset>(durationMillis = 560, easing = OnboardingDismissEasing),
-                ) { it },
-            ) {
-                OnboardingScreen(
-                    signedIn = signedIn,
-                    spotifyConnected = onboardingSpotifyConnected.isNotBlank(),
-                    initialName = remember {
-                        ListenTogether.nickname().ifBlank { account?.name.orEmpty() }
-                    },
-                    onNameChosen = ListenTogether::setNickname,
-                    onSignIn = { webSession = WebSessionMode.SIGN_IN },
-                    onSpotifyConnect = { showSpotifyLogin = true },
-                    onListenTogether = {
-                        AppSettings.setOnboardingComplete()
-                        navigator.push(AppRoute.ListenTogether)
-                    },
-                    onFinish = AppSettings::setOnboardingComplete,
-                )
             }
 
             webSession?.let { mode ->
@@ -5764,17 +5792,14 @@ private fun AudifyApp(
                             onConnected = { token ->
                                 AppSettings.setSpotifySpdcToken(token)
                                 showSpotifyLogin = false
+                                // The login cookie is the Canvas credential source.
+                                // Mint the web-player bearer now so Canvas is ready
+                                // immediately; accessToken() refreshes it on expiry.
+                                scope.launch { SpotifyToken.accessToken() }
                             },
                         )
                     }
                 }
-            }
-
-            if (showSpotifyCanvasAuth) {
-                BackHandler { showSpotifyCanvasAuth = false }
-                SpotifyCanvasAuthScreen(
-                    onNavigateUp = { showSpotifyCanvasAuth = false }
-                )
             }
 
             if (showSampleDiscovery) {

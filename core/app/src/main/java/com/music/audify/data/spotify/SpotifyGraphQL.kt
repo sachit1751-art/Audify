@@ -127,7 +127,7 @@ internal object SpotifyGraphQL {
                 Http.client.newCall(request).execute().use { response ->
                     Triple(
                         response.code,
-                        response.body?.string().orEmpty(),
+                        response.body.string(),
                         response.header("Retry-After")?.trim()?.toIntOrNull(),
                     )
                 }

@@ -1,5 +1,9 @@
 package com.music.audify.data.settings
 
+/** A package installed recently is a first run, even if Android restored preferences. */
+internal fun isFreshPackageInstall(firstInstallTime: Long, lastUpdateTime: Long): Boolean =
+    lastUpdateTime - firstInstallTime <= 60_000L
+
 /** Existing preference keys are evidence of an upgrade, not a first install. */
 internal fun shouldCompleteOnboardingForExistingInstall(
     currentPreferenceKeys: Set<String>,

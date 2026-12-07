@@ -33,7 +33,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Icon
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -68,7 +67,6 @@ private val SpotifyGreen = Color(0xFF1DB954)
 fun SpotifyLibraryScreen(
     onOpenPlaylist: (SpotifyPlaylist) -> Unit,
     onOpenLogin: () -> Unit,
-    onOpenTokenSetup: () -> Unit,
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
 ) {
@@ -152,17 +150,6 @@ fun SpotifyLibraryScreen(
                         ) {
                             Text(
                                 text = stringResource(R.string.spotify_sign_in),
-                                style = MaterialTheme.typography.titleMedium,
-                            )
-                        }
-                        Spacer(Modifier.height(10.dp))
-                        OutlinedButton(
-                            onClick = onOpenTokenSetup,
-                            shape = CircleShape,
-                            modifier = Modifier.fillMaxWidth().height(52.dp),
-                        ) {
-                            Text(
-                                text = stringResource(R.string.spotify_use_spdc_token),
                                 style = MaterialTheme.typography.titleMedium,
                             )
                         }

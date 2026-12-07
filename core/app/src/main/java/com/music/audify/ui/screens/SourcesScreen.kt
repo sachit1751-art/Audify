@@ -1,6 +1,9 @@
 package com.music.audify.ui.screens
 
 import com.music.audify.ui.icons.SfIcons
+import com.music.audify.sharedui.resources.Res
+import com.music.audify.sharedui.resources.jiosaavn_logo
+import com.music.audify.sharedui.resources.youtube_music_logo
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -31,6 +34,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -49,6 +53,7 @@ import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.PlayCircle
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.Icon
+import androidx.compose.foundation.Image
 import androidx.compose.material3.MaterialTheme
 import com.music.audify.ui.components.IosSwitch
 import androidx.compose.material3.Text
@@ -75,10 +80,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import org.jetbrains.compose.resources.painterResource as composePainterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
@@ -861,20 +868,31 @@ private fun SourceRowHeader(
                 .alpha(if (dimmed) 0.4f else 1f),
         )
         Spacer(Modifier.width(6.dp))
-        Icon(
-            imageVector = when (config.kind) {
-                SourceKind.ADDON -> SfIcons.Extension
-                SourceKind.CUSTOM_MODULE -> SfIcons.Extension
-                SourceKind.MODULE -> SfIcons.Extension
-                SourceKind.JIOSAAVN -> SfIcons.GraphicEq // or some other icon
-                SourceKind.YOUTUBE -> SfIcons.PlayCircle
-            },
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onBackground,
-            modifier = Modifier
-                .size(ICON_SIZE)
-                .alpha(if (dimmed) 0.4f else 1f),
-        )
+        Box(
+            modifier = Modifier.width(36.dp).height(ICON_SIZE),
+            contentAlignment = Alignment.Center,
+        ) {
+            when (config.kind) {
+                SourceKind.JIOSAAVN -> Image(
+                    painter = composePainterResource(Res.drawable.jiosaavn_logo),
+                    contentDescription = "JioSaavn",
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier.fillMaxWidth().alpha(if (dimmed) 0.4f else 1f),
+                )
+                SourceKind.YOUTUBE -> Image(
+                    painter = composePainterResource(Res.drawable.youtube_music_logo),
+                    contentDescription = "YouTube Music",
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier.size(22.dp).alpha(if (dimmed) 0.4f else 1f),
+                )
+                else -> Icon(
+                    imageVector = SfIcons.Extension,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onBackground,
+                    modifier = Modifier.size(ICON_SIZE).alpha(if (dimmed) 0.4f else 1f),
+                )
+            }
+        }
         Spacer(Modifier.width(ICON_GAP))
         Column(
             Modifier

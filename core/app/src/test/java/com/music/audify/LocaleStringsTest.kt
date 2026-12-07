@@ -92,6 +92,8 @@ class LocaleStringsTest(private val tag: String) {
             "song_info_producers",
             "song_info_additional_vocals",
             "song_info_sample",
+            "spotify_canvas_connected_auto",
+            "spotify_canvas_needs_login",
         )
 
         private val baseKeys: Set<String> by lazy {

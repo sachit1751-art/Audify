@@ -117,7 +117,6 @@
     <string name="account_integrations">계정 &amp; 연동</string>
     <string name="spotify_connect_subtitle">로그인하여 재생목록을 불러오세요. 재생은 YouTube Music을 사용해요.</string>
     <string name="spotify_sign_in">Spotify로 로그인</string>
-    <string name="spotify_use_spdc_token">sp_dc 토큰 사용</string>
     <string name="spotify_disconnect">연결 해제</string>
     <string name="spotify_empty_playlists">이 계정에는 재생목록이 없어요</string>
     <string name="spotify_empty_tracks">이 재생목록에는 트랙이 없어요</string>
@@ -775,10 +774,6 @@
     <string name="upgrade_length_slack_subtitle">대체 스트림에 허용되는 최대 길이 차이</string>
     <string name="upgrade_length_slack_footer">허용 범위가 크면 더 많은 소스가 일치로 인정되고, 작으면 더 엄격해져요. 기본값은 5초예요.</string>
     <string name="seconds_short">%1$d초</string>
-    <string name="spdc_token">sp_dc 토큰</string>
-    <string name="spotify_canvas_setup">Spotify 설정</string>
-    <string name="spotify_canvas_setup_description">Spotify Canvas를 사용하려면 Spotify sp_dc 쿠키를 입력하세요.</string>
-    <string name="spotify_canvas_setup_steps">1. 브라우저에서 open.spotify.com에 로그인하세요.\n2. 개발자 도구를 열고 Application, Cookies로 이동하세요.\n3. sp_dc 쿠키의 값을 복사하세요.\n4. 아래에 붙여넣으세요.</string>
     <string name="spotify_canvas_auto_hide">플레이어 컨트롤 자동 숨기기</string>
     <string name="spotify_canvas_auto_hide_subtitle">Spotify Canvas 재생 중 5초 후 하프 플레이어를 접어요</string>
     <string name="prioritize_spotify_canvas">Spotify Canvas 우선 사용</string>
