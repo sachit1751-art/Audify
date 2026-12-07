@@ -116,7 +116,7 @@ internal fun WelcomeStep(footer: @Composable ColumnScope.() -> Unit) {
             Image(
                 imageVector = audifyLogo,
                 contentDescription = "Audify",
-                modifier = Modifier.size(width = 58.dp, height = 39.dp),
+                modifier = Modifier.size(58.dp),
             )
         },
         title = "Welcome to Audify.",
@@ -144,7 +144,7 @@ internal fun WelcomeStep(footer: @Composable ColumnScope.() -> Unit) {
                 Image(
                     imageVector = audifyLogo,
                     contentDescription = null,
-                    modifier = Modifier.size(width = 74.dp, height = 49.dp),
+                    modifier = Modifier.size(74.dp),
                 )
                 Spacer(Modifier.height(8.dp))
                 Text(

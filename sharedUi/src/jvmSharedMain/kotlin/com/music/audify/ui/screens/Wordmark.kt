@@ -18,8 +18,8 @@ import com.music.audify.sharedui.resources.*
 import kotlin.math.roundToInt
 import org.jetbrains.compose.resources.painterResource
 
-/** ic_logo's viewport, 730 x 484. */
-private const val WORDMARK_ASPECT = 730f / 484f
+/** ic_logo follows the square LogoTransparent.svg brand asset. */
+private const val WORDMARK_ASPECT = 1f
 
 /** The mark's ink ends at 464 of the viewport's 484, so its box hangs a little below it. */
 private const val WORDMARK_INK_BOTTOM = 0.96f

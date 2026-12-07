@@ -1749,8 +1749,8 @@ private const val LOGO_TO_FONT = 0.70f
 /** The Audify wordmark's size against the heading's font size. */
 private const val AUDIFY_TO_FONT = 0.88f
 
-/** ic_logo's viewport, 730 x 484. */
-private const val LOGO_ASPECT = 730f / 484f
+/** ic_logo follows the square LogoTransparent.svg brand asset. */
+private const val LOGO_ASPECT = 1f
 
 /** One section-heading treatment shared by Home, Explore, Library and their shelves. */
 @Composable
