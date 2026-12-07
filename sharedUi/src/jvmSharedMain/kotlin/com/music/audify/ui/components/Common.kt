@@ -33,6 +33,7 @@ import kotlinx.coroutines.delay
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.DownloadDone
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -40,6 +41,7 @@ import androidx.compose.material.icons.rounded.PlaylistAdd
 import androidx.compose.material.icons.rounded.PlaylistPlay
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.SwipeToDismissBoxState
@@ -1432,6 +1434,7 @@ private fun ElasticRefreshHint(state: ElasticRefreshState, topInset: Dp) {
 @Composable
 fun SignInBanner(
     onSignIn: () -> Unit,
+    onDismiss: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
     /**
      * Whether the mesh may move. Off, it finishes the fade it is in and rests:
@@ -1466,7 +1469,7 @@ fun SignInBanner(
             colorFadeMillis = MESH_CYCLE_MILLIS,
             paused = !motion,
         )
-        Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 18.dp)) {
+        Column(Modifier.padding(start = 20.dp, end = 56.dp, top = 20.dp, bottom = 18.dp)) {
             Text(
                 text = stringResource(Res.string.sign_in_youtube_music),
                 style = MaterialTheme.typography.headlineMedium,
@@ -1493,6 +1496,18 @@ fun SignInBanner(
                     fontSize = 15.sp,
                     fontWeight = FontWeight.W700,
                     color = Color.Black,
+                )
+            }
+        }
+        if (onDismiss != null) {
+            IconButton(
+                onClick = onDismiss,
+                modifier = Modifier.align(Alignment.TopEnd).padding(6.dp).size(36.dp),
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Close,
+                    contentDescription = "Dismiss sign-in banner",
+                    tint = Color.White,
                 )
             }
         }

@@ -30,6 +30,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -105,6 +106,7 @@ import com.music.audify.data.storage.CacheCleanupScheduler
 import com.music.audify.ui.components.MacOSAlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -345,7 +347,6 @@ fun SettingsScreen(
     val reduceAnimation by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
     val incognitoMode by AppSettings.incognitoMode.collectAsStateWithLifecycle()
     val karaokeMode by AppSettings.karaokeMode.collectAsStateWithLifecycle()
-    val karaokeStrength by AppSettings.karaokeStrength.collectAsStateWithLifecycle()
     val coverSlideAnimation by AppSettings.coverSlideAnimation.collectAsStateWithLifecycle()
     val coverFluidAnimation by AppSettings.coverFluidAnimation.collectAsStateWithLifecycle()
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
@@ -1419,32 +1420,18 @@ fun SettingsScreen(
             val karaokeTitle = stringResource(R.string.karaoke_mode)
             row(karaokeTitle, "karaoke", "vocal reduction", "centre channel") {
                 BypassedByBitPerfect(bitPerfectReady) {
-                    Column {
-                        SettingsRow(
-                            icon = SfIcons.MusicNote,
-                            title = karaokeTitle,
-                            subtitle = stringResource(R.string.karaoke_mode_subtitle),
-                            trailing = {
-                                IosSwitch(
-                                    checked = karaokeMode,
-                                    onCheckedChange = AppSettings::setKaraokeMode,
-                                )
-                            },
-                            onClick = { AppSettings.setKaraokeMode(!karaokeMode) },
-                        )
-                        if (karaokeMode) {
-                            SliderRow(
-                                icon = SfIcons.Tune,
-                                title = "Vocal reduction",
-                                value = "${(karaokeStrength * 100).toInt()}%",
-                                sliderValue = karaokeStrength,
-                                onSliderValue = AppSettings::setKaraokeStrength,
-                                valueRange = 0f..1f,
-                                steps = 9,
-                                subtitle = "Adjust how strongly centred vocals are reduced",
+                    SettingsRow(
+                        icon = SfIcons.MusicNote,
+                        title = karaokeTitle,
+                        subtitle = stringResource(R.string.karaoke_mode_subtitle),
+                        trailing = {
+                            IosSwitch(
+                                checked = karaokeMode,
+                                onCheckedChange = AppSettings::setKaraokeMode,
                             )
-                        }
-                    }
+                        },
+                        onClick = { AppSettings.setKaraokeMode(!karaokeMode) },
+                    )
                 }
             }
         }
@@ -2111,159 +2098,22 @@ fun SettingsScreen(
         val unlimitedLabel = stringResource(R.string.song_cache_unlimited)
         val cacheLimitLabel = if (cacheUnlimited) unlimitedLabel else formatCacheSize(cacheLimitMb)
         if (shows(SettingsCategory.STORAGE)) SearchableSettingsGroup(search, header = stringResource(R.string.storage)) {
-            // Playback normally opens the song cache lazily. Settings must be
-            // able to report real disk usage even before the listener has played
-            // anything, so start its index scan when Storage is first opened.
             LaunchedEffect(Unit) { AudioCache.initAsync(context) }
-            // Keep the everyday view short. Detailed limits and diagnostics are
-            // available on demand and automatically revealed while searching.
-            val songCacheStats by produceState(initialValue = 0L to 0) {
-                while (true) {
-                    value = withContext(Dispatchers.IO) {
-                        AudioCache.usedBytes() to AudioCache.cachedSongs().size
-                    }
-                    delay(3_000)
-                }
-            }
-            val canvasCacheStats by produceState(initialValue = 0L to 0) {
-                while (true) {
-                    value = withContext(Dispatchers.IO) {
-                        CanvasCache.usedBytes() to CanvasCache.clipCount()
-                    }
-                    delay(3_000)
-                }
-            }
-            val manageStorageTitle = stringResource(R.string.manage_storage)
-            row(manageStorageTitle, "storage", "cache", "audio", "artwork", "animation", "cleanup", "space") {
-                SettingsRow(
-                    icon = SfIcons.Storage,
-                    title = manageStorageTitle,
-                    subtitle = stringResource(
-                        R.string.manage_storage_subtitle,
-                        formatStoredBytes(songCacheStats.first),
-                        formatStoredBytes(canvasCacheStats.first),
-                    ),
-                    value = stringResource(if (storageDetailsExpanded) R.string.hide_details else R.string.show_details),
-                    onClick = { storageDetailsExpanded = !storageDetailsExpanded },
-                )
-            }
-            if (storageDetailsExpanded || searchQuery.isNotBlank()) {
-            val songCacheLimitTitle = stringResource(R.string.song_cache_limit)
-            row(songCacheLimitTitle, "cache", "space", "unlimited") {
-                SliderRow(
-                    icon = SfIcons.Storage,
-                    title = songCacheLimitTitle,
-                    subtitle = when {
-                        cacheUnlimited -> stringResource(R.string.song_cache_unlimited_subtitle)
-                        cacheLimitMb > CACHE_WARNING_MB ->
-                            stringResource(R.string.song_cache_large_subtitle, cacheLimitLabel)
-                        else -> stringResource(R.string.song_cache_limit_subtitle)
-                    },
-                    value = pendingSongLimitBytes?.let { formatCacheSize((it / (1024 * 1024)).toInt()) }
-                        ?: cacheLimitLabel,
-                    sliderValue = (pendingSongLimitBytes?.let { (it / (1024 * 1024)).toInt() }
-                        ?: cacheLimitMb).toFloat(),
-                    onSliderValue = {
-                        val bytes = it.roundToInt().toLong() * 1024 * 1024
-                        if (bytes < AudioCache.usedBytes()) {
-                            pendingSongLimitBytes = bytes
-                        } else {
-                            pendingSongLimitBytes = null
-                            AppSettings.setAudioCacheLimitBytes(bytes)
-                        }
-                    },
-                    valueRange = (AppSettings.DEFAULT_CACHE_LIMIT_BYTES / (1024 * 1024)).toFloat()..
-                        CACHE_UNLIMITED_STOP_MB.toFloat(),
-                    steps = 19,
-                )
-            }
-            val songCacheUsageTitle = stringResource(R.string.song_cache_usage)
-            row(songCacheUsageTitle, "cache", "size", "used", "songs") {
-                SettingsRow(
-                    icon = SfIcons.Storage,
-                    title = songCacheUsageTitle,
-                    subtitle = stringResource(
-                        R.string.cache_usage_songs,
-                        formatStoredBytes(songCacheStats.first),
-                        songCacheStats.second,
-                    ),
-                )
-            }
-            val canvasLimitMinMb = (AppSettings.MIN_CANVAS_CACHE_LIMIT_BYTES / (1024 * 1024)).toInt()
-            val canvasLimitMaxMb = (AppSettings.MAX_CANVAS_CACHE_LIMIT_BYTES / (1024 * 1024)).toInt()
-            val canvasLimitMb = (canvasCacheLimitBytes / (1024 * 1024)).toInt()
-                .coerceIn(canvasLimitMinMb, canvasLimitMaxMb)
-            val canvasCacheLimitTitle = stringResource(R.string.canvas_cache_limit)
-            row(canvasCacheLimitTitle, "cache", "canvas", "animated", "cover", "video", "space") {
-                SliderRow(
-                    icon = SfIcons.Animation,
-                    title = canvasCacheLimitTitle,
-                    subtitle = stringResource(R.string.canvas_cache_limit_subtitle),
-                    value = formatCacheSize(
-                        pendingCanvasLimitBytes?.let { (it / (1024 * 1024)).toInt() } ?: canvasLimitMb,
-                    ),
-                    sliderValue = (pendingCanvasLimitBytes?.let { (it / (1024 * 1024)).toInt() }
-                        ?: canvasLimitMb).toFloat(),
-                    onSliderValue = {
-                        val bytes = it.roundToInt().toLong() * 1024 * 1024
-                        if (bytes < CanvasCache.usedBytes()) {
-                            pendingCanvasLimitBytes = bytes
-                        } else {
-                            pendingCanvasLimitBytes = null
-                            AppSettings.setCanvasCacheLimitBytes(bytes)
-                        }
-                    },
-                    valueRange = canvasLimitMinMb.toFloat()..canvasLimitMaxMb.toFloat(),
-                    // 128 MB per stop: 128 MB, 256 MB ... 5 GB.
-                    steps = (canvasLimitMaxMb - canvasLimitMinMb) / canvasLimitMinMb - 1,
-                )
-            }
-            val canvasCacheUsageTitle = stringResource(R.string.canvas_cache_usage)
-            row(canvasCacheUsageTitle, "cache", "canvas", "animated", "cover", "size", "used") {
-                SettingsRow(
-                    icon = SfIcons.Animation,
-                    title = canvasCacheUsageTitle,
-                    subtitle = stringResource(
-                        R.string.canvas_cache_usage_detail,
-                        formatStoredBytes(canvasCacheStats.first),
-                        canvasCacheStats.second,
-                    ),
-                )
-            }
-            val automaticCacheCleanupTitle = stringResource(R.string.automatic_cache_cleanup)
-            row(automaticCacheCleanupTitle, "cache", "automatic", "cleanup", "temporary", "age") {
-                SettingsRow(
-                    icon = SfIcons.DeleteSweep,
-                    title = automaticCacheCleanupTitle,
-                    subtitle = stringResource(R.string.automatic_cache_cleanup_subtitle),
-                    trailing = {
-                        IosSwitch(
-                            checked = automaticCacheCleanup,
-                            onCheckedChange = AppSettings::setAutomaticCacheCleanup,
-                        )
-                    },
-                    onClick = { AppSettings.setAutomaticCacheCleanup(!automaticCacheCleanup) },
-                )
-            }
-            val clearTemporaryCachesTitle = stringResource(R.string.clear_temporary_caches)
-            row(clearTemporaryCachesTitle, "cache", "clean", "expired", "temporary", "artwork", "animated", "cover", "free space") {
-                SettingsRow(
-                    icon = SfIcons.DeleteSweep,
-                    title = clearTemporaryCachesTitle,
-                    subtitle = stringResource(R.string.clear_temporary_caches_subtitle),
-                    onClick = {
-                        CacheCleanupScheduler.runNow(context)
-                        backupScope.launch {
-                            withContext(Dispatchers.IO) { CanvasCache.clear() }
-                            val loader = SingletonImageLoader.get(context)
-                            loader.memoryCache?.clear()
-                            loader.diskCache?.clear()
-                            Toast.makeText(context, R.string.temporary_caches_cleared, Toast.LENGTH_SHORT).show()
-                        }
-                    },
-                )
-            }
-            }
+            StorageUsagePanel(
+                context = context,
+                songLimitBytes = cacheLimitBytes,
+                canvasLimitBytes = canvasCacheLimitBytes,
+                automaticCleanup = automaticCacheCleanup,
+                scope = backupScope,
+                onSongLimitSelected = { bytes ->
+                    if (bytes < AudioCache.usedBytes()) pendingSongLimitBytes = bytes
+                    else AppSettings.setAudioCacheLimitBytes(bytes)
+                },
+                onCanvasLimitSelected = { bytes ->
+                    if (bytes < CanvasCache.usedBytes()) pendingCanvasLimitBytes = bytes
+                    else AppSettings.setCanvasCacheLimitBytes(bytes)
+                },
+            )
         }
 
         if (shows(SettingsCategory.PRIVACY_AND_DATA)) SearchableSettingsGroup(search, header = stringResource(R.string.settings_privacy_data)) {
@@ -3597,67 +3447,6 @@ private fun AboutSettingsContent(
             }
         }
 
-        Surface(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 24.dp),
-            shape = RoundedCornerShape(16.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerLow,
-        ) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Box(Modifier.size(40.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer), contentAlignment = Alignment.Center) {
-                        Text("S", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onPrimaryContainer, fontWeight = FontWeight.Bold)
-                    }
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text("sachit1751-art", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                        Text("Core Developer", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                }
-                Text(
-                    "Audify is free software under GNU General Public License v3 or later. Unofficial and not affiliated with Spotify AB or Google.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    lineHeight = 17.sp,
-                )
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    TextButton(onClick = { context.openLink("https://www.gnu.org/licenses/gpl-3.0.html") }, contentPadding = PaddingValues(horizontal = 0.dp, vertical = 4.dp)) { Text("License") }
-                    Text("•", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    TextButton(onClick = { context.openLink("https://github.com/sachit1751-art/Audify") }, contentPadding = PaddingValues(horizontal = 0.dp, vertical = 4.dp)) { Text("Source code") }
-                    Text("•", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    TextButton(onClick = { context.openLink("https://github.com/sachit1751-art") }, contentPadding = PaddingValues(horizontal = 0.dp, vertical = 4.dp)) { Text("GitHub") }
-                }
-            }
-        }
-
-        Surface(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 24.dp),
-            shape = RoundedCornerShape(16.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerLow,
-        ) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Box(Modifier.size(40.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer), contentAlignment = Alignment.Center) {
-                        Text("Z", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onPrimaryContainer, fontWeight = FontWeight.Bold)
-                    }
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text("Ziad Shaker", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                        Text("Lead Developer", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                }
-                Text(
-                    "Audify is free software under GNU General Public License v3 or later. Unofficial and not affiliated with Spotify AB or Google.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    lineHeight = 17.sp,
-                )
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    TextButton(onClick = { context.openLink("https://www.gnu.org/licenses/gpl-3.0.html") }, contentPadding = PaddingValues(horizontal = 0.dp, vertical = 4.dp)) { Text("License") }
-                    Text("•", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    TextButton(onClick = { context.openLink("https://github.com/sachit1751-art/Audify") }, contentPadding = PaddingValues(horizontal = 0.dp, vertical = 4.dp)) { Text("Source code") }
-                    Text("•", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    TextButton(onClick = { context.openLink("https://github.com/BootMerc") }, contentPadding = PaddingValues(horizontal = 0.dp, vertical = 4.dp)) { Text("GitHub") }
-                }
-            }
-        }
     }
 
     if (showFeedbackDialog) FeedbackDialog(kind = feedbackKind, onDismiss = { showFeedbackDialog = false })
@@ -3838,6 +3627,250 @@ internal fun openEqualizer(context: Context, sessionId: Int) {
 }
 
 /** Above this, the cache limit slider's subtitle warns rather than reassures. */
+/** Storage management surface. Every displayed size is measured from the live cache. */
+@Composable
+private fun StorageUsagePanel(
+    context: Context,
+    songLimitBytes: Long,
+    canvasLimitBytes: Long,
+    automaticCleanup: Boolean,
+    scope: kotlinx.coroutines.CoroutineScope,
+    onSongLimitSelected: (Long) -> Unit,
+    onCanvasLimitSelected: (Long) -> Unit,
+) {
+    val imageLoader = remember(context) { SingletonImageLoader.get(context) }
+    var songBytes by remember { mutableStateOf(0L) }
+    var songCount by remember { mutableIntStateOf(0) }
+    var artworkBytes by remember { mutableStateOf(0L) }
+    var artworkCount by remember { mutableIntStateOf(0) }
+    var clipBytes by remember { mutableStateOf(0L) }
+    var clipCount by remember { mutableIntStateOf(0) }
+    var selectedSongs by rememberSaveable { mutableStateOf(true) }
+    var selectedArtwork by rememberSaveable { mutableStateOf(true) }
+    var selectedClips by rememberSaveable { mutableStateOf(true) }
+    var songSlider by remember(songLimitBytes) { mutableStateOf(if (songLimitBytes == AppSettings.UNLIMITED_CACHE_LIMIT_BYTES) 10752f else (songLimitBytes / (1024 * 1024)).toFloat()) }
+    var clipSlider by remember(canvasLimitBytes) { mutableStateOf((canvasLimitBytes / (1024 * 1024)).toFloat()) }
+    var showCleanupOptions by rememberSaveable { mutableStateOf(false) }
+    var statusMessage by remember { mutableStateOf<String?>(null) }
+    var pendingClearCategory by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(Unit) {
+        while (true) {
+            val stats = withContext(Dispatchers.IO) {
+                val imageDir = java.io.File(context.cacheDir, "image_cache")
+                val remoteArtDir = java.io.File(context.cacheDir, "remote_art")
+                Triple(
+                    AudioCache.usedBytes() to AudioCache.cachedSongs().size,
+                    (cacheDirectoryBytes(imageDir) + cacheDirectoryBytes(remoteArtDir)) to
+                        (cacheDirectoryFileCount(imageDir) + cacheDirectoryFileCount(remoteArtDir)),
+                    CanvasCache.usedBytes() to CanvasCache.clipCount(),
+                )
+            }
+            songBytes = stats.first.first; songCount = stats.first.second
+            artworkBytes = stats.second.first; artworkCount = stats.second.second
+            clipBytes = stats.third.first; clipCount = stats.third.second
+            delay(2_000)
+        }
+    }
+
+    val totalBytes = songBytes + artworkBytes + clipBytes
+    val selectedBytes = (if (selectedSongs) songBytes else 0L) + (if (selectedArtwork) artworkBytes else 0L) + (if (selectedClips) clipBytes else 0L)
+    val hasSelection = selectedBytes > 0L
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    val accent = MaterialTheme.colorScheme.primary
+    val cardColor = MaterialTheme.colorScheme.surfaceContainerLow
+    val borderColor = MaterialTheme.colorScheme.outlineVariant
+
+    @Composable
+    fun SectionCard(content: @Composable ColumnScope.() -> Unit) {
+        Surface(color = cardColor, shape = RoundedCornerShape(18.dp), border = BorderStroke(1.dp, borderColor), modifier = Modifier.fillMaxWidth()) {
+            Column(modifier = Modifier.padding(16.dp), content = content)
+        }
+    }
+
+    @Composable
+    fun CacheRow(checked: Boolean, title: String, detail: String, bytes: Long, onChecked: (Boolean) -> Unit) {
+        Row(modifier = Modifier.fillMaxWidth().heightIn(min = 70.dp).toggleable(value = checked, role = Role.Checkbox, onValueChange = onChecked).padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Checkbox(checked = checked, onCheckedChange = null)
+            Column(Modifier.weight(1f).padding(start = 8.dp)) {
+                Text(title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                Text(detail, style = MaterialTheme.typography.bodySmall, color = muted)
+            }
+            Column(horizontalAlignment = Alignment.End) {
+                Text(formatStoredBytes(bytes), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                val percent = if (totalBytes > 0L) bytes.toDouble() / totalBytes * 100.0 else 0.0
+                Text("${"%.1f".format(java.util.Locale.ROOT, percent)}%", style = MaterialTheme.typography.labelSmall, color = muted)
+            }
+        }
+    }
+
+    Column(verticalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.fillMaxWidth()) {
+        SectionCard {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Text("CACHE CONSUMPTION", style = MaterialTheme.typography.labelSmall, color = muted)
+                Text("Audio limit: ${if (songLimitBytes == AppSettings.UNLIMITED_CACHE_LIMIT_BYTES) "Unlimited" else formatCacheSize((songLimitBytes / (1024 * 1024)).toInt())}", style = MaterialTheme.typography.labelSmall, color = muted)
+            }
+            Text(formatStoredBytes(totalBytes), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+            Text("Measured space used by audio, artwork and animated-cover caches.", style = MaterialTheme.typography.bodySmall, color = muted)
+            Spacer(Modifier.height(12.dp))
+            Row(Modifier.fillMaxWidth().height(10.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainerHighest)) {
+                if (totalBytes > 0L) {
+                    if (songBytes > 0) Box(Modifier.weight(songBytes.toFloat()).fillMaxSize().background(MaterialTheme.colorScheme.primary))
+                    if (artworkBytes > 0) Box(Modifier.weight(artworkBytes.toFloat()).fillMaxSize().background(MaterialTheme.colorScheme.tertiary))
+                    if (clipBytes > 0) Box(Modifier.weight(clipBytes.toFloat()).fillMaxSize().background(MaterialTheme.colorScheme.secondary))
+                }
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("? Songs", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                Text("? Artwork", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.tertiary)
+                Text("? Animated clips", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary)
+            }
+        }
+
+        SectionCard {
+            CacheRow(selectedSongs, "Song audio cache", "$songCount cached tracks", songBytes) { selectedSongs = it }
+            HorizontalDivider(color = borderColor)
+            CacheRow(selectedArtwork, "Album & artist artwork", "$artworkCount cached image files", artworkBytes) { selectedArtwork = it }
+            HorizontalDivider(color = borderColor)
+            CacheRow(selectedClips, "Animated cover clips", "$clipCount cached video clips", clipBytes) { selectedClips = it }
+            HorizontalDivider(color = borderColor)
+            Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Rounded.Info, null, tint = muted)
+                Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                    Text("Synced lyrics & metadata", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = muted)
+                    Text("No separate disposable lyrics cache is stored.", style = MaterialTheme.typography.bodySmall, color = muted)
+                }
+                Text("?", color = muted)
+            }
+        }
+
+        androidx.compose.material3.Button(
+            onClick = {
+                val clearSongs = selectedSongs && songBytes > 0L
+                val clearArtwork = selectedArtwork && artworkBytes > 0L
+                val clearClips = selectedClips && clipBytes > 0L
+                selectedSongs = false; selectedArtwork = false; selectedClips = false
+                scope.launch {
+                    if (clearSongs) AudioCache.clear()
+                    withContext(Dispatchers.IO) {
+                        if (clearClips) CanvasCache.clear()
+                        if (clearArtwork) {
+                            imageLoader.memoryCache?.clear()
+                            imageLoader.diskCache?.clear()
+                            java.io.File(context.cacheDir, "remote_art").deleteRecursively()
+                        }
+                    }
+                    statusMessage = "Selected caches cleared"
+                }
+            },
+            enabled = hasSelection,
+            colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = accent, contentColor = MaterialTheme.colorScheme.onPrimary),
+            modifier = Modifier.fillMaxWidth().height(50.dp), shape = RoundedCornerShape(15.dp),
+        ) { Text(if (hasSelection) "Clear selected  ?  ${formatStoredBytes(selectedBytes)}" else "Select caches to clear", fontWeight = FontWeight.Bold) }
+        Text("Cached media can be downloaded again while browsing or playing. Saved downloads and playlists are not affected.", style = MaterialTheme.typography.bodySmall, color = muted, textAlign = TextAlign.Center, modifier = Modifier.padding(horizontal = 8.dp))
+        statusMessage?.let { Text(it, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall) }
+
+        SectionCard {
+            Text("Song cache limit", fontWeight = FontWeight.SemiBold)
+            Text(if (songSlider >= 10752f) "Unlimited" else formatCacheSize(songSlider.toInt()), color = accent, style = MaterialTheme.typography.labelLarge)
+            Text("Maximum disk space for cached audio. Lowering the limit evicts least-recently-used entries.", color = muted, style = MaterialTheme.typography.bodySmall)
+            Slider(value = songSlider, onValueChange = { songSlider = it }, valueRange = 512f..10752f, steps = 39, onValueChangeFinished = {
+                onSongLimitSelected(if (songSlider >= 10752f) AppSettings.UNLIMITED_CACHE_LIMIT_BYTES else songSlider.toLong() * 1024 * 1024)
+            })
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text("512 MB", color = muted, style = MaterialTheme.typography.labelSmall); Text("2 GB", color = muted, style = MaterialTheme.typography.labelSmall)
+                Text("4 GB", color = muted, style = MaterialTheme.typography.labelSmall); Text("10 GB+", color = muted, style = MaterialTheme.typography.labelSmall)
+            }
+            HorizontalDivider(color = borderColor, modifier = Modifier.padding(vertical = 10.dp))
+            Text("Animated cover cache limit", fontWeight = FontWeight.SemiBold)
+            Text(formatCacheSize(clipSlider.toInt()), color = accent, style = MaterialTheme.typography.labelLarge)
+            Text("Maximum disk space reserved for looping cover videos.", color = muted, style = MaterialTheme.typography.bodySmall)
+            Slider(value = clipSlider, onValueChange = { clipSlider = it }, valueRange = 128f..5120f, steps = 38,
+                onValueChangeFinished = { onCanvasLimitSelected(clipSlider.toLong() * 1024 * 1024) })
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text("128 MB", color = muted, style = MaterialTheme.typography.labelSmall); Text("1 GB", color = muted, style = MaterialTheme.typography.labelSmall)
+                Text("2.5 GB", color = muted, style = MaterialTheme.typography.labelSmall); Text("5 GB", color = muted, style = MaterialTheme.typography.labelSmall)
+            }
+        }
+
+        SectionCard {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Rounded.DeleteSweep, null, tint = muted)
+                Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                    Text("Auto-remove cached media", fontWeight = FontWeight.SemiBold)
+                    Text("Prune expired temporary artwork and analysis cache.", style = MaterialTheme.typography.bodySmall, color = muted)
+                }
+                IosSwitch(checked = automaticCleanup, onCheckedChange = AppSettings::setAutomaticCacheCleanup)
+            }
+            HorizontalDivider(color = borderColor, modifier = Modifier.padding(vertical = 8.dp))
+            Row(Modifier.fillMaxWidth().clickable { showCleanupOptions = !showCleanupOptions }, verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Rounded.DeleteSweep, null, tint = muted)
+                Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                    Text("Clear temporary caches", fontWeight = FontWeight.SemiBold)
+                    Text("Remove expired artwork and temporary media.", style = MaterialTheme.typography.bodySmall, color = muted)
+                }
+                Icon(Icons.Rounded.ChevronRight, null, tint = muted)
+            }
+            if (showCleanupOptions) TextButton(onClick = {
+                scope.launch {
+                    CacheCleanupScheduler.runNow(context)
+                    withContext(Dispatchers.IO) {
+                        CanvasCache.cleanupExpired(30L * 24 * 60 * 60 * 1000)
+                        com.music.audify.data.remote.RemoteArtworkStore.cleanupExpired(context, 30L * 24 * 60 * 60 * 1000)
+                    }
+                    statusMessage = "Expired temporary media cleaned"
+                    showCleanupOptions = false
+                }
+            }) { Text("Clean items unused for 30 days") }
+            HorizontalDivider(color = borderColor, modifier = Modifier.padding(vertical = 8.dp))
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Clear song cache", fontWeight = FontWeight.SemiBold)
+                    Text("Remove cached audio only", style = MaterialTheme.typography.bodySmall, color = muted)
+                }
+                TextButton(onClick = { pendingClearCategory = "songs" }) { Text("Clear") }
+            }
+            HorizontalDivider(color = borderColor)
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Clear artwork cache", fontWeight = FontWeight.SemiBold)
+                    Text("Remove cached images only", style = MaterialTheme.typography.bodySmall, color = muted)
+                }
+                TextButton(onClick = { pendingClearCategory = "artwork" }) { Text("Clear") }
+            }
+        }
+    }
+
+    pendingClearCategory?.let { category ->
+        AlertDialog(
+            onDismissRequest = { pendingClearCategory = null },
+            title = { Text(if (category == "songs") "Clear song cache?" else "Clear artwork cache?") },
+            text = { Text(if (category == "songs") "Cached audio will be removed. Saved downloads are not affected." else "Cached artwork will be removed and fetched again when needed.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    pendingClearCategory = null
+                    scope.launch {
+                        if (category == "songs") AudioCache.clear()
+                        else withContext(Dispatchers.IO) {
+                            imageLoader.memoryCache?.clear()
+                            imageLoader.diskCache?.clear()
+                            java.io.File(context.cacheDir, "remote_art").deleteRecursively()
+                        }
+                        statusMessage = if (category == "songs") "Song cache cleared" else "Artwork cache cleared"
+                    }
+                }) { Text("Clear") }
+            },
+            dismissButton = { TextButton(onClick = { pendingClearCategory = null }) { Text("Cancel") } },
+        )
+    }
+}
+
+private fun cacheDirectoryBytes(directory: java.io.File): Long =
+    if (!directory.exists()) 0L else directory.walkTopDown().filter { it.isFile }.sumOf { it.length() }
+
+private fun cacheDirectoryFileCount(directory: java.io.File): Int =
+    if (!directory.exists()) 0 else directory.walkTopDown().count { it.isFile }
+
 private const val CACHE_WARNING_MB = 2048
 
 /**

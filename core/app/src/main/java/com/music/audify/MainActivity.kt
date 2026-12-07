@@ -956,6 +956,7 @@ private fun AudifyApp(
     val hideHomeVideos by AppSettings.hideHomeVideos.collectAsStateWithLifecycle()
     val hideExplicitContent by AppSettings.hideExplicitContent.collectAsStateWithLifecycle()
     val hideHomeMoods by AppSettings.hideHomeMoods.collectAsStateWithLifecycle()
+    val dismissHomeSignInBanner by AppSettings.dismissHomeSignInBanner.collectAsStateWithLifecycle()
     val homeLayout by AppSettings.homeLayout.collectAsStateWithLifecycle()
     val homeLayoutForFeed = remember(homeLayout, homeState) {
         homeLayout.remapShelfKeys((homeState as? UiState.Success)?.data.orEmpty())
@@ -1272,9 +1273,7 @@ private fun AudifyApp(
     }
     LaunchedEffect(currentFeed, selectedHomeProvider) {
         if (currentFeed == MainViewModel.Feed.HOME) viewModel.onHomeShown()
-        if (currentFeed == MainViewModel.Feed.LIBRARY && selectedHomeProvider != com.music.audify.data.settings.HomeProvider.SPOTIFY) {
-            viewModel.onLibraryShown()
-        }
+        if (currentFeed == MainViewModel.Feed.LIBRARY) viewModel.onLibraryShown()
     }
     LaunchedEffect(selectedTab) { cancelCoverFlight() }
 
@@ -3440,6 +3439,8 @@ private fun AudifyApp(
                                         title = stringResource(if (hideHomeBranding) R.string.home else R.string.listen_now),
                                         hideBranding = hideHomeBranding,
                                         signedIn = signedIn,
+                                        showSignInBanner = !dismissHomeSignInBanner,
+                                        onDismissSignInBanner = { AppSettings.setDismissHomeSignInBanner(true) },
                                         onSignIn = { webSession = WebSessionMode.SIGN_IN },
                                         onItemClick = { item, shelfTitle ->
                                             val song = shelfSong(item)
@@ -3799,21 +3800,7 @@ private fun AudifyApp(
                                             )
                                         },
                                     )
-                                    else -> if (selectedHomeProvider == com.music.audify.data.settings.HomeProvider.SPOTIFY) {
-                                        SpotifyLibraryScreen(
-                                            onOpenPlaylist = { playlist ->
-                                                viewModel.openDetail(
-                                                    browseId = SPOTIFY_PAGE_PREFIX + playlist.id,
-                                                    title = playlist.name,
-                                                    subtitle = playlist.owner ?: spotifyLabel,
-                                                    thumbnailUrl = playlist.imageUrl,
-                                                    type = BrowseType.PLAYLIST,
-                                                )
-                                            },
-                                            onOpenLogin = { showSpotifyLogin = true },
-                                            contentPadding = listPadding,
-                                        )
-                                    } else LibraryScreen(
+                                    else -> LibraryScreen(
                                         signedIn = signedIn,
                                         state = libraryState,
                                         listState = libraryListState,

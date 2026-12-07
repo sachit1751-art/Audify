@@ -907,6 +907,9 @@ object AppSettings {
     /** Removes the mood row from Home. The Moods page in Explore stays. */
     val hideHomeMoods = MutableStateFlow(false)
 
+    /** Remembers that the listener dismissed the signed-out Google sign-in banner. */
+    val dismissHomeSignInBanner = MutableStateFlow(false)
+
     /** Shows every music video as a square, see [VideoThumbnails]. */
     val squareVideoCovers = MutableStateFlow(false)
 
@@ -1614,8 +1617,8 @@ object AppSettings {
             KEY_COVER_MIX_ONLY_EFFECTS to false,
             KEY_LOCAL_MUSIC_SORT to "DATE_ADDED",
             KEY_THEME to "SYSTEM",
-            KEY_THEME_PALETTE to "ocean",
-            KEY_BACKGROUND_STYLE to "OCEAN",
+            KEY_THEME_PALETTE to ThemePacks.CLASSIC_ID,
+            KEY_BACKGROUND_STYLE to AppBackgroundStyle.PLAIN.name,
             KEY_ACCENT_COLOR to "GREEN",
             KEY_APP_FONT to "DEFAULT",
             KEY_HIGH_PERFORMANCE_MODE to true,
@@ -1770,8 +1773,8 @@ object AppSettings {
                 )
                 .putString(KEY_TRANSLATION_LANGUAGE, language)
                 .putString(KEY_THEME, "SYSTEM")
-                .putString(KEY_THEME_PALETTE, "ocean")
-                .putString(KEY_BACKGROUND_STYLE, "OCEAN")
+                .putString(KEY_THEME_PALETTE, ThemePacks.CLASSIC_ID)
+                .putString(KEY_BACKGROUND_STYLE, AppBackgroundStyle.PLAIN.name)
                 .putString(KEY_ACCENT_COLOR, "GREEN")
                 .putString(KEY_APP_FONT, "DEFAULT")
                 .putBoolean(KEY_HIGH_PERFORMANCE_MODE, true)
@@ -1873,9 +1876,9 @@ object AppSettings {
             AccentColor.valueOf(prefs.getString(KEY_ACCENT_COLOR, null) ?: AccentColor.RED.name)
         }.getOrDefault(AccentColor.RED)
         customThemePacks.value = ThemePacks.decodeLibrary(prefs.getString(KEY_CUSTOM_THEME_PACKS, null))
-        selectedThemePackId.value = prefs.getString(KEY_THEME_PALETTE, "ocean")
+        selectedThemePackId.value = prefs.getString(KEY_THEME_PALETTE, ThemePacks.CLASSIC_ID)
             ?.takeIf { id -> ThemePacks.builtIns.any { it.id == id } || customThemePacks.value.any { it.id == id } }
-            ?: "ocean"
+            ?: ThemePacks.CLASSIC_ID
         themeBackgroundUri.value = wallpaperPrefs.getString(KEY_THEME_BACKGROUND_URI, null)
         backgroundStyle.value = runCatching {
             AppBackgroundStyle.valueOf(
@@ -1924,6 +1927,7 @@ object AppSettings {
         hideHomeVideos.value = prefs.getBoolean(KEY_HIDE_HOME_VIDEOS, false)
         hideHomeTopPicks.value = prefs.getBoolean(KEY_HIDE_HOME_TOP_PICKS, false)
         hideHomeMoods.value = prefs.getBoolean(KEY_HIDE_HOME_MOODS, false)
+        dismissHomeSignInBanner.value = prefs.getBoolean(KEY_DISMISS_HOME_SIGN_IN_BANNER, false)
         // Earlier builds defaulted video thumbnails to square. Move only installs
         // with no saved choice to the portrait 9:16 default; an explicit value
         // from an older build is still the user's preference and must win.
@@ -2627,6 +2631,11 @@ object AppSettings {
     fun setHideHomeMoods(value: Boolean) {
         hideHomeMoods.value = value
         prefs.edit {putBoolean(KEY_HIDE_HOME_MOODS, value)}
+    }
+
+    fun setDismissHomeSignInBanner(value: Boolean) {
+        dismissHomeSignInBanner.value = value
+        prefs.edit { putBoolean(KEY_DISMISS_HOME_SIGN_IN_BANNER, value) }
     }
 
     fun setSquareVideoCovers(value: Boolean) {
@@ -3909,6 +3918,7 @@ object AppSettings {
     private const val KEY_HIDE_HOME_VIDEOS = "hide_home_videos"
     private const val KEY_HIDE_HOME_TOP_PICKS = "hide_home_top_picks"
     private const val KEY_HIDE_HOME_MOODS = "hide_home_moods"
+    private const val KEY_DISMISS_HOME_SIGN_IN_BANNER = "dismiss_home_sign_in_banner"
     private const val KEY_SQUARE_VIDEO_COVERS = "square_video_covers"
     private const val KEY_STILL_VIDEO_COVERS = "still_video_covers"
     private const val KEY_HOME_LAYOUT = "home_layout"

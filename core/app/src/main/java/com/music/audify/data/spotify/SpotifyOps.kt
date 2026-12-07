@@ -193,7 +193,7 @@ internal object SpotifyOps {
 
         val html = get("https://open.spotify.com/") ?: return@withContext null
         val urls = LinkedHashSet<String>()
-        BUNDLE.findAll(html).forEach { urls += it.groupValues[1] }
+        urls += bundleUrls(html)
         scriptBlock(html, "__CDN_FILE_URLS__")?.forEach { (_, value) ->
             if (value.endsWith(".js") && value.contains("/web-player/")) urls += value
         }
@@ -274,6 +274,10 @@ internal object SpotifyOps {
      */
     internal fun parseBundleOperations(body: String): Map<String, String> =
         OP.findAll(body).associate { it.groupValues[1] to it.groupValues[3] }
+
+    /** The bundle pattern matches the complete URL; it has no capture groups. */
+    internal fun bundleUrls(html: String): List<String> =
+        BUNDLE.findAll(html).map { it.value }.distinct().toList()
 
     private val BUNDLE = Regex("""https://open\.spotifycdn\.com/cdn/build/web-player/[^"']+?\.js""")
 

@@ -700,6 +700,8 @@ fun HomeScreen(
     /** The page's heading, or null for none — the desktop's pages carry no heading. */
     title: String?,
     signedIn: Boolean = true,
+    showSignInBanner: Boolean = true,
+    onDismissSignInBanner: (() -> Unit)? = null,
     onSignIn: (() -> Unit)? = null,
     /**
      * Holding a card rather than tapping it. Every card on the feed answers,
@@ -835,12 +837,13 @@ fun HomeScreen(
                     }
                 }
             }
-            if (!signedIn && onSignIn != null) {
+            if (!signedIn && showSignInBanner && onSignIn != null) {
                 item {
                     // Read in this item, so a scroll starting or ending
                     // recomposes the banner alone.
                     SignInBanner(
                         onSignIn = onSignIn,
+                        onDismiss = onDismissSignInBanner,
                         modifier = Modifier.padding(bottom = 8.dp).revealOnAppear(
                             "home:sign-in", revealSeenState, homeRevealEnabled,
                         ),
