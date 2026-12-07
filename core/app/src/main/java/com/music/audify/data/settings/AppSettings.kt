@@ -1226,7 +1226,8 @@ object AppSettings {
     val pinnedPlaylists = MutableStateFlow<List<String>>(emptyList())
 
     /** Home-feed playlists hidden on this device, keyed by provider browse id. */
-    val hiddenHomePlaylists = MutableStateFlow<Map<String, String>>(emptyMap())
+    data class HiddenHomePlaylist(val title: String, val subtitle: String, val thumbnailUrl: String?)
+    val hiddenHomePlaylists = MutableStateFlow<Map<String, HiddenHomePlaylist>>(emptyMap())
 
     /** How many playlists [pinnedPlaylists] can hold at once. */
     const val MAX_PINNED_PLAYLISTS = 6
@@ -3694,12 +3695,34 @@ object AppSettings {
         return pinned
     }
 
-    fun hideHomePlaylist(browseId: String, title: String) {
+    fun hideHomePlaylist(browseId: String, title: String, subtitle: String = "Playlist", thumbnailUrl: String? = null) {
         if (browseId.isBlank()) return
-        val updated = LinkedHashMap(hiddenHomePlaylists.value).apply { put(browseId, title) }
+        val updated = LinkedHashMap(hiddenHomePlaylists.value).apply {
+            put(browseId, HiddenHomePlaylist(title, subtitle, thumbnailUrl))
+        }
         hiddenHomePlaylists.value = updated
         val json = org.json.JSONObject()
-        updated.forEach { (id, name) -> json.put(id, name) }
+        updated.forEach { (id, item) ->
+            json.put(id, org.json.JSONObject().put("t", item.title).put("s", item.subtitle).put("a", item.thumbnailUrl))
+        }
+        prefs.edit { putString(KEY_HIDDEN_HOME_PLAYLISTS, json.toString()) }
+    }
+
+    /** Refreshes legacy hidden-playlist cards when their original Home shelf is available again. */
+    fun updateHiddenHomePlaylistMetadata(browseId: String, title: String, subtitle: String, thumbnailUrl: String?) {
+        val current = hiddenHomePlaylists.value[browseId] ?: return
+        val updatedItem = current.copy(
+            title = title.ifBlank { current.title },
+            subtitle = subtitle.ifBlank { current.subtitle },
+            thumbnailUrl = thumbnailUrl ?: current.thumbnailUrl,
+        )
+        if (updatedItem == current) return
+        val updated = LinkedHashMap(hiddenHomePlaylists.value).apply { put(browseId, updatedItem) }
+        hiddenHomePlaylists.value = updated
+        val json = org.json.JSONObject()
+        updated.forEach { (id, item) ->
+            json.put(id, org.json.JSONObject().put("t", item.title).put("s", item.subtitle).put("a", item.thumbnailUrl))
+        }
         prefs.edit { putString(KEY_HIDDEN_HOME_PLAYLISTS, json.toString()) }
     }
 
@@ -3708,15 +3731,31 @@ object AppSettings {
         val updated = LinkedHashMap(hiddenHomePlaylists.value).apply { remove(browseId) }
         hiddenHomePlaylists.value = updated
         val json = org.json.JSONObject()
-        updated.forEach { (id, name) -> json.put(id, name) }
+        updated.forEach { (id, item) ->
+            json.put(id, org.json.JSONObject().put("t", item.title).put("s", item.subtitle).put("a", item.thumbnailUrl))
+        }
         prefs.edit { putString(KEY_HIDDEN_HOME_PLAYLISTS, json.toString()) }
     }
 
-    private fun readHiddenHomePlaylists(): Map<String, String> {
+    private fun readHiddenHomePlaylists(): Map<String, HiddenHomePlaylist> {
         val raw = prefs.getString(KEY_HIDDEN_HOME_PLAYLISTS, null) ?: return emptyMap()
         return runCatching {
             val json = org.json.JSONObject(raw)
-            buildMap { json.keys().forEach { id -> json.optString(id).takeIf(String::isNotBlank)?.let { put(id, it) } } }
+            buildMap {
+                json.keys().forEach { id ->
+                    val value = json.opt(id)
+                    val item = if (value is org.json.JSONObject) {
+                        HiddenHomePlaylist(
+                            title = value.optString("t").ifBlank { id },
+                            subtitle = value.optString("s").ifBlank { "Playlist" },
+                            thumbnailUrl = value.optString("a").takeIf(String::isNotBlank),
+                        )
+                    } else {
+                        HiddenHomePlaylist(value?.toString().orEmpty().ifBlank { id }, "Playlist", null)
+                    }
+                    if (item.title.isNotBlank()) put(id, item)
+                }
+            }
         }.getOrDefault(emptyMap())
     }
 

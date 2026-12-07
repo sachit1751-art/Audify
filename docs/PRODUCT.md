@@ -6,7 +6,7 @@ Project: AUDIFY
 
 > **Purpose:** durable product brief for contributors and implementation agents. This document describes the product evidenced by the current repository and distinguishes shipped behavior from planned work. It is not a promise that every upstream service or optional integration is always available.
 >
-> **Context snapshot:** reviewed 2026-12-07 against repository `main` at `438a79ea`. Source metadata is Audify `1.9.7` / versionCode `49`; the latest published stable release remains `1.9.4` (`v1.9.4`). The 1.9.7 source and release notes are committed, but no APK was built and no GitHub release was published for that update. Treat source version, verified build artifacts, and published release as separate states.
+> **Context snapshot:** reviewed 2026-12-07. Source metadata is Audify `1.9.7` / versionCode `51`; the latest published stable release remains `1.9.4` (`v1.9.4`). Production phone APKs for all four ABIs have been built and signature-verified locally; the 1.9.7 source update is not a published GitHub release. Treat source version, verified build artifacts, and published release as separate states.
 
 ## Product summary
 
@@ -107,7 +107,7 @@ Feature proposals and implementation status are tracked in `plans/README.md` and
 
 ### Hard project rules
 
-- Change app `versionCode` or `versionName` only when specifically authorized. Current source metadata is 1.9.7 / 49; the latest published stable release is still 1.9.4.
+- Change app `versionCode` or `versionName` only when specifically authorized. Current source metadata is 1.9.7 / 51; the latest published stable release is still 1.9.4.
 - Never change Room/database schemas or migrations without explicit human approval.
 - English Android string edits belong only in `core/app/src/main/res/values/sachit_strings.xml`; do not edit translated resource files unless specifically authorized.
 - Do not commit, push, merge, or rewrite history unless explicitly authorized.

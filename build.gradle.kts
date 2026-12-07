@@ -33,7 +33,7 @@ plugins {
  * release tag's alone.
  */
 // Keep upgrades monotonic for devices already running versionCode 49.
-extra["audifyVersionCode"] = 50
+extra["audifyVersionCode"] = 51
 extra["audifyVersionName"] = "1.9.7"
 
 /*

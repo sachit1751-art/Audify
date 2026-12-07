@@ -957,6 +957,19 @@ private fun AudifyApp(
     val hideHomeVideos by AppSettings.hideHomeVideos.collectAsStateWithLifecycle()
     val hideExplicitContent by AppSettings.hideExplicitContent.collectAsStateWithLifecycle()
     val hiddenHomePlaylists by AppSettings.hiddenHomePlaylists.collectAsStateWithLifecycle()
+    LaunchedEffect(homeState, hiddenHomePlaylists.keys) {
+        val hiddenIds = hiddenHomePlaylists.keys
+        if (hiddenIds.isNotEmpty()) {
+            (homeState as? UiState.Success)?.data.orEmpty().asSequence()
+                .flatMap { it.items.asSequence() }
+                .filter { it.browseId in hiddenIds && it.videoId == null }
+                .forEach { item ->
+                    item.browseId?.let { id ->
+                        AppSettings.updateHiddenHomePlaylistMetadata(id, item.title, item.subtitle, item.thumbnailUrl)
+                    }
+                }
+        }
+    }
     val hideHomeMoods by AppSettings.hideHomeMoods.collectAsStateWithLifecycle()
     val dismissHomeSignInBanner by AppSettings.dismissHomeSignInBanner.collectAsStateWithLifecycle()
     val homeLayout by AppSettings.homeLayout.collectAsStateWithLifecycle()
@@ -5269,7 +5282,7 @@ private fun AudifyApp(
                         target.type == BrowseType.PLAYLIST && id == homeHideCandidateId
                     }?.let { id ->
                         {
-                            AppSettings.hideHomePlaylist(id, target.title)
+                            AppSettings.hideHomePlaylist(id, target.title, target.subtitle, target.thumbnailUrl)
                             homeHideCandidateId = null
                             browseActions = null
                         }

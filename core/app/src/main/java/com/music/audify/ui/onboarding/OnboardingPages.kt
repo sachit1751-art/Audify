@@ -56,7 +56,7 @@ import androidx.compose.material3.Text
 import org.jetbrains.compose.resources.painterResource
 import com.music.audify.sharedui.resources.Res
 import com.music.audify.sharedui.resources.spotify_logo
-import com.music.audify.sharedui.resources.audify_logo
+import com.music.audify.R
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -72,9 +72,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
@@ -101,6 +103,7 @@ import kotlinx.coroutines.delay
 /** Opening brand moment: a continuously shifting RGB spectrum introduces Audify. */
 @Composable
 internal fun WelcomeStep(footer: @Composable ColumnScope.() -> Unit) {
+    val audifyLogo = ImageVector.vectorResource(R.drawable.ic_audify_onboarding_logo)
     val motion = rememberInfiniteTransition(label = "audifyWelcomeGradient")
     val phase by motion.animateFloat(
         initialValue = 0f,
@@ -111,7 +114,7 @@ internal fun WelcomeStep(footer: @Composable ColumnScope.() -> Unit) {
     OnboardingPage(
         badge = {
             Image(
-                painter = painterResource(Res.drawable.audify_logo),
+                imageVector = audifyLogo,
                 contentDescription = "Audify",
                 modifier = Modifier.size(width = 58.dp, height = 39.dp),
             )
@@ -139,7 +142,7 @@ internal fun WelcomeStep(footer: @Composable ColumnScope.() -> Unit) {
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Image(
-                    painter = painterResource(Res.drawable.audify_logo),
+                    imageVector = audifyLogo,
                     contentDescription = null,
                     modifier = Modifier.size(width = 74.dp, height = 49.dp),
                 )
