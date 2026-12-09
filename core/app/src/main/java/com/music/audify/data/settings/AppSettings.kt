@@ -6,9 +6,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import android.os.Build
 import android.os.storage.StorageManager
-import android.net.ConnectivityManager
-import android.net.Network
-import android.net.NetworkCapabilities
+import com.music.audify.data.NetworkConnectivity
 import androidx.media3.common.Player
 import androidx.core.content.edit
 import com.music.audify.BuildConfig
@@ -2217,25 +2215,12 @@ object AppSettings {
      * lets the settings page show which ceiling is currently in force.
      */
     private fun watchConnection(context: Context) {
-        val manager = context.getSystemService(ConnectivityManager::class.java) ?: return
-        val refresh = {
-            meteredConnection.value = runCatching {
-                if (manager.activeNetwork == null) null else manager.isActiveNetworkMetered
-            }.getOrNull()
-            updateArtworkRequestPolicy()
-        }
-        refresh()
-        runCatching {
-            manager.registerDefaultNetworkCallback(
-                object : ConnectivityManager.NetworkCallback() {
-                    override fun onAvailable(network: Network) = refresh()
-                    override fun onLost(network: Network) = refresh()
-                    override fun onCapabilitiesChanged(
-                        network: Network,
-                        capabilities: NetworkCapabilities,
-                    ) = refresh()
-                },
-            )
+        NetworkConnectivity.initialize(context)
+        startupIoScope.launch {
+            NetworkConnectivity.status.collect { status ->
+                meteredConnection.value = status.metered
+                updateArtworkRequestPolicy()
+            }
         }
     }
 

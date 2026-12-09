@@ -4,7 +4,7 @@ Project: AUDIFY
 -->
 # Production release process
 
-**Last reviewed:** 2026-12-07
+**Last reviewed:** 2026-12-09
 **Workflow:** [Audify Release](../../.github/workflows/android.yml)
 **Latest published stable release:** [Audify 1.9.4](https://github.com/sachit1751-art/Audify/releases/tag/v1.9.4)
 
@@ -16,7 +16,7 @@ This document records the published release inventory and the checks required fo
 - Tag: [`v1.9.4`](https://github.com/sachit1751-art/Audify/releases/tag/v1.9.4)
 - Publication state: **published** (2026-11-20)
 - Current source on `main`: `1.9.7` / versionCode `51`.
-- Current source publication state: **not published**. Four production phone APKs (ARM64, ARMv7, x86_64 and universal) have been rebuilt after the version-code-51 brand unification and signature-verified locally. Release notes and current SHA-256 checksums are committed on `main`; a GitHub draft release exists with the four phone APKs attached; the draft is not published and does not change the latest stable release.
+- Current source publication state: **not published**. On 2026-12-09, all four production phone APKs (ARM64, ARMv7, x86_64 and universal) were rebuilt after the connectivity/cache work. Each reports package `com.music.audify`, version `1.9.7` / versionCode `51`, and passes APK Signature Scheme v2 verification with the same signing certificate. The current SHA-256 checksums are recorded in [`release-notes/v1.9.7.md`](../../release-notes/v1.9.7.md). The existing GitHub `v1.9.7` draft has all four replacement APK assets uploaded and its notes updated; it remains a draft and does not change the latest stable release. Physical-device connectivity QA is still outstanding.
 - Do not infer the current draft inventory from old snapshots; query GitHub Releases before describing any draft or asset as present.
 - Download page: <https://github.com/sachit1751-art/Audify/releases/tag/v1.9.4>
 

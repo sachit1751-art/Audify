@@ -197,7 +197,7 @@ object LocalMediaRepository {
             Log.w(TAG, "Chosen music folder root failed: ${failure.javaClass.simpleName}")
             markIssue(LocalMusicScanIssue.QUERY_FAILED)
         }
-        return scanResult(songs.sortedBy { it.title.lowercase(Locale.ROOT) }, issue)
+        return scanResult(deduplicateSongs(songs).sortedBy { it.title.lowercase(Locale.ROOT) }, issue)
     }
 
     /**
@@ -315,7 +315,7 @@ object LocalMediaRepository {
             )
         }
 
-        (filled + extraSongs + treeSongs).distinctBy { it.localUri ?: it.videoId }
+        deduplicateSongs(filled + extraSongs + treeSongs)
     }
 
     /**
@@ -472,9 +472,9 @@ object LocalMediaRepository {
             }
         }
         when (base) {
-            is LocalMusicScanResult.Complete -> LocalMusicScanResult.Complete(expanded)
-            is LocalMusicScanResult.Partial -> LocalMusicScanResult.Partial(expanded, base.issue)
-            is LocalMusicScanResult.Failed -> if (expanded.isEmpty()) base else LocalMusicScanResult.Partial(expanded, base.issue)
+            is LocalMusicScanResult.Complete -> LocalMusicScanResult.Complete(deduplicateSongs(expanded))
+            is LocalMusicScanResult.Partial -> LocalMusicScanResult.Partial(deduplicateSongs(expanded), base.issue)
+            is LocalMusicScanResult.Failed -> if (expanded.isEmpty()) base else LocalMusicScanResult.Partial(deduplicateSongs(expanded), base.issue)
         }
     }
 
@@ -569,7 +569,41 @@ object LocalMediaRepository {
             Log.w(TAG, "Device local-media cursor failed: ${failure.javaClass.simpleName}")
             if (issue == null) issue = LocalMusicScanIssue.QUERY_FAILED
         }
-        return scanResult(songs, issue)
+        return scanResult(deduplicateSongs(songs), issue)
+    }
+
+    /**
+     * A single physical file can arrive through MediaStore, a persisted folder
+     * tree, or Audify's download index. URI-only deduplication misses MediaStore
+     * aliases for the same path; retain the first (usually richer) row whenever
+     * either its normalized path or URI has already been seen. Different files
+     * with identical tags remain separate tracks.
+     */
+    internal fun deduplicateSongs(songs: List<Song>): List<Song> {
+        val seen = HashSet<String>(songs.size * 2)
+        return songs.filter { song ->
+            val identities = buildList {
+                song.localPath?.takeIf(String::isNotBlank)?.let { path ->
+                    add("path:${path.replace('\\', '/').trimEnd('/')}")
+                }
+                song.localUri?.takeIf(String::isNotBlank)?.let { uri ->
+                    val normalizedUri = runCatching {
+                        val separator = uri.indexOf("://")
+                        if (separator > 0) {
+                            uri.substring(0, separator).lowercase(Locale.ROOT) + uri.substring(separator)
+                        } else uri
+                    }.getOrDefault(uri)
+                    add("uri:$normalizedUri")
+                }
+                if (isEmpty()) add("track:${song.videoId}")
+            }
+            if (identities.any(seen::contains)) {
+                false
+            } else {
+                seen.addAll(identities)
+                true
+            }
+        }
     }
 
     private val AUDIO_PROJECTION = arrayOf(

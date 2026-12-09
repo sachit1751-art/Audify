@@ -3,6 +3,8 @@
 package com.music.audify
 
 import com.music.audify.data.LocalMediaRepository
+import com.music.audify.data.model.Song
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -103,5 +105,47 @@ class LocalMediaFilterTest {
                 hasStoragePermission = true,
             ),
         )
+    }
+
+    @Test
+    fun deduplicatesMediaStoreAliasesByPhysicalPathButKeepsSeparateFiles() {
+        val first = Song(
+            videoId = "content://media/external/audio/media/10",
+            title = "Same song",
+            artist = "Same artist",
+            thumbnailUrl = null,
+            localUri = "content://media/external/audio/media/10",
+            localPath = "/storage/emulated/0/Music/Same song.flac",
+        )
+        val alias = first.copy(
+            videoId = "content://media/external/audio/media/22",
+            localUri = "content://media/external/audio/media/22",
+        )
+        val separateCopy = first.copy(
+            videoId = "content://media/external/audio/media/33",
+            localUri = "content://media/external/audio/media/33",
+            localPath = "/storage/emulated/0/Downloads/Same song.flac",
+        )
+
+        assertEquals(
+            listOf(first, separateCopy),
+            LocalMediaRepository.deduplicateSongs(listOf(first, alias, separateCopy)),
+        )
+    }
+
+    @Test
+    fun deduplicatesEquivalentUriSpellings() {
+        val first = Song(
+            videoId = "file:///storage/emulated/0/Music/Track.mp3",
+            title = "Track",
+            artist = "Artist",
+            thumbnailUrl = null,
+            localUri = "FILE:///storage/emulated/0/Music/Track.mp3",
+        )
+        val alias = first.copy(
+            videoId = "file:///storage/emulated/0/Music/Track.mp3?",
+            localUri = "file:///storage/emulated/0/Music/Track.mp3",
+        )
+        assertEquals(listOf(first), LocalMediaRepository.deduplicateSongs(listOf(first, alias)))
     }
 }

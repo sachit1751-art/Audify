@@ -2287,11 +2287,11 @@ fun VideoShelfCard(
     }
 }
 
-/** Music videos use landscape thumbnails by default; the explicit square preference remains respected. */
+/** Music videos get a wider, more prominent shelf card; the square preference only changes the image ratio. */
 val VIDEO_ASPECT: Float get() = if (VideoThumbnails.square) 1f else 16f / 9f
 
-/** Keep video and square cards on the same shelf width; the image keeps its own ratio. */
-val VIDEO_CARD_WIDTH: Dp get() = SHELF_CARD_WIDTH
+/** Give video stills more room than album tiles so the Home video row is easier to browse. */
+val VIDEO_CARD_WIDTH: Dp get() = SHELF_CARD_WIDTH * 1.25f
 
 /**
  * A card that isn't a thing yet — the dashed "New playlist" tile at the head

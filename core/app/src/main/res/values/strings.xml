@@ -900,8 +900,6 @@ Project: AUDIFY
     <item quantity="other">Log copied · %1$d lines</item>
   </plurals>
   <string name="integrate_spotify_canvas">Spotify Canvas</string>
-  <string name="spotify_canvas_connected_auto">Spotify is connected. Canvas uses this account automatically when available.</string>
-  <string name="spotify_canvas_needs_login">Sign in to Spotify once to configure Canvas automatically.</string>
   <string name="lastfm_login">Last.fm login</string>
   <string name="lastfm_login_description">Sign in with your Last.fm account to enable scrobbling.</string>
   <string name="lastfm_now_playing_subtitle">Update Last.fm with what you are listening to</string>

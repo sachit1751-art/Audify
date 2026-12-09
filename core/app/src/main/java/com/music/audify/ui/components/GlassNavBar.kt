@@ -447,10 +447,13 @@ private fun GlassNowPlaying(
                     bottom = 4.dp,
                 ),
         ) {
-            // A music video uses a portrait thumbnail frame in the bar too;
-            // fit the moving picture instead of cropping the sides off.
+            // Follow the decoder's actual aspect ratio, including portrait
+            // clips, rather than forcing every video into a fixed square.
+            val videoAspect by com.music.audify.ui.player.MusicVideoEngine.aspect.collectAsStateWithLifecycle()
             val artWidth by animateDpAsState(
-                targetValue = if (song.isVideo && !VideoThumbnails.square && MusicOnlyPlayback.showsPicture(song.videoId)) ACCESSORY_ART_SIZE * (9f / 16f) else ACCESSORY_ART_SIZE,
+                targetValue = if (song.isVideo && !VideoThumbnails.square && MusicOnlyPlayback.showsPicture(song.videoId)) {
+                    ACCESSORY_ART_SIZE * videoAspect.coerceIn(0.45f, 2.2f)
+                } else ACCESSORY_ART_SIZE,
                 label = "glassMiniArtWidth",
             )
             Box(

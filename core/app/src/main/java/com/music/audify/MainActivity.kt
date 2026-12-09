@@ -365,6 +365,7 @@ import com.music.audify.ui.icons.LocalShareIcon
 import com.music.audify.ui.icons.AudifyIcons
 import androidx.media3.common.Player
 import com.music.audify.data.YtMusicRepository
+import com.music.audify.data.NetworkConnectivity
 import com.music.audify.data.TopPicks
 import com.music.audify.data.model.TopPick
 import com.music.audify.data.model.TopPickKind
@@ -952,6 +953,7 @@ private fun AudifyApp(
         }
     }
     val homeState by viewModel.home.collectAsStateWithLifecycle()
+    val networkStatus by NetworkConnectivity.status.collectAsStateWithLifecycle()
     val homeProviderHeader by viewModel.homeHeader.collectAsStateWithLifecycle()
     val selectedHomeProvider by AppSettings.homeProvider.collectAsStateWithLifecycle()
     val hideHomeRecents by AppSettings.hideHomeRecents.collectAsStateWithLifecycle()
@@ -2632,6 +2634,24 @@ private fun AudifyApp(
             .fillMaxSize()
             .background(Color.Transparent),
     ) {
+        if (!networkStatus.isOnline && !onboardingVisible) {
+            Surface(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .statusBarsPadding()
+                    .padding(top = 6.dp),
+                shape = RoundedCornerShape(20.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.94f),
+                tonalElevation = 2.dp,
+            ) {
+                Text(
+                    text = "Offline · cached music available",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                )
+            }
+        }
         BackHandler(enabled = canGoBack, onBack = goBack)
         val replayDrawable = replay.summary?.isEmpty == false
         BackHandler(enabled = replayDrawable && replayStory != null && !showReplayShare) { replayStory = null }

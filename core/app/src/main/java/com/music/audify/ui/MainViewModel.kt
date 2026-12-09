@@ -13,6 +13,9 @@ import com.music.audify.auth.profileId
 import com.music.audify.auth.sessionId
 import com.music.audify.auth.adjacentProfile
 import com.music.audify.data.AppUpdateChecker
+import com.music.audify.data.NetworkConnectivity
+import com.music.audify.data.AccountScopedCatalogCache
+import com.music.audify.data.CatalogCacheCodec
 import com.music.audify.data.LocalMediaRepository
 import com.music.audify.data.LikeState
 import com.music.audify.data.YtMusicRepository
@@ -102,6 +105,9 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -131,11 +137,43 @@ import java.util.concurrent.atomic.AtomicLong
 enum class SearchSource { YOUTUBE, LIBRARY, ADDONS }
 
 private const val HOME_MAX_EMPTY_CONTINUATION_PAGES = 3
+private const val HOME_CACHE_TTL_MS = 6 * 60 * 60 * 1_000L
+private const val EXPLORE_CACHE_TTL_MS = 24 * 60 * 60 * 1_000L
+private const val LIBRARY_CACHE_TTL_MS = 30 * 60 * 1_000L
+private const val HISTORY_CACHE_TTL_MS = 15 * 60 * 1_000L
+private const val ARTIST_CACHE_TTL_MS = 7 * 24 * 60 * 60 * 1_000L
+private const val SUGGESTION_CACHE_TTL_MS = 24 * 60 * 60 * 1_000L
+private const val HOME_RECENTS_CACHE_TTL_MS = 6 * 60 * 60 * 1_000L
+internal const val NETWORK_RECOVERY_MAX_ATTEMPTS = 5
 
 internal fun shouldQueueGuestLibraryMigration(wasSignedIn: Boolean): Boolean = !wasSignedIn
 
 @OptIn(FlowPreview::class)
 class MainViewModel(app: Application) : AndroidViewModel(app) {
+
+    private val catalogCache = AccountScopedCatalogCache(app)
+
+    /** Account + selected YouTube profile: never share personalized rows across listeners. */
+    private fun catalogCacheAccount(): String = listenerKey()
+        ?: _activeAccountId.value?.let { "$it:default-profile" }
+        ?: "guest"
+
+    private fun persistCatalogCache(namespace: String, payload: kotlinx.serialization.json.JsonObject) {
+        persistCatalogCache(catalogCacheAccount(), namespace, payload)
+    }
+
+    private fun persistCatalogCache(account: String, namespace: String, payload: kotlinx.serialization.json.JsonObject) {
+        viewModelScope.launch(Dispatchers.IO) {
+            catalogCache.write(account, namespace, payload)
+            catalogCache.prune()
+        }
+    }
+
+    private suspend fun readCatalogCache(namespace: String, maxAgeMillis: Long) =
+        readCatalogCache(catalogCacheAccount(), namespace, maxAgeMillis)
+
+    private suspend fun readCatalogCache(account: String, namespace: String, maxAgeMillis: Long) =
+        withContext(Dispatchers.IO) { catalogCache.read(account, namespace, maxAgeMillis) }
 
     // Application has already opened and restored the encrypted session store.
     // Reuse that instance rather than constructing another wrapper on the main
@@ -199,6 +237,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private val _homeRecentlyPlayedLoading = MutableStateFlow(false)
     val homeRecentlyPlayedLoading: StateFlow<Boolean> = _homeRecentlyPlayedLoading.asStateFlow()
     private val homeLoadGeneration = AtomicLong(0L)
+    private var networkRecoveryJob: Job? = null
+    private var homeCacheHydrationJob: Job? = null
+    private var homeRecentsJob: Job? = null
+    private var homeRecentsRecoveryPending = false
 
     /**
      * Home's "Top Picks for You" row: null until built, empty if there was
@@ -671,6 +713,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     private val _history = MutableStateFlow<UiState<List<Song>>>(UiState.Loading)
     val history: StateFlow<UiState<List<Song>>> = _history.asStateFlow()
+    private var historyLoadJob: Job? = null
 
     private val _library = MutableStateFlow<UiState<LibraryPage>>(UiState.Loading)
     val library: StateFlow<UiState<LibraryPage>> = _library.asStateFlow()
@@ -1679,6 +1722,28 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         startSuggestPipeline()
         startTypeaheadMediaPipeline()
         loadHome()
+        viewModelScope.launch {
+            var wasOnline = NetworkConnectivity.status.value.isOnline
+            NetworkConnectivity.status.collect { status ->
+                val restored = shouldRecoverOnNetworkTransition(wasOnline, status.isOnline)
+                wasOnline = status.isOnline
+                if (!status.isOnline) {
+                    // Artwork enrichment is expendable; stop its fan-out when
+                    // the route disappears. The last persisted artwork remains.
+                    moodArtworkJob?.cancel()
+                    addonSearchJob?.cancel()
+                    homeRecentsRecoveryPending = true
+                    homeRecentsJob?.cancel()
+                    networkRecoveryJob?.cancel()
+                } else if (restored) {
+                    if (_signedIn.value && !AppSettings.hideHomeRecents.value && homeRecentsRecoveryPending) {
+                        homeRecentsRecoveryPending = false
+                        loadHomeRecents(listenerKey(), homeLoadGeneration.get())
+                    }
+                    startNetworkRecovery()
+                }
+            }
+        }
         if (_signedIn.value) {
             // Account identity is used by the Home profile surface, but the
             // account endpoint is not needed to render the first feed. Wait
@@ -1764,6 +1829,86 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /**
+     * Revisit only remote sections that actually failed while disconnected.
+     * Successful pages stay untouched, local folders and playback are excluded,
+     * and each existing loader retains its own request de-duplication rules.
+     */
+    private fun startNetworkRecovery() {
+        networkRecoveryJob?.cancel()
+        networkRecoveryJob = viewModelScope.launch {
+            // A single immediate recovery, then bounded exponential backoff.
+            // A new disconnect cancels the delay loop; a new reconnect starts
+            // a fresh sequence. No retry loop can live for the whole session.
+            repeat(NETWORK_RECOVERY_MAX_ATTEMPTS) { attempt ->
+                if (!NetworkConnectivity.status.value.isOnline) return@launch
+                recoverFailedOnlineSections(retrySearch = true)
+                if (!hasFailedOnlineSections()) return@launch
+                if (attempt < NETWORK_RECOVERY_MAX_ATTEMPTS - 1) kotlinx.coroutines.delay(networkRetryDelayMs(attempt))
+            }
+        }
+    }
+
+    private fun hasFailedOnlineSections(): Boolean =
+        _home.value.isRetryableError() ||
+            _explore.value.isRetryableError() ||
+            _exploreCharts.value.isRetryableError() ||
+            (_signedIn.value && (_library.value.isRetryableError() || _history.value.isRetryableError())) ||
+            (searchSubmitted && _results.value.isRetryableError()) ||
+            (_detailStack.value.lastOrNull()?.let(::isRetryableRemoteDetail) == true)
+
+    private suspend fun recoverFailedOnlineSections(retrySearch: Boolean) {
+        // Home also owns the source metadata used to keep hidden-playlist cards
+        // current. Refresh it on reconnection only when such cards exist.
+        if (_home.value.isRetryableError() || AppSettings.hiddenHomePlaylists.value.isNotEmpty()) {
+            refresh(Feed.HOME)?.join()
+        }
+        if (_explore.value.isRetryableError() || _exploreCharts.value.isRetryableError()) refresh(Feed.EXPLORE)?.join()
+        else (_explore.value as? UiState.Success)?.data?.let(::loadMoodGenreArtwork)
+        if (_signedIn.value && _library.value.isRetryableError()) refresh(Feed.LIBRARY)?.join()
+        if (_signedIn.value && _history.value.isRetryableError()) {
+            loadHistory()
+            historyLoadJob?.join()
+        }
+        if (retrySearch && searchSubmitted && _results.value.isRetryableError() && _query.value.isNotBlank()) {
+            runSearch()
+            withTimeoutOrNull(25_000L) {
+                _results.first { state -> state is UiState.Success || (state as? UiState.Error)?.retryable == false }
+            }
+        }
+        if (searchSubmitted && _searchSource.value == SearchSource.ADDONS &&
+            _addonResults.value is UiState.Loading && _query.value.isNotBlank()
+        ) runAddonSearch(_query.value)
+
+        // Retry only the currently open remote detail page if it has no usable
+        // content. Local, downloaded, Spotify and WebDAV pages are not forced online.
+        val page = _detailStack.value.lastOrNull() ?: return
+        if (isRetryableRemoteDetail(page)) {
+            openDetail(
+                browseId = page.browseId,
+                title = page.title,
+                subtitle = page.subtitle,
+                thumbnailUrl = page.thumbnailUrl,
+                type = page.type,
+                mix = page.mix,
+                replaceExisting = true,
+            )
+        }
+    }
+
+    private fun isRetryableRemoteDetail(page: DetailPage): Boolean =
+        page.songs.isRetryableError() &&
+            !page.browseId.startsWith("local:") &&
+            !page.browseId.startsWith(SPOTIFY_PAGE_PREFIX) &&
+            !page.browseId.startsWith(SPOTIFY_ALBUM_PREFIX) &&
+            !page.browseId.startsWith(SPOTIFY_ARTIST_PREFIX) &&
+            !page.browseId.startsWith(SPOTIFY_CATEGORY_PREFIX) &&
+            page.browseId != com.music.audify.data.webdav.WebDavConfig.BROWSE_ID &&
+            page.browseId != com.music.audify.data.smb.SmbConfig.BROWSE_ID
+
+    private fun UiState<*>?.isRetryableError(): Boolean =
+        (this as? UiState.Error)?.retryable == true
+
+    /**
      * Whether a play has been registered since the home feed was last fetched.
      *
      * The feed leads with listening history, so it's out of date the moment a
@@ -1846,12 +1991,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
      * state — a refresh that swapped the page for a spinner would be a worse
      * experience than the stale content it replaces.
      */
-    fun refresh(feed: Feed) {
-        if (feed in _refreshing.value) return
-        if (feed == Feed.LIBRARY && !_signedIn.value) return
+    fun refresh(feed: Feed): Job? {
+        if (feed in _refreshing.value) return null
+        if (feed == Feed.LIBRARY && !_signedIn.value) return null
         val identity = listenerKey()
         _refreshing.value = _refreshing.value + feed
-        viewModelScope.launch {
+        return viewModelScope.launch {
             try {
                 when (feed) {
                     Feed.HOME -> refreshHome(identity)
@@ -1899,23 +2044,37 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Explore's charts shelves. A failed refresh keeps what is already on the page. */
     private suspend fun fetchExploreCharts() {
+        if (_exploreCharts.value !is UiState.Success) {
+            val cached = readCatalogCache("explore-charts", EXPLORE_CACHE_TTL_MS)
+            val shelves = cached?.let { CatalogCacheCodec.readShelves(it.payload) }.orEmpty()
+            if (shelves.isNotEmpty()) _exploreCharts.value = UiState.Success(shelves)
+        }
         YtMusicRepository.exploreCharts()
             .onSuccess { shelves ->
                 val usable = shelves.filter { it.items.isNotEmpty() }
                 _exploreCharts.value = if (usable.isEmpty()) {
                     UiState.Error(text(R.string.nothing_to_explore), retryable = false)
                 } else {
+                    persistCatalogCache("explore-charts", CatalogCacheCodec.shelves(usable))
                     UiState.Success(usable)
                 }
             }
             .onFailure {
-                if (_exploreCharts.value !is UiState.Success) _exploreCharts.value = UiState.Error(it.friendly())
+                if (_exploreCharts.value !is UiState.Success) {
+                    _exploreCharts.value = it.toUiError()
+                    scheduleNetworkRetry(it)
+                }
             }
     }
 
     private suspend fun fetchExplore(fetchCharts: Boolean = true) {
         if (fetchCharts) startExploreCharts()
         loadMoodArtworkFromDisk()
+        if (_explore.value !is UiState.Success) {
+            val cached = readCatalogCache("explore", EXPLORE_CACHE_TTL_MS)
+            val sections = cached?.let { CatalogCacheCodec.readMoods(it.payload) }.orEmpty()
+            if (sections.isNotEmpty()) _explore.value = UiState.Success(withCachedArtwork(sections))
+        }
         val state = YtMusicRepository.moodAndGenres().fold(
             onSuccess = { sections ->
                 if (sections.isEmpty()) {
@@ -1923,12 +2082,17 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 } else {
                     // Artwork yang sudah pernah dimuat langsung dipakai, jadi
                     // refresh tidak mengosongkan grid lalu mengulang puluhan request.
+                    persistCatalogCache("explore", CatalogCacheCodec.moods(sections))
                     UiState.Success(withCachedArtwork(sections))
                 }
             },
-            onFailure = { UiState.Error(it.friendly()) },
+            onFailure = {
+                if (_explore.value is UiState.Success) _explore.value
+                else it.toUiError()
+            },
         )
         _explore.value = state
+        if (state is UiState.Error && state.retryable) scheduleNetworkRetry(IllegalStateException(state.message))
         (state as? UiState.Success)?.data?.let(::loadMoodGenreArtwork)
     }
 
@@ -2042,7 +2206,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     if (shelves.isEmpty()) UiState.Error(text(R.string.nothing_to_explore), retryable = false)
                     else UiState.Success(shelves)
                 },
-                onFailure = { UiState.Error(it.friendly()) },
+                onFailure = { it.toUiError() },
             )
         }
     }
@@ -2081,6 +2245,24 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             _home.value = UiState.Loading
         }
         if (!spotifyHome) _homeHeader.value = HomeHeader()
+        homeCacheHydrationJob?.cancel()
+        homeCacheHydrationJob = if (spotifyHome) null else viewModelScope.launch(Dispatchers.IO) {
+            val cached = catalogCache.read(catalogCacheAccount(), "home", HOME_CACHE_TTL_MS)
+            withContext(kotlinx.coroutines.Dispatchers.Main.immediate) {
+                if (identity == listenerKey() && generation == homeLoadGeneration.get() &&
+                    _home.value is UiState.Loading && cached != null
+                ) {
+                    val shelves = filterExplicitHomeShelves(CatalogCacheCodec.readShelves(cached.payload))
+                    if (shelves.isNotEmpty()) {
+                        homeSeenTitles.clear()
+                        homeSeenTitles.addAll(shelves.map { it.title.lowercase(Locale.ROOT) })
+                        homeSeenVideoIds.clear()
+                        shelves.flatMap { it.items }.mapNotNull { it.videoId }.forEach(homeSeenVideoIds::add)
+                        _home.value = UiState.Success(shelves)
+                    }
+                }
+            }
+        }
         homeContinuation = null
         homeSeenTitles.clear()
         _homeLoadingMore.value = false
@@ -2132,6 +2314,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             val coreFeed = launch {
                 try {
+                    homeCacheHydrationJob?.join()
+                    if (!isCurrentHomeLoad(identity, generation)) return@launch
                     val primary = YtMusicRepository.home().getOrNull()
                     if (!isCurrentHomeLoad(identity, generation)) return@launch
                     if (primary == null || (primary.shelves.isEmpty() && primary.continuation == null)) {
@@ -2144,7 +2328,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                             }
                             .onFailure { failure ->
                                 if (isCurrentHomeLoad(identity, generation) && _home.value !is UiState.Success) {
-                                    _home.value = UiState.Error(failure.friendly())
+                                    _home.value = failure.toUiError()
+                                    scheduleNetworkRetry(failure)
                                 }
                             }
                     } else {
@@ -2236,12 +2421,27 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private fun loadHomeRecents(identity: String?, generation: Long) {
         if (!_signedIn.value) return
         _homeRecentlyPlayedLoading.value = true
-        viewModelScope.launch {
+        homeRecentsJob?.cancel()
+        homeRecentsJob = viewModelScope.launch {
+            val accountKey = catalogCacheAccount()
+            val cached = readCatalogCache(accountKey, "home-recently-played", HOME_RECENTS_CACHE_TTL_MS)
+                ?.let { CatalogCacheCodec.readShelves(it.payload).firstOrNull() }
+            if (cached != null && isCurrentHomeLoad(identity, generation)) {
+                publishHomeShelves(listOf(cached), prepend = true)
+                _homeRecentlyPlayedLoading.value = false
+            }
+            if (!NetworkConnectivity.status.value.isOnline) {
+                _homeRecentlyPlayedLoading.value = false
+                return@launch
+            }
             YtMusicRepository.homeRecentlyPlayed()
                 .onSuccess { shelf ->
                     if (isCurrentHomeLoad(identity, generation)) {
                         _homeRecentlyPlayedLoading.value = false
-                        shelf?.let { publishHomeShelves(listOf(it), prepend = true) }
+                        shelf?.let {
+                            persistCatalogCache(accountKey, "home-recently-played", CatalogCacheCodec.shelves(listOf(it)))
+                            publishHomeShelves(listOf(it), prepend = true)
+                        }
                     }
                 }
                 .onFailure {
@@ -2349,6 +2549,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             homeSeenTitles.clear()
             homeSeenTitles.addAll(unique.map { it.title.lowercase(Locale.ROOT) })
             _home.value = UiState.Success(unique)
+            persistCatalogCache("home", CatalogCacheCodec.shelves(unique))
             return
         }
 
@@ -2364,6 +2565,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             homeSeenTitles.clear()
             homeSeenTitles.addAll(unique.map { it.title.lowercase(Locale.ROOT) })
             _home.value = UiState.Success(unique)
+            persistCatalogCache("home", CatalogCacheCodec.shelves(unique))
             return
         }
 
@@ -2376,6 +2578,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             .filter { homeSeenTitles.add(it.title.lowercase(Locale.ROOT)) }
         if (added.isNotEmpty() || enrichedExisting != existing) {
             _home.value = UiState.Success(enrichedExisting + added)
+            persistCatalogCache("home", CatalogCacheCodec.shelves(enrichedExisting + added))
         }
     }
 
@@ -2595,8 +2798,18 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private suspend fun fetchLibrary(identity: String?) {
+        if (_library.value !is UiState.Success) {
+            val cached = readCatalogCache("library", LIBRARY_CACHE_TTL_MS)
+            val page = cached?.let { CatalogCacheCodec.readLibrary(it.payload) }
+            if (identity == listenerKey() && page != null && !page.isEmpty) {
+                _library.value = withPlaylistCovers(UiState.Success(
+                    page.copy(shelves = filterExplicitHomeShelves(page.shelves)),
+                ))
+            }
+        }
         val next = YtMusicRepository.library(onPartial = { partial ->
             if (identity == listenerKey() && !partial.isEmpty) {
+                persistCatalogCache("library", CatalogCacheCodec.library(partial))
                 _library.value = withPlaylistCovers(
                     UiState.Success(
                         partial.copy(shelves = filterExplicitHomeShelves(partial.shelves)),
@@ -2616,9 +2829,16 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     likedContinuation = null,
                 ))
             },
-            onFailure = { UiState.Error(it.friendly()) },
+            onFailure = {
+                if (_library.value is UiState.Success) _library.value
+                else it.toUiError()
+            },
         )
-        if (identity == listenerKey()) _library.value = withPlaylistCovers(next)
+        if (identity == listenerKey()) {
+            if (next is UiState.Success) persistCatalogCache("library", CatalogCacheCodec.library(next.data))
+            _library.value = withPlaylistCovers(next)
+            if (next is UiState.Error && next.retryable) scheduleNetworkRetry(IllegalStateException(next.message))
+        }
     }
 
     /** Memasang cover galeri di kartu playlist pada shelf Playlists. */
@@ -2681,11 +2901,23 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             else UiState.Error(text(R.string.history_empty), retryable = false)
             return
         }
+        if (historyLoadJob?.isActive == true) return
         val identity = listenerKey()
-        _history.value = UiState.Loading
-        viewModelScope.launch {
+        val cacheIdentity = catalogCacheAccount()
+        if (_history.value !is UiState.Success) _history.value = UiState.Loading
+        historyLoadJob = viewModelScope.launch {
+            if (_history.value !is UiState.Success) {
+                val cached = readCatalogCache(cacheIdentity, "history", HISTORY_CACHE_TTL_MS)
+                val cachedSongs = cached?.let { CatalogCacheCodec.readSongList(it.payload) }.orEmpty()
+                if (identity == listenerKey() && cachedSongs.isNotEmpty()) {
+                    _history.value = UiState.Success(filterExplicitSongs((localHistory + cachedSongs).distinctBy { it.videoId }))
+                }
+            }
             val next = YtMusicRepository.history().fold(
                 onSuccess = { songs ->
+                    if (identity == listenerKey()) {
+                        persistCatalogCache(cacheIdentity, "history", CatalogCacheCodec.songList(songs))
+                    }
                     val combined = (localHistory + songs).distinctBy { it.videoId }
                     val visible = filterExplicitSongs(combined)
                     if (visible.isEmpty()) UiState.Error(text(R.string.history_empty), retryable = false)
@@ -2693,24 +2925,35 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 },
                 onFailure = { failure ->
                     if (localHistory.isNotEmpty()) UiState.Success(filterExplicitSongs(localHistory))
-                    else UiState.Error(failure.friendly())
+                    else if (_history.value is UiState.Success) _history.value
+                    else failure.toUiError()
                 },
             )
-            if (identity == listenerKey()) _history.value = next
+            if (identity == listenerKey()) {
+                _history.value = next
+                if (next is UiState.Error && next.retryable) scheduleNetworkRetry(IllegalStateException(next.message))
+            }
         }
     }
 
     /** Removes a track from the account's listening history via its feedback token. Optimistically removes it from the in-memory list on success; leaves the list untouched on failure. */
     fun removeFromHistory(token: String, onSuccess: () -> Unit = {}, onFailure: (Throwable) -> Unit = {}) {
+        val identity = listenerKey()
+        val cacheIdentity = catalogCacheAccount()
         viewModelScope.launch {
             YtMusicRepository.removeFromHistory(token).onSuccess {
-                // Optimistically remove only the first entry whose feedbackToken matches, so the list updates immediately without a loading flash
-                val current = _history.value
-                if (current is UiState.Success) {
-                    _history.value = current.copy(data = current.data.filterNot { it.feedbackToken == token })
+                // Invalidate only the profile whose remote mutation succeeded.
+                // A profile switch during the request must not mutate the new
+                // listener's in-memory list or cache namespace.
+                withContext(Dispatchers.IO) { catalogCache.invalidate(cacheIdentity, "history") }
+                if (identity == listenerKey()) {
+                    // Optimistically remove the matching entry without a loading flash.
+                    val current = _history.value
+                    if (current is UiState.Success) {
+                        _history.value = current.copy(data = current.data.filterNot { it.feedbackToken == token })
+                    }
+                    YtMusicRepository.invalidateHistoryCache()
                 }
-                // Invalidate the in-memory history cache so the next load fetches fresh data from YouTube
-                YtMusicRepository.invalidateHistoryCache()
                 onSuccess()
             }.onFailure {
                 // Keep the existing history list untouched — do NOT replace it with an error
@@ -2852,7 +3095,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         _suggestions.value = listOf(newValue)
         // While typing, surface text completions — the pipeline already feeds
         // them through [suggestRequests] and publishes results via typeahead.
-        suggestRequests.tryEmit(SuggestRequest(newValue, requestId))
+        suggestRequests.tryEmit(SuggestRequest(newValue, requestId, catalogCacheAccount()))
     }
 
     /**
@@ -2966,11 +3209,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 val combinedScan = when (scan) {
                     is LocalMediaRepository.LocalMusicScanResult.Complete ->
                         LocalMediaRepository.LocalMusicScanResult.Complete(
-                            (scan.songs + downloaded).distinctBy { it.localUri ?: it.videoId },
+                            LocalMediaRepository.deduplicateSongs(scan.songs + downloaded),
                         )
                     is LocalMediaRepository.LocalMusicScanResult.Partial ->
                         LocalMediaRepository.LocalMusicScanResult.Partial(
-                            (scan.songs + downloaded).distinctBy { it.localUri ?: it.videoId },
+                            LocalMediaRepository.deduplicateSongs(scan.songs + downloaded),
                             scan.issue,
                         )
                     is LocalMediaRepository.LocalMusicScanResult.Failed ->
@@ -3034,7 +3277,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         val anonymous: Boolean = true,
     )
 
-    private data class SuggestRequest(val query: String, val requestId: Long)
+    private data class SuggestRequest(val query: String, val requestId: Long, val accountKey: String)
 
     private fun cacheKey(query: String, filter: SearchFilter) = "${filter.name}:$query"
 
@@ -3127,10 +3370,14 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                         if (!shouldStartSearchRequest(request.requestId, newestRequestId.get())) {
                             return@withPermit
                         }
-                        _results.value = result.fold(
+                        val nextState = result.fold(
                             onSuccess = { page -> published(page, key, request.requestId) },
-                            onFailure = { failure -> UiState.Error(failure.friendly()) },
+                            onFailure = { failure -> failure.toUiError() },
                         )
+                        _results.value = nextState
+                        if (nextState is UiState.Error && nextState.retryable) {
+                            scheduleNetworkRetry(IllegalStateException(nextState.message))
+                        }
                     }
                 }
             }
@@ -3181,6 +3428,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
      * is standing there as a working first row regardless.
      */
     private fun isCurrentSuggestRequest(request: SuggestRequest): Boolean =
+        request.accountKey == catalogCacheAccount() &&
         shouldPublishYouTubeTypeahead(
             currentQuery = _query.value,
             requestedQuery = request.query,
@@ -3192,17 +3440,27 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     @OptIn(FlowPreview::class)
     private fun startSuggestPipeline() = viewModelScope.launch {
-        suggestRequests
+        combine(suggestRequests, NetworkConnectivity.status) { request, status ->
+            request to status.isOnline
+        }.distinctUntilChanged()
             .debounce(SUGGEST_DEBOUNCE_MS)
-            .collectLatest { request ->
+            .collectLatest { (request, online) ->
                 if (!isCurrentSuggestRequest(request)) return@collectLatest
+                val suggestionKey = "search-suggestions:${request.query.trim().lowercase(Locale.ROOT)}"
+                val cached = readCatalogCache(request.accountKey, suggestionKey, SUGGESTION_CACHE_TTL_MS)
+                    ?.let { CatalogCacheCodec.readStrings(it.payload) }.orEmpty()
+                if (cached.isNotEmpty() && isCurrentSuggestRequest(request)) {
+                    _suggestions.value = listOf(request.query) + cached.filterNot { it.equals(request.query, true) }
+                }
+                if (!online) return@collectLatest
                 val fetched = YtMusicRepository.searchSuggestions(request.query).getOrNull()
                     ?: return@collectLatest
                 // The text alone is insufficient: a query can be typed, changed,
                 // and typed again while an earlier request is still in flight.
                 if (!isCurrentSuggestRequest(request)) return@collectLatest
-                _suggestions.value = listOf(request.query) +
-                    fetched.filterNot { it.equals(request.query, ignoreCase = true) }
+                val suggestions = fetched.filterNot { it.equals(request.query, ignoreCase = true) }
+                _suggestions.value = listOf(request.query) + suggestions
+                persistCatalogCache(request.accountKey, suggestionKey, CatalogCacheCodec.strings(suggestions))
             }
     }
 
@@ -3213,9 +3471,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
      */
     @OptIn(FlowPreview::class)
     private fun startTypeaheadMediaPipeline() = viewModelScope.launch {
-        suggestRequests
+        combine(suggestRequests, NetworkConnectivity.status) { request, status ->
+            request to status.isOnline
+        }.distinctUntilChanged()
             .debounce(TYPEAHEAD_MEDIA_DEBOUNCE_MS)
-            .collectLatest { request ->
+            .collectLatest { (request, online) ->
+                if (!online) return@collectLatest
                 if (request.query.isBlank()) {
                     if (request.requestId == newestSuggestRequestId.get()) _typeaheadResults.value = emptyList()
                     return@collectLatest
@@ -3561,6 +3822,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 mix = mix,
             )
         }
+        val detailAccountKey = catalogCacheAccount()
         viewModelScope.launch {
             var sections = emptyList<HomeShelf>()
             // Callers that open an artist from a track — the player, the
@@ -3629,8 +3891,34 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             val state = when {
                 local != null -> local
                 resolved == BrowseType.ARTIST -> {
+                    val artistCacheKey = "artist:$browseId"
+                    val cachedArtist = readCatalogCache(detailAccountKey, artistCacheKey, ARTIST_CACHE_TTL_MS)
+                        ?.let { runCatching { CatalogCacheCodec.readArtist(it.payload) }.getOrNull() }
+                    if (detailAccountKey != catalogCacheAccount()) return@launch
+                    cachedArtist?.let { cached ->
+                        sections = cached.sections
+                        artwork = cached.thumbnailUrl
+                        name = cached.name
+                        description = cached.description
+                        subscriberCountText = cached.subscriberCountText
+                        monthlyListenerCount = cached.monthlyListenerCount
+                        subscription = cached.subscription
+                        _detailStack.value = _detailStack.value.map { page ->
+                            if (page.browseId == browseId) page.copy(
+                                songs = UiState.Success(cached.songs.withArtwork(thumbnailUrl ?: cached.thumbnailUrl)),
+                                sections = cached.sections,
+                                thumbnailUrl = cached.thumbnailUrl ?: page.thumbnailUrl,
+                                title = cached.name ?: page.title,
+                                description = cached.description,
+                                subscriberCountText = cached.subscriberCountText,
+                                monthlyListenerCount = cached.monthlyListenerCount,
+                                subscription = cached.subscription,
+                            ) else page
+                        }
+                    }
                     YtMusicRepository.artistPage(browseId).fold(
                         onSuccess = { page ->
+                            persistCatalogCache(detailAccountKey, artistCacheKey, CatalogCacheCodec.artist(page))
                             sections = page.sections
                             artwork = page.thumbnailUrl
                             name = page.name
@@ -3644,7 +3932,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                                 UiState.Success(page.songs.withArtwork(thumbnailUrl ?: artwork))
                             }
                         },
-                        onFailure = { UiState.Error(it.friendly()) },
+                        onFailure = {
+                            if (cachedArtist != null) UiState.Success(cachedArtist.songs.withArtwork(thumbnailUrl ?: cachedArtist.thumbnailUrl))
+                            else it.toUiError()
+                        },
                     )
                 }
                 else -> {
@@ -3681,16 +3972,21 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                                 UiState.Success(page.songs.withArtwork(thumbnailUrl ?: artwork))
                             }
                         },
-                        onFailure = { UiState.Error(it.friendly()) },
+                        onFailure = {
+                            it.toUiError()
+                        },
                     )
                 }
             }
+            if (detailAccountKey != catalogCacheAccount()) return@launch
             // Update by id — the user may have pushed another page meanwhile.
             // A page showing its downloaded copy takes only a real listing: a
             // failed or empty fetch leaves the downloaded tracks up.
             _detailStack.value = _detailStack.value.map {
                 if (it.browseId == browseId &&
-                    (it.songs is UiState.Loading || (onDevice.isNotEmpty() && state is UiState.Success))
+                    (it.songs is UiState.Loading ||
+                        (resolved == BrowseType.ARTIST && state is UiState.Success) ||
+                        (onDevice.isNotEmpty() && state is UiState.Success))
                 ) {
                     it.copy(
                         songs = state,
@@ -3711,6 +4007,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     it
                 }
             }
+            if (state is UiState.Error && state.retryable) scheduleNetworkRetry(IllegalStateException(state.message))
             // Only once the first page is on screen: [fillIn] appends to it,
             // and has nothing to append to before this.
             more?.let { fillIn(browseId, it, thumbnailUrl ?: artwork) }
@@ -4635,6 +4932,27 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private fun clearListenerState(restoreCached: Boolean = false) {
+        networkRecoveryJob?.cancel()
+        networkRecoveryJob = null
+        homeCacheHydrationJob?.cancel()
+        homeCacheHydrationJob = null
+        homeRecentsJob?.cancel()
+        homeRecentsJob = null
+        historyLoadJob?.cancel()
+        historyLoadJob = null
+        // Invalidate in-flight typeahead and addon work before the new listener
+        // begins loading. A late completion must never paint another profile's
+        // suggestions over the newly selected account.
+        newestSuggestRequestId.incrementAndGet()
+        addonSearchJob?.cancel()
+        _suggestions.value = emptyList()
+        _typeaheadResults.value = emptyList()
+        _results.value = null
+        searchSession = null
+        if (_detailStack.value.isNotEmpty()) {
+            _detailStack.value = emptyList()
+            navigator.onDetailStackShrunk(0)
+        }
         _account.value = null
         likedSyncJob?.cancel()
         LikeState.clear()
@@ -4698,27 +5016,61 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         _googleAccounts.value = emptyList()
         _activeAccountId.value = null
         _activeProfileId.value = null
-        _library.value = UiState.Loading
-        // Ratings and playlists belong to the account that just left; keeping
-        // them would show the next signed-in user someone else's hearts.
-        likedSyncJob?.cancel()
-        LikeState.clear()
-        _playlists.value = emptyList()
-        _playlistOwned.value = emptyMap()
-        ownershipInFlight.clear()
-        _songMenu.value = null
+        clearListenerState()
         loadHome()
     }
 
-    private fun Throwable.friendly(): String = when {
-        message?.contains("resolve host", true) == true ||
-            message?.contains("Unable to resolve", true) == true -> text(R.string.no_internet_connection)
-        message?.contains("401") == true || message?.contains("403") == true ->
-            text(R.string.youtube_request_rejected)
-        else -> message ?: text(R.string.something_went_wrong)
+    private fun scheduleNetworkRetry(failure: Throwable) {
+        if (NetworkConnectivity.status.value.isOnline && failure.toUiError().retryable &&
+            networkRecoveryJob?.isActive != true
+        ) startNetworkRecovery()
+    }
+
+    private fun Throwable.toUiError(): UiState.Error {
+        val chain = generateSequence(this) { it.cause }.toList()
+        val messageText = chain.mapNotNull { it.message }.joinToString(" ")
+        val status = Regex("\\b([45]\\d{2})\\b")
+            .find(messageText)?.groupValues?.getOrNull(1)?.toIntOrNull()
+        val message = when {
+            status == 401 || status == 403 -> text(R.string.youtube_request_rejected)
+            status == 429 -> "The service is rate limiting requests. Try again shortly."
+            status != null && status >= 500 -> "The service is temporarily unavailable (HTTP $status)."
+            chain.any { it is java.net.SocketTimeoutException } -> "The catalogue request timed out."
+            chain.any { it is java.net.UnknownHostException } -> if (!NetworkConnectivity.status.value.isOnline) {
+                text(R.string.no_internet_connection)
+            } else {
+                "The catalogue host could not be resolved."
+            }
+            chain.any { it is java.net.ConnectException } -> if (!NetworkConnectivity.status.value.isOnline) {
+                text(R.string.no_internet_connection)
+            } else {
+                "The catalogue service could not be reached."
+            }
+            !NetworkConnectivity.status.value.isOnline && chain.any { it is java.io.IOException } ->
+                text(R.string.no_internet_connection)
+            else -> messageText.ifBlank { text(R.string.something_went_wrong) }
+        }
+        return UiState.Error(message, retryable = isRetryableHttpStatus(status))
     }
 
     private fun text(id: Int): String = getApplication<Application>().getString(id)
+}
+
+internal fun networkRetryDelayMs(attempt: Int, randomUnit: Double = kotlin.random.Random.nextDouble()): Long {
+    val base = (1_000L shl attempt.coerceIn(0, 4)).coerceAtMost(16_000L)
+    val jitter = 0.8 + randomUnit.coerceIn(0.0, 1.0) * 0.4
+    return (base * jitter).toLong().coerceIn(750L, 20_000L)
+}
+
+internal fun shouldRecoverOnNetworkTransition(wasOnline: Boolean, isOnline: Boolean): Boolean =
+    !wasOnline && isOnline
+
+internal fun isRetryableHttpStatus(status: Int?): Boolean = when {
+    status == null -> true
+    status == 408 || status == 425 || status == 429 -> true
+    status in 400..499 -> false
+    status >= 500 -> true
+    else -> true
 }
 
 /**

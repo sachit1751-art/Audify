@@ -6,7 +6,7 @@ Project: AUDIFY
 
 > **Purpose:** durable product brief for contributors and implementation agents. This document describes the product evidenced by the current repository and distinguishes shipped behavior from planned work. It is not a promise that every upstream service or optional integration is always available.
 >
-> **Context snapshot:** reviewed 2026-12-07. Source metadata is Audify `1.9.7` / versionCode `51`; the latest published stable release remains `1.9.4` (`v1.9.4`). Production phone APKs for all four ABIs have been built and signature-verified locally; the 1.9.7 source update is not a published GitHub release. Treat source version, verified build artifacts, and published release as separate states.
+> **Context snapshot:** reviewed 2026-12-09. Source metadata is Audify `1.9.7` / versionCode `51`; the latest published stable release remains `1.9.4` (`v1.9.4`). The four production phone APKs have been rebuilt and signature-verified locally after the connectivity/cache work; the `v1.9.7` GitHub release remains a draft. Physical-device network-transition QA is still required. Treat source version, verified build artifacts, and published release as separate states.
 
 ## Product summary
 

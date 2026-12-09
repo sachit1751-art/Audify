@@ -218,7 +218,7 @@ Audify supports self-hosted audio addons. You can deploy the community-maintaine
 
 ## Downloads
 
-The latest published stable release is **Audify 1.9.4**. The current `main` source is configured as **1.9.7** (versionCode 51), and production phone APKs have been rebuilt after brand unification and signature-verified. Release notes and checksums are updated on `main`. This source update is not yet a published GitHub release, so these APKs are not available from the stable release page below. A source version or local build is not a published download.
+The latest published stable release is **Audify 1.9.4**. The current `main` source is configured as **1.9.7** (versionCode 51), and all four production phone APKs have been rebuilt and signature-verified after the connectivity/offline improvements. See the [1.9.7 release notes](release-notes/v1.9.7.md) for checksums and the current validation status. The GitHub 1.9.7 release remains a draft, so it is not yet the stable download. A source version or draft asset is not a published stable release.
 
 Open the [latest published GitHub release](https://github.com/sachit1751-art/Audify/releases/latest) and choose the asset for your device:
 

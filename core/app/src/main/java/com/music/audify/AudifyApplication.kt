@@ -106,6 +106,9 @@ class AudifyApplication : Application(), SingletonImageLoader.Factory {
         // PlaybackService shares this process, so seeding the cookie here means
         // stream resolution is authenticated from the first play onwards.
         authStore = AuthStore(this)
+        // One process-wide network observer for feed recovery and connection UI.
+        // It is independent of the media session and is safe on the app's min API 26.
+        com.music.audify.data.NetworkConnectivity.initialize(this)
         // Cheap context registration only; device callbacks remain lazy.
         com.music.audify.playback.audio.LosslessOutput.provideContext(this)
         // Opened off the main thread, alongside everything below: none of these

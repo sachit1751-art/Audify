@@ -4,11 +4,10 @@ import androidx.core.content.edit
 import android.content.Context
 import android.os.SystemClock
 import android.content.SharedPreferences
-import android.net.ConnectivityManager
-import android.net.Network
 import com.music.audify.AudifyApplication
 import com.music.audify.BuildConfig
 import com.music.audify.data.DebugLog as Log
+import com.music.audify.data.NetworkConnectivity
 import com.music.audify.data.storage.PreferenceMigration
 import com.music.audify.data.settings.AppSettings
 import io.ktor.client.HttpClient
@@ -45,6 +44,9 @@ import kotlinx.serialization.builtins.serializer
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -683,34 +685,24 @@ object ListenTogether {
             releaseStaleSlot(code, saved)
         }
 
-        val manager = context.getSystemService(ConnectivityManager::class.java)
-        if (manager != null) {
-            runCatching {
-                manager.registerDefaultNetworkCallback(
-                    object : ConnectivityManager.NetworkCallback() {
-                        override fun onAvailable(network: Network) {
-                            // A real network switch is worth one recheck, unless
-                            // it would be skipped as idle anyway (#788).
-                            val snapshot = _state.value
-                            if (!shouldSkipIdleProbe(
-                                    screenActive = isScreenActive,
-                                    connectionLive = snapshot.connection == Connection.LIVE,
-                                    inParty = snapshot.code != null,
-                                    metered = runCatching { AppSettings.meteredConnection.value }.getOrNull(),
-                                )
-                            ) {
-                                refreshServerHealth(showChecking = false)
-                            }
-                        }
-                        override fun onLost(network: Network) {
-                            _serverConnectionState.value = ServerConnectionState.Offline
-                            _serverStatus.value = ServerStatus(Health.OFFLINE)
-                        }
-                        // onCapabilitiesChanged is deliberately not handled: it fires on
-                        // every signal-strength change, and each one used to cost a
-                        // /healthz request. onAvailable covers a real network switch.
-                    }
-                )
+        // Share the app-wide observer. Listen Together still probes its own
+        // server when the validated default route changes, but does not register
+        // a second process-wide ConnectivityManager callback.
+        scope.launch {
+            NetworkConnectivity.status.map { it.isOnline }.distinctUntilChanged().drop(1).collect { online ->
+                if (!online) {
+                    _serverConnectionState.value = ServerConnectionState.Offline
+                    _serverStatus.value = ServerStatus(Health.OFFLINE)
+                    return@collect
+                }
+                val snapshot = _state.value
+                if (!shouldSkipIdleProbe(
+                        screenActive = isScreenActive,
+                        connectionLive = snapshot.connection == Connection.LIVE,
+                        inParty = snapshot.code != null,
+                        metered = AppSettings.meteredConnection.value,
+                    )
+                ) refreshServerHealth(showChecking = false)
             }
         }
 

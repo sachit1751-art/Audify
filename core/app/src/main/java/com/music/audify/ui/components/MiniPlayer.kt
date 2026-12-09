@@ -79,6 +79,7 @@ import com.music.audify.ui.haptics.Haptic
 import com.music.audify.ui.haptics.rememberHaptics
 import com.music.audify.ui.player.PlayerDock
 import com.music.audify.ui.player.AndroidMusicVideo
+import com.music.audify.ui.player.MusicVideoEngine
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.layout.fillMaxSize
 import dev.chrisbanes.haze.HazeState
@@ -457,8 +458,9 @@ internal fun Modifier.playerDockPill(dock: PlayerDock?): Modifier {
         .graphicsLayer { alpha = if (dock.panelShown) 0f else 1f }
 }
 
-/** The mini player's cover for a music video: 9:16 at the cover's 40dp height. */
-private val VIDEO_ART_WIDTH = 22.5.dp
+/** Keep the mini player's video frame at the actual video's aspect ratio. */
+private val VIDEO_ART_ASPECT_MIN = 0.45f
+private val VIDEO_ART_ASPECT_MAX = 2.2f
 
 /** Frosted mini player that rides just above the floating tab bar. */
 @OptIn(ExperimentalHazeMaterialsApi::class)
@@ -535,13 +537,17 @@ fun MiniPlayer(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             // A music video gets a portrait thumbnail frame, like its shelf
-            // card; fit the moving picture inside it instead of cropping it.
+            // card; its width follows the decoder's actual aspect, not a fixed
+            // portrait assumption. Fit the moving picture instead of cropping it.
+            val videoAspect by MusicVideoEngine.aspect.collectAsStateWithLifecycle()
             val artWidth by animateDpAsState(
                 // The mini-player thumbnail is a property of the track, not
                 // whether the inline video surface is currently attached.
                 // Keep the portrait frame for every video track; the explicit
                 // square-thumbnail preference remains the only override.
-                targetValue = if (song.isVideo && !VideoThumbnails.square) VIDEO_ART_WIDTH else 40.dp,
+                targetValue = if (song.isVideo && !VideoThumbnails.square) {
+                    40.dp * videoAspect.coerceIn(VIDEO_ART_ASPECT_MIN, VIDEO_ART_ASPECT_MAX)
+                } else 40.dp,
                 label = "miniArtWidth",
             )
             Box(

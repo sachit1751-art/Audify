@@ -4,8 +4,7 @@ import androidx.core.content.edit
 import androidx.core.net.toUri
 import android.content.Context
 import android.media.MediaDataSource
-import android.net.ConnectivityManager
-import android.net.NetworkCapabilities
+import com.music.audify.data.NetworkConnectivity
 import android.net.Uri
 import android.os.SystemClock
 import com.music.audify.R
@@ -655,11 +654,7 @@ object AudioCache {
      * and deciding whether a failed read means the bytes on disk are bad.
      */
     fun isOffline(): Boolean {
-        if (!::appContext.isInitialized) return false
-        val connectivity = appContext.getSystemService(ConnectivityManager::class.java) ?: return false
-        val capabilities = runCatching { connectivity.getNetworkCapabilities(connectivity.activeNetwork) }
-            .getOrNull()
-        return capabilities?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) != true
+        return !NetworkConnectivity.status.value.isOnline
     }
 
     /**
