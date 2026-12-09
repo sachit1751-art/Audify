@@ -31,7 +31,7 @@ object AndroidAppUiHost : AppUiHost {
 
     override suspend fun releaseMotion(album: String, artist: String): CanvasArtwork? {
         if (!AppSettings.animatedCanvas.value ||
-            AppSettings.dataSaverActiveOnMetered ||
+            AppSettings.dataSaverActive ||
             album.isBlank() || artist.isBlank()
         ) return null
         return CanvasRepository.canvasForAlbum(album, artist)
@@ -45,7 +45,7 @@ object AndroidAppUiHost : AppUiHost {
      */
     override suspend fun artistMotion(browseId: String, artistName: String): CanvasArtwork? {
         if (!AppSettings.animatedCanvas.value ||
-            AppSettings.dataSaverActiveOnMetered
+            AppSettings.dataSaverActive
         ) return null
         val art = AppleArtistArtRepository.artFor(browseId, artistName) {
             YtMusicRepository.artistLanding(browseId).getOrNull()?.let(AppleCatalogue::titlesOf).orEmpty()

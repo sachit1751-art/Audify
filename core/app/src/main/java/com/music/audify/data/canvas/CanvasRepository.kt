@@ -211,7 +211,7 @@ object CanvasRepository {
         // Data Saver is stricter than the standalone Canvas-over-cellular
         // preference: never resolve or download a new clip on metered data.
         // A complete cached clip remains a valid zero-network fallback.
-        if (AppSettings.dataSaverActiveOnMetered) return@withLock saved?.takeIf(CanvasCache::isCached)
+        if (AppSettings.dataSaverActive) return@withLock saved?.takeIf(CanvasCache::isCached)
         // Offline there is nothing to ask. Answer from the on-disk index and
         // do not remember a miss: it would outlive the outage and keep the
         // canvas off after the network is back.

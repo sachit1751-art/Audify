@@ -531,7 +531,7 @@ object AppSettings {
     val audioQualityWifi = MutableStateFlow(AudioQuality.LOSSLESS)
     val audioQualityCellular = MutableStateFlow(AudioQuality.LOSSLESS)
 
-    /** Master data-saving policy. It only applies its stricter rules on metered networks. */
+    /** Master data-saving policy. This is an overlay; it never rewrites the user's saved preferences. */
     val dataSaverEnabled = MutableStateFlow(false)
 
     /** Allowed duration difference when replacing a playing stream with one from a source. */
@@ -1396,9 +1396,9 @@ object AppSettings {
      */
     val streamCeilingOverride = MutableStateFlow<AudioQuality?>(null)
 
-    /** The master switch is intentionally dormant on unmetered connections. */
-    val dataSaverActiveOnMetered: Boolean
-        get() = dataSaverEnabled.value && meteredConnection.value == true
+    /** Data Saver is global while enabled; connection type never silently disables the policy. */
+    val dataSaverActive: Boolean
+        get() = dataSaverEnabled.value
 
     /** The ceiling that applies to a stream started right now. */
     val effectiveAudioQuality: AudioQuality
@@ -1408,7 +1408,7 @@ object AppSettings {
             metered = meteredConnection.value,
             override = streamCeilingOverride.value,
         ).let { selected ->
-            if (dataSaverActiveOnMetered && selected.ordinal > AudioQuality.LOW.ordinal) {
+            if (dataSaverActive && selected.ordinal > AudioQuality.LOW.ordinal) {
                 AudioQuality.LOW
             } else selected
         }
@@ -1437,7 +1437,7 @@ object AppSettings {
      * would blame a Wi-Fi setting for an outage.
      */
     val downloadsAllowedNow: Boolean
-        get() = meteredConnection.value != true || (!wifiOnlyDownloads.value && !dataSaverActiveOnMetered)
+        get() = meteredConnection.value != true || (!wifiOnlyDownloads.value && !dataSaverEnabled.value)
 
     /**
      * [authStore] is the application's own, passed in rather than opened again:
@@ -2225,7 +2225,7 @@ object AppSettings {
     }
 
     private fun updateArtworkRequestPolicy() {
-        ArtworkRequestPolicy.maxPixels = if (dataSaverActiveOnMetered) 256 else null
+        ArtworkRequestPolicy.maxPixels = if (dataSaverActive) 256 else null
     }
 
     fun setAutoplay(value: Boolean) {

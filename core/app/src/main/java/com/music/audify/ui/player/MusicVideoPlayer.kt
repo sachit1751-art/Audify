@@ -149,9 +149,7 @@ object MusicVideoEngine {
             }
         }
         scope.launch {
-            combine(AppSettings.dataSaverEnabled, AppSettings.meteredConnection) { enabled, metered ->
-                enabled && metered == true
-            }.drop(1).collect {
+            AppSettings.dataSaverEnabled.drop(1).collect {
                 val id = loadedId ?: return@collect
                 if (surfaces.isEmpty()) return@collect
                 streams.remove(id)
@@ -379,7 +377,7 @@ object MusicVideoEngine {
     /** The height asked for: the held one, else what Auto opens at for this connection. */
     private fun capFor(videoId: String): Int {
         val metered = AppSettings.meteredConnection.value == true
-        val dataSaver = AppSettings.dataSaverActiveOnMetered
+        val dataSaver = AppSettings.dataSaverActive
         val auto = when {
             dataSaver -> DATA_SAVER_HEIGHT
             metered -> METERED_HEIGHT

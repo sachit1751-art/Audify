@@ -1458,9 +1458,7 @@ class PlaybackService : MediaLibraryService() {
                 }
         }
         scope.launch {
-            combine(AppSettings.dataSaverEnabled, AppSettings.meteredConnection) { enabled, metered ->
-                enabled && metered == true
-            }.distinctUntilChanged().collect { active ->
+            AppSettings.dataSaverEnabled.collect { active ->
                 if (active) {
                     cancelPrefetch()
                     AudioCache.cancelDirect()
@@ -6584,9 +6582,9 @@ class PlaybackService : MediaLibraryService() {
      * tracks is more than it does anything with, but it decides that, not this.
      */
     private fun prefetchAround(player: ExoPlayer) {
-        // On a metered connection, Data Saver keeps read-ahead to the track
+        // While Data Saver is enabled, keep read-ahead to the track
         // currently requested. This also covers Direct Source Stream's window.
-        if (AppSettings.dataSaverActiveOnMetered) {
+        if (AppSettings.dataSaverActive) {
             cancelPrefetch()
             return
         }
@@ -6744,7 +6742,7 @@ class PlaybackService : MediaLibraryService() {
             if (crossfade?.isTransitioning() == true) spare?.currentMediaItem?.mediaId?.let(::add)
         }
         if (DirectSourceGate.onPlaying(audible)) AudioCache.cancelDirect()
-        if (AppSettings.dataSaverActiveOnMetered) {
+        if (AppSettings.dataSaverActive) {
             AudioCache.cancelDirect()
             return
         }
@@ -8228,7 +8226,7 @@ class PlaybackService : MediaLibraryService() {
             if (localUri != null) {
                 lines = EmbeddedLyrics.forUri(this@PlaybackService, localUri)
             }
-            if (lines == null && !(AppSettings.dataSaverEnabled.value && AppSettings.meteredConnection.value == true)) {
+            if (lines == null && !AppSettings.dataSaverActive) {
                 val found = LyricsRepository.lyrics(
                     videoId = currentSong.videoId,
                     title = currentSong.title,

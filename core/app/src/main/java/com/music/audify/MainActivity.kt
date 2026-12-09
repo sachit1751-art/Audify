@@ -1037,14 +1037,13 @@ private fun AudifyApp(
     val libraryResults by viewModel.libraryResults.collectAsStateWithLifecycle()
     val addonResults by viewModel.addonResults.collectAsStateWithLifecycle()
     val dataSaverEnabled by AppSettings.dataSaverEnabled.collectAsStateWithLifecycle()
-    val meteredForQuality by AppSettings.meteredConnection.collectAsStateWithLifecycle()
     val addonCeiling = AppSettings.ceilingFor(
         wifi = AppSettings.audioQualityWifi.collectAsStateWithLifecycle().value,
         cellular = AppSettings.audioQualityCellular.collectAsStateWithLifecycle().value,
         metered = AppSettings.meteredConnection.collectAsStateWithLifecycle().value,
         override = AppSettings.streamCeilingOverride.collectAsStateWithLifecycle().value,
     ).let { selected ->
-        if (dataSaverEnabled && meteredForQuality == true) com.music.audify.data.settings.AudioQuality.LOW else selected
+        if (dataSaverEnabled) com.music.audify.data.settings.AudioQuality.LOW else selected
     }
     val signedIn by viewModel.signedIn.collectAsStateWithLifecycle()
     val incomingJamInvite by JamInviteLink.pending.collectAsStateWithLifecycle()

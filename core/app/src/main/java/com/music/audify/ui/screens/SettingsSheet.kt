@@ -1135,11 +1135,10 @@ fun SettingsScreen(
                     icon = SfIcons.SignalCellularAlt,
                     title = "Data Saver",
                     subtitle = when {
-                        !dataSaverEnabled -> "Reduce mobile data use during playback and browsing."
-                        metered == true -> "Active · Low audio quality, lighter artwork and fewer background requests."
-                        else -> "On · Automatically applies when you use a metered connection."
+                        !dataSaverEnabled -> "Reduce streaming quality, artwork, video resolution and background network activity across the app."
+                        else -> "Active · Low audio quality, lighter artwork, lower video resolution and reduced background requests. Your saved settings return when switched off."
                     },
-                    badge = "Active on mobile data".takeIf { dataSaverEnabled && metered == true },
+                    badge = "Active app-wide".takeIf { dataSaverEnabled },
                     trailing = {
                         IosSwitch(checked = dataSaverEnabled, onCheckedChange = AppSettings::setDataSaverEnabled)
                     },

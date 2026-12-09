@@ -54,4 +54,35 @@ class AudioQualityPolicyTest {
             AppSettings.ceilingFor(AudioQuality.LOW, AudioQuality.LOSSLESS, false, AudioQuality.HIGH),
         )
     }
+
+    @Test
+    fun `data saver applies globally and disabling it restores saved connection quality`() {
+        val wifi = AppSettings.audioQualityWifi.value
+        val cellular = AppSettings.audioQualityCellular.value
+        val metered = AppSettings.meteredConnection.value
+        val dataSaver = AppSettings.dataSaverEnabled.value
+        try {
+            AppSettings.audioQualityWifi.value = AudioQuality.LOSSLESS
+            AppSettings.audioQualityCellular.value = AudioQuality.HIGH
+
+            AppSettings.meteredConnection.value = false
+            AppSettings.dataSaverEnabled.value = true
+            assertEquals(AudioQuality.LOW, AppSettings.effectiveAudioQuality)
+
+            AppSettings.dataSaverEnabled.value = false
+            assertEquals(AudioQuality.LOSSLESS, AppSettings.effectiveAudioQuality)
+
+            AppSettings.meteredConnection.value = true
+            AppSettings.dataSaverEnabled.value = true
+            assertEquals(AudioQuality.LOW, AppSettings.effectiveAudioQuality)
+
+            AppSettings.dataSaverEnabled.value = false
+            assertEquals(AudioQuality.HIGH, AppSettings.effectiveAudioQuality)
+        } finally {
+            AppSettings.audioQualityWifi.value = wifi
+            AppSettings.audioQualityCellular.value = cellular
+            AppSettings.meteredConnection.value = metered
+            AppSettings.dataSaverEnabled.value = dataSaver
+        }
+    }
 }

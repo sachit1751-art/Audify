@@ -32,7 +32,7 @@ fun AddonBlockedAlert(hazeState: HazeState, song: Song, onDismiss: () -> Unit) {
     val cellularQuality by AppSettings.audioQualityCellular.collectAsStateWithLifecycle()
     val dataSaverEnabled by AppSettings.dataSaverEnabled.collectAsStateWithLifecycle()
     val metered = meteredConnection == true
-    val chosen = if (dataSaverEnabled && metered) AudioQuality.LOW else if (metered) cellularQuality else wifiQuality
+    val chosen = if (dataSaverEnabled) AudioQuality.LOW else if (metered) cellularQuality else wifiQuality
     val message = if (chosen == AudioQuality.LOSSLESS) {
         stringResource(R.string.addon_blocked_watch, addon)
     } else {
