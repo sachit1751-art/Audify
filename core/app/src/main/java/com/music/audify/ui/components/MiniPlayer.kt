@@ -26,6 +26,7 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.drag
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -521,114 +522,110 @@ fun MiniPlayer(
                     )
                 },
             )
-            .border(0.5.dp, Color.White.copy(alpha = 0.10f), shape)
+            .border(0.5.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f), shape)
             // Deliberately silent: the whole bar is the target, so it catches
             // stray taps meant for the page behind it, and the sheet rising is
             // its own confirmation. The glyphs on it still buzz.
             .clickable(onClick = onExpand),
     ) {
-        Row(
+        BoxWithConstraints(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(
-                    horizontal = ROW_PADDING_HORIZONTAL,
-                    vertical = ROW_PADDING_VERTICAL,
-                ),
-            verticalAlignment = Alignment.CenterVertically,
+                .padding(horizontal = ROW_PADDING_HORIZONTAL, vertical = ROW_PADDING_VERTICAL),
         ) {
-            // A music video gets a portrait thumbnail frame, like its shelf
-            // card; its width follows the decoder's actual aspect, not a fixed
-            // portrait assumption. Fit the moving picture instead of cropping it.
             val videoAspect by MusicVideoEngine.aspect.collectAsStateWithLifecycle()
+            // Keep the stream's aspect ratio, but give the title and transport
+            // controls a minimum usable width on compact phones and split-screen.
+            val maxArtworkWidth = (maxWidth - GLYPH_SLOT * 2 - TRANSPORT_GAP - 10.dp - 72.dp)
+                .coerceAtLeast(24.dp)
+            val targetArtHeight = if (song.isVideo) {
+                minOf(40.dp, maxArtworkWidth / videoAspect.coerceIn(VIDEO_ART_ASPECT_MIN, VIDEO_ART_ASPECT_MAX))
+            } else 40.dp
+            val artHeight by animateDpAsState(targetArtHeight, label = "miniArtHeight")
             val artWidth by animateDpAsState(
-                // The mini-player thumbnail is a property of the track, not
-                // whether the inline video surface is currently attached.
-                // Keep the portrait frame for every video track; the explicit
-                // square-thumbnail preference remains the only override.
-                targetValue = if (song.isVideo && !VideoThumbnails.square) {
-                    40.dp * videoAspect.coerceIn(VIDEO_ART_ASPECT_MIN, VIDEO_ART_ASPECT_MAX)
+                targetValue = if (song.isVideo) {
+                    artHeight * videoAspect.coerceIn(VIDEO_ART_ASPECT_MIN, VIDEO_ART_ASPECT_MAX)
                 } else 40.dp,
                 label = "miniArtWidth",
             )
-            Box(
-                modifier = Modifier
-                    .size(width = artWidth, height = 40.dp)
-                    .playerDockArt(dock, ART_CORNER)
-                    .clip(RoundedCornerShape(ART_CORNER))
-                    .thumbnailBorder(RoundedCornerShape(ART_CORNER))
-                    .background(MaterialTheme.colorScheme.surfaceVariant),
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                AsyncImage(
-                    model = rememberRemoteArtworkUrl(song)?.artworkAt(ROW_ART_PX),
-                    contentDescription = null,
-                    contentScale = if (song.isVideo) ContentScale.Fit else ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize(),
-                )
-                // A music video keeps playing in the portrait cover frame — the full player,
-                // when it is up, takes the picture over.
-                if (song.isVideo && MusicOnlyPlayback.showsPicture(song.videoId)) {
-                    AndroidMusicVideo(
-                        videoId = song.videoId,
-                        fit = true,
-                        onRenderedChanged = {},
+                Box(
+                    modifier = Modifier
+                        .size(width = artWidth, height = artHeight)
+                        .playerDockArt(dock, ART_CORNER)
+                        .clip(RoundedCornerShape(ART_CORNER))
+                        .thumbnailBorder(RoundedCornerShape(ART_CORNER))
+                        .background(MaterialTheme.colorScheme.surfaceVariant),
+                ) {
+                    AsyncImage(
+                        model = rememberRemoteArtworkUrl(song)?.artworkAt(ROW_ART_PX),
+                        contentDescription = null,
+                        contentScale = if (song.isVideo) ContentScale.Fit else ContentScale.Crop,
                         modifier = Modifier.fillMaxSize(),
-                        priority = 0,
+                    )
+                    if (song.isVideo && MusicOnlyPlayback.showsPicture(song.videoId)) {
+                        AndroidMusicVideo(
+                            videoId = song.videoId,
+                            fit = true,
+                            onRenderedChanged = {},
+                            modifier = Modifier.fillMaxSize(),
+                            priority = 0,
+                        )
+                    }
+                }
+                Spacer(Modifier.width(10.dp))
+                TrackTextSwitch(song, Modifier.weight(1f)) { shown ->
+                    Column {
+                        ExplicitSongTitle(
+                            song = shown,
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onBackground,
+                            badgeColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                            fadeOverflow = true,
+                        )
+                        FadingLine(
+                            text = shown.artist,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+                if (isLoading) {
+                    Box(Modifier.size(GLYPH_SLOT), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator(
+                            color = MaterialTheme.colorScheme.onBackground,
+                            strokeWidth = 2.dp,
+                            modifier = Modifier.size(SPINNER_SIZE),
+                        )
+                    }
+                } else {
+                    MiniPlayerPlayPauseButton(
+                        isPlaying = isPlaying,
+                        tint = MaterialTheme.colorScheme.onBackground,
+                        slot = GLYPH_SLOT,
+                        glyphSize = GLYPH_SIZE,
+                        onClick = {
+                            haptics.play(if (isPlaying) Haptic.Pause else Haptic.Resume)
+                            onPlayPause()
+                        },
                     )
                 }
-            }
-            Spacer(Modifier.width(10.dp))
-            TrackTextSwitch(song, Modifier.weight(1f)) { shown ->
-                Column {
-                    // The badge in the artist line's colour and a long line faded
-                    // out at its end, as on the glass bar's mini player.
-                    ExplicitSongTitle(
-                        song = shown,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onBackground,
-                        badgeColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                        fadeOverflow = true,
-                    )
-                    FadingLine(
-                        text = shown.artist,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-            if (isLoading) {
-                Box(Modifier.size(GLYPH_SLOT), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(
-                        color = MaterialTheme.colorScheme.onBackground,
-                        strokeWidth = 2.dp,
-                        modifier = Modifier.size(SPINNER_SIZE),
-                    )
-                }
-            } else {
-                MiniPlayerPlayPauseButton(
-                    isPlaying = isPlaying,
-                    tint = MaterialTheme.colorScheme.onBackground,
+                Spacer(Modifier.width(TRANSPORT_GAP))
+                MiniPlayerNextButton(
+                    tint = MaterialTheme.colorScheme.onBackground
+                        .copy(alpha = if (controlsLocked) 0.3f else 1f),
+                    enabled = !controlsLocked,
                     slot = GLYPH_SLOT,
-                    glyphSize = GLYPH_SIZE,
                     onClick = {
-                        haptics.play(if (isPlaying) Haptic.Pause else Haptic.Resume)
-                        onPlayPause()
+                        haptics.play(Haptic.SkipNext)
+                        com.music.audify.ui.components.TrackFlow.hint(true)
+                        onNext()
                     },
                 )
             }
-            Spacer(Modifier.width(TRANSPORT_GAP))
-            // Faded and inert rather than removed while the host holds the
-            // controls, so the bar keeps its shape — see [controlsLocked].
-            MiniPlayerNextButton(
-                tint = MaterialTheme.colorScheme.onBackground
-                    .copy(alpha = if (controlsLocked) 0.3f else 1f),
-                enabled = !controlsLocked,
-                slot = GLYPH_SLOT,
-                onClick = {
-                    haptics.play(Haptic.SkipNext)
-                    com.music.audify.ui.components.TrackFlow.hint(true)
-                    onNext()
-                },
-            )
         }
     }
 }

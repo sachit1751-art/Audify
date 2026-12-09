@@ -2264,7 +2264,9 @@ fun VideoShelfCard(
                 // largest the row listed is already about card size.
                 model = item.thumbnailUrl,
                 contentDescription = null,
-                contentScale = ContentScale.Fit,
+                // Keep the complete video frame visible. The surface behind it
+                // supplies a clean letterbox instead of trimming faces/text.
+                contentScale = if (VideoThumbnails.square) ContentScale.Crop else ContentScale.Fit,
                 modifier = Modifier.fillMaxSize(),
             )
             if (isCurrent && isPlaying) SearchPlayingBars(Modifier.align(Alignment.Center))
@@ -2290,8 +2292,9 @@ fun VideoShelfCard(
 /** Music videos get a wider, more prominent shelf card; the square preference only changes the image ratio. */
 val VIDEO_ASPECT: Float get() = if (VideoThumbnails.square) 1f else 16f / 9f
 
-/** Give video stills more room than album tiles so the Home video row is easier to browse. */
-val VIDEO_CARD_WIDTH: Dp get() = SHELF_CARD_WIDTH * 1.25f
+/** Prominent video cards, clamped so they remain browsable on compact and large screens. */
+val VIDEO_CARD_WIDTH: Dp get() =
+    if (VideoThumbnails.square) SHELF_CARD_WIDTH else (SHELF_CARD_WIDTH * 1.6f).coerceIn(192.dp, 260.dp)
 
 /**
  * A card that isn't a thing yet — the dashed "New playlist" tile at the head

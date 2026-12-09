@@ -171,7 +171,7 @@ object LocalMediaRepository {
                                 walk(childId, depth + 1)
                             } else if (isAudioFileName(name) || mime.startsWith("audio/")) {
                                 val uri = DocumentsContract.buildDocumentUriUsingTree(tree, childId).toString()
-                                songs.add(buildSongFromUri(context, uri, name, ScannedTags(null, null, modified, modified)))
+                                songs.add(buildScannedSong(context, uri, name, ScannedTags(null, null, modified, modified)))
                             }
                         } catch (cancelled: CancellationException) {
                             throw cancelled
@@ -214,7 +214,27 @@ object LocalMediaRepository {
      */
     suspend fun getDownloadedSongs(context: Context): List<Song> = withContext(Dispatchers.IO) {
         val appDownloads = Downloads.getDownloadedSongs(context)
-        val knownUris = appDownloads.mapNotNull { it.localUri }.toSet()
+        // Download records can retain a file:// URI while Android exposes the
+        // same physical file as content://media/... (or a SAF document URI).
+        // Canonicalize identities without issuing one MediaStore query per
+        // download: file paths are already identities, and API 29+ can map a
+        // document URI to its MediaStore URI directly.
+        val canonicalDownloads = appDownloads.map { song ->
+            val uri = song.localUri?.toUri()
+            if (uri == null) song else {
+                val canonicalUri = if (
+                    Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
+                    DocumentsContract.isDocumentUri(context, uri)
+                ) {
+                    runCatching { MediaStore.getMediaUri(context, uri) }.getOrNull() ?: uri
+                } else uri
+                song.copy(
+                    localUri = canonicalUri.toString(),
+                    localPath = song.localPath ?: uri.takeIf { it.scheme == "file" }?.path,
+                )
+            }
+        }
+        val knownUris = (appDownloads + canonicalDownloads).mapNotNull { it.localUri }.toSet()
         val extraSongs = mutableListOf<Song>()
 
         /** uri to what the media scanner read off that file. */
@@ -305,7 +325,7 @@ object LocalMediaRepository {
             .onFailure { Log.w(TAG, "Failed scanning chosen download folder: ${it.message}") }
             .getOrDefault(emptyList())
 
-        val filled = appDownloads.map { song ->
+        val filled = canonicalDownloads.map { song ->
             val uri = song.localUri ?: return@map song
             val tags = scanned[uri] ?: return@map song
             song.copy(
@@ -419,7 +439,7 @@ object LocalMediaRepository {
                     } else if (isAudioFileName(name) || mime.startsWith("audio/")) {
                         if (childId in knownDocIds) continue
                         val uri = DocumentsContract.buildDocumentUriUsingTree(tree, childId).toString()
-                        songs.add(buildSongFromUri(context, uri, name, ScannedTags(null, null, modified, modified)))
+                        songs.add(buildScannedSong(context, uri, name, ScannedTags(null, null, modified, modified)))
                     }
                 }
             }
@@ -584,7 +604,7 @@ object LocalMediaRepository {
         return songs.filter { song ->
             val identities = buildList {
                 song.localPath?.takeIf(String::isNotBlank)?.let { path ->
-                    add("path:${path.replace('\\', '/').trimEnd('/')}")
+                    add("path:${path.replace('\\', '/').trimEnd('/').lowercase(Locale.ROOT)}")
                 }
                 song.localUri?.takeIf(String::isNotBlank)?.let { uri ->
                     val normalizedUri = runCatching {
@@ -595,9 +615,21 @@ object LocalMediaRepository {
                     }.getOrDefault(uri)
                     add("uri:$normalizedUri")
                 }
-                if (isEmpty()) add("track:${song.videoId}")
+                // Download records can point at the same catalogue track while
+                // retaining different local file URIs (for example, a second
+                // download of the same source). Keep the catalogue identity as
+                // an additional alias, not a fallback, so URI/path aliases and
+                // source IDs are both collapsed. Local files with identical
+                // title/artist tags but different IDs remain distinct.
+                song.videoId.takeIf(String::isNotBlank)?.let { add("track:$it") }
+                if (isEmpty()) add("row:${song.hashCode()}")
             }
             if (identities.any(seen::contains)) {
+                // A duplicate can bridge two identities (for example a SAF
+                // URI and a MediaStore URI for one path). Remember every alias
+                // even when the row itself is dropped, otherwise a later row
+                // carrying only the second URI can leak back into the result.
+                seen.addAll(identities)
                 false
             } else {
                 seen.addAll(identities)
@@ -775,6 +807,28 @@ object LocalMediaRepository {
             AudioColumns(cursor).song(cursor, videoIdByUri)
         }
     }.getOrNull()
+
+    /**
+     * Prefer MediaStore's canonical row whenever a SAF/file URI refers to an
+     * indexed device file. This collapses provider-specific URI aliases onto
+     * the same localUri + localPath used by the main device scan. Files not
+     * indexed by MediaStore remain readable through their original URI.
+     */
+    private fun buildScannedSong(
+        context: Context,
+        uri: String,
+        fileName: String,
+        scanned: ScannedTags,
+    ): Song {
+        val canonical = runCatching { mediaStoreRow(context, uri.toUri()) }.getOrNull()
+        if (canonical != null) return canonical.copy(
+            albumName = canonical.albumName ?: scanned.albumName,
+            thumbnailUrl = canonical.thumbnailUrl ?: scanned.artworkUrl,
+            localDateAddedSeconds = canonical.localDateAddedSeconds ?: scanned.dateAddedSeconds,
+            localDateModifiedSeconds = canonical.localDateModifiedSeconds ?: scanned.dateModifiedSeconds,
+        )
+        return buildSongFromUri(context, uri, fileName, scanned)
+    }
 
     /** Human-readable path for the folder setting without exposing provider internals. */
     fun selectedFolderLabel(treeUri: String): String? = selectedFolder(treeUri)?.label

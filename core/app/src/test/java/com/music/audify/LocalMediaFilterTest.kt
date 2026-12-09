@@ -120,6 +120,7 @@ class LocalMediaFilterTest {
         val alias = first.copy(
             videoId = "content://media/external/audio/media/22",
             localUri = "content://media/external/audio/media/22",
+            localPath = "/STORAGE/EMULATED/0/MUSIC/Same song.flac/",
         )
         val separateCopy = first.copy(
             videoId = "content://media/external/audio/media/33",
@@ -147,5 +148,57 @@ class LocalMediaFilterTest {
             localUri = "file:///storage/emulated/0/Music/Track.mp3",
         )
         assertEquals(listOf(first), LocalMediaRepository.deduplicateSongs(listOf(first, alias)))
+    }
+
+    @Test
+    fun duplicateAliasBridgesAreRememberedSoLaterRowsCannotLeakBackIn() {
+        val first = Song(
+            videoId = "file-a",
+            title = "Track",
+            artist = "Artist",
+            thumbnailUrl = null,
+            localUri = "content://media/external/audio/media/10",
+            localPath = "/storage/emulated/0/Music/Track.mp3",
+        )
+        val bridge = first.copy(
+            videoId = "saf-alias",
+            localUri = "content://provider/document/track-1",
+        )
+        val laterAlias = first.copy(
+            videoId = "later-alias",
+            localUri = "content://provider/document/track-1",
+            localPath = null,
+        )
+
+        assertEquals(
+            listOf(first),
+            LocalMediaRepository.deduplicateSongs(listOf(first, bridge, laterAlias)),
+        )
+    }
+
+    @Test
+    fun deduplicatesRepeatedDownloadRecordsByTrackIdButKeepsDifferentTracksWithSameTags() {
+        val original = Song(
+            videoId = "youtube-track-123",
+            title = "Same title",
+            artist = "Same artist",
+            thumbnailUrl = null,
+            localUri = "content://media/external/audio/media/10",
+            localPath = "/storage/emulated/0/Music/first-copy.m4a",
+        )
+        val repeatedDownload = original.copy(
+            localUri = "content://media/external/audio/media/22",
+            localPath = "/storage/emulated/0/Music/second-copy.m4a",
+        )
+        val genuinelyDifferentTrack = original.copy(
+            videoId = "youtube-track-456",
+            localUri = "content://media/external/audio/media/33",
+            localPath = "/storage/emulated/0/Music/different-recording.m4a",
+        )
+
+        assertEquals(
+            listOf(original, genuinelyDifferentTrack),
+            LocalMediaRepository.deduplicateSongs(listOf(original, repeatedDownload, genuinelyDifferentTrack)),
+        )
     }
 }

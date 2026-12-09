@@ -349,7 +349,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         val term = query.trim()
         when {
             term.isEmpty() -> null
-            state is UiState.Success -> UiState.Success(state.data.filter { it.matchesSearch(term) }, warning = state.warning)
+            state is UiState.Success -> UiState.Success(
+                LocalMediaRepository.deduplicateSongs(state.data).filter { it.matchesSearch(term) },
+                warning = state.warning,
+            )
             else -> state
         }
     }.flowOn(Dispatchers.Default)
