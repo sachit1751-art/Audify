@@ -23,11 +23,12 @@ import com.music.audify.ui.player.cyclingMeshPalette
 import androidx.compose.foundation.clickable
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.Canvas
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.runtime.compositionLocalOf
-import androidx.compose.runtime.mutableLongStateOf
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import kotlinx.coroutines.delay
 import androidx.compose.material.icons.Icons
@@ -46,6 +47,7 @@ import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.SwipeToDismissBoxState
 import androidx.compose.material3.rememberSwipeToDismissBoxState
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.setValue
@@ -64,6 +66,7 @@ import kotlin.math.roundToInt
 import kotlin.math.tanh
 import androidx.compose.animation.core.Animatable
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import com.music.audify.ui.icons.AudifyIcons
@@ -783,12 +786,19 @@ private fun SongRowContent(
                 contentAlignment = Alignment.Center,
             ) {
                 if (isCurrent) {
-                    Icon(
-                        imageVector = if (isPlaying) Icons.Rounded.GraphicEq else Icons.Rounded.PlayArrow,
-                        contentDescription = stringResource(Res.string.now_playing),
-                        tint = activeTint,
-                        modifier = Modifier.size(22.dp),
-                    )
+                    if (isPlaying) {
+                        SearchPlayingBars(
+                            modifier = Modifier.size(22.dp),
+                            tint = activeTint,
+                        )
+                    } else {
+                        Icon(
+                            imageVector = Icons.Rounded.PlayArrow,
+                            contentDescription = stringResource(Res.string.now_playing),
+                            tint = activeTint,
+                            modifier = Modifier.size(22.dp),
+                        )
+                    }
                 } else {
                     Text(
                         text = "$trackNumber",
@@ -868,12 +878,19 @@ private fun SongRowContent(
         }
         if (isCurrent && trackNumber == null) {
             Spacer(Modifier.width(8.dp))
-            Icon(
-                imageVector = if (isPlaying) Icons.Rounded.GraphicEq else Icons.Rounded.PlayArrow,
-                contentDescription = stringResource(Res.string.now_playing),
-                tint = activeTint,
-                modifier = Modifier.size(20.dp),
-            )
+            if (isPlaying) {
+                SearchPlayingBars(
+                    modifier = Modifier.size(20.dp),
+                    tint = activeTint,
+                )
+            } else {
+                Icon(
+                    imageVector = Icons.Rounded.PlayArrow,
+                    contentDescription = stringResource(Res.string.now_playing),
+                    tint = activeTint,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
         }
         if (matching) {
             Spacer(Modifier.width(8.dp))
@@ -951,19 +968,6 @@ fun Modifier.hangIntoGutter(outset: Dp): Modifier = layout { measurable, constra
 
 
 /**
- * The gap a decorative loop leaves after each of its frames before asking for
- * the next: 25ms lands the next frame on the vsync a thirtieth of a second on,
- * at 60, 90 and 120Hz alike.
- *
- * Every frame of anything inside the page is a frame of the whole page — the
- * glass bars sample it live, so they record it again and re-run their blur —
- * and asked for on every vsync, a 14dp glyph alone kept a 120Hz phone
- * redrawing the screen without pause until it ran hot and throttled. Nothing
- * that only decorates needs more than thirty.
- */
-const val MOTION_FRAME_GAP_MS = 25L
-
-/**
  * Whether the playing bars may move. Off while the row they sit in isn't
  * really being looked at — Now Playing pulled up over the page, the app in
  * the background, or the page on its way out — when they would go on
@@ -972,62 +976,67 @@ const val MOTION_FRAME_GAP_MS = 25L
  */
 val LocalPlayingBarsMotion = compositionLocalOf { true }
 
-/** Five staggered voices make a continuous, organic waveform rather than three pulsing columns. */
-private val PLAYING_BAR_PHASES = floatArrayOf(0.2f, 1.35f, 2.1f, 0.85f, 2.75f)
-private val PLAYING_BAR_WEIGHTS = floatArrayOf(0.58f, 0.82f, 1f, 0.78f, 0.52f)
+/** Frame budget for the other lightweight decorative motion loops. */
+const val MOTION_FRAME_GAP_MS = 25L
 
-private fun playingBarHeight(index: Int, ms: Long): Float {
-    val time = ms / 1_000f
-    val phase = PLAYING_BAR_PHASES[index]
-    // Two gently detuned waves prevent a mechanical, synchronized bounce.
-    val wave = (
-        0.68f * sin(time * 5.1f + phase) +
-            0.32f * sin(time * 8.0f - phase * 0.72f)
-        )
-    val level = 0.5f + 0.5f * wave
-    return 0.16f + level * PLAYING_BAR_WEIGHTS[index] * 0.84f
-}
+private val PLAYING_BAR_SOURCE_BANDS = intArrayOf(0, 1, 2, 4, 6)
 
 @Composable
-fun SearchPlayingBars(modifier: Modifier = Modifier) {
-    // Time in motion rather than an animation per bar: read only in the draw
-    // below, so a frame of it redraws this canvas and never recomposes or
-    // re-lays out the row it sits in.
-    val elapsedNanos = remember { mutableLongStateOf(0L) }
-    val running = LocalPlayingBarsMotion.current
-    LaunchedEffect(running) {
-        if (!running) return@LaunchedEffect
-        var last = Long.MIN_VALUE
-        while (true) {
-            withFrameNanos { now ->
-                if (last != Long.MIN_VALUE) elapsedNanos.longValue += now - last
-                last = now
-            }
-            delay(MOTION_FRAME_GAP_MS)
-        }
+fun SearchPlayingBars(
+    modifier: Modifier = Modifier,
+    tint: Color = MaterialTheme.colorScheme.primary,
+) {
+    val motionAllowed = LocalPlayingBarsMotion.current
+    val playingTint = tint
+    DisposableEffect(motionAllowed) {
+        if (motionAllowed) PlayingBarsAnimationFrame.subscribe()
+        onDispose { if (motionAllowed) PlayingBarsAnimationFrame.unsubscribe() }
     }
-    // Keep the playback mark directly on the artwork: no opaque black tile
-    // behind it. This component is shared by song rows across the app.
-    val playingTint = MaterialTheme.colorScheme.primary
+
     Box(
         modifier = modifier.size(24.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Canvas(Modifier.size(width = 19.dp, height = 16.dp)) {
-            val barWidth = 2.6.dp.toPx()
-            val step = barWidth + 1.2.dp.toPx()
-            val corner = CornerRadius(minOf(2.dp.toPx(), barWidth / 2f))
-            val ms = elapsedNanos.longValue / 1_000_000L
-            PLAYING_BAR_PHASES.indices.forEach { index ->
-                val height = size.height * playingBarHeight(index, ms)
-                drawRoundRect(
-                    color = playingTint,
-                    topLeft = Offset(index * step, size.height - height),
-                    size = Size(barWidth, height),
-                    cornerRadius = corner,
-                )
+        Canvas(
+            // Keep this high-frequency invalidation in its own small RenderNode.
+            // Without a layer, a draw-phase state change can force the parent
+            // graphics display list to be re-recorded along with complex glass
+            // and artwork behind the song row. The layer bounds are exactly the
+            // existing 19x16dp icon, so no layout or footprint changes occur.
+            Modifier
+                .size(width = 19.dp, height = 16.dp)
+                .graphicsLayer()
+                .drawWithCache {
+                val barWidth = 2.6.dp.toPx()
+                val step = barWidth + 1.2.dp.toPx()
+                val corner = CornerRadius(minOf(2.dp.toPx(), barWidth / 2f))
+                val barsPath = Path()
+                onDrawBehind {
+                    // Five bars sample the low-to-high spectrum. Each is
+                    // anchored at its own centreline and grows symmetrically.
+                    // Reuse one path and submit one draw command per frame
+                    // instead of issuing five independent rounded-rect draws.
+                    val lowBands = PlayingBarsAnimationFrame.lowBands.longValue
+                    val highBands = PlayingBarsAnimationFrame.highBands.longValue
+                    barsPath.rewind()
+                    PLAYING_BAR_SOURCE_BANDS.forEachIndexed { index, band ->
+                        val packed = if (band < 4) lowBands else highBands
+                        val slot = if (band < 4) band else band - 4
+                        val energy = ((packed ushr (slot * 16)) and 0xffffL).toFloat() / 65_535f
+                        val height = size.height * (0.12f + energy.coerceIn(0f, 1f) * 0.88f)
+                        val left = index * step
+                        val top = (size.height - height) / 2f
+                        barsPath.addRoundRect(
+                            RoundRect(
+                                Rect(left, top, left + barWidth, top + height),
+                                corner,
+                            ),
+                        )
+                    }
+                    drawPath(barsPath, playingTint)
+                }
             }
-        }
+        ) { }
     }
 }
 

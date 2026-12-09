@@ -4,6 +4,7 @@ package com.music.audify.playback.audio
 
 import android.util.Log
 import com.music.audify.BuildConfig
+import com.music.audify.ui.AudioVisualizerFrame
 import com.music.audify.playback.EqualizerProcessor
 import com.music.audify.playback.LoudnessProcessor
 import com.music.audify.playback.SpatialAudioProcessor
@@ -39,13 +40,19 @@ class DspChain(
     val transition: TransitionFilterProcessor = TransitionFilterProcessor(),
     val loudness: LoudnessProcessor = LoudnessProcessor(),
     val vocalReduction: VocalReductionProcessor = VocalReductionProcessor(),
+    private val onAudioLevels: ((AudioVisualizerFrame) -> Unit)? = null,
+    private val isAudible: () -> Boolean = { true },
+    private val isVisualizerVisible: () -> Boolean = { true },
 ) : FloatAudioProcessor {
 
     private var currentSampleRate: Int = 0
     private var processCounter: Long = 0L
+    private val spectrumWorker = onAudioLevels?.let(::AudioSpectrumWorker)
+    private var visualizerWasVisible = false
 
     override fun configure(sampleRate: Int, channelCount: Int) {
         this.currentSampleRate = sampleRate
+        spectrumWorker?.start(sampleRate)
         spatial.configure(sampleRate, channelCount)
         equalizer.configure(sampleRate, channelCount)
         transition.configure(sampleRate, channelCount)
@@ -56,6 +63,7 @@ class DspChain(
     /** A new track has begun gaplessly on this sink; see [LoudnessProcessor.onStreamBoundary]. */
     fun onStreamBoundary() {
         loudness.onStreamBoundary()
+        clearSpectrum()
     }
 
     override fun process(block: AudioBlock) {
@@ -90,6 +98,17 @@ class DspChain(
         // see; the loudness stage's limiter is what catches whatever survives.
         loudness.holdLimiter = equalizer.isShaping
         loudness.process(block)
+        // Visual analysis is a non-blocking PCM tap. The FFT runs on its own
+        // worker, never on Media3's time-critical audio-renderer thread. It is
+        // fully idle when the app has no visible now-playing marker.
+        val shouldVisualize = isAudible() && isVisualizerVisible()
+        if (shouldVisualize) {
+            if (!visualizerWasVisible) spectrumWorker?.reset()
+            spectrumWorker?.offer(block)
+        } else if (visualizerWasVisible) {
+            clearSpectrum()
+        }
+        visualizerWasVisible = shouldVisualize
     }
 
     @Suppress("DEPRECATION")
@@ -99,6 +118,7 @@ class DspChain(
         transition.flush()
         loudness.flush()
         vocalReduction.flush()
+        clearSpectrum()
     }
 
     override fun reset() {
@@ -108,6 +128,14 @@ class DspChain(
         transition.reset()
         loudness.reset()
         vocalReduction.reset()
+        spectrumWorker?.close()
+        visualizerWasVisible = false
+        if (isAudible()) onAudioLevels?.invoke(AudioVisualizerFrame())
+    }
+
+    private fun clearSpectrum() {
+        spectrumWorker?.reset()
+        if (isAudible()) onAudioLevels?.invoke(AudioVisualizerFrame())
     }
 
     companion object {

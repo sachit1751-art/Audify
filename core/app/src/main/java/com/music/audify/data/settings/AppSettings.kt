@@ -25,6 +25,7 @@ import com.music.audify.playback.EqLayout
 import com.music.audify.playback.EqualizerPreset
 import com.music.audify.ui.components.VideoThumbnails
 import kotlinx.coroutines.flow.MutableStateFlow
+import com.music.audify.ui.AudioVisualizerFrame
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -1313,6 +1314,12 @@ object AppSettings {
 
     /** Published by PlaybackService so the UI can open the system equalizer. */
     val audioSessionId = MutableStateFlow(0)
+
+    /** Smoothed seven-band spectrum from the audible player's decoded PCM. */
+    val audioVisualizerLevels = MutableStateFlow(AudioVisualizerFrame())
+
+    /** True only while a now-playing marker is visible and actively animating. */
+    val audioVisualizerVisible = MutableStateFlow(false)
 
     /**
      * True only while a Automix transition that is actually *mixing* is

@@ -197,6 +197,7 @@ import com.music.audify.ui.components.jellyMenuRow
 import com.music.audify.ui.components.rememberJellyMenuTouch
 import com.music.audify.ui.components.DacVolumeHud
 import com.music.audify.ui.components.LocalPlayingBarsMotion
+import com.music.audify.ui.components.PlayingBarsAnimationHost
 import com.music.audify.ui.components.handleDacVolumeKey
 import com.music.audify.ui.components.VolumeHud
 import com.music.audify.ui.navigation.AppDestination
@@ -784,6 +785,7 @@ private fun AudifyApp(
     androidx.compose.runtime.SideEffect { VolumeHud.suppressed = showNowPlaying }
     val appForeground = com.music.audify.ui.rememberIsForeground()
     val appMotion = appForeground && !showNowPlaying
+    PlayingBarsAnimationHost(enabled = appMotion)
     val homeArtworkMotion = appMotion && selectedTab == TAB_HOME
     val playerDock = remember { PlayerDock() }
     val playerSheetScope = rememberCoroutineScope()

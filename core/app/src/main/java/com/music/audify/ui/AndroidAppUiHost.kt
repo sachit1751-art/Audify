@@ -16,6 +16,12 @@ object AndroidAppUiHost : AppUiHost {
     override val swipeToPlayNext = AppSettings.swipeToPlayNext
     override val pinnedPlaylists = AppSettings.pinnedPlaylists
     override val librarySort = AppSettings.librarySort
+    override val audioVisualizerLevels = AppSettings.audioVisualizerLevels
+    override val audioVisualizerVisible = AppSettings.audioVisualizerVisible
+
+    override fun setAudioVisualizerVisible(visible: Boolean) {
+        AppSettings.audioVisualizerVisible.value = visible
+    }
 
     @Composable
     override fun downloadedIds(): Set<String> {

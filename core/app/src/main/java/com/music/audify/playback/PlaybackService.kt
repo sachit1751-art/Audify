@@ -7011,7 +7011,22 @@ class PlaybackService : MediaLibraryService() {
             // them for the same reason: it belongs to the listener and
             // the whole session, while the transition filter belongs to
             // one handoff and has to have the last word on it.
-            val dspChain = DspChain(spatial, equalizer, transition, loudness, vocalReduction)
+            val dspChain = DspChain(
+                spatial,
+                equalizer,
+                transition,
+                loudness,
+                vocalReduction,
+                onAudioLevels = { levels ->
+                    // The standby deck is already decoding during a crossfade;
+                    // only the sink currently heard may drive the UI waveform.
+                    if (transition === activeFilter && AppSettings.audioVisualizerVisible.value) {
+                        AppSettings.audioVisualizerLevels.value = levels
+                    }
+                },
+                isAudible = { transition === activeFilter },
+                isVisualizerVisible = { AppSettings.audioVisualizerVisible.value },
+            )
             val precision = PrecisionAudioSink(
                 delegate = defaultSink,
                 dspChain = dspChain,

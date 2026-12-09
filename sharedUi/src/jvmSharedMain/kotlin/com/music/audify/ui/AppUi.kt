@@ -5,6 +5,16 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import com.music.audify.data.canvas.CanvasArtwork
 import com.music.audify.data.settings.LibrarySort
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+
+/** High-precision, allocation-light snapshot of the seven visualizer bands. */
+data class AudioVisualizerFrame(
+    val lowBands: Long = 0L,
+    val highBands: Long = 0L,
+)
+
+private val SILENT_AUDIO_LEVELS = MutableStateFlow(AudioVisualizerFrame())
+private val SILENT_VISUALIZER_VISIBILITY = MutableStateFlow(false)
 
 /**
  * What the shared pages — Home, Explore, Library, Search and the rows they are
@@ -14,6 +24,17 @@ import kotlinx.coroutines.flow.StateFlow
  * either way. Installed once at start, beside [com.music.audify.ui.player.PlayerPlatform].
  */
 interface AppUiHost {
+    /** Seven live frequency-band levels from the active PCM playback stream. */
+    val audioVisualizerLevels: StateFlow<AudioVisualizerFrame>
+        get() = SILENT_AUDIO_LEVELS
+
+    /** Whether at least one now-playing mark is currently visible on screen. */
+    val audioVisualizerVisible: StateFlow<Boolean>
+        get() = SILENT_VISUALIZER_VISIBILITY
+
+    /** Lets the shared UI suspend PCM analysis when no visualizer is visible. */
+    fun setAudioVisualizerVisible(visible: Boolean) = Unit
+
     /** A swipe on a track row plays it next rather than adding it to the end of the queue. */
     val swipeToPlayNext: StateFlow<Boolean>
 
