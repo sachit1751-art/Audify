@@ -16,6 +16,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.audify.R
+import com.music.audify.sharedui.resources.Res
+import com.music.audify.sharedui.resources.spotify_logo
 import com.music.audify.data.model.ShelfItem
 import com.music.audify.data.settings.AppSettings
 import com.music.audify.download.Downloads
@@ -40,6 +42,7 @@ fun libraryLinks(offline: Boolean = false): List<LibraryLink> {
     val smbHost by AppSettings.smbHost.collectAsStateWithLifecycle()
     val smbShare by AppSettings.smbShare.collectAsStateWithLifecycle()
     val showCacheFolder by AppSettings.showCacheFolder.collectAsStateWithLifecycle()
+    val spotifyConnected by AppSettings.spotifySpdcToken.collectAsStateWithLifecycle()
     fun link(title: String, subtitle: String, browseId: String, icon: ImageVector = deviceFolderIcon(browseId) ?: Icons.Rounded.Cloud) = LibraryLink(
         item = ShelfItem(
             title = title,
@@ -77,6 +80,13 @@ fun libraryLinks(offline: Boolean = false): List<LibraryLink> {
             stringResource(R.string.smb_subtitle),
             com.music.audify.data.smb.SmbConfig.BROWSE_ID,
         ).takeIf { smbHost.isNotBlank() && smbShare.isNotBlank() },
+        // Show the account library only after Spotify is connected in Settings.
+        // This opens the native Spotify library route, not a playlist import.
+        link(
+            stringResource(R.string.spotify),
+            stringResource(R.string.spotify_library_subtitle),
+            SPOTIFY_BROWSE_ID,
+        ).takeIf { spotifyConnected.isNotBlank() }?.copy(logo = Res.drawable.spotify_logo),
     )
 }
 
