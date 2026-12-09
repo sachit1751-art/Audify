@@ -3152,12 +3152,12 @@ private fun AudifyApp(
                                     } else if (pageRoute == AppRoute.HiddenPlaylists) {
                                         com.music.audify.ui.screens.HiddenPlaylistsScreen(
                                             contentPadding = listPadding,
-                                            onOpenPlaylist = { browseId, title ->
+                                            onOpenPlaylist = { browseId, title, subtitle, thumbnailUrl ->
                                                 viewModel.openDetail(
                                                     browseId = browseId,
                                                     title = title,
-                                                    subtitle = "Playlist",
-                                                    thumbnailUrl = null,
+                                                    subtitle = subtitle.ifBlank { "Playlist" },
+                                                    thumbnailUrl = thumbnailUrl,
                                                     type = BrowseType.PLAYLIST,
                                                 )
                                             },
@@ -3869,10 +3869,11 @@ private fun AudifyApp(
                                         onSignIn = { webSession = WebSessionMode.SIGN_IN },
                                         onRetry = viewModel::loadLibrary,
                                         refreshing = MainViewModel.Feed.LIBRARY in refreshing,
+                                        offline = AudioCache.isOffline(),
                                         onRefresh = { viewModel.refresh(MainViewModel.Feed.LIBRARY) },
                                         pullState = libraryPull,
                                         contentPadding = listPadding,
-                                        links = libraryLinks(),
+                                        links = libraryLinks(offline = AudioCache.isOffline()),
                                         deviceItems = libraryDeviceItems(downloadedReleases) + localPlaylistItems.filterNot {
                                             it.browseId?.startsWith("local:playlist:smart_") == true
                                         },

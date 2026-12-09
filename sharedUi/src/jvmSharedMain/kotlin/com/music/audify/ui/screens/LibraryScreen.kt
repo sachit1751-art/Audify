@@ -117,6 +117,8 @@ fun LibraryScreen(
     onSignIn: () -> Unit,
     onRetry: () -> Unit,
     refreshing: Boolean,
+    /** True when the device has no usable internet connection. */
+    offline: Boolean = false,
     onRefresh: () -> Unit,
     pullState: ElasticRefreshState,
     modifier: Modifier = Modifier,
@@ -254,11 +256,18 @@ fun LibraryScreen(
                     }
                     is UiState.Error -> section("library-status") {
                         item(key = "library-error") {
-                            MessageState(
-                                state.message,
-                                actionLabel = stringResource(Res.string.retry).takeIf { state.retryable },
-                                onAction = onRetry.takeIf { state.retryable },
-                            )
+                            if (offline) {
+                                MessageState(
+                                    message = "You're offline. Cached songs, downloads, and music stored on this device are still available in the folders above.",
+                                )
+                            } else {
+                                MessageState(
+                                    state.message,
+                                    actionLabel = stringResource(Res.string.retry).takeIf { state.retryable },
+                                    onAction = onRetry.takeIf { state.retryable },
+                                    isError = true,
+                                )
+                            }
                         }
                     }
                     is UiState.Success -> {

@@ -827,6 +827,7 @@ fun DetailScreen(
                         message = state.message,
                         actionLabel = stringResource(R.string.retry).takeIf { state.retryable },
                         onAction = onRetry.takeIf { state.retryable },
+                        isError = true,
                     )
                 }
                 is UiState.Success -> if (folder != null && folderState != null) {

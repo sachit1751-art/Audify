@@ -51,6 +51,7 @@ import com.music.audify.data.stats.ListeningStats
 import com.music.audify.data.stats.ReplayPeriod
 import com.music.audify.data.stats.ReplaySummary
 import com.music.audify.ui.components.ShimmerBox
+import com.music.audify.ui.components.SkeletonShimmerHost
 import java.text.NumberFormat
 
 @Composable
@@ -327,17 +328,19 @@ fun ProfileScreen(
 
 @Composable
 private fun ProfileStatsSkeleton() {
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        ShimmerBox(Modifier.fillMaxWidth().height(104.dp), RoundedCornerShape(20.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            repeat(3) {
-                ShimmerBox(
-                    Modifier.weight(1f).height(92.dp),
-                    RoundedCornerShape(16.dp),
-                )
+    SkeletonShimmerHost(enabled = true) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            ShimmerBox(Modifier.fillMaxWidth().height(104.dp), RoundedCornerShape(20.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                repeat(3) {
+                    ShimmerBox(
+                        Modifier.weight(1f).height(92.dp),
+                        RoundedCornerShape(16.dp),
+                    )
+                }
             }
+            ShimmerBox(Modifier.fillMaxWidth().height(180.dp), RoundedCornerShape(20.dp))
         }
-        ShimmerBox(Modifier.fillMaxWidth().height(180.dp), RoundedCornerShape(20.dp))
     }
 }
 

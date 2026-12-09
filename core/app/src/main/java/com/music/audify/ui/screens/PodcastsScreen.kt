@@ -36,7 +36,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.unit.dp
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Podcasts
+import androidx.compose.material3.Icon
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import com.music.audify.data.podcast.PodcastEpisode
@@ -50,6 +54,7 @@ import com.music.audify.playback.PodcastEpisodeRef
 import com.music.audify.ui.components.SearchField
 import com.music.audify.ui.components.SHELF_CARD_WIDTH
 import com.music.audify.ui.components.ShimmerBox
+import com.music.audify.ui.components.SkeletonShimmerHost
 import kotlinx.coroutines.launch
 
 @Composable
@@ -333,7 +338,20 @@ fun PodcastsScreen(
                                 contentScale = ContentScale.Crop,
                             )
                         } else {
-                            ShimmerBox(Modifier.size(184.dp), RoundedCornerShape(20.dp))
+                            Surface(
+                                modifier = Modifier.size(184.dp),
+                                shape = RoundedCornerShape(20.dp),
+                                color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Podcasts,
+                                        contentDescription = "Podcast artwork unavailable",
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.size(48.dp),
+                                    )
+                                }
+                            }
                         }
                         Text(
                             providerShow?.title.orEmpty(),
@@ -577,14 +595,16 @@ private fun PodcastArtworkCard(
 
 @Composable
 private fun PodcastShelfSkeleton() {
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        ShimmerBox(Modifier.width(164.dp).height(18.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            repeat(3) {
-                Column(Modifier.width(SHELF_CARD_WIDTH), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ShimmerBox(Modifier.size(SHELF_CARD_WIDTH), RoundedCornerShape(12.dp))
-                    ShimmerBox(Modifier.fillMaxWidth(0.82f).height(13.dp))
-                    ShimmerBox(Modifier.fillMaxWidth(0.56f).height(11.dp))
+    SkeletonShimmerHost(enabled = true) {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            ShimmerBox(Modifier.width(164.dp).height(18.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                repeat(3) {
+                    Column(Modifier.width(SHELF_CARD_WIDTH), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        ShimmerBox(Modifier.size(SHELF_CARD_WIDTH), RoundedCornerShape(12.dp))
+                        ShimmerBox(Modifier.fillMaxWidth(0.82f).height(13.dp))
+                        ShimmerBox(Modifier.fillMaxWidth(0.56f).height(11.dp))
+                    }
                 }
             }
         }
@@ -593,14 +613,16 @@ private fun PodcastShelfSkeleton() {
 
 @Composable
 private fun PodcastEpisodeSkeleton() {
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        repeat(4) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                ShimmerBox(Modifier.size(64.dp), RoundedCornerShape(8.dp))
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                    ShimmerBox(Modifier.fillMaxWidth(0.78f).height(14.dp))
-                    ShimmerBox(Modifier.fillMaxWidth(0.48f).height(11.dp))
-                    ShimmerBox(Modifier.fillMaxWidth(0.3f).height(10.dp))
+    SkeletonShimmerHost(enabled = true) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            repeat(4) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    ShimmerBox(Modifier.size(64.dp), RoundedCornerShape(8.dp))
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                        ShimmerBox(Modifier.fillMaxWidth(0.78f).height(14.dp))
+                        ShimmerBox(Modifier.fillMaxWidth(0.48f).height(11.dp))
+                        ShimmerBox(Modifier.fillMaxWidth(0.3f).height(10.dp))
+                    }
                 }
             }
         }

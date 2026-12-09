@@ -34,7 +34,6 @@ import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.PersonSearch
 import androidx.compose.material.icons.rounded.SystemUpdateAlt
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -67,6 +66,7 @@ import com.music.audify.BuildConfig
 import com.music.audify.data.feedback.FeedbackRepository
 import com.music.audify.playback.AudioOutputStatus
 import com.music.audify.ui.components.IosSwitch
+import com.music.audify.ui.components.AudifyAlertDialog as AlertDialog
 import kotlinx.coroutines.launch
 
 private val BugCategories = listOf(

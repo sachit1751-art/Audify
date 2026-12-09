@@ -72,6 +72,7 @@ fun HistoryScreen(
                     message = state.message,
                     actionLabel = stringResource(R.string.try_again).takeIf { state.retryable },
                     onAction = onRetry.takeIf { state.retryable },
+                    isError = true,
                 )
             }
 

@@ -109,6 +109,7 @@ import androidx.appcompat.app.AppCompatDelegate
 import com.music.audify.data.lyrics.translationLanguageName
 import com.music.audify.data.storage.CacheCleanupScheduler
 import com.music.audify.ui.components.MacOSAlertDialog
+import com.music.audify.ui.components.AudifyAlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
@@ -2927,55 +2928,93 @@ fun SettingsScreen(
     }
 
     if (showHomeProviderPicker) {
-        AlertDialog(
+        AudifyAlertDialog(
             onDismissRequest = { showHomeProviderPicker = false },
-            title = { Text("Music catalogue") },
+            title = {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("Home catalogue", style = MaterialTheme.typography.titleLarge)
+                    Text(
+                        "Choose which service supplies your Home screen.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            },
             text = {
-                Column {
-                    TextButton(onClick = {
-                        showHomeProviderPicker = false
-                        if (homeProvider != HomeProvider.YOUTUBE) {
-                            AppSettings.setHomeProvider(HomeProvider.YOUTUBE)
-                            onHomeProviderChanged()
-                        }
-                    }) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Image(
-                                painter = composePainterResource(Res.drawable.youtube_music_logo),
-                                contentDescription = null,
-                                modifier = Modifier.size(24.dp),
-                                contentScale = ContentScale.Fit,
-                            )
-                            Spacer(Modifier.width(12.dp))
-                            Column(Modifier.weight(1f), horizontalAlignment = Alignment.Start) {
-                                Text("YouTube Music", fontWeight = if (homeProvider == HomeProvider.YOUTUBE) FontWeight.Bold else FontWeight.Normal)
-                                Text("YouTube Music's own Home and catalogue feed", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    val selectedColor = MaterialTheme.colorScheme.primary
+                    val youtubeSelected = homeProvider == HomeProvider.YOUTUBE
+                    val spotifySelected = homeProvider == HomeProvider.SPOTIFY
+
+                    @Composable
+                    fun CatalogueOption(
+                        title: String,
+                        description: String,
+                        logo: androidx.compose.ui.graphics.painter.Painter,
+                        selected: Boolean,
+                        onClick: () -> Unit,
+                    ) {
+                        val borderColor by animateColorAsState(
+                            targetValue = if (selected) selectedColor else MaterialTheme.colorScheme.outlineVariant,
+                            animationSpec = tween(180),
+                            label = "catalogue-border",
+                        )
+                        Surface(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .border(BorderStroke(if (selected) 1.5.dp else 1.dp, borderColor), RoundedCornerShape(16.dp))
+                                .clickable(role = Role.RadioButton, onClick = onClick),
+                            shape = RoundedCornerShape(16.dp),
+                            color = if (selected) selectedColor.copy(alpha = 0.09f) else MaterialTheme.colorScheme.surfaceContainerLow,
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 13.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Image(
+                                    painter = logo,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(38.dp),
+                                    contentScale = ContentScale.Fit,
+                                )
+                                Spacer(Modifier.width(13.dp))
+                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                    Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                                    Text(description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                                if (selected) {
+                                    Icon(Icons.Rounded.Check, contentDescription = "Selected", tint = selectedColor)
+                                }
                             }
-                            if (homeProvider == HomeProvider.YOUTUBE) Icon(Icons.Rounded.Check, contentDescription = "Selected")
                         }
                     }
-                    TextButton(onClick = {
-                        showHomeProviderPicker = false
-                        if (homeProvider != HomeProvider.SPOTIFY) {
-                            AppSettings.setHomeProvider(HomeProvider.SPOTIFY)
-                            onHomeProviderChanged()
-                        }
-                    }) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Image(
-                                painter = composePainterResource(Res.drawable.spotify_logo),
-                                contentDescription = null,
-                                modifier = Modifier.size(24.dp),
-                                contentScale = ContentScale.Fit,
-                            )
-                            Spacer(Modifier.width(12.dp))
-                            Column(Modifier.weight(1f), horizontalAlignment = Alignment.Start) {
-                                Text("Spotify", fontWeight = if (homeProvider == HomeProvider.SPOTIFY) FontWeight.Bold else FontWeight.Normal)
-                                Text("Personalised Home and your library need Spotify sign-in; public genres and new releases work signed out", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+
+                    CatalogueOption(
+                        title = "YouTube Music",
+                        description = "YouTube Music's own Home and catalogue feed",
+                        logo = composePainterResource(Res.drawable.youtube_music_logo),
+                        selected = youtubeSelected,
+                        onClick = {
+                            showHomeProviderPicker = false
+                            if (!youtubeSelected) {
+                                AppSettings.setHomeProvider(HomeProvider.YOUTUBE)
+                                onHomeProviderChanged()
                             }
-                            if (homeProvider == HomeProvider.SPOTIFY) Icon(Icons.Rounded.Check, contentDescription = "Selected")
-                        }
-                    }
+                        },
+                    )
+                    CatalogueOption(
+                        title = "Spotify",
+                        description = "Personalised Home and library require Spotify sign-in",
+                        logo = composePainterResource(Res.drawable.spotify_logo),
+                        selected = spotifySelected,
+                        onClick = {
+                            showHomeProviderPicker = false
+                            if (!spotifySelected) {
+                                AppSettings.setHomeProvider(HomeProvider.SPOTIFY)
+                                onHomeProviderChanged()
+                            }
+                        },
+                    )
                 }
             },
             confirmButton = {
@@ -2987,7 +3026,7 @@ fun SettingsScreen(
     if (showFeedbackDialog) FeedbackDialog(kind = feedbackKind, onDismiss = { showFeedbackDialog = false })
 
     if (showCreateThemeDialog) {
-        AlertDialog(
+        AudifyAlertDialog(
             onDismissRequest = { showCreateThemeDialog = false },
             title = { Text("Create custom theme") },
             text = {
@@ -3903,7 +3942,7 @@ private fun StorageUsagePanel(
     }
 
     pendingClearCategory?.let { category ->
-        AlertDialog(
+        AudifyAlertDialog(
             onDismissRequest = { pendingClearCategory = null },
             title = { Text(if (category == "songs") "Clear song cache?" else "Clear artwork cache?") },
             text = { Text(if (category == "songs") "Cached audio will be removed. Saved downloads are not affected." else "Cached artwork will be removed and fetched again when needed.") },
@@ -3930,7 +3969,7 @@ private fun StorageUsagePanel(
 @Composable
 fun HiddenPlaylistsScreen(
     contentPadding: PaddingValues,
-    onOpenPlaylist: (browseId: String, title: String) -> Unit,
+    onOpenPlaylist: (browseId: String, title: String, subtitle: String, thumbnailUrl: String?) -> Unit,
 ) {
     val hiddenPlaylists by AppSettings.hiddenHomePlaylists.collectAsStateWithLifecycle()
     if (hiddenPlaylists.isEmpty()) {
@@ -3953,56 +3992,85 @@ fun HiddenPlaylistsScreen(
     LazyVerticalGrid(
         columns = GridCells.Fixed(2),
         modifier = Modifier.fillMaxSize(),
-        contentPadding = contentPadding,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        contentPadding = PaddingValues(
+            start = 16.dp,
+            end = 16.dp,
+            top = contentPadding.calculateTopPadding() + 8.dp,
+            bottom = contentPadding.calculateBottomPadding() + 20.dp,
+        ),
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
+        item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) {
+            Column(Modifier.padding(bottom = 2.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text("Hidden playlists", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                Text(
+                    "${hiddenPlaylists.size} ${if (hiddenPlaylists.size == 1) "playlist" else "playlists"} hidden from your Home feed",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
         items(hiddenPlaylists.toList(), key = { it.first }) { (browseId, playlist) ->
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(MaterialTheme.colorScheme.surfaceContainerLow)
-                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.34f), RoundedCornerShape(16.dp))
-                    .clickable { onOpenPlaylist(browseId, playlist.title) }
-                    .padding(12.dp),
-            ) {
+            Column(modifier = Modifier.fillMaxWidth()) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .aspectRatio(1f)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+                        .clickable { onOpenPlaylist(browseId, playlist.title, playlist.subtitle, playlist.thumbnailUrl) },
                     contentAlignment = Alignment.Center,
                 ) {
                     if (!playlist.thumbnailUrl.isNullOrBlank()) {
                         AsyncImage(
                             model = playlist.thumbnailUrl,
-                            contentDescription = "${playlist.title} cover",
+                            contentDescription = "${playlist.title} playlist cover",
                             contentScale = ContentScale.Crop,
                             modifier = Modifier.fillMaxSize(),
                         )
                     } else {
-                        Icon(SfIcons.PlaylistPlay, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(42.dp))
+                        Icon(
+                            SfIcons.PlaylistPlay,
+                            contentDescription = "Playlist artwork unavailable",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(44.dp),
+                        )
                     }
                     Box(
                         modifier = Modifier
                             .align(Alignment.BottomEnd)
-                            .padding(8.dp)
-                            .size(34.dp)
+                            .padding(9.dp)
+                            .size(38.dp)
                             .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.primary),
+                            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.94f)),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Icon(Icons.Rounded.PlayArrow, contentDescription = "Open playlist", tint = MaterialTheme.colorScheme.onPrimary)
+                        Icon(Icons.Rounded.PlayArrow, contentDescription = "Open playlist", tint = MaterialTheme.colorScheme.onSurface)
                     }
                 }
-                Spacer(Modifier.height(10.dp))
-                Text(playlist.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, minLines = 2)
-                Text(playlist.subtitle.ifBlank { "Playlist" }, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                Spacer(Modifier.height(9.dp))
+                Text(
+                    playlist.title,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 2,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    minLines = 2,
+                    modifier = Modifier.clickable {
+                        onOpenPlaylist(browseId, playlist.title, playlist.subtitle, playlist.thumbnailUrl)
+                    },
+                )
+                Text(
+                    playlist.subtitle.ifBlank { "Playlist" },
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                )
                 TextButton(
                     onClick = { AppSettings.restoreHomePlaylist(browseId) },
-                    contentPadding = PaddingValues(horizontal = 0.dp, vertical = 4.dp),
+                    contentPadding = PaddingValues(horizontal = 0.dp, vertical = 2.dp),
                 ) { Text("Restore to Home") }
             }
         }

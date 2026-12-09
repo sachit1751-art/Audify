@@ -926,7 +926,7 @@ fun HomeScreen(
                     }
                 }
                 is UiState.Error -> item {
-                    MessageState(state.message, actionLabel = stringResource(Res.string.retry), onAction = onRetry)
+                    MessageState(state.message, actionLabel = stringResource(Res.string.retry), onAction = onRetry, isError = true)
                 }
                 is UiState.Success -> {
                     // The Apple-style release row now leads Explore; keep it out of Home.

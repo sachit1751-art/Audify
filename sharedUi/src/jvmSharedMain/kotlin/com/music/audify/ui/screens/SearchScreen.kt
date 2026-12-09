@@ -372,6 +372,7 @@ fun SearchScreen(
                         message = results.message,
                         actionLabel = stringResource(Res.string.retry).takeIf { results.retryable },
                         onAction = onSubmit.takeIf { results.retryable },
+                        isError = true,
                     )
                 }
                 results is UiState.Success -> {
@@ -589,6 +590,7 @@ private fun LazyListScope.librarySearchResults(
                 message = results.message,
                 actionLabel = stringResource(Res.string.retry).takeIf { addons && results.retryable },
                 onAction = onRetry.takeIf { addons && results.retryable },
+                isError = true,
             )
         }
         is UiState.Success -> if (results.data.isEmpty()) {
