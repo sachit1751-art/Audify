@@ -23,7 +23,7 @@
     <string name="cast_casting">전송 중</string>
     <string name="cast_connecting">연결 중…</string>
     <string name="cast_row_subtitle">Chromecast 및 Google Cast 스피커</string>
-    <string name="watch_output">시계</string>
+    <string name="watch_output">?????</string>
     <string name="watch_output_subtitle">시계 스피커 또는 헤드폰으로 재생</string>
     <string name="channel_count">%1$d채널</string>
     <string name="choose_lyrics_provider">가사 제공처 선택</string>
@@ -290,4 +290,10 @@
     <string name="mix_view_one_bar">1마디</string>
     <string name="mix_view_seconds">%1$d초</string>
     <string name="mix_view_bpm">%1$d bpm</string>
+    <string name="back_to_current_line">현재 줄로 돌아가기</string>
+    <string name="lyrics_timing_title">가사 타이밍</string>
+    <string name="lyrics_speed">가사 속도</string>
+    <string name="smart_playlists">스마트 플레이리스트</string>
+    <string name="smart_playlists_subtitle">청취 기록에 따라 업데이트되는 플레이리스트입니다.</string>
+    <string name="shuffle">셔플</string>
 </resources>

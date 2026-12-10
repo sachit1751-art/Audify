@@ -983,12 +983,10 @@ val LocalPlayingBarsMotion = compositionLocalOf { true }
 /** Frame budget for the other lightweight decorative motion loops. */
 const val MOTION_FRAME_GAP_MS = 25L
 
-private val PLAYING_BAR_SOURCE_BANDS = intArrayOf(0, 1, 3, 4, 6)
-
 @Composable
 fun SearchPlayingBars(
     modifier: Modifier = Modifier,
-    tint: Color = Color.White,
+    tint: Color = MaterialTheme.colorScheme.primary,
 ) {
     val motionAllowed = LocalPlayingBarsMotion.current
     val playingTint = tint
@@ -998,10 +996,7 @@ fun SearchPlayingBars(
     }
 
     Box(
-        modifier = modifier
-            .size(24.dp)
-            .clip(CircleShape)
-            .background(Color.Black.copy(alpha = 0.58f)),
+        modifier = modifier.size(24.dp),
         contentAlignment = Alignment.Center,
     ) {
         Canvas(
@@ -1019,21 +1014,14 @@ fun SearchPlayingBars(
                 val corner = CornerRadius(barWidth / 2f)
                 val barsPath = Path()
                 onDrawBehind {
-                    // Five bars sample the low-to-high spectrum and share a
-                    // baseline, like a compact playback meter rather than a
-                    // row of unrelated bouncing pills.
-                    // Reuse one path and submit one draw command per frame
-                    // instead of issuing five independent rounded-rect draws.
-                    val lowBands = PlayingBarsAnimationFrame.lowBands.longValue
-                    val highBands = PlayingBarsAnimationFrame.highBands.longValue
+                    // Three clean, theme-coloured bars: a playback state mark,
+                    // not an audio meter. Reuse one path and one draw command.
+                    val levels = PlayingBarsAnimationFrame.levels.longValue
                     barsPath.rewind()
-                    PLAYING_BAR_SOURCE_BANDS.forEachIndexed { index, band ->
-                        val packed = if (band < 4) lowBands else highBands
-                        val slot = if (band < 4) band else band - 4
-                        val energy = ((packed ushr (slot * 16)) and 0xffffL).toFloat() / 65_535f
-                        val perceptualEnergy = energy.coerceIn(0f, 1f).pow(0.72f)
-                        val height = size.height * (0.22f + perceptualEnergy * 0.78f)
-                        val left = index * step
+                    repeat(3) { index ->
+                        val energy = ((levels ushr (index * 16)) and 0xffffL).toFloat() / 65_535f
+                        val height = size.height * (0.20f + energy * 0.80f)
+                        val left = (index + 1) * step + 1.dp.toPx()
                         val top = size.height - height
                         barsPath.addRoundRect(
                             RoundRect(

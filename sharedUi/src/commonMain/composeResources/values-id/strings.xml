@@ -199,7 +199,7 @@
     <string name="search_library_empty">Cari lagu di folder Musik Lokal Anda.</string>
     <string name="search_library_hint">Lagu, Artis, dan Album</string>
     <string name="search_library_no_results">Tidak ada di Musik Lokal yang cocok dengan “%1$s”.</string>
-    <string name="watch_output">Jam Tangan</string>
+    <string name="watch_output">Jam tangan pintar</string>
     <string name="watch_output_subtitle">Putar lewat speaker atau headphone jam tangan Anda</string>
     <string name="previously_played">Pernah diputar</string>
     <string name="search_addons_hint">Cari di addon Anda</string>
@@ -291,4 +291,10 @@
     <string name="mix_view_one_bar">1 Bar</string>
     <string name="mix_view_seconds">%1$d dtk</string>
     <string name="mix_view_bpm">%1$d bpm</string>
+    <string name="back_to_current_line">Kembali ke baris saat ini</string>
+    <string name="lyrics_timing_title">Pengaturan waktu lirik</string>
+    <string name="lyrics_speed">Kecepatan lirik</string>
+    <string name="smart_playlists">Playlist Pintar</string>
+    <string name="smart_playlists_subtitle">Playlist yang diperbarui berdasarkan musik yang Anda dengarkan.</string>
+    <string name="shuffle">Acak</string>
 </resources>

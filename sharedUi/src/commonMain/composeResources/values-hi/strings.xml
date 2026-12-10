@@ -206,4 +206,26 @@ Project: AUDIFY
     <string name="search_library_empty">आपके लोकल म्यूज़िक फ़ोल्डर के गाने खोजें.</string>
     <string name="search_library_hint">गाने, कलाकार और एल्बम</string>
     <string name="search_library_no_results">लोकल म्यूज़िक में “%1$s” से मेल खाता कुछ नहीं.</string>
+    <string name="add_songs_to_queue">गाने कतार में जोड़ें</string>
+    <string name="add_songs_done">हो गया</string>
+    <string name="add_songs_suggested">आपके लिए सुझाए गए</string>
+    <string name="back_to_current_line">मौजूदा पंक्ति पर जाएँ</string>
+    <string name="watch_output">??????????</string>
+    <string name="watch_output_subtitle">अपनी घड़ी के स्पीकर या हेडफ़ोन पर चलाएँ</string>
+    <string name="lyrics_timing_title">लिरिक्स का समय</string>
+    <string name="lyrics_speed">लिरिक्स की गति</string>
+    <string name="previously_played">पहले सुना गया</string>
+    <string name="pull_to_refresh">रीफ़्रेश करने के लिए नीचे खींचें</string>
+    <string name="pull_release">रीफ़्रेश करने के लिए छोड़ें</string>
+    <string name="pull_refreshing">रीफ़्रेश हो रहा है…</string>
+    <string name="search_addons_hint">ऐड-ऑन खोजें</string>
+    <string name="search_addons_empty">सभी चालू ऐड-ऑन में एक साथ खोजें। ट्रैक सीधे ऐड-ऑन से चलते हैं।</string>
+    <string name="search_addons_no_results">किसी ऐड-ऑन में “%1$s” नहीं है।</string>
+    <string name="shelf_new_albums_singles">नए एल्बम और सिंगल</string>
+    <string name="search_top_result">सबसे अच्छा परिणाम</string>
+    <string name="shuffle">शफल</string>
+    <string name="sign_in_with_google">Google से साइन इन करें</string>
+    <string name="top_picks_for_you">आपके लिए खास चयन</string>
+    <string name="video_quality">वीडियो गुणवत्ता</string>
+    <string name="video_quality_auto">अपने-आप</string>
 </resources>

@@ -465,8 +465,13 @@ class MainActivity : AppCompatActivity() {
     override fun onUserLeaveHint() {
         super.onUserLeaveHint()
         if (isInPictureInPictureMode) return
+        // Android 12+ uses the auto-enter flag maintained by
+        // updatePictureInPictureAvailability(). Calling enterPictureInPictureMode
+        // here as well races the system's own transition on some launchers.
+        // Keep the explicit fallback only for Android 8–11.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) return
         if (MusicVideoEngine.shownVideoId.value == null || !MusicVideoEngine.hasActiveSurface.value) return
-        enterPictureInPictureMode(pictureInPictureParams())
+        runCatching { enterPictureInPictureMode(pictureInPictureParams()) }
     }
 
     override fun onPictureInPictureModeChanged(

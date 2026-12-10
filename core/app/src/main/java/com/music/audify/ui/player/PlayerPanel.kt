@@ -63,7 +63,6 @@ import com.music.audify.data.model.artworkAt
 import com.music.audify.ui.components.ExplicitSongTitle
 import com.music.audify.ui.components.FadingLine
 import com.music.audify.ui.components.TrackTextSwitch
-import com.music.audify.ui.components.SearchPlayingBars
 import com.music.audify.ui.components.LocalLiquidGlassEnabled
 import com.music.audify.ui.components.MiniPlayerNextButton
 import com.music.audify.ui.components.MiniPlayerPlayPauseButton
@@ -380,13 +379,6 @@ private fun PanelMiniRow(
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize(),
                 )
-                if (isPlaying) {
-                    SearchPlayingBars(
-                        modifier = Modifier
-                            .align(Alignment.BottomEnd)
-                            .padding(2.dp),
-                    )
-                }
             }
             Spacer(Modifier.width(if (!glass) 10.dp else if (showNext) 9.dp else 8.dp))
             TrackTextSwitch(song, Modifier.weight(1f)) { shown ->
