@@ -37,7 +37,6 @@ object ThemePacks {
         ThemePack("forest", "Forest", "#80D6A3", "#B5D98C", "#3C9B78"),
         ThemePack("sunset", "Sunset", "#FFAD78", "#F47D9A", "#B77CFF"),
         ThemePack("rose", "Rose", "#F48FB1", "#E6A6D8", "#B58CFF"),
-        ThemePack("soft-sage", "Soft Sage", "#66806C", "#9AA58A", "#49675C", ThemeSurfaceStyle.SLATE),
         ThemePack("warm-sand", "Warm Sand", "#92765C", "#B59A7B", "#6D766A", ThemeSurfaceStyle.WARM),
     )
 

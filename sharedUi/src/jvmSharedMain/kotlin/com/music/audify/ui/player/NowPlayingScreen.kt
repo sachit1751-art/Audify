@@ -2901,8 +2901,7 @@ fun NowPlayingScreen(
                 val artworkMeshBackdrop = !tabletArtworkBackdrop && !legacyMeshBackdrop
                 val artworkMeshAlpha by animateFloatAsState(
                     targetValue = when {
-                        !artworkMeshBackdrop || lyricsOpen || queueOpen -> 0f
-                        spotifyCanvasPresentation -> 0.22f
+                        !artworkMeshBackdrop || lyricsOpen || queueOpen || canvasRendered -> 0f
                         else -> 1f
                     },
                     animationSpec = tween(durationMillis = 360, easing = FastOutSlowInEasing),
@@ -2910,6 +2909,7 @@ fun NowPlayingScreen(
                 )
                 val fullArtworkBackdropAlpha by animateFloatAsState(
                     targetValue = if (
+                        !canvasRendered &&
                         !legacyMeshBackdrop &&
                         (!artworkMeshBackdrop || lyricsOpen || queueOpen || mixing || crossfading || clipDimmed || dissolve.fullFrame != null) &&
                         (tabletArtworkBackdrop || fullArtworkBlurImage != null) &&
@@ -2955,7 +2955,9 @@ fun NowPlayingScreen(
                         trackKey = song.videoId,
                         // Do not animate a full-screen mesh under a moving Canvas/player.
                         paused = (canvas != null && canvasRendered) || dockMoving || collapseStarted,
-                        modifier = Modifier.graphicsLayer { alpha = 1f - fullArtworkBackdropAlpha },
+                        modifier = Modifier.graphicsLayer {
+                            alpha = if (canvasRendered) 0f else 1f - fullArtworkBackdropAlpha
+                        },
                     )
                 }
                 fullArtworkBlurContent(
@@ -3216,7 +3218,7 @@ fun NowPlayingScreen(
                                 // blur the playing Canvas live themselves, and the
                                 // deck's glass under them would be a second live blur
                                 // of the same video for a deck nobody can see.
-                                if (reduceDynamicBlur || !renderEffectBlurSupported || overlayOpen.value) {
+                                if (canvasRendered || reduceDynamicBlur || !renderEffectBlurSupported || overlayOpen.value) {
                                     // A real backdrop RenderEffect is unavailable on
                                     // older Android versions and intentionally skipped
                                     // when dynamic blur is reduced. Retain the deck's
@@ -3226,8 +3228,8 @@ fun NowPlayingScreen(
                                     Modifier.background(
                                         Brush.verticalGradient(
                                             0.00f to Color.Transparent,
-                                            SPOTIFY_DECK_TOP_FADE_FRACTION to Color.Black.copy(alpha = 0.40f),
-                                            1.00f to Color.Black.copy(alpha = 0.40f),
+                                            SPOTIFY_DECK_TOP_FADE_FRACTION to Color.Black.copy(alpha = 0.22f),
+                                            1.00f to Color.Black.copy(alpha = 0.22f),
                                         ),
                                     )
                                 } else {
@@ -3273,9 +3275,9 @@ fun NowPlayingScreen(
                         // Observe unclaimed taps across the whole Canvas. Buttons and
                         // the compact metadata row consume their own taps first; empty
                         // video above or below them toggles the lower deck either way.
-                        .toggleSpotifyCanvasControlsOnTap(
+                        .revealSpotifyCanvasControlsOnTap(
                             enabled = spotifyCanvasPresentation && !transitionHold,
-                            onToggle = { spotifyCanvasControlsOpen = !spotifyCanvasControlsOpen },
+                            onReveal = { spotifyCanvasControlsOpen = true },
                         )
                         // Not while lyrics or the queue are up: the panel fills the
                         // middle of the screen, and a sideways drag over it is a

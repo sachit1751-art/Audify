@@ -73,7 +73,7 @@ object DirectSourceGate {
      * client answers or gives up: a cold FLAC can take an addon longer than
      * this to produce.
      */
-    const val LOOKUP_TIMEOUT_MS = 15_000L
+    const val LOOKUP_TIMEOUT_MS = 4_000L
 
     /**
      * Whether Direct Source Stream is on *and* has an addon to stream from.

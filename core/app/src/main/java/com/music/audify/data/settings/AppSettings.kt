@@ -1592,7 +1592,9 @@ object AppSettings {
         target: SharedPreferences,
         legacyValues: Map<String, *>,
     ) {
-        if (target.getBoolean(KEY_DEFAULTS_RECOVERY_ATTEMPTED, false)) return
+        // Version the recovery marker so devices that already ran the narrower
+        // v1 recovery get this expanded pass after updating.
+        if (target.getBoolean(KEY_DEFAULTS_RECOVERY_ATTEMPTED_V2, false)) return
 
         val seededDefaults = mapOf<String, Any>(
             KEY_CROSSFADE to 3,
@@ -1628,15 +1630,12 @@ object AppSettings {
             KEY_LISTEN_TOGETHER_BUTTON to false,
             KEY_LISTEN_TOGETHER_TAB to false,
             KEY_SIGNATURE_API_ENABLED to false,
-            KEY_SHOW_CACHE_FOLDER to false,
-            KEY_PRIORITIZE_SYLLABLE_SYNC to false,
             KEY_DISCORD_RPC_ENABLED to true,
             KEY_LIQUID_GLASS to false,
-            KEY_FULL_BLEED_ARTWORK to true,
-            KEY_COVER_SLIDE_ANIMATION to true,
-            KEY_COVER_FLUID_ANIMATION to false,
-            KEY_COVER_MIX_ONLY_EFFECTS to false,
             KEY_LOCAL_MUSIC_SORT to "DATE_ADDED",
+            KEY_LYRICS_SOURCE_ORDER to "BETTER_LYRICS,BETTER_LYRICS_PORTATO,LRC_RED,BINI_LYRICS,PAXSENIX,PAXSENIX_SPOTIFY,PAXSENIX_MUSIXMATCH,LYRICS_PLUS,UNISON,YOUTUBE_TRANSCRIPT,YOUTUBE_MUSIC,KUGOU,LRCLIB,MUSIXMATCH,GENIUS",
+            KEY_LYRICS_SOURCES to "LRC_RED,BINI_LYRICS,BETTER_LYRICS,PAXSENIX,PAXSENIX_SPOTIFY,PAXSENIX_MUSIXMATCH,LYRICS_PLUS,UNISON,YOUTUBE_TRANSCRIPT,YOUTUBE_MUSIC,KUGOU,LRCLIB,MUSIXMATCH,GENIUS,BETTER_LYRICS_PORTATO",
+            KEY_LYRICS_SOURCES_SEEN to "LRC_RED,BINI_LYRICS,BETTER_LYRICS,BETTER_LYRICS_PORTATO,PAXSENIX,PAXSENIX_SPOTIFY,PAXSENIX_MUSIXMATCH,LYRICS_PLUS,UNISON,YOUTUBE_TRANSCRIPT,YOUTUBE_MUSIC,KUGOU,LRCLIB,MUSIXMATCH,GENIUS",
             KEY_THEME to "SYSTEM",
             KEY_THEME_PALETTE to ThemePacks.CLASSIC_ID,
             KEY_BACKGROUND_STYLE to AppBackgroundStyle.PLAIN.name,
@@ -1644,9 +1643,11 @@ object AppSettings {
             KEY_APP_FONT to "DEFAULT",
             KEY_HIGH_PERFORMANCE_MODE to true,
             KEY_HIGH_PERFORMANCE_DEFAULT_APPLIED to true,
+            KEY_PERFORMANCE_REFRESH_RATE to DEFAULT_PERFORMANCE_REFRESH_RATE,
             KEY_REDUCE_ANIMATION to false,
             KEY_REDUCE_BLUR to false,
             KEY_PROGRESSIVE_BLUR to false,
+            KEY_FROSTED_GLASS to false,
             KEY_LEGACY_MESH_GRADIENT to false,
             KEY_LYRICS_BLUR to true,
             KEY_LIQUID_FLOW to true,
@@ -1654,6 +1655,12 @@ object AppSettings {
             KEY_SYNCED_LYRICS to true,
             KEY_LYRIC_STRIP to true,
             KEY_ANIMATED_CANVAS to true,
+            KEY_SHOW_CACHE_FOLDER to false,
+            KEY_PRIORITIZE_SYLLABLE_SYNC to false,
+            KEY_FULL_BLEED_ARTWORK to true,
+            KEY_COVER_SLIDE_ANIMATION to true,
+            KEY_COVER_FLUID_ANIMATION to false,
+            KEY_COVER_MIX_ONLY_EFFECTS to false,
         )
         val currentValues = target.all
         val recoveryLegacyValues = legacyValues.toMutableMap()
@@ -1690,7 +1697,7 @@ object AppSettings {
             }
             android.util.Log.i("Audify", "Recovered ${restoreKeys.size} settings retained from the previous preferences store")
         }
-        target.edit { putBoolean(KEY_DEFAULTS_RECOVERY_ATTEMPTED, true) }
+        target.edit { putBoolean(KEY_DEFAULTS_RECOVERY_ATTEMPTED_V2, true) }
     }
 
     /**
@@ -4136,7 +4143,7 @@ object AppSettings {
     private const val KEY_DISCORD_BUTTON_2_VISIBLE = "discord_button_2_visible"
     private const val KEY_LAST_VERSION_CODE = "last_version_code"
     private const val KEY_AUDIFY_PREFS_MIGRATED = "_audify_preferences_migrated_v1"
-    private const val KEY_DEFAULTS_RECOVERY_ATTEMPTED = "_audify_defaults_recovery_attempted_v1"
+    private const val KEY_DEFAULTS_RECOVERY_ATTEMPTED_V2 = "_audify_defaults_recovery_attempted_v2"
 }
 
 

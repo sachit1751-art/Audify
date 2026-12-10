@@ -115,7 +115,7 @@ class ThemePackTest {
 
     @Test
     fun minimalPresetsAreVisiblyDistinctFromExistingThemesAndEachOther() {
-        val minimalIds = setOf("soft-sage", "warm-sand")
+        val minimalIds = setOf("warm-sand")
         val minimal = ThemePacks.builtIns.filter { it.id in minimalIds }
         val existing = ThemePacks.builtIns.filterNot { it.id in minimalIds }
 

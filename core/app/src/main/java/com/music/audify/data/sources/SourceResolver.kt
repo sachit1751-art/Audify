@@ -233,11 +233,17 @@ object SourceResolver {
         }
 
         if (pinned != null) {
-            attempt(pinned) {
-                if (picked) {
-                    pinned.stream(trackId, request, stereoOnly = pickedMix == MIX_STEREO)
-                } else {
-                    pinned.stream(trackId, request)
+            // A configured third-party source is optional. Do not let a slow
+            // addon/JioSaavn response hold a queued track hostage: give the
+            // selected source a short head start, then try the other enabled
+            // sources against the same recording metadata.
+            withTimeoutOrNull(PINNED_SOURCE_TIMEOUT_MS) {
+                attempt(pinned) {
+                    if (picked) {
+                        pinned.stream(trackId, request, stereoOnly = pickedMix == MIX_STEREO)
+                    } else {
+                        pinned.stream(trackId, request)
+                    }
                 }
             }
                 ?.let { return it.copy(sourceConfigId = pinned.configId) }
@@ -248,13 +254,16 @@ object SourceResolver {
         // is the difference between a dead server skipping the queue forward
         // and a dead server being invisible.
         //
-        // Not YouTube, though, for a row picked from the Addons search: its
-        // Opus is a lesser copy of a different upload, and the listener chose
-        // this addon's precisely to not be hearing it — see [MIX_PARAM].
-        val fallbacks = active.filterNot {
-            it.configId == configId || (pickedMix != null && it.kind == SourceKind.YOUTUBE)
-        }
-        val (fallbackSource, stream) = bestAcross(fallbacks, target, request) ?: return null
+        // A row picked from the Addons search may now fall back to any enabled
+        // provider, but only after the pinned addon times out. The same strict
+        // title/artist/runtime matcher still guards every substitute.
+        val fallbacks = active.filterNot { it.configId == configId }
+        val (fallbackSource, stream) = bestAcross(
+            fallbacks,
+            target,
+            request,
+            timeoutMs = SOURCE_FALLBACK_TIMEOUT_MS,
+        ) ?: return null
         TrackLog.d(TAG, "fallback: '${target.title}' served by ${fallbackSource.displayName}")
         return stream
     }
@@ -1378,6 +1387,10 @@ object SourceResolver {
      * somewhere, and the extra rows cost one response body, not one request.
      */
     private const val MATCH_CANDIDATES = 15
+    /** A slow pinned provider gets 3 seconds before another enabled provider is tried. */
+    private const val PINNED_SOURCE_TIMEOUT_MS = 3_000L
+    /** Bound the cross-provider fallback so a dead provider cannot stall a queue item. */
+    private const val SOURCE_FALLBACK_TIMEOUT_MS = 5_000L
 
     /**
      * How many of the matching rows are worth actually opening.

@@ -96,7 +96,7 @@ internal fun Modifier.revealLyricsControlsOnTap(
 }
 
 /**
- * Toggle Spotify Canvas controls from an unhandled video tap.
+ * Reveal Spotify Canvas controls from an unhandled video tap.
  *
  * Unlike [revealLyricsControlsOnTap], this observes at the final pointer pass
  * and never consumes the gesture. The compact title/artist row remains on
@@ -105,11 +105,11 @@ internal fun Modifier.revealLyricsControlsOnTap(
  * that no child claimed can show or hide the full control deck.
  */
 @Composable
-internal fun Modifier.toggleSpotifyCanvasControlsOnTap(
+internal fun Modifier.revealSpotifyCanvasControlsOnTap(
     enabled: Boolean,
-    onToggle: () -> Unit,
+    onReveal: () -> Unit,
 ): Modifier {
-    val currentOnToggle = rememberUpdatedState(onToggle)
+    val currentOnReveal = rememberUpdatedState(onReveal)
     return pointerInput(enabled) {
         if (!enabled) return@pointerInput
         val tapSlop = viewConfiguration.touchSlop * TAP_SLOP_FACTOR
@@ -127,7 +127,7 @@ internal fun Modifier.toggleSpotifyCanvasControlsOnTap(
                     dragged = true
                 }
                 if (!change.pressed) {
-                    if (!dragged && !claimed) currentOnToggle.value()
+                    if (!dragged && !claimed) currentOnReveal.value()
                     break
                 }
             } while (true)
