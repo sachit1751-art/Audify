@@ -216,18 +216,6 @@ Audify supports self-hosted audio addons. You can deploy the community-maintaine
 | **Wear OS** | A companion experience for supported watch-based playback controls. |
 | **Desktop (Windows)** | Native Rust desktop client. The 1.9.0 release provides a Windows x64 installer; macOS and Linux installers are not included in this release. See the [desktop project guide](desktop/README.md). |
 
-## Downloads
-
-The latest published stable release is **Audify 1.9.4**. The current `main` source is configured as **1.9.7** (versionCode 51), and all four production phone APKs have been rebuilt and signature-verified after the connectivity/offline improvements. See the [1.9.7 release notes](release-notes/v1.9.7.md) for checksums and the current validation status. The GitHub 1.9.7 release remains a draft, so it is not yet the stable download. A source version or draft asset is not a published stable release.
-
-Open the [latest published GitHub release](https://github.com/sachit1751-art/Audify/releases/latest) and choose the asset for your device:
-
-- **Android phone / tablet:** use the universal APK unless you specifically need an ABI-specific build.
-- **Android TV / Google TV:** choose the TV APK. It is a separate app from the phone version.
-- **Wear OS:** choose the Wear OS APK; it is a companion to the phone app.
-- **Windows:** choose the Windows x64 installer when one is attached to the release.
-
-The release page lists the available files and checksums. For platform-specific setup, see the [Android TV guide](platforms/tv/README.md), [Wear OS guide](platforms/wearos/README.md), and [Desktop guide](desktop/README.md). Linux and macOS desktop installers are not currently listed as supported release downloads.
 ## Community
 
 - **Questions and ideas:** [GitHub Discussions](https://github.com/sachit1751-art/Audify/discussions)
