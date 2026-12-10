@@ -8,8 +8,8 @@ import org.junit.Test
 class ThemePackTest {
     @Test
     fun remainingBuiltInThemesHaveUniqueStableIdsAndValidPaletteColors() {
-        assertEquals(8, ThemePacks.builtIns.size)
-        assertEquals(8, ThemePacks.builtIns.map { it.id }.distinct().size)
+        assertEquals(7, ThemePacks.builtIns.size)
+        assertEquals(7, ThemePacks.builtIns.map { it.id }.distinct().size)
         assertTrue(ThemePacks.builtIns.none { it.id == "jade" })
         assertEquals(ThemePacks.builtIns.first(), ThemePacks.resolve("jade", emptyList()))
         ThemePacks.builtIns.forEach { pack ->
@@ -72,7 +72,7 @@ class ThemePackTest {
     @Test
     fun builtInsIncludeAccessibleSurfaceVariants() {
         assertTrue(ThemePacks.builtIns.any { it.surfaceStyle == ThemeSurfaceStyle.GRAPHITE })
-        assertTrue(ThemePacks.builtIns.any { it.surfaceStyle == ThemeSurfaceStyle.SLATE })
+        assertTrue(ThemePacks.builtIns.any { it.surfaceStyle == ThemeSurfaceStyle.WARM })
         assertTrue(ThemePacks.builtIns.any { it.id == "sunset" })
         assertTrue(ThemePacks.builtIns.any { it.id == "rose" })
         assertTrue(ThemePacks.builtIns.none { it.id in setOf("violet", "orchid", "minimal-slate", "slate", "amoled", "midnight", "jade", "sakura", "ember", "citrus", "lagoon", "copper", "monochrome", "arctic") })

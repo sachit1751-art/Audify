@@ -53,6 +53,13 @@ internal fun legacyPreferenceKeysOverwrittenByFirstInstallDefaults(
         legacyValues[key] != firstInstallDefaults[key]
 }
 
+/** Recover even a small number of lost preferences once the seeded-default pattern is established. */
+internal fun shouldRecoverPreferencesLostToFirstInstallSeeding(
+    highPerformanceDefaultApplied: Boolean,
+    matchingDefaultCount: Int,
+    restoreKeyCount: Int,
+): Boolean = highPerformanceDefaultApplied && matchingDefaultCount >= 12 && restoreKeyCount > 0
+
 /** Never overwrite a destination preference; import only keys not already present. */
 internal fun legacyPreferenceKeysToImport(currentPreferenceKeys: Set<String>, legacyPreferenceKeys: Set<String>): Set<String> =
     legacyPreferenceKeys - currentPreferenceKeys

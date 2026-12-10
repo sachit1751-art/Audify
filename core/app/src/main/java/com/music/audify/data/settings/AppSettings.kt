@@ -1678,8 +1678,11 @@ object AppSettings {
             firstInstallDefaults = seededDefaults,
         )
         val defaultMatches = seededDefaults.count { (key, value) -> currentValues[key] == value }
-        val shouldRestore = target.getBoolean(KEY_HIGH_PERFORMANCE_DEFAULT_APPLIED, false) &&
-            defaultMatches >= 12 && restoreKeys.size >= 3
+        val shouldRestore = shouldRecoverPreferencesLostToFirstInstallSeeding(
+            highPerformanceDefaultApplied = target.getBoolean(KEY_HIGH_PERFORMANCE_DEFAULT_APPLIED, false),
+            matchingDefaultCount = defaultMatches,
+            restoreKeyCount = restoreKeys.size,
+        )
 
         if (shouldRestore) {
             target.edit {

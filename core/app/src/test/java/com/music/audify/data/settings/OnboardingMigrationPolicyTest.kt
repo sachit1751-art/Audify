@@ -137,4 +137,27 @@ class OnboardingMigrationPolicyTest {
                 setOf("theme_mode", "accent"),
         )
     }
+
+    @Test
+    fun `recovery restores even one overwritten preference after seeded defaults are identified`() {
+        assertTrue(shouldRecoverPreferencesLostToFirstInstallSeeding(
+            highPerformanceDefaultApplied = true,
+            matchingDefaultCount = 12,
+            restoreKeyCount = 1,
+        ))
+    }
+
+    @Test
+    fun `recovery does not run without the seeded-default migration signal`() {
+        assertFalse(shouldRecoverPreferencesLostToFirstInstallSeeding(
+            highPerformanceDefaultApplied = false,
+            matchingDefaultCount = 30,
+            restoreKeyCount = 10,
+        ))
+        assertFalse(shouldRecoverPreferencesLostToFirstInstallSeeding(
+            highPerformanceDefaultApplied = true,
+            matchingDefaultCount = 11,
+            restoreKeyCount = 10,
+        ))
+    }
 }
