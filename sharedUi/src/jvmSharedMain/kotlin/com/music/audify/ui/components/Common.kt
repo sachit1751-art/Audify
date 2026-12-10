@@ -66,6 +66,7 @@ import com.music.audify.ui.haptics.rememberHaptics
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.math.tanh
+import kotlin.math.pow
 import androidx.compose.animation.core.Animatable
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Path
@@ -982,12 +983,12 @@ val LocalPlayingBarsMotion = compositionLocalOf { true }
 /** Frame budget for the other lightweight decorative motion loops. */
 const val MOTION_FRAME_GAP_MS = 25L
 
-private val PLAYING_BAR_SOURCE_BANDS = intArrayOf(0, 1, 2, 4, 6)
+private val PLAYING_BAR_SOURCE_BANDS = intArrayOf(0, 1, 3, 4, 6)
 
 @Composable
 fun SearchPlayingBars(
     modifier: Modifier = Modifier,
-    tint: Color = MaterialTheme.colorScheme.primary,
+    tint: Color = Color.White,
 ) {
     val motionAllowed = LocalPlayingBarsMotion.current
     val playingTint = tint
@@ -997,7 +998,10 @@ fun SearchPlayingBars(
     }
 
     Box(
-        modifier = modifier.size(24.dp),
+        modifier = modifier
+            .size(24.dp)
+            .clip(CircleShape)
+            .background(Color.Black.copy(alpha = 0.58f)),
         contentAlignment = Alignment.Center,
     ) {
         Canvas(
@@ -1010,13 +1014,14 @@ fun SearchPlayingBars(
                 .size(width = 19.dp, height = 16.dp)
                 .graphicsLayer()
                 .drawWithCache {
-                val barWidth = 2.6.dp.toPx()
-                val step = barWidth + 1.2.dp.toPx()
-                val corner = CornerRadius(minOf(2.dp.toPx(), barWidth / 2f))
+                val barWidth = 2.4.dp.toPx()
+                val step = barWidth + 1.3.dp.toPx()
+                val corner = CornerRadius(barWidth / 2f)
                 val barsPath = Path()
                 onDrawBehind {
-                    // Five bars sample the low-to-high spectrum. Each is
-                    // anchored at its own centreline and grows symmetrically.
+                    // Five bars sample the low-to-high spectrum and share a
+                    // baseline, like a compact playback meter rather than a
+                    // row of unrelated bouncing pills.
                     // Reuse one path and submit one draw command per frame
                     // instead of issuing five independent rounded-rect draws.
                     val lowBands = PlayingBarsAnimationFrame.lowBands.longValue
@@ -1026,9 +1031,10 @@ fun SearchPlayingBars(
                         val packed = if (band < 4) lowBands else highBands
                         val slot = if (band < 4) band else band - 4
                         val energy = ((packed ushr (slot * 16)) and 0xffffL).toFloat() / 65_535f
-                        val height = size.height * (0.12f + energy.coerceIn(0f, 1f) * 0.88f)
+                        val perceptualEnergy = energy.coerceIn(0f, 1f).pow(0.72f)
+                        val height = size.height * (0.22f + perceptualEnergy * 0.78f)
                         val left = index * step
-                        val top = (size.height - height) / 2f
+                        val top = size.height - height
                         barsPath.addRoundRect(
                             RoundRect(
                                 Rect(left, top, left + barWidth, top + height),

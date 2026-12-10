@@ -55,8 +55,8 @@ internal class AudioSpectrumAnalyzer {
         if (collected < FFT_SIZE) return null
 
         analyse(sampleRate)
-        // 50% overlap doubles analysis cadence without reducing FFT size or
-        // frequency resolution (about 86 updates/s at 44.1 kHz input).
+        // 50% overlap keeps the display responsive while the larger window
+        // resolves bass notes more reliably (about 43 updates/s at 44.1 kHz).
         System.arraycopy(input, HOP_SIZE, input, 0, FFT_SIZE - HOP_SIZE)
         collected = FFT_SIZE - HOP_SIZE
         return packLevels()
@@ -160,7 +160,7 @@ internal class AudioSpectrumAnalyzer {
     }
 
     private companion object {
-        const val FFT_SIZE = 512
+        const val FFT_SIZE = 1_024
         const val HOP_SIZE = FFT_SIZE / 2
         const val DECIMATION = 2
         const val BAND_COUNT = 7

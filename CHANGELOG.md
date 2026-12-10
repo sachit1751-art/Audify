@@ -12,7 +12,7 @@ GitHub Releases are the source of truth for publication status and downloadable 
 
 ## Unpublished work
 
-- **1.9.7** is the current source version (`versionCode` 51) on `main`. See the [1.9.7 release notes](release-notes/v1.9.7.md) for the consolidated feature history, connectivity/offline follow-up and current APK checksums. The GitHub `v1.9.7` release is a draft with four replacement phone APKs attached; it is not published and does not replace stable `1.9.4`.
+- **1.9.7** is the current source version (`versionCode` 51) on `main`. See the [1.9.7 release notes](release-notes/v1.9.7.md) for the consolidated feature history, connectivity/offline follow-up, playback-indicator and Library refinements, storage/onboarding polish, and current release-artifact checksums. The latest local `prodDebug` build is a test build, not a new published release. The GitHub `v1.9.7` release remains a draft and does not replace stable `1.9.4`.
 - Earlier draft and unpublished versions are not public stable downloads. Verify the GitHub Releases page before making claims about draft status or downloadable assets.
 
 For older versions, see the [complete GitHub release history](https://github.com/sachit1751-art/Audify/releases).

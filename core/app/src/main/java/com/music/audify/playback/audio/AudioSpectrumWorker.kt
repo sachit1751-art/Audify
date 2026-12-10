@@ -11,8 +11,8 @@ import java.util.concurrent.locks.LockSupport
  * decimation and bounded copies into a preallocated SPSC ring. A daemon worker
  * is the sole consumer and owns the FFT instance. If it ever falls behind, new
  * visualizer samples are overwritten from the oldest end rather than blocking
- * playback or allowing a backlog of stale data. The 2,048-sample queue bounds
- * retained history to about 93 ms at 44.1 kHz after 2x decimation.
+ * playback or allowing a backlog of stale data. The 4,096-sample queue bounds
+ * retained history to about 186 ms at 44.1 kHz after 2x decimation.
  */
 internal class AudioSpectrumWorker(
     private val onLevels: (AudioVisualizerFrame) -> Unit,
@@ -171,7 +171,7 @@ internal class AudioSpectrumWorker(
     private companion object {
         const val THREAD_NAME = "Audify-AudioSpectrum"
         const val DECIMATION = 2
-        const val QUEUE_CAPACITY = 2_048
+        const val QUEUE_CAPACITY = 4_096
         const val QUEUE_MASK = QUEUE_CAPACITY - 1
         const val MAX_SAMPLES_PER_TURN = 512
     }

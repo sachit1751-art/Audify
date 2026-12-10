@@ -17,7 +17,13 @@ import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import android.widget.Toast
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.BorderStroke
@@ -3723,6 +3729,8 @@ private fun StorageUsagePanel(
     var clipSlider by remember(canvasLimitBytes) { mutableStateOf((canvasLimitBytes / (1024 * 1024)).toFloat()) }
     var showCleanupOptions by rememberSaveable { mutableStateOf(false) }
     var statusMessage by remember { mutableStateOf<String?>(null) }
+    var statusIsError by remember { mutableStateOf(false) }
+    var operationInProgress by remember { mutableStateOf(false) }
     var pendingClearCategory by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(Unit) {
@@ -3750,10 +3758,30 @@ private fun StorageUsagePanel(
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     val accent = MaterialTheme.colorScheme.primary
     val borderColor = MaterialTheme.colorScheme.outlineVariant
+    val songTint by animateColorAsState(MaterialTheme.colorScheme.primary, tween(240), label = "storageSongTint")
+    val artworkTint by animateColorAsState(MaterialTheme.colorScheme.tertiary, tween(240), label = "storageArtworkTint")
+    val clipsTint by animateColorAsState(MaterialTheme.colorScheme.secondary, tween(240), label = "storageClipsTint")
+    val trackTint by animateColorAsState(MaterialTheme.colorScheme.surfaceVariant, tween(240), label = "storageTrackTint")
+
+    @Composable
+    fun StorageActionButton(text: String, enabled: Boolean = true, onClick: () -> Unit) {
+        androidx.compose.material3.Button(
+            onClick = onClick,
+            enabled = enabled && !operationInProgress,
+            colors = androidx.compose.material3.ButtonDefaults.buttonColors(
+                containerColor = accent,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
+                disabledContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                disabledContentColor = muted,
+            ),
+            modifier = Modifier.fillMaxWidth().height(46.dp),
+            shape = RoundedCornerShape(12.dp),
+        ) { Text(text, maxLines = 1) }
+    }
 
     @Composable
     fun CacheRow(checked: Boolean, title: String, detail: String, bytes: Long, onChecked: (Boolean) -> Unit) {
-        Row(modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).toggleable(value = checked, role = Role.Checkbox, onValueChange = onChecked).padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).animateContentSize(tween(180)).toggleable(value = checked, role = Role.Checkbox, onValueChange = onChecked).padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Checkbox(checked = checked, onCheckedChange = null)
             Column(Modifier.weight(1f).padding(start = 8.dp)) {
                 Text(title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
@@ -3777,18 +3805,36 @@ private fun StorageUsagePanel(
             modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp))
                 .background(MaterialTheme.colorScheme.surfaceContainerLow)
                 .border(1.dp, borderColor.copy(alpha = 0.22f), RoundedCornerShape(18.dp))
-                .padding(16.dp),
+                .animateContentSize(tween(220)).padding(16.dp),
         ) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Text("Cache used", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                 Text(formatStoredBytes(totalBytes), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             }
             Text("Audio, artwork and animated covers", style = MaterialTheme.typography.bodySmall, color = muted)
-            Row(Modifier.fillMaxWidth().height(7.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainerHighest)) {
+            val songWeight by animateFloatAsState(songBytes.coerceAtLeast(0L).toFloat(), tween(420), label = "songCacheSegment")
+            val artworkWeight by animateFloatAsState(artworkBytes.coerceAtLeast(0L).toFloat(), tween(420), label = "artworkCacheSegment")
+            val clipsWeight by animateFloatAsState(clipBytes.coerceAtLeast(0L).toFloat(), tween(420), label = "clipsCacheSegment")
+            Row(Modifier.fillMaxWidth().height(10.dp).clip(CircleShape).background(trackTint)) {
                 if (totalBytes > 0L) {
-                    if (songBytes > 0) Box(Modifier.weight(songBytes.toFloat()).fillMaxSize().background(MaterialTheme.colorScheme.primary))
-                    if (artworkBytes > 0) Box(Modifier.weight(artworkBytes.toFloat()).fillMaxSize().background(MaterialTheme.colorScheme.tertiary))
-                    if (clipBytes > 0) Box(Modifier.weight(clipBytes.toFloat()).fillMaxSize().background(MaterialTheme.colorScheme.secondary))
+                    if (songBytes > 0) Box(Modifier.weight(songWeight.coerceAtLeast(0.001f)).fillMaxSize().background(songTint))
+                    if (artworkBytes > 0) Box(Modifier.weight(artworkWeight.coerceAtLeast(0.001f)).fillMaxSize().background(artworkTint))
+                    if (clipBytes > 0) Box(Modifier.weight(clipsWeight.coerceAtLeast(0.001f)).fillMaxSize().background(clipsTint))
+                }
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                listOf(
+                    Triple("Audio", songBytes, songTint),
+                    Triple("Artwork", artworkBytes, artworkTint),
+                    Triple("Clips", clipBytes, clipsTint),
+                ).forEach { (label, bytes, tint) ->
+                    Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.size(8.dp).clip(CircleShape).background(tint))
+                        Column(Modifier.weight(1f).padding(start = 5.dp)) {
+                            Text(label, style = MaterialTheme.typography.labelSmall, color = muted, maxLines = 1)
+                            Text(formatStoredBytes(bytes), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                        }
+                    }
                 }
             }
             Text("Audio cache limit: ${if (songLimitBytes == AppSettings.UNLIMITED_CACHE_LIMIT_BYTES) "Unlimited" else formatCacheSize((songLimitBytes / (1024 * 1024)).toInt())}", style = MaterialTheme.typography.labelSmall, color = muted)
@@ -3800,7 +3846,7 @@ private fun StorageUsagePanel(
             modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp))
                 .background(MaterialTheme.colorScheme.surfaceContainerLow)
                 .border(1.dp, borderColor.copy(alpha = 0.22f), RoundedCornerShape(18.dp))
-                .padding(horizontal = 16.dp, vertical = 10.dp),
+                .animateContentSize(tween(220)).padding(horizontal = 16.dp, vertical = 10.dp),
         ) {
             Text("Manage cache", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(vertical = 6.dp))
             CacheRow(selectedSongs, "Song audio", "$songCount cached tracks", songBytes) { selectedSongs = it }
@@ -3809,31 +3855,59 @@ private fun StorageUsagePanel(
             HorizontalDivider(color = borderColor.copy(alpha = 0.18f))
             CacheRow(selectedClips, "Animated covers", "$clipCount cached clips", clipBytes) { selectedClips = it }
             Text("Synced lyrics and metadata are not stored in a separate disposable cache.", style = MaterialTheme.typography.bodySmall, color = muted, modifier = Modifier.padding(vertical = 4.dp))
-            androidx.compose.material3.Button(
+            StorageActionButton(
+            text = if (operationInProgress) "Clearing…" else if (hasSelection) "Clear selected · ${formatStoredBytes(selectedBytes)}" else "Select caches to clear",
+            enabled = hasSelection,
             onClick = {
                 val clearSongs = selectedSongs && songBytes > 0L
                 val clearArtwork = selectedArtwork && artworkBytes > 0L
                 val clearClips = selectedClips && clipBytes > 0L
-                selectedSongs = false; selectedArtwork = false; selectedClips = false
+                val clearedBytes = selectedBytes
+                operationInProgress = true
+                statusMessage = null
                 scope.launch {
-                    if (clearSongs) AudioCache.clear()
-                    withContext(Dispatchers.IO) {
-                        if (clearClips) CanvasCache.clear()
-                        if (clearArtwork) {
-                            imageLoader.memoryCache?.clear()
-                            imageLoader.diskCache?.clear()
-                            java.io.File(context.cacheDir, "remote_art").deleteRecursively()
+                    try {
+                        if (clearSongs) AudioCache.clear()
+                        withContext(Dispatchers.IO) {
+                            if (clearClips) CanvasCache.clear()
+                            if (clearArtwork) {
+                                imageLoader.memoryCache?.clear()
+                                imageLoader.diskCache?.clear()
+                                java.io.File(context.cacheDir, "remote_art").deleteRecursively()
+                            }
                         }
+                        selectedSongs = false; selectedArtwork = false; selectedClips = false
+                        statusIsError = false
+                        statusMessage = "Cleared ${formatStoredBytes(clearedBytes)} of selected cache."
+                    } catch (error: Exception) {
+                        statusIsError = true
+                        statusMessage = "Couldn’t clear cache: ${error.localizedMessage ?: "operation failed"}"
+                    } finally {
+                        operationInProgress = false
                     }
-                    statusMessage = "Selected caches cleared"
                 }
-            },
-            enabled = hasSelection,
-            colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = accent, contentColor = MaterialTheme.colorScheme.onPrimary),
-            modifier = Modifier.fillMaxWidth().height(48.dp), shape = RoundedCornerShape(12.dp),
-            ) { Text(if (hasSelection) "Clear selected · ${formatStoredBytes(selectedBytes)}" else "Select caches to clear") }
+            })
             Text("Saved downloads and playlists are not affected.", style = MaterialTheme.typography.bodySmall, color = muted)
-            statusMessage?.let { Text(it, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall) }
+            AnimatedVisibility(
+                visible = statusMessage != null,
+                enter = fadeIn(tween(180)) + expandVertically(tween(220)),
+                exit = fadeOut(tween(120)) + shrinkVertically(tween(180)),
+                modifier = Modifier.animateContentSize(),
+            ) {
+                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
+                    .background((if (statusIsError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary).copy(alpha = 0.10f))
+                    .padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        imageVector = if (statusIsError) Icons.Rounded.Info else Icons.Rounded.Check,
+                        contentDescription = null,
+                        tint = if (statusIsError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Text(statusMessage.orEmpty(), modifier = Modifier.padding(start = 8.dp),
+                        color = if (statusIsError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+                        style = MaterialTheme.typography.bodySmall)
+                }
+            }
         }
 
         // 3. Cache limits are visually isolated from destructive actions.
@@ -3855,6 +3929,8 @@ private fun StorageUsagePanel(
             steps = 39,
             onValueChangeFinished = {
                 onSongLimitSelected(if (songSlider >= 10752f) AppSettings.UNLIMITED_CACHE_LIMIT_BYTES else songSlider.toLong() * 1024 * 1024)
+                statusIsError = false
+                statusMessage = "Song cache limit saved."
             },
             modifier = Modifier.fillMaxWidth(),
             activeColor = accent,
@@ -3870,7 +3946,11 @@ private fun StorageUsagePanel(
             onValueChange = { clipSlider = it },
             valueRange = 128f..5120f,
             steps = 38,
-            onValueChangeFinished = { onCanvasLimitSelected(clipSlider.toLong() * 1024 * 1024) },
+            onValueChangeFinished = {
+                onCanvasLimitSelected(clipSlider.toLong() * 1024 * 1024)
+                statusIsError = false
+                statusMessage = "Animated cover cache limit saved."
+            },
             modifier = Modifier.fillMaxWidth(),
             activeColor = accent,
         )
@@ -3893,7 +3973,11 @@ private fun StorageUsagePanel(
                     Text("Automatic cleanup", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
                     Text("Remove expired temporary cache files.", style = MaterialTheme.typography.bodySmall, color = muted)
                 }
-                IosSwitch(checked = automaticCleanup, onCheckedChange = AppSettings::setAutomaticCacheCleanup)
+                IosSwitch(checked = automaticCleanup, onCheckedChange = {
+                    AppSettings.setAutomaticCacheCleanup(it)
+                    statusIsError = false
+                    statusMessage = if (it) "Automatic cleanup enabled." else "Automatic cleanup disabled."
+                })
             }
             Row(Modifier.fillMaxWidth().clickable { showCleanupOptions = !showCleanupOptions }.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
@@ -3902,28 +3986,35 @@ private fun StorageUsagePanel(
                 }
                 Icon(Icons.Rounded.ChevronRight, null, tint = muted)
             }
-            if (showCleanupOptions) androidx.compose.material3.Button(onClick = {
+            AnimatedVisibility(visible = showCleanupOptions, enter = fadeIn(tween(180)) + expandVertically(tween(220)), exit = fadeOut(tween(120)) + shrinkVertically(tween(180))) {
+                StorageActionButton(text = "Run cleanup now", onClick = {
+                operationInProgress = true
                 scope.launch {
-                    CacheCleanupScheduler.runNow(context)
-                    withContext(Dispatchers.IO) {
-                        CanvasCache.cleanupExpired(30L * 24 * 60 * 60 * 1000)
-                        com.music.audify.data.remote.RemoteArtworkStore.cleanupExpired(context, 30L * 24 * 60 * 60 * 1000)
+                    try {
+                        CacheCleanupScheduler.runNow(context)
+                        withContext(Dispatchers.IO) {
+                            CanvasCache.cleanupExpired(30L * 24 * 60 * 60 * 1000)
+                            com.music.audify.data.remote.RemoteArtworkStore.cleanupExpired(context, 30L * 24 * 60 * 60 * 1000)
+                        }
+                        statusIsError = false
+                        statusMessage = "Expired temporary media cleaned."
+                        showCleanupOptions = false
+                    } catch (error: Exception) {
+                        statusIsError = true
+                        statusMessage = "Cleanup failed: ${error.localizedMessage ?: "operation failed"}"
+                    } finally {
+                        operationInProgress = false
                     }
-                    statusMessage = "Expired temporary media cleaned"
-                    showCleanupOptions = false
                 }
-            }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp)) { Text("Run cleanup now") }
+                })
+            }
             RowDivider()
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text("Clear song cache", fontWeight = FontWeight.SemiBold)
                     Text("Remove cached audio only", style = MaterialTheme.typography.bodySmall, color = muted)
                 }
-                androidx.compose.material3.Button(
-                    onClick = { pendingClearCategory = "songs" },
-                    shape = RoundedCornerShape(10.dp),
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                ) { Text("Clear") }
+                androidx.compose.material3.OutlinedButton(onClick = { pendingClearCategory = "songs" }, shape = RoundedCornerShape(10.dp), contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)) { Text("Clear") }
             }
             RowDivider()
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -3931,11 +4022,7 @@ private fun StorageUsagePanel(
                     Text("Clear artwork cache", fontWeight = FontWeight.SemiBold)
                     Text("Remove cached images only", style = MaterialTheme.typography.bodySmall, color = muted)
                 }
-                androidx.compose.material3.Button(
-                    onClick = { pendingClearCategory = "artwork" },
-                    shape = RoundedCornerShape(10.dp),
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                ) { Text("Clear") }
+                androidx.compose.material3.OutlinedButton(onClick = { pendingClearCategory = "artwork" }, shape = RoundedCornerShape(10.dp), contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)) { Text("Clear") }
             }
         }
     }
@@ -3948,14 +4035,24 @@ private fun StorageUsagePanel(
             confirmButton = {
                 TextButton(onClick = {
                     pendingClearCategory = null
+                    operationInProgress = true
+                    statusMessage = null
                     scope.launch {
-                        if (category == "songs") AudioCache.clear()
-                        else withContext(Dispatchers.IO) {
-                            imageLoader.memoryCache?.clear()
-                            imageLoader.diskCache?.clear()
-                            java.io.File(context.cacheDir, "remote_art").deleteRecursively()
+                        try {
+                            if (category == "songs") AudioCache.clear()
+                            else withContext(Dispatchers.IO) {
+                                imageLoader.memoryCache?.clear()
+                                imageLoader.diskCache?.clear()
+                                java.io.File(context.cacheDir, "remote_art").deleteRecursively()
+                            }
+                            statusIsError = false
+                            statusMessage = if (category == "songs") "Song audio cache cleared." else "Artwork cache cleared."
+                        } catch (error: Exception) {
+                            statusIsError = true
+                            statusMessage = "Couldn’t clear cache: ${error.localizedMessage ?: "operation failed"}"
+                        } finally {
+                            operationInProgress = false
                         }
-                        statusMessage = if (category == "songs") "Song cache cleared" else "Artwork cache cleared"
                     }
                 }) { Text("Clear") }
             },

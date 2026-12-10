@@ -11,8 +11,8 @@ class AudioSpectrumAnalyzerTest {
     @Test
     fun `silence produces a quiet spectrum`() {
         val analyzer = AudioSpectrumAnalyzer()
-        val block = AudioBlock(channelCount = 1, capacityFrames = 1024)
-        block.reset(1024)
+        val block = AudioBlock(channelCount = 1, capacityFrames = 2048)
+        block.reset(2048)
 
         val levels = analyzer.process(block, 44_100)
 
@@ -23,12 +23,12 @@ class AudioSpectrumAnalyzerTest {
     @Test
     fun `low frequency tone energizes bass band more than treble`() {
         val analyzer = AudioSpectrumAnalyzer()
-        val block = AudioBlock(channelCount = 1, capacityFrames = 1024)
+        val block = AudioBlock(channelCount = 1, capacityFrames = 2048)
         val toneHz = 80.0
-        for (frame in 0 until 1024) {
+        for (frame in 0 until 2048) {
             block.samples[frame] = (0.5 * sin(2.0 * PI * toneHz * frame / 44_100)).toFloat()
         }
-        block.reset(1024)
+        block.reset(2048)
 
         val levels = requireNotNull(analyzer.process(block, 44_100))
         fun band(index: Int): Float {
@@ -44,19 +44,19 @@ class AudioSpectrumAnalyzerTest {
     @Test
     fun `half-window hop publishes a second spectrum without waiting for a full new window`() {
         val analyzer = AudioSpectrumAnalyzer()
-        val block = AudioBlock(channelCount = 1, capacityFrames = 1024)
-        for (frame in 0 until 1024) {
+        val block = AudioBlock(channelCount = 1, capacityFrames = 2048)
+        for (frame in 0 until 2048) {
             block.samples[frame] = (0.5 * sin(2.0 * PI * 80.0 * frame / 44_100)).toFloat()
         }
-        block.reset(1024)
+        block.reset(2048)
 
         assertTrue("first complete FFT window should publish", analyzer.process(block, 44_100) != null)
 
-        // A 50% overlap needs only another 256 decimated samples (512 PCM frames).
-        for (frame in 0 until 512) {
-            block.samples[frame] = (0.5 * sin(2.0 * PI * 80.0 * (1024 + frame) / 44_100)).toFloat()
+        // A 50% overlap needs only another 512 decimated samples (1024 PCM frames).
+        for (frame in 0 until 1024) {
+            block.samples[frame] = (0.5 * sin(2.0 * PI * 80.0 * (2048 + frame) / 44_100)).toFloat()
         }
-        block.reset(512)
+        block.reset(1024)
 
         assertTrue("overlapping hop should publish after half a window", analyzer.process(block, 44_100) != null)
     }

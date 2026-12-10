@@ -23,11 +23,11 @@ class AudioSpectrumWorkerTest {
 
         try {
             worker.start(44_100)
-            val block = AudioBlock(channelCount = 1, capacityFrames = 1024)
-            for (frame in 0 until 1024) {
+            val block = AudioBlock(channelCount = 1, capacityFrames = 2048)
+            for (frame in 0 until 2048) {
                 block.samples[frame] = (0.5 * sin(2.0 * PI * 80.0 * frame / 44_100)).toFloat()
             }
-            block.setFrameCount(1024)
+            block.setFrameCount(2048)
 
             worker.offer(block)
 

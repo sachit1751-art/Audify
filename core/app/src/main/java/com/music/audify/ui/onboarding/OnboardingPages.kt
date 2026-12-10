@@ -78,6 +78,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
@@ -1240,64 +1241,95 @@ internal fun DoneStep(
 ) {
     OnboardingPage(
         badge = { PageBadge(Icons.Rounded.CheckCircle) },
-        title = if (name.isBlank()) "Ready when you are." else "Ready when you are, ${name.trim()}.",
-        subtitle = "Your listening setup is saved.",
+        title = "You're all set.",
+        subtitle = if (name.isBlank()) "Your listening setup is saved." else "Ready when you are, ${name.trim()}.",
         footer = footer,
     ) {
         Box(
             Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(26.dp))
+                .clip(RoundedCornerShape(22.dp))
                 .background(
                     Brush.linearGradient(
                         listOf(Color(0xFF171A2C), Color(0xFF25213D), Color(0xFF123A3D)),
                     ),
                 )
-                .padding(22.dp),
+                .padding(horizontal = 18.dp, vertical = 17.dp),
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(
-                        Modifier.size(38.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.12f)),
+                        Modifier.size(32.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.12f)),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Icon(Icons.Rounded.CheckCircle, contentDescription = null, tint = Color(0xFF72E0B1))
+                        Icon(Icons.Rounded.Check, contentDescription = null, tint = Color(0xFF72E0B1), modifier = Modifier.size(19.dp))
                     }
-                    Spacer(Modifier.width(10.dp))
-                    Text("SETUP COMPLETE", color = Color.White.copy(alpha = 0.72f), fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.16.em)
+                    Spacer(Modifier.width(9.dp))
+                    Text("SETUP COMPLETE", color = Color.White.copy(alpha = 0.76f), fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.12.em)
                 }
-                Text("Everything is in place.", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Bold, lineHeight = 28.sp)
-                Text("Your catalogue and sound preferences are ready. Press Start listening to open Audify.", color = Color.White.copy(alpha = 0.76f), fontSize = 13.sp, lineHeight = 19.sp)
+                Text(
+                    "Everything is in place.",
+                    color = Color.White,
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.Bold,
+                    lineHeight = 25.sp,
+                )
+                Text(
+                    "Your choices are saved. You can change them any time in Settings.",
+                    color = Color.White.copy(alpha = 0.76f),
+                    fontSize = 13.sp,
+                    lineHeight = 18.sp,
+                )
             }
         }
-        SummaryChip("AUDIO QUALITY", quality.label)
         OnbCard(Modifier.fillMaxWidth()) {
-            Row(
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 13.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text("YOUR CATALOGUE", color = Onb.Faint, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                Spacer(Modifier.weight(1f))
-                ProviderMark(provider, 25.dp)
-                Spacer(Modifier.width(8.dp))
-                Text(if (provider == HomeProvider.SPOTIFY) "Spotify" else "YouTube Music", color = Onb.Title, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+            Column(Modifier.padding(horizontal = 16.dp, vertical = 5.dp)) {
+                SummaryRow("AUDIO QUALITY", quality.label)
+                Box(Modifier.fillMaxWidth().height(1.dp).background(Onb.Hairline))
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 13.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        "HOME CATALOGUE",
+                        color = Onb.Faint,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                    )
+                    Spacer(Modifier.weight(1f))
+                    ProviderMark(provider, 22.dp)
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        if (provider == HomeProvider.SPOTIFY) "Spotify" else "YouTube Music",
+                        color = Onb.Title,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
         }
-        Text("You can change these choices any time in Settings.", color = Onb.Subtitle, fontSize = 12.sp, lineHeight = 17.sp)
     }
 }
 
 @Composable
-private fun SummaryChip(label: String, value: String) {
-    OnbCard(Modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier.padding(horizontal = 18.dp, vertical = 15.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(label, color = Onb.Faint, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-            Spacer(Modifier.weight(1f))
-            Text(value, color = Onb.Title, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-        }
+private fun SummaryRow(label: String, value: String) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 13.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(label, color = Onb.Faint, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        Spacer(Modifier.weight(1f))
+        Text(
+            value,
+            color = Onb.Title,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.Bold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 

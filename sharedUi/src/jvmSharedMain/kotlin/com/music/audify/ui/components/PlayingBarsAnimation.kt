@@ -90,13 +90,16 @@ fun PlayingBarsAnimationHost(enabled: Boolean) {
                 lastFrameNanos = frameNanos
                 target = audioLevels.value
 
-                // Exponential smoothing is expressed in elapsed time, not
-                // frames: 30, 60 and 90 Hz displays have the same response.
-                val alpha = (1f - exp(-deltaNanos / RESPONSE_TIME_NANOS)).coerceIn(0f, 1f)
+                // Use a quick attack and a deliberately slower release. Peaks
+                // follow transients; bars then settle instead of jittering at
+                // every FFT update. Time-based coefficients keep this stable
+                // across 30, 60 and 90 Hz displays.
                 for (band in 0 until BAND_COUNT) {
                     val packed = if (band < 4) target.lowBands else target.highBands
                     val slot = if (band < 4) band else band - 4
                     val desired = ((packed ushr (slot * 16)) and LEVEL_MASK).toFloat() / LEVEL_MAX
+                    val responseTime = if (desired > values[band]) ATTACK_TIME_NANOS else RELEASE_TIME_NANOS
+                    val alpha = (1f - exp(-deltaNanos / responseTime)).coerceIn(0f, 1f)
                     val next = values[band] + (desired - values[band]) * alpha
                     values[band] = if (abs(desired - next) < MIN_LEVEL_DELTA) desired else next
                 }
@@ -135,7 +138,8 @@ private fun packHigh(levels: FloatArray): Long {
 private const val BAND_COUNT = 7
 private const val LEVEL_MAX = 65_535f
 private const val LEVEL_MASK = 0xffffL
-private const val RESPONSE_TIME_NANOS = 18_000_000f
+private const val ATTACK_TIME_NANOS = 32_000_000f
+private const val RELEASE_TIME_NANOS = 145_000_000f
 private const val MIN_LEVEL_DELTA = 1f / 65_535f
 private const val DEFAULT_FRAME_NANOS = 16_666_667L
 private const val MAX_FRAME_DELTA_NANOS = 100_000_000L

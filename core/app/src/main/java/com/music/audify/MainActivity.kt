@@ -659,6 +659,7 @@ class MainActivity : AppCompatActivity() {
                                         onRenderedChanged = {},
                                         modifier = Modifier.fillMaxSize(),
                                         priority = 100,
+                                        forceForeground = true,
                                     )
                                 }
                             }

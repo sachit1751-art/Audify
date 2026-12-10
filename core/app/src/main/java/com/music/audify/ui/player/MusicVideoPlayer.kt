@@ -588,8 +588,10 @@ internal fun AndroidMusicVideo(
     modifier: Modifier,
     /** Which surface wins when two are mounted: the full player's, over the mini player's. */
     priority: Int = 1,
+    /** PiP is a visible playback surface even on devices that pause the Activity lifecycle. */
+    forceForeground: Boolean = false,
 ) {
-    val foreground = rememberIsForeground()
+    val foreground = rememberIsForeground() || forceForeground
     var view by remember { mutableStateOf<TextureView?>(null) }
     DisposableEffect(view, foreground, priority) {
         val target = view
