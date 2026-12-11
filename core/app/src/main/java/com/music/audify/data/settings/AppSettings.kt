@@ -1447,10 +1447,14 @@ object AppSettings {
     fun init(context: Context, authStore: AuthStore) {
         appContext = context.applicationContext
         val currentPrefs = context.getSharedPreferences("audify_settings", Context.MODE_PRIVATE)
-        migrateAudifyPreferences(context, currentPrefs)
+        // Both migrations need the same install/update timestamps. Resolve
+        // PackageInfo once instead of making two synchronous Binder calls on
+        // the startup thread.
+        val packageInfo = context.packageManager.getPackageInfo(context.packageName, 0)
+        migrateAudifyPreferences(context, currentPrefs, packageInfo)
         prefs = currentPrefs
         onboardingPrefs = context.getSharedPreferences("audify_onboarding", Context.MODE_PRIVATE)
-        migrateOnboardingPreference(context, currentPrefs, onboardingPrefs)
+        migrateOnboardingPreference(context, currentPrefs, onboardingPrefs, packageInfo)
         wallpaperPrefs = context.getSharedPreferences("audify_wallpaper", Context.MODE_PRIVATE)
         // Move any pre-existing wallpaper URI out of the general settings file.
         // The dedicated preferences file is excluded from Android backup/transfer.
@@ -1491,8 +1495,8 @@ object AppSettings {
         context: Context,
         settings: SharedPreferences,
         onboarding: SharedPreferences,
+        packageInfo: android.content.pm.PackageInfo,
     ) {
-        val packageInfo = context.packageManager.getPackageInfo(context.packageName, 0)
         val migrateLegacyCompletion = shouldMigrateLegacyOnboardingCompletion(
             firstInstallTime = packageInfo.firstInstallTime,
             lastUpdateTime = packageInfo.lastUpdateTime,
@@ -1513,10 +1517,13 @@ object AppSettings {
      * are read. Existing values in the new store always win; the old file is
      * deliberately retained as a rollback-safe copy.
      */
-    private fun migrateAudifyPreferences(context: Context, target: SharedPreferences) {
+    private fun migrateAudifyPreferences(
+        context: Context,
+        target: SharedPreferences,
+        packageInfo: android.content.pm.PackageInfo,
+    ) {
         val legacy = context.getSharedPreferences("bitchord_settings", Context.MODE_PRIVATE)
         val legacyValues = legacy.all
-        val packageInfo = context.packageManager.getPackageInfo(context.packageName, 0)
         val isPackageUpdate = packageInfo.lastUpdateTime - packageInfo.firstInstallTime > 60_000L
         val completeExistingOnboarding = isPackageUpdate && shouldCompleteOnboardingForExistingInstall(
             currentPreferenceKeys = target.all.keys,
@@ -3698,16 +3705,21 @@ object AppSettings {
         prefs.edit { putString(KEY_HIDDEN_HOME_PLAYLISTS, json.toString()) }
     }
 
-    /** Refreshes legacy hidden-playlist cards when their original Home shelf is available again. */
-    fun updateHiddenHomePlaylistMetadata(browseId: String, title: String, subtitle: String, thumbnailUrl: String?) {
-        val current = hiddenHomePlaylists.value[browseId] ?: return
-        val updatedItem = current.copy(
-            title = title.ifBlank { current.title },
-            subtitle = subtitle.ifBlank { current.subtitle },
-            thumbnailUrl = thumbnailUrl ?: current.thumbnailUrl,
-        )
-        if (updatedItem == current) return
-        val updated = LinkedHashMap(hiddenHomePlaylists.value).apply { put(browseId, updatedItem) }
+    /** Refreshes legacy hidden-playlist cards with one state update and one persistence write. */
+    fun updateHiddenHomePlaylistMetadata(updates: Map<String, HiddenHomePlaylist>) {
+        if (updates.isEmpty()) return
+        val current = hiddenHomePlaylists.value
+        val updated = LinkedHashMap(current)
+        updates.forEach { (browseId, metadata) ->
+            val existing = current[browseId] ?: return@forEach
+            val refreshed = existing.copy(
+                title = metadata.title.ifBlank { existing.title },
+                subtitle = metadata.subtitle.ifBlank { existing.subtitle },
+                thumbnailUrl = metadata.thumbnailUrl ?: existing.thumbnailUrl,
+            )
+            if (refreshed != existing) updated[browseId] = refreshed
+        }
+        if (updated == current) return
         hiddenHomePlaylists.value = updated
         val json = org.json.JSONObject()
         updated.forEach { (id, item) ->

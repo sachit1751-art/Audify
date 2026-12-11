@@ -26,6 +26,7 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.border
@@ -147,6 +148,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.draw.alpha
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -159,6 +165,7 @@ import kotlin.math.abs
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -318,6 +325,10 @@ fun SettingsScreen(
                 .getOrNull() ?: "1.0"
         }
         AboutSettingsContent(version = version, modifier = modifier, contentPadding = contentPadding)
+        return
+    }
+    if (section == SettingsCategory.INVITE_FRIENDS) {
+        InviteFriendsSettingsContent(modifier = modifier, contentPadding = contentPadding)
         return
     }
     val unknownErrorMessage = stringResource(R.string.unknown_error)
@@ -4949,12 +4960,207 @@ private fun ClassicSegmentedControl(
 
 // ---- Pages ------------------------------------------------------------------
 
+private const val AUDIFY_REFERRAL_LINK = ""
+
+@Composable
+private fun InviteFriendsSettingsContent(
+    modifier: Modifier,
+    contentPadding: PaddingValues,
+) {
+    val context = LocalContext.current
+    val referralLink = AUDIFY_REFERRAL_LINK.takeIf(String::isNotBlank)
+    val accent = MaterialTheme.colorScheme.primary
+    val surfaceColor = MaterialTheme.colorScheme.surface
+    val onSurfaceColor = MaterialTheme.colorScheme.onSurface
+    val sparkleColor = MaterialTheme.colorScheme.tertiary
+    val transition = rememberInfiniteTransition(label = "invite-music-motion")
+    val motion by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 2200, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart,
+        ),
+        label = "invite-equalizer-motion",
+    )
+
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .wrapContentWidth(Alignment.CenterHorizontally)
+            .widthIn(max = 720.dp)
+            .verticalScroll(rememberScrollState())
+            .padding(contentPadding),
+        verticalArrangement = Arrangement.spacedBy(18.dp),
+    ) {
+        SettingsPageTitle(stringResource(R.string.invite_a_friend))
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(224.dp)
+                .clip(RoundedCornerShape(28.dp))
+                .background(
+                    Brush.linearGradient(
+                        listOf(
+                            MaterialTheme.colorScheme.primary.copy(alpha = 0.28f),
+                            MaterialTheme.colorScheme.tertiary.copy(alpha = 0.20f),
+                            MaterialTheme.colorScheme.surfaceVariant,
+                        ),
+                    ),
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
+            Canvas(Modifier.fillMaxSize()) {
+                val center = Offset(size.width * 0.5f, size.height * 0.47f)
+                val radius = size.minDimension * 0.245f
+                drawCircle(
+                    color = accent.copy(alpha = 0.10f),
+                    radius = radius * 1.52f,
+                    center = center,
+                )
+                drawCircle(
+                    color = surfaceColor.copy(alpha = 0.88f),
+                    radius = radius,
+                    center = center,
+                )
+                for (ring in 1..5) {
+                    drawCircle(
+                        color = onSurfaceColor.copy(alpha = 0.08f),
+                        radius = radius * (ring / 6f),
+                        center = center,
+                        style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.dp.toPx()),
+                    )
+                }
+                drawCircle(
+                    color = accent,
+                    radius = radius * 0.16f,
+                    center = center,
+                )
+                val barCount = 27
+                val barWidth = 3.dp.toPx()
+                val spacing = 7.dp.toPx()
+                val totalWidth = (barCount - 1) * spacing
+                for (index in 0 until barCount) {
+                    val wave = (kotlin.math.sin(index * 0.62f + motion * 6.283f) + 1f) * 0.5f
+                    val barHeight = (12f + wave * 34f).dp.toPx()
+                    val x = center.x - totalWidth / 2f + index * spacing
+                    drawLine(
+                        color = accent.copy(alpha = 0.35f + wave * 0.55f),
+                        start = Offset(x, size.height * 0.86f - barHeight / 2f),
+                        end = Offset(x, size.height * 0.86f + barHeight / 2f),
+                        strokeWidth = barWidth,
+                        cap = androidx.compose.ui.graphics.StrokeCap.Round,
+                    )
+                }
+                val sparklePoints = listOf(
+                    Offset(size.width * 0.17f, size.height * 0.25f),
+                    Offset(size.width * 0.81f, size.height * 0.22f),
+                    Offset(size.width * 0.77f, size.height * 0.66f),
+                    Offset(size.width * 0.22f, size.height * 0.68f),
+                )
+                sparklePoints.forEachIndexed { index, point ->
+                    val pulse = 0.45f + 0.55f * kotlin.math.abs(
+                        kotlin.math.sin(motion * 6.283f + index * 1.4f),
+                    )
+                    drawCircle(
+                        color = sparkleColor.copy(alpha = pulse),
+                        radius = (2.5f + pulse * 2f).dp.toPx(),
+                        center = point,
+                    )
+                }
+            }
+            Text(
+                text = "AUDIFY  •  LISTEN TOGETHER",
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .padding(top = 16.dp),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.72f),
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 1.4.sp,
+            )
+        }
+
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                text = stringResource(R.string.invite_friends_headline),
+                style = MaterialTheme.typography.headlineSmall,
+                color = MaterialTheme.colorScheme.onSurface,
+                fontWeight = FontWeight.Bold,
+            )
+            Text(
+                text = stringResource(R.string.invite_friends_body),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(18.dp))
+                .clickable(enabled = referralLink != null) {
+                    val message = context.getString(R.string.invite_friends_share_message, requireNotNull(referralLink))
+                    val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                        type = "text/plain"
+                        putExtra(Intent.EXTRA_TEXT, message)
+                    }
+                    context.startActivity(Intent.createChooser(sendIntent, context.getString(R.string.invite_a_friend)))
+                },
+            color = MaterialTheme.colorScheme.primary,
+            shape = RoundedCornerShape(18.dp),
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 17.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Center,
+            ) {
+                Icon(SfIcons.Share, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary)
+                Text(
+                    text = stringResource(R.string.invite_friends_share),
+                    modifier = Modifier.padding(start = 10.dp),
+                    color = MaterialTheme.colorScheme.onPrimary,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
+        }
+
+        SettingsGroup(footer = stringResource(R.string.invite_friends_link_pending_note)) {
+            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = stringResource(R.string.invite_friends_link_title),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                Text(
+                    text = referralLink ?: stringResource(R.string.invite_friends_link_pending),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                TextButton(
+                    onClick = {
+                        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                        clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Audify invite link", referralLink))
+                        Toast.makeText(context, R.string.invite_friends_copied, Toast.LENGTH_SHORT).show()
+                    },
+                    enabled = referralLink != null,
+                ) {
+                    Text(stringResource(R.string.invite_friends_copy))
+                }
+            }
+        }
+    }
+}
+
 /**
  * The groups of Settings that are pages of their own, in the order the main
  * page lists them. Account, Listen Together and Audio quality aren't here:
  * they stay on the main page, where they always were.
  */
 enum class SettingsCategory(@param:StringRes val title: Int) {
+    INVITE_FRIENDS(R.string.invite_a_friend),
     DOWNLOADS(R.string.downloads),
     PLAYBACK(R.string.playback),
     APPEARANCE(R.string.appearance),
@@ -4973,6 +5179,7 @@ enum class SettingsCategory(@param:StringRes val title: Int) {
 
     val icon: ImageVector
         get() = when (this) {
+            INVITE_FRIENDS -> Icons.Rounded.Groups
             DOWNLOADS -> Icons.Rounded.Download
             PLAYBACK -> Icons.Rounded.SmartDisplay
             APPEARANCE -> Icons.Rounded.Brightness4
@@ -5539,6 +5746,7 @@ private fun IosConfirmDialog(
 @Composable
 private fun SettingsCategoryList(onOpen: (SettingsCategory) -> Unit) {
     val categories = listOf(
+        SettingsCategory.INVITE_FRIENDS,
         SettingsCategory.DOWNLOADS,
         SettingsCategory.PLAYBACK,
         SettingsCategory.APPEARANCE,

@@ -12,8 +12,14 @@ import android.content.pm.PackageManager
  * the user sees the actual installed icon variant. The first two keep yesterday's
  * alias names so a choice made before the update stays enabled.
  */
-enum class AppIcon(val alias: String, val iconRes: Int, val labelRes: Int, val previewRes: Int? = null) {
-    Default("LauncherDefault", R.mipmap.ic_launcher, R.string.app_icon_default),
+enum class AppIcon(
+    val alias: String,
+    val iconRes: Int,
+    val labelRes: Int,
+    val previewRes: Int? = null,
+    val manifestEnabled: Boolean = false,
+) {
+    Default("LauncherDefault", R.mipmap.ic_launcher, R.string.app_icon_default, manifestEnabled = true),
     LiquidGlass("LauncherGlassLight", R.mipmap.ic_liquid_glass, R.string.app_icon_liquid_glass),
     Ocean("LauncherOcean", R.mipmap.ic_launcher_ocean, R.string.app_icon_ocean),
     Sunset("LauncherSunset", R.mipmap.ic_launcher_sunset, R.string.app_icon_sunset),
@@ -32,18 +38,29 @@ enum class AppIcon(val alias: String, val iconRes: Int, val labelRes: Int, val p
         ComponentName(context.packageName, "${context.packageName}.$alias")
 
     companion object {
+        private const val KEY_REPAIRED_VERSION = "launcher_repaired_version"
+
         /**
          * Icons that were removed leave no alias to enable. If one of them was
          * the pick and Default had been switched off, no launcher entry would be
          * left on the home screen: bring Default back.
          */
+        /** Reconcile launcher aliases once per installed app version at startup. */
+        fun repairLauncherOnAppUpdate(context: Context) {
+            val repairPrefs = context.getSharedPreferences("audify_app_icon", Context.MODE_PRIVATE)
+            if (repairPrefs.getInt(KEY_REPAIRED_VERSION, -1) == BuildConfig.VERSION_CODE) return
+            repairLauncher(context)
+            repairPrefs.edit().putInt(KEY_REPAIRED_VERSION, BuildConfig.VERSION_CODE).apply()
+        }
+
+        /** Explicit repair always checks the current PackageManager state. */
         fun repairLauncher(context: Context) {
             val pm = context.packageManager
             val enabled = entries.filter { icon ->
                 runCatching {
                     isLauncherComponentEnabled(
                         overrideState = pm.getComponentEnabledSetting(icon.component(context)),
-                        manifestEnabled = pm.getActivityInfo(icon.component(context), 0).enabled,
+                        manifestEnabled = icon.manifestEnabled,
                     )
                 }.getOrDefault(false)
             }

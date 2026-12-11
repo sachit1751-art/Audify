@@ -71,6 +71,16 @@ Project: AUDIFY
   <string name="updates">Updates</string>
   <string name="settings_privacy_data" translatable="false">Privacy &amp; data</string>
   <string name="about" translatable="false">About</string>
+  <string name="invite_a_friend">Invite a friend</string>
+  <string name="invite_friends_headline">Good music is better shared.</string>
+  <string name="invite_friends_body">Bring your friends to Audify. Discover music, listen together, and enjoy an ad-free experience.</string>
+  <string name="invite_friends_share">Share Audify with a friend</string>
+  <string name="invite_friends_link_title">Your referral link</string>
+  <string name="invite_friends_link_pending">Your personal invite link will appear here.</string>
+  <string name="invite_friends_link_pending_note">Referral sharing will be enabled as soon as the invite link is configured.</string>
+  <string name="invite_friends_copy">Copy link</string>
+  <string name="invite_friends_copied">Invite link copied</string>
+  <string name="invite_friends_share_message">Try Audify for music discovery and ad-free listening: %1$s</string>
 
 
 

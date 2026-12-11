@@ -2251,16 +2251,27 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         homeCacheHydrationJob?.cancel()
         homeCacheHydrationJob = if (spotifyHome) null else viewModelScope.launch(Dispatchers.IO) {
             val cached = catalogCache.read(catalogCacheAccount(), "home", HOME_CACHE_TTL_MS)
+            val hydrated = cached?.let { entry ->
+                withContext(Dispatchers.Default) {
+                    val shelves = filterExplicitHomeShelves(CatalogCacheCodec.readShelves(entry.payload))
+                    Triple(
+                        shelves,
+                        shelves.map { it.title.lowercase(Locale.ROOT) },
+                        shelves.asSequence().flatMap { it.items.asSequence() }
+                            .mapNotNull { it.videoId }.toSet(),
+                    )
+                }
+            }
             withContext(kotlinx.coroutines.Dispatchers.Main.immediate) {
                 if (identity == listenerKey() && generation == homeLoadGeneration.get() &&
                     _home.value is UiState.Loading && cached != null
                 ) {
-                    val shelves = filterExplicitHomeShelves(CatalogCacheCodec.readShelves(cached.payload))
+                    val (shelves, titles, videoIds) = hydrated ?: return@withContext
                     if (shelves.isNotEmpty()) {
                         homeSeenTitles.clear()
-                        homeSeenTitles.addAll(shelves.map { it.title.lowercase(Locale.ROOT) })
+                        homeSeenTitles.addAll(titles)
                         homeSeenVideoIds.clear()
-                        shelves.flatMap { it.items }.mapNotNull { it.videoId }.forEach(homeSeenVideoIds::add)
+                        homeSeenVideoIds.addAll(videoIds)
                         _home.value = UiState.Success(shelves)
                     }
                 }
@@ -2317,7 +2328,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             val coreFeed = launch {
                 try {
-                    homeCacheHydrationJob?.join()
+                    // Cache hydration is opportunistic, never a prerequisite
+                    // for the network feed. If storage is slow, the primary
+                    // request must still start immediately; the hydration job
+                    // already checks that Home is Loading before publishing.
                     if (!isCurrentHomeLoad(identity, generation)) return@launch
                     val primary = YtMusicRepository.home().getOrNull()
                     if (!isCurrentHomeLoad(identity, generation)) return@launch
@@ -2512,20 +2526,27 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private fun isCurrentHomeLoad(identity: String?, generation: Long) =
         identity == listenerKey() && generation == homeLoadGeneration.get()
 
-    private fun publishHomeShelves(
+    private suspend fun publishHomeShelves(
         shelves: List<HomeShelf>,
         prepend: Boolean = false,
         prioritize: Boolean = false,
     ) {
-        val visibleShelves = filterExplicitHomeShelves(shelves)
-        val variedShelves = diversifyHomeShelves(varyHomeFeed(visibleShelves, homeSessionSeed)).map { shelf ->
-            diversifyHomeShelf(shelf, homeSessionSeed xor shelf.title.hashCode().toLong())
+        // Filtering, seeded shuffling, artist diversification and freshness
+        // ordering are CPU work. Keep them off the Main dispatcher used by
+        // viewModelScope so incoming shelves do not compete with frame work.
+        val sessionSeed = homeSessionSeed
+        val previousSessionIds = homePreviousSessionVideoIds.toSet()
+        val freshnessOrderedShelves = withContext(Dispatchers.Default) {
+            val visibleShelves = filterExplicitHomeShelves(shelves)
+            val variedShelves = diversifyHomeShelves(varyHomeFeed(visibleShelves, sessionSeed)).map { shelf ->
+                diversifyHomeShelf(shelf, sessionSeed xor shelf.title.hashCode().toLong())
+            }
+            val (history, discovery) = variedShelves.partition { shelf ->
+                shelf.title.equals("Recents", ignoreCase = true) ||
+                    shelf.title.equals("Recently played", ignoreCase = true)
+            }
+            history + prioritizeFreshHomeTracks(discovery, previousSessionIds)
         }
-        val (history, discovery) = variedShelves.partition { shelf ->
-            shelf.title.equals("Recents", ignoreCase = true) ||
-                shelf.title.equals("Recently played", ignoreCase = true)
-        }
-        val freshnessOrderedShelves = history + prioritizeFreshHomeTracks(discovery, homePreviousSessionVideoIds)
         val existing = (_home.value as? UiState.Success)?.data.orEmpty()
 
         if (prioritize) {
@@ -2638,18 +2659,6 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         homePreviousSessionVideoIds.addAll(homeSeenVideoIds)
         homeSessionSeed = refreshSeed
         _homeLoadingMore.value = false
-        // Refresh the same supplemental browse shelves that are loaded on a
-        // cold Home open. Previously pull-to-refresh updated only the primary
-        // feed and Recents, leaving New releases / Explore recommendations
-        // stale until the next full app load.
-        val supplements = YtMusicRepository.HOME_SUPPLEMENT_BROWSE_IDS.map { browseId ->
-            async { YtMusicRepository.homeSupplement(browseId).getOrNull().orEmpty() }
-        }
-        val recent = if (_signedIn.value && !AppSettings.hideHomeRecents.value) {
-            async { YtMusicRepository.homeRecentlyPlayed() }
-        } else {
-            null
-        }
         // Top Picks keeps to its hour; a pull refreshes the feed, not the
         // picks, unless the hour has already turned over.
         val primary = YtMusicRepository.home().getOrNull()
@@ -2658,6 +2667,19 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             YtMusicRepository.homeFallback("${YtMusicRepository.HOME_FALLBACK_TOKEN_PREFIX}0").getOrNull()
         } else {
             primary
+        }
+        // The personalised feed is the refresh's critical path. Start optional
+        // history and browse requests only after it has returned, matching the
+        // cold-load priority and avoiding a burst of competing requests.
+        val supplements = if (feed != null) {
+            YtMusicRepository.HOME_SUPPLEMENT_BROWSE_IDS.map { browseId ->
+                async { YtMusicRepository.homeSupplement(browseId).getOrNull().orEmpty() }
+            }
+        } else emptyList()
+        val recent = if (feed != null && _signedIn.value && !AppSettings.hideHomeRecents.value) {
+            async { YtMusicRepository.homeRecentlyPlayed() }
+        } else {
+            null
         }
         val recentShelf = recent?.await()?.getOrNull()
         val refreshedSupplementShelves = supplements.flatMap { request ->
@@ -2673,18 +2695,26 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         homeSeenTitles.clear()
         homeSeenVideoIds.clear()
         homeSeenContinuationTokens.clear()
-        val refreshedShelves = mergeDuplicateHomeCredits(feed.shelves + refreshedSupplementShelves)
-        val varied = diversifyHomeShelves(varyHomeFeed(refreshedShelves, refreshSeed)).map { shelf ->
-            diversifyHomeShelf(shelf, refreshSeed xor shelf.title.hashCode().toLong())
+        val previousSessionIds = homePreviousSessionVideoIds.toSet()
+        val (shelves, seenVideoIds, seenTitles) = withContext(Dispatchers.Default) {
+            val refreshedShelves = mergeDuplicateHomeCredits(feed.shelves + refreshedSupplementShelves)
+            val varied = diversifyHomeShelves(varyHomeFeed(refreshedShelves, refreshSeed)).map { shelf ->
+                diversifyHomeShelf(shelf, refreshSeed xor shelf.title.hashCode().toLong())
+            }
+            val (history, discovery) = varied.partition { shelf ->
+                shelf.title.equals("Recents", ignoreCase = true) ||
+                    shelf.title.equals("Recently played", ignoreCase = true)
+            }
+            val freshnessOrdered = history + prioritizeFreshHomeTracks(discovery, previousSessionIds)
+            val localSeenVideoIds = mutableSetOf<String>()
+            val localSeenTitles = mutableSetOf<String>()
+            val unique = deduplicateHomeTracks(mergeDuplicateHomeCredits(freshnessOrdered), localSeenVideoIds)
+                .filter { localSeenTitles.add(it.title.lowercase(Locale.ROOT)) }
+            Triple(filterExplicitHomeShelves(unique), localSeenVideoIds, localSeenTitles)
         }
-        val (history, discovery) = varied.partition { shelf ->
-            shelf.title.equals("Recents", ignoreCase = true) ||
-                shelf.title.equals("Recently played", ignoreCase = true)
-        }
-        val freshnessOrdered = history + prioritizeFreshHomeTracks(discovery, homePreviousSessionVideoIds)
-        val shelves = deduplicateHomeTracks(mergeDuplicateHomeCredits(freshnessOrdered), homeSeenVideoIds)
-            .filter { homeSeenTitles.add(it.title.lowercase(Locale.ROOT)) }
-        _home.value = UiState.Success(filterExplicitHomeShelves(shelves))
+        homeSeenVideoIds.addAll(seenVideoIds)
+        homeSeenTitles.addAll(seenTitles)
+        _home.value = UiState.Success(shelves)
 
         // Recents is prepended after the feed settles so its slot stays stable.
         val leadingShelves = listOfNotNull(recentShelf)

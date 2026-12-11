@@ -1137,15 +1137,25 @@ private fun androidx.compose.foundation.lazy.LazyListScope.itemsIndexedShelves(
     // 1.9.3 places Find Your Mood immediately after Quick Picks.
     val moodAt = ordered.indexOfFirst { isQuickPicksShelf(it.title) }
         .takeIf { it >= 0 }?.plus(1) ?: ordered.size
+    val stableShelfKeys = java.util.IdentityHashMap<HomeShelf, String>().apply {
+        val occurrences = HashMap<String, Int>()
+        ordered.forEach { shelf ->
+            val baseKey = homeShelfKey(shelf)
+            val occurrence = occurrences[baseKey] ?: 0
+            occurrences[baseKey] = occurrence + 1
+            put(shelf, if (occurrence == 0) baseKey else "$baseKey:$occurrence")
+        }
+    }
     fun shelfItem(index: Int, shelf: HomeShelf) {
         if (recentsPending && shelf.items.isEmpty() && shelf.title == RECENTS_TITLE) {
             recentlyPlayedSkeleton()
             return
         }
-        item(key = homeShelfKey(shelf) + index, contentType = shelf.layout) {
+        val shelfKey = stableShelfKeys[shelf] ?: homeShelfKey(shelf)
+        item(key = shelfKey, contentType = shelf.layout) {
             Column(
                 modifier = Modifier.fillMaxWidth().revealOnAppear(
-                    key = "home:${homeShelfKey(shelf)}:$index",
+                    key = "home:$shelfKey",
                     seenState = revealSeenState,
                     enabled = revealEnabled,
                 ),

@@ -258,6 +258,10 @@ internal fun AndroidCanvasArtworkPlayer(
     val currentPresentationAlpha by rememberUpdatedState(presentationAlpha)
     val currentPausedForTransition by rememberUpdatedState(pausedForTransition)
     val reportAspect by rememberUpdatedState(onAspectRatioChanged)
+    // Frame capture can outlive several recompositions (the periodic mesh
+    // sampler in particular). Keep its destination current without restarting
+    // the sampling loop whenever surrounding player UI state changes.
+    val reportFrame by rememberUpdatedState(onFrameCaptured)
     val currentStartPositionMs by rememberUpdatedState(startPositionMs)
     val currentResumeDelayMs by rememberUpdatedState(resumeDelayMs)
     val reportResumed by rememberUpdatedState(onResumed)
@@ -408,7 +412,12 @@ internal fun AndroidCanvasArtworkPlayer(
         val view = textureView
         if (!rendered || view == null) return@LaunchedEffect
         val position = player.currentPosition
-        val still = view.copyStill(player.videoSize, clipAspect, contentMode, alignPortraitTop)
+        val still = view.copyStill(
+            player.videoSize,
+            clipAspect,
+            currentContentMode,
+            currentAlignPortraitTop,
+        )
         if (still != null) gate.holdingStill = true
         Log.d(TAG, "still captured: ${still?.let { "${it.width}x${it.height}" }} at $position")
         reportStill(still?.asImageBitmap(), position)
@@ -426,8 +435,8 @@ internal fun AndroidCanvasArtworkPlayer(
             val live = view.copyStill(
                 player.videoSize,
                 clipAspect,
-                contentMode,
-                alignPortraitTop,
+                currentContentMode,
+                currentAlignPortraitTop,
                 LIVE_STILL_MAX_SIDE,
             ) ?: continue
             reportStill(live.asImageBitmap(), player.currentPosition)
@@ -466,7 +475,7 @@ internal fun AndroidCanvasArtworkPlayer(
         val bitmap = view.captureAt(frameCapturePx, clipAspect, contentMode, alignPortraitTop)
         if (bitmap != null) {
             Log.d(TAG, "frame captured after rendered=true, size=${bitmap.width}x${bitmap.height}")
-            onFrameCaptured(bitmap.asImageBitmap())
+            reportFrame(bitmap.asImageBitmap())
         } else {
             Log.w(TAG, "frame capture returned null after rendered=true")
         }
@@ -488,7 +497,7 @@ internal fun AndroidCanvasArtworkPlayer(
             val bitmap = view.captureAt(frameCapturePx, clipAspect, contentMode, alignPortraitTop)
             if (bitmap != null) {
                 Log.d(TAG, "periodic frame captured, size=${bitmap.width}x${bitmap.height}")
-                onFrameCaptured(bitmap.asImageBitmap())
+                reportFrame(bitmap.asImageBitmap())
             } else {
                 Log.w(TAG, "periodic frame capture returned null")
             }

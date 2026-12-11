@@ -170,12 +170,27 @@ fun LibraryScreen(
     // A pin can name an account playlist or one kept on this device (a Spotify
     // import), and the second kind lives on the On Device shelf, not the
     // account's Playlists shelf, so both are searched.
-    val pinnedItems = pinnedPlaylists.mapNotNull { id ->
-        playlistItems.firstOrNull { it.browseId == id }
-            ?: deviceItems.firstOrNull { it.browseId == id }
-            ?: smartPlaylistItems.firstOrNull { it.browseId == id }
-            ?: pinnedExtraItems.firstOrNull { it.browseId == id }
-    }.filterNot { it.browseId == YtMusicRepository.LIKED_MUSIC }
+    val pinnedItems = remember(
+        pinnedPlaylists,
+        playlistItems,
+        deviceItems,
+        smartPlaylistItems,
+        pinnedExtraItems,
+    ) {
+        // Build one lookup rather than rescanning every shelf for every pin.
+        // Preserve the original source priority: account, device, smart, extra.
+        val itemsByBrowseId = buildMap {
+            listOf(playlistItems, deviceItems, smartPlaylistItems, pinnedExtraItems)
+                .forEach { items ->
+                    items.forEach { item ->
+                        val id = item.browseId
+                        if (id != null && id !in this) put(id, item)
+                    }
+                }
+        }
+        pinnedPlaylists.mapNotNull(itemsByBrowseId::get)
+            .filterNot { it.browseId == YtMusicRepository.LIKED_MUSIC }
+    }
     PullToRefresh(
         refreshing = refreshing,
         onRefresh = onRefresh,

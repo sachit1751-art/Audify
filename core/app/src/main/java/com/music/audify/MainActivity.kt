@@ -970,14 +970,18 @@ private fun AudifyApp(
     LaunchedEffect(homeState, hiddenHomePlaylists.keys) {
         val hiddenIds = hiddenHomePlaylists.keys
         if (hiddenIds.isNotEmpty()) {
-            (homeState as? UiState.Success)?.data.orEmpty().asSequence()
-                .flatMap { it.items.asSequence() }
-                .filter { it.browseId in hiddenIds && it.videoId == null }
-                .forEach { item ->
-                    item.browseId?.let { id ->
-                        AppSettings.updateHiddenHomePlaylistMetadata(id, item.title, item.subtitle, item.thumbnailUrl)
+            val metadata = withContext(Dispatchers.Default) {
+                (homeState as? UiState.Success)?.data.orEmpty().asSequence()
+                    .flatMap { it.items.asSequence() }
+                    .filter { it.browseId in hiddenIds && it.videoId == null }
+                    .mapNotNull { item ->
+                        item.browseId?.let { id ->
+                            id to AppSettings.HiddenHomePlaylist(item.title, item.subtitle, item.thumbnailUrl)
+                        }
                     }
-                }
+                    .toMap()
+            }
+            AppSettings.updateHiddenHomePlaylistMetadata(metadata)
         }
     }
     val hideHomeMoods by AppSettings.hideHomeMoods.collectAsStateWithLifecycle()
