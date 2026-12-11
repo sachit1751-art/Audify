@@ -214,22 +214,11 @@ class AudifyApplication : Application(), SingletonImageLoader.Factory {
         // one to hand — see SpotifyToken's doc for why.
         SpotifyToken.init(this)
         com.music.audify.data.spotify.SpotifyOps.init(this)
-        // A sideloaded update is just a new APK over the old one, so app data —
-        // including whatever the old build left in the image cache — survives
-        // it untouched. Wipe that on the first launch of a higher versionCode so
-        // a format change between builds can't serve stale bytes.
-        //
-        // The song cache is deliberately *not* wiped here any more. It is the
-        // Cached songs folder and what plays offline, and clearing it on every
-        // update is what made the whole folder disappear overnight whenever a
-        // new build was installed. A build that really does change its keys or
-        // its bytes says so through AudioCache's own cache format instead.
-        if (AppSettings.consumeVersionUpdate(BuildConfig.VERSION_CODE)) {
-            SingletonImageLoader.get(this).let { loader ->
-                loader.memoryCache?.clear()
-                loader.diskCache?.clear()
-            }
-        }
+        // Keep the install-version marker used by onboarding migration. Do not
+        // clear Coil's memory/disk caches on ordinary updates: doing so here
+        // performs disk I/O during Application startup and forces every cover
+        // to be fetched and decoded again after each version bump.
+        AppSettings.consumeVersionUpdate(BuildConfig.VERSION_CODE)
         // Initialize LastFM with saved settings if available
         initLastfm()
         // The public "apps open right now" count; see Presence.
