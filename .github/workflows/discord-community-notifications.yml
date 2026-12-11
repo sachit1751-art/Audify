@@ -1,0 +1,95 @@
+name: Discord Community Notifications
+
+on:
+  release:
+    types: [published]
+  issues:
+    types: [opened, closed, reopened]
+  pull_request:
+    types: [opened, closed, reopened, ready_for_review]
+
+permissions:
+  contents: read
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Send event to the Audify Discord community
+        shell: bash
+        env:
+          DISCORD_RELEASES_WEBHOOK: ${{ secrets.DISCORD_RELEASES_WEBHOOK }}
+          DISCORD_ACTIVITY_WEBHOOK: ${{ secrets.DISCORD_ACTIVITY_WEBHOOK_V2 }}
+          EVENT_NAME: ${{ github.event_name }}
+          EVENT_ACTION: ${{ github.event.action }}
+          REPOSITORY: ${{ github.repository }}
+          RELEASE_NAME: ${{ github.event.release.name }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          RELEASE_URL: ${{ github.event.release.html_url }}
+          RELEASE_BODY: ${{ github.event.release.body }}
+          ISSUE_TITLE: ${{ github.event.issue.title }}
+          ISSUE_URL: ${{ github.event.issue.html_url }}
+          ISSUE_BODY: ${{ github.event.issue.body }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+          PR_MERGED: ${{ github.event.pull_request.merged }}
+        run: |
+          set -euo pipefail
+
+          case "$EVENT_NAME" in
+            release)
+              WEBHOOK="$DISCORD_RELEASES_WEBHOOK"
+              TITLE="Audify release: ${RELEASE_NAME:-$RELEASE_TAG}"
+              URL="$RELEASE_URL"
+              BODY="$RELEASE_BODY"
+              ;;
+            issues)
+              WEBHOOK="$DISCORD_ACTIVITY_WEBHOOK"
+              TITLE="Issue ${EVENT_ACTION}: $ISSUE_TITLE"
+              URL="$ISSUE_URL"
+              BODY="$ISSUE_BODY"
+              ;;
+            pull_request)
+              WEBHOOK="$DISCORD_ACTIVITY_WEBHOOK"
+              if [[ "$EVENT_ACTION" == "closed" && "$PR_MERGED" == "true" ]]; then
+                TITLE="Pull request merged: $PR_TITLE"
+              else
+                TITLE="Pull request ${EVENT_ACTION}: $PR_TITLE"
+              fi
+              URL="$PR_URL"
+              BODY="$PR_BODY"
+              ;;
+            *)
+              exit 0
+              ;;
+          esac
+
+          if [[ -z "$WEBHOOK" ]]; then
+            echo "Required Discord webhook secret is missing." >&2
+            exit 1
+          fi
+
+          payload="$(jq -n \
+            --arg title "$TITLE" \
+            --arg url "$URL" \
+            --arg body "${BODY:0:3500}" \
+            --arg repo "$REPOSITORY" \
+            --arg event "$EVENT_NAME" \
+            --arg action "$EVENT_ACTION" \
+            '{
+              embeds: [{
+                title: $title,
+                url: $url,
+                description: $body,
+                color: 3447003,
+                footer: {text: $repo},
+                fields: [{name: "Event", value: ($event + " / " + $action), inline: true}]
+              }],
+              allowed_mentions: {parse: []}
+            }')"
+
+          curl --fail --silent --show-error --retry 2 --max-time 20 \
+            -H "Content-Type: application/json" \
+            --data "$payload" \
+            "$WEBHOOK"
