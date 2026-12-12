@@ -119,6 +119,8 @@ Project: AUDIFY
     <string name="radio_reason_higher_energy" translatable="false">Ranked using this track’s measured audio energy for your Energetic intent.</string>
     <string name="radio_reason_lower_energy" translatable="false">Ranked using this track’s measured audio energy for your Calm intent.</string>
     <string name="radio_reason_provider_order" translatable="false">Suggested in the provider’s original order; no matching ranking signal was available.</string>
+    <string name="radio_reason_skipped" translatable="false">You skipped this recently; it is moved down for now.</string>
+    <string name="radio_reason_listened_through" translatable="false">You listened through this recently.</string>
     <string name="layout_last_visible_row" translatable="false">At least one section must remain visible.</string>
     <string name="layout_visible_state" translatable="false">Visible</string>
     <string name="layout_hidden_state" translatable="false">Hidden</string>
@@ -152,4 +154,20 @@ Project: AUDIFY
     <string name="incognito_mode" translatable="false">Incognito mode</string>
     <string name="incognito_mode_subtitle" translatable="false">Pause local and provider history, Replay, recommendations, scrobbling and Discord presence.</string>
     <string name="incognito_mode_party_note" translatable="false">Listen Together still shares your current track and playback state with party members.</string>
+    <string name="shorts" translatable="false">Shorts</string>
+    <string name="shorts_like" translatable="false">Like</string>
+    <string name="shorts_dislike" translatable="false">Dislike</string>
+    <string name="shorts_add_to_playlist" translatable="false">Add to playlist</string>
+    <string name="shorts_save" translatable="false">Save</string>
+    <string name="shorts_share" translatable="false">Share</string>
+    <string name="shorts_open_full_track" translatable="false">Open full track</string>
+    <string name="shorts_more" translatable="false">Song info</string>
+    <string name="shorts_play" translatable="false">Play</string>
+    <string name="shorts_empty_title" translatable="false">Nothing to play yet</string>
+    <string name="shorts_empty_body" translatable="false">Shorts plays the songs from your Home feed. Open Home once so it can load, then come back.</string>
+    <string name="shorts_go_home" translatable="false">Go to Home</string>
+
+    <!-- Music Shorts tab visibility in the bottom navigation bar. -->
+    <string name="show_shorts_tab" translatable="false">Show Shorts tab</string>
+    <string name="show_shorts_tab_subtitle" translatable="false">Adds the Shorts page to the bottom navigation bar.</string>
 </resources>
