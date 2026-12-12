@@ -3586,6 +3586,7 @@ private fun AudifyApp(
                                         },
                                         onListenTogetherClick = { navigator.push(AppRoute.ListenTogether) },
                                         onPodcastsClick = { show -> navigator.push(AppRoute.Podcasts(show)) },
+                                        smartPlaylistItems = rememberSmartPlaylistShelfItems(),
                                     )
                                     TAB_EXPLORE -> {
                                         AnimatedContent(
@@ -4584,6 +4585,8 @@ private fun AudifyApp(
                 RadioRecommendationReason.HIGHER_MEASURED_ENERGY -> stringResource(R.string.radio_reason_higher_energy)
                 RadioRecommendationReason.LOWER_MEASURED_ENERGY -> stringResource(R.string.radio_reason_lower_energy)
                 RadioRecommendationReason.PROVIDER_ORDER -> stringResource(R.string.radio_reason_provider_order)
+                RadioRecommendationReason.STATS_SKIPPED -> stringResource(R.string.radio_reason_skipped)
+                RadioRecommendationReason.STATS_LISTENED_THROUGH -> stringResource(R.string.radio_reason_listened_through)
                 null -> null
             }
             SongActionsMenu(
