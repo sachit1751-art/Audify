@@ -365,6 +365,7 @@ fun SongActionsMenu(
                     RadioListeningIntent.OFF -> R.string.radio_intent_off
                     RadioListeningIntent.FAMILIAR -> R.string.radio_intent_familiar
                     RadioListeningIntent.DISCOVERY -> R.string.radio_intent_discovery
+                    RadioListeningIntent.SMART_SHUFFLE -> R.string.radio_intent_smart_shuffle
                     RadioListeningIntent.ENERGETIC -> R.string.radio_intent_energetic
                     RadioListeningIntent.CALM -> R.string.radio_intent_calm
                 },
@@ -374,6 +375,7 @@ fun SongActionsMenu(
                     RadioListeningIntent.OFF -> R.string.radio_intent_off_description
                     RadioListeningIntent.FAMILIAR -> R.string.radio_intent_familiar_description
                     RadioListeningIntent.DISCOVERY -> R.string.radio_intent_discovery_description
+                    RadioListeningIntent.SMART_SHUFFLE -> R.string.radio_intent_smart_shuffle_description
                     RadioListeningIntent.ENERGETIC -> R.string.radio_intent_energetic_description
                     RadioListeningIntent.CALM -> R.string.radio_intent_calm_description
                 },

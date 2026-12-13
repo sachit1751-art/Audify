@@ -9,11 +9,12 @@ import com.music.audify.playback.EqualizerProcessor
 import com.music.audify.playback.LoudnessProcessor
 import com.music.audify.playback.SpatialAudioProcessor
 import com.music.audify.playback.TransitionFilterProcessor
+import com.music.audify.playback.sing.VocalStemProcessor
 
 /**
  * Composite DSP chain executing Audify's custom audio processors in their canonical sequence:
  *
- * AudioBlock(Float32) -> SpatialAudioProcessor -> VocalReductionProcessor -> EqualizerProcessor
+ * AudioBlock(Float32) -> SpatialAudioProcessor -> VocalStemProcessor -> EqualizerProcessor
  *   -> TransitionFilterProcessor -> LoudnessProcessor -> AudioBlock(Float32)
  *
  * Operates purely on in-place Float32 audio blocks without intermediate fixed-point quantization,
@@ -39,7 +40,7 @@ class DspChain(
     val equalizer: EqualizerProcessor = EqualizerProcessor(),
     val transition: TransitionFilterProcessor = TransitionFilterProcessor(),
     val loudness: LoudnessProcessor = LoudnessProcessor(),
-    val vocalReduction: VocalReductionProcessor = VocalReductionProcessor(),
+    val vocalReduction: VocalStemProcessor? = null,
     private val onAudioLevels: ((AudioVisualizerFrame) -> Unit)? = null,
     private val isAudible: () -> Boolean = { true },
     private val isVisualizerVisible: () -> Boolean = { true },
@@ -57,7 +58,7 @@ class DspChain(
         equalizer.configure(sampleRate, channelCount)
         transition.configure(sampleRate, channelCount)
         loudness.configure(sampleRate, channelCount)
-        vocalReduction.configure(sampleRate, channelCount)
+        vocalReduction?.configure(sampleRate, channelCount)
     }
 
     /** A new track has begun gaplessly on this sink; see [LoudnessProcessor.onStreamBoundary]. */
@@ -78,7 +79,7 @@ class DspChain(
                     val sr = currentSampleRate
                     val spatialOn = spatial.enabled
                     val eqOn = equalizer.isEnabled
-                    val karaokeOn = vocalReduction.strength > 0f
+                    val karaokeOn = vocalReduction?.enabled == true
                     val transitionOn = transition.isFiltering
                     Log.d(
                         TAG,
@@ -91,7 +92,7 @@ class DspChain(
         }
 
         spatial.process(block)
-        vocalReduction.process(block)
+        vocalReduction?.process(block)
         equalizer.process(block)
         transition.process(block)
         // The equaliser leaves its overs in place for the stages after it to
@@ -117,7 +118,7 @@ class DspChain(
         equalizer.flush()
         transition.flush()
         loudness.flush()
-        vocalReduction.flush()
+        vocalReduction?.flush()
         clearSpectrum()
     }
 
@@ -127,7 +128,7 @@ class DspChain(
         equalizer.reset()
         transition.reset()
         loudness.reset()
-        vocalReduction.reset()
+        vocalReduction?.reset()
         spectrumWorker?.close()
         visualizerWasVisible = false
         if (isAudible()) onAudioLevels?.invoke(AudioVisualizerFrame())

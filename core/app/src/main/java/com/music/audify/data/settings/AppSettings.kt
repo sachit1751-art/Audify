@@ -784,9 +784,9 @@ object AppSettings {
     /** The manual tab's seven gains, in decibels, low to high. */
     val equalizerBands = MutableStateFlow(EqualizerPreset.FLAT.bands)
 
-    /** Stereo centre reduction; not source separation and intentionally bypassed outside stereo PCM. */
+    /** On-device Spleeter vocal separation. The preference key is retained for existing installs. */
     val karaokeMode = MutableStateFlow(false)
-    /** Amount of centre-channel attenuation used by Karaoke Mode (0..1). */
+    /** Amount of separated vocal stem removed by AI Sing (0..1); retained setting key preserves upgrades. */
     val karaokeStrength = MutableStateFlow(0.85f)
 
     /**

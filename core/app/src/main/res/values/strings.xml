@@ -26,8 +26,8 @@ Project: AUDIFY
   <string name="music_samples_credit" translatable="false">Samples: %1$s</string>
   <string name="music_samples_load_more" translatable="false">Check more tracks</string>
   <string name="music_samples_partial_error" translatable="false">Some track credits could not be loaded. You can retry the scan.</string>
-  <string name="karaoke_mode" translatable="false">Karaoke mode</string>
-  <string name="karaoke_mode_subtitle" translatable="false">Reduces centred vocals on stereo PCM. Centred instruments may also be reduced; mono, surround and bit-perfect playback bypass it. This is not vocal isolation.</string>
+  <string name="karaoke_mode" translatable="false">AI vocal separation</string>
+  <string name="karaoke_mode_subtitle" translatable="false">Uses on-device Spleeter AI to separate and remove vocals. Downloads about 36 MB of models once, then prepares each track locally.</string>
   <string name="data_usage" translatable="false">Data usage</string>
   <string name="data_usage_subtitle" translatable="false">Measured network bytes for all Audify processes since device boot</string>
   <string name="data_usage_since_boot" translatable="false">Since the last device reboot</string>
@@ -1591,4 +1591,6 @@ Project: AUDIFY
     <string name="spotify_import_button" translatable="false">Import</string>
     <string name="spotify_import_none" translatable="false">None of those songs were found on YouTube Music.</string>
     <string name="spotify_import_unmatched" translatable="false">%1$d songs were not found on YouTube Music</string>
+    <string name="radio_intent_smart_shuffle">Smart Shuffle</string>
+    <string name="radio_intent_smart_shuffle_description">Mixes in relevant new discoveries while keeping your listening flow varied.</string>
 </resources>

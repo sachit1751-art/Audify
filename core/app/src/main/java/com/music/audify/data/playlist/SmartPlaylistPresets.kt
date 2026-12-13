@@ -21,6 +21,7 @@ enum class SmartPlaylistPreset(
     REDISCOVER("Rediscover", "Not played in 30 days", "On repeat later"),
     NEW("New", "Added in 30 days", "New additions"),
     TOP("Top", "Your most played", "Most played"),
+    DAILY_MIX("Daily Mix", "Personalized from your listening", "Daily Mix"),
     ;
 
     /** [definition] with this preset's rules in place and other filters cleared. */
@@ -32,6 +33,7 @@ enum class SmartPlaylistPreset(
                 REDISCOVER -> clean.copy(notPlayedWithinDays = 30, sortBy = SmartPlaylistSort.MOST_PLAYED)
                 NEW -> clean.copy(addedWithinDays = 30, sortBy = SmartPlaylistSort.RECENTLY_ADDED)
                 TOP -> clean.copy(sortBy = SmartPlaylistSort.MOST_PLAYED)
+                DAILY_MIX -> clean.copy(personalized = true, sortBy = SmartPlaylistSort.MOST_PLAYED, maxTracks = 60)
             }
         }
 }
@@ -45,6 +47,7 @@ fun SmartPlaylistDefinition.withoutFilters(): SmartPlaylistDefinition = copy(
     notPlayedWithinDays = null,
     minimumPlays = null,
     sortBy = SmartPlaylistSort.LIBRARY_ORDER,
+    personalized = false,
 )
 
 /** True when [definition] carries exactly the rules [preset] would write. */
@@ -59,6 +62,7 @@ private fun SmartPlaylistDefinition.filterSignature(): List<Any?> = listOf(
     notPlayedWithinDays,
     minimumPlays,
     sortBy,
+    personalized,
 )
 
 /**

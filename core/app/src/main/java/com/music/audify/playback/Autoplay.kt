@@ -118,6 +118,7 @@ enum class RadioListeningIntent {
     OFF,
     FAMILIAR,
     DISCOVERY,
+    SMART_SHUFFLE,
     ENERGETIC,
     CALM,
     ;
@@ -200,7 +201,8 @@ internal fun orderForListeningIntent(
             RadioListeningIntent.OFF -> null
             RadioListeningIntent.FAMILIAR -> artistKeys(song).takeIf { it.isNotEmpty() }
                 ?.let { keys -> if (keys.any { it in familiarArtists }) 1.0 else 0.0 }
-            RadioListeningIntent.DISCOVERY -> artistKeys(song).takeIf { it.isNotEmpty() }
+            RadioListeningIntent.DISCOVERY,
+            RadioListeningIntent.SMART_SHUFFLE -> artistKeys(song).takeIf { it.isNotEmpty() }
                 ?.let { keys -> if (keys.none { it in familiarArtists }) 1.0 else 0.0 }
             RadioListeningIntent.ENERGETIC,
             RadioListeningIntent.CALM,
@@ -219,6 +221,7 @@ internal fun orderForListeningIntent(
     val knownOrder = when (intent) {
         RadioListeningIntent.FAMILIAR,
         RadioListeningIntent.DISCOVERY,
+        RadioListeningIntent.SMART_SHUFFLE,
         RadioListeningIntent.ENERGETIC,
         -> compareByDescending<Triple<Int, Song, Double>> { it.third }
         RadioListeningIntent.CALM -> compareBy<Triple<Int, Song, Double>> { it.third }
@@ -272,7 +275,8 @@ internal fun explainListeningIntentCandidate(
         RadioListeningIntent.FAMILIAR -> if (candidateArtists.any { it in knownArtists }) {
             RadioRecommendationReason.FAMILIAR_ARTIST
         } else RadioRecommendationReason.PROVIDER_ORDER
-        RadioListeningIntent.DISCOVERY -> if (candidateArtists.isNotEmpty() && candidateArtists.none { it in knownArtists }) {
+        RadioListeningIntent.DISCOVERY,
+        RadioListeningIntent.SMART_SHUFFLE -> if (candidateArtists.isNotEmpty() && candidateArtists.none { it in knownArtists }) {
             RadioRecommendationReason.NEW_ARTIST
         } else RadioRecommendationReason.PROVIDER_ORDER
         RadioListeningIntent.ENERGETIC,

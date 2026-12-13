@@ -65,6 +65,20 @@ class RadioListeningIntentTest {
     }
 
     @Test
+    fun smartShufflePrioritizesFreshArtistsAndPreservesProviderOrderForUnknowns() {
+        val known = song("known", "Known Artist")
+        val fresh = song("fresh", "Fresh Artist")
+        val ordered = orderForListeningIntent(
+            RadioListeningIntent.SMART_SHUFFLE,
+            seed = song("seed", "Known Artist"),
+            existing = listOf(song("played", "Known Artist")),
+            candidates = listOf(known, fresh),
+            analysisOf = { null },
+        )
+        assertEquals(listOf(fresh, known), ordered)
+    }
+
+    @Test
     fun diversityBreaksTiesWithoutOverridingTheIntentScore() {
         val firstA = song("a1", "Artist A")
         val secondA = song("a2", "Artist A")
@@ -190,7 +204,8 @@ class RadioListeningIntentTest {
     fun intentCycleIncludesAnExplicitOffState() {
         assertEquals(RadioListeningIntent.FAMILIAR, RadioListeningIntent.OFF.next())
         assertEquals(RadioListeningIntent.DISCOVERY, RadioListeningIntent.FAMILIAR.next())
-        assertEquals(RadioListeningIntent.ENERGETIC, RadioListeningIntent.DISCOVERY.next())
+        assertEquals(RadioListeningIntent.SMART_SHUFFLE, RadioListeningIntent.DISCOVERY.next())
+        assertEquals(RadioListeningIntent.ENERGETIC, RadioListeningIntent.SMART_SHUFFLE.next())
         assertEquals(RadioListeningIntent.CALM, RadioListeningIntent.ENERGETIC.next())
         assertEquals(RadioListeningIntent.OFF, RadioListeningIntent.CALM.next())
     }

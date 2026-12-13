@@ -399,6 +399,7 @@ private fun SmartPlaylistEditorSheet(
     var notPlayedDays by remember(initial?.id) { mutableStateOf(initial?.notPlayedWithinDays?.toString().orEmpty()) }
     var minimumPlays by remember(initial?.id) { mutableStateOf(initial?.minimumPlays?.toString().orEmpty()) }
     var maxTracks by remember(initial?.id) { mutableIntStateOf(initial?.maxTracks ?: 100) }
+    var personalized by remember(initial?.id) { mutableStateOf(initial?.personalized ?: false) }
     var sortBy by remember(initial?.id) { mutableStateOf(initial?.sortBy ?: SmartPlaylistSort.MOST_PLAYED) }
     var sortMenu by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -419,7 +420,7 @@ private fun SmartPlaylistEditorSheet(
             sortBy = sortBy,
             maxTracks = maxTracks,
             paused = initial?.paused ?: false,
-            personalized = initial?.personalized ?: false,
+            personalized = personalized,
             includedSongIds = initial?.includedSongIds.orEmpty(),
         )
 
@@ -427,7 +428,7 @@ private fun SmartPlaylistEditorSheet(
     // states what the playlist will hold before it is saved.
     LaunchedEffect(
         likedOnly, excludeRecent, addedDays, playedDays, notPlayedDays,
-        minimumPlays, maxTracks, sortBy, candidates,
+        minimumPlays, maxTracks, sortBy, personalized, candidates,
     ) {
         val current = draft()
         if (SmartPlaylistEngine.validate(current) != null) {
@@ -452,6 +453,8 @@ private fun SmartPlaylistEditorSheet(
         notPlayedDays = applied.notPlayedWithinDays?.toString().orEmpty()
         minimumPlays = applied.minimumPlays?.toString().orEmpty()
         sortBy = applied.sortBy
+        personalized = applied.personalized
+        maxTracks = applied.maxTracks
         error = null
         if (title.isBlank()) title = preset.defaultTitle
     }
@@ -545,7 +548,12 @@ private fun SmartPlaylistEditorSheet(
                                 onClick = { applyPreset(SmartPlaylistPreset.TOP) },
                                 modifier = Modifier.weight(1f),
                             )
-                            Spacer(Modifier.weight(1f))
+                            PresetChip(
+                                preset = SmartPlaylistPreset.DAILY_MIX,
+                                selected = current.matchesPreset(SmartPlaylistPreset.DAILY_MIX),
+                                onClick = { applyPreset(SmartPlaylistPreset.DAILY_MIX) },
+                                modifier = Modifier.weight(1f),
+                            )
                         }
                     }
                 }

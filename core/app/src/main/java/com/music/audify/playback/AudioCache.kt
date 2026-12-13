@@ -1775,6 +1775,62 @@ object AudioCache {
     }
 
     /**
+     * Makes an exact playback rendition available to offline vocal separation.
+     * The URI is the one already selected by the player, so this never silently
+     * analyses a different source or rendition under the same song id.
+     */
+    suspend fun cacheWholeForSing(uri: Uri): Boolean = withContext(Dispatchers.IO) {
+        if (!cacheReady) return@withContext false
+        val key = keyFactory.buildCacheKey(DataSpec(uri))
+        val total = ContentMetadata.getContentLength(cache.getContentMetadata(key))
+            .takeIf { it > 0L } ?: return@withContext false
+        var position = 0L
+        while (position < total) {
+            val length = minOf(CHUNK_BYTES, total - position)
+            if (cache.getCachedBytes(key, position, length) < length) {
+                warmRange(uri, position, length)
+                if (cache.getCachedBytes(key, position, length) < length) return@withContext false
+            }
+            position += length
+        }
+        true
+    }
+
+    /** Copies only a fully cached exact rendition; never falls through to the network. */
+    suspend fun copyCachedUriToFile(uri: Uri, destination: File): Boolean = withContext(Dispatchers.IO) {
+        if (!cacheReady) return@withContext false
+        val key = keyFactory.buildCacheKey(DataSpec(uri))
+        val length = ContentMetadata.getContentLength(cache.getContentMetadata(key))
+            .takeIf { it > 0L } ?: return@withContext false
+        if (cache.getCachedBytes(key, 0L, length) < length) return@withContext false
+        val source = CacheDataSource.Factory()
+            .setCache(cache)
+            .setUpstreamDataSourceFactory(NoUpstream)
+            .setCacheKeyFactory { key }
+            .createDataSource()
+        val spec = DataSpec.Builder().setUri(uri).setKey(key).setPosition(0L).setLength(length).build()
+        try {
+            source.open(spec)
+            destination.parentFile?.mkdirs()
+            destination.outputStream().buffered().use { output ->
+                val buffer = ByteArray(COPY_BUFFER_BYTES)
+                var copied = 0L
+                while (copied < length) {
+                    currentCoroutineContext().ensureActive()
+                    val read = source.read(buffer, 0, minOf(buffer.size.toLong(), length - copied).toInt())
+                    if (read == C.RESULT_END_OF_INPUT) break
+                    output.write(buffer, 0, read)
+                    copied += read
+                }
+                if (copied != length) throw IOException("Cached rendition ended at $copied of $length bytes")
+            }
+            true
+        } finally {
+            source.close()
+        }
+    }
+
+    /**
      * Video ids whose analysis copy has already been asked for this session.
      *
      * A set, not a size: the fetch is sized once from the track's real length

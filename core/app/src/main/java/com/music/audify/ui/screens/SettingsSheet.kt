@@ -5,6 +5,7 @@ package com.music.audify.ui.screens
 import androidx.core.graphics.toColorInt
 import androidx.core.net.toUri
 import com.music.audify.ui.icons.SfIcons
+import com.music.audify.playback.sing.SingModelStore
 import com.music.audify.sharedui.resources.Res
 import com.music.audify.sharedui.resources.spotify_logo
 import com.music.audify.sharedui.resources.youtube_music_logo
@@ -369,6 +370,29 @@ fun SettingsScreen(
     val reduceAnimation by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
     val incognitoMode by AppSettings.incognitoMode.collectAsStateWithLifecycle()
     val karaokeMode by AppSettings.karaokeMode.collectAsStateWithLifecycle()
+    val singModelStore = remember(context) { SingModelStore.get(context) }
+    val backupScope = rememberCoroutineScope()
+    val singModelStates by singModelStore.states.collectAsStateWithLifecycle()
+    val singModelState = singModelStates[SingModelStore.Model.SING_MODEL] ?: SingModelStore.State.Missing
+    val singModelBytes by produceState(singModelStore.storageBytes(), singModelState) {
+        value = singModelStore.storageBytes()
+    }
+    // AI vocal separation follows the same explicit download-confirmation flow as Automix.
+    // 0 = idle, 1 = confirm download, 2 = downloading, 3 = ready, 4 = failed.
+    var singModelStep by remember { mutableIntStateOf(0) }
+    val startSingModelDownload: () -> Unit = {
+        singModelStep = 2
+        backupScope.launch { singModelStore.download(SingModelStore.Model.SING_MODEL) }
+    }
+    LaunchedEffect(singModelStep, singModelState) {
+        if (singModelStep == 2) {
+            when (singModelState) {
+                SingModelStore.State.Ready -> singModelStep = 3
+                is SingModelStore.State.Failed -> singModelStep = 4
+                else -> Unit
+            }
+        }
+    }
     val coverSlideAnimation by AppSettings.coverSlideAnimation.collectAsStateWithLifecycle()
     val coverFluidAnimation by AppSettings.coverFluidAnimation.collectAsStateWithLifecycle()
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
@@ -537,7 +561,6 @@ fun SettingsScreen(
     }
     var showPerformanceWarning by remember { mutableStateOf(false) }
     var showPerformanceConfirmation by remember { mutableStateOf(false) }
-    val backupScope = rememberCoroutineScope()
     val wallpaperMutex = remember { kotlinx.coroutines.sync.Mutex() }
     var wallpaperSelectionGeneration by remember { mutableIntStateOf(0) }
     val backupTimestamps by produceState(
@@ -1463,21 +1486,44 @@ fun SettingsScreen(
                 }
             }
             val karaokeTitle = stringResource(R.string.karaoke_mode)
-            row(karaokeTitle, "karaoke", "vocal reduction", "centre channel") {
+            row(karaokeTitle, "karaoke", "sing", "spleeter ai", "remove vocals") {
                 BypassedByBitPerfect(bitPerfectReady) {
                     SettingsRow(
                         icon = SfIcons.MusicNote,
                         title = karaokeTitle,
-                        subtitle = stringResource(R.string.karaoke_mode_subtitle),
+                        subtitle = when {
+                            karaokeMode -> stringResource(R.string.karaoke_mode_subtitle)
+                            singModelState is SingModelStore.State.Ready -> "AI model downloaded · ${formatStoredBytes(singModelBytes)} stored"
+                            else -> stringResource(R.string.karaoke_mode_subtitle)
+                        },
                         trailing = {
                             IosSwitch(
                                 checked = karaokeMode,
-                                onCheckedChange = AppSettings::setKaraokeMode,
+                                onCheckedChange = { enabled ->
+                                    when {
+                                        !enabled -> AppSettings.setKaraokeMode(false)
+                                        singModelStore.ready(SingModelStore.Model.SING_MODEL) -> AppSettings.setKaraokeMode(true)
+                                        singModelStep == 0 -> singModelStep = 1
+                                    }
+                                },
                             )
                         },
-                        onClick = { AppSettings.setKaraokeMode(!karaokeMode) },
+                        onClick = {
+                            if (karaokeMode) AppSettings.setKaraokeMode(false)
+                            else if (singModelStore.ready(SingModelStore.Model.SING_MODEL)) AppSettings.setKaraokeMode(true)
+                            else if (singModelStep == 0) singModelStep = 1
+                        },
                     )
                 }
+            }
+            if (singModelState is SingModelStore.State.Ready) {
+                TextButton(
+                    onClick = {
+                        AppSettings.setKaraokeMode(false)
+                        singModelStore.delete(SingModelStore.Model.SING_MODEL)
+                    },
+                    modifier = Modifier.padding(start = 48.dp),
+                ) { Text("Delete AI model") }
             }
         }
 
@@ -3141,6 +3187,55 @@ fun SettingsScreen(
             dismissText = stringResource(R.string.cancel),
             onDismiss = { automixModelStep = 0 },
             onConfirm = { startAutomixDownload() },
+        )
+    }
+    if (singModelStep == 1) {
+        IosConfirmDialog(
+            title = "Download AI vocal separation?",
+            message = "AUDIFY needs an optional 36 MB AI model to separate vocals from the instrumental. It is stored on this device and is not included in the app download.",
+            confirmText = "Download",
+            dismissText = stringResource(R.string.cancel),
+            onDismiss = { singModelStep = 0 },
+            onConfirm = { startSingModelDownload() },
+        )
+    }
+    if (singModelStep == 2) {
+        val fraction = (singModelState as? SingModelStore.State.Downloading)?.fraction ?: 0f
+        AlertDialog(
+            onDismissRequest = {},
+            title = { Text("Downloading AI model") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text("Downloading and verifying the vocal separation model… ${(fraction * 100).toInt()}%")
+                    LinearProgressIndicator(progress = { fraction }, modifier = Modifier.fillMaxWidth())
+                    Text("Keep AUDIFY open until the download finishes.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            },
+            confirmButton = {},
+        )
+    }
+    if (singModelStep == 3) {
+        IosConfirmDialog(
+            title = "AI model ready",
+            message = "The vocal separation model is downloaded and verified (${formatStoredBytes(singModelBytes)} stored). Enable AI vocal separation now?",
+            confirmText = "Enable",
+            dismissText = "Not now",
+            onDismiss = { singModelStep = 0 },
+            onConfirm = {
+                AppSettings.setKaraokeMode(true)
+                singModelStep = 0
+            },
+        )
+    }
+    if (singModelStep == 4) {
+        val reason = (singModelState as? SingModelStore.State.Failed)?.reason ?: "Please try again."
+        IosConfirmDialog(
+            title = "Model download failed",
+            message = reason,
+            confirmText = "OK",
+            dismissText = "Close",
+            onDismiss = { singModelStep = 0 },
+            onConfirm = { singModelStep = 0 },
         )
     }
     importPreview?.let { preview ->

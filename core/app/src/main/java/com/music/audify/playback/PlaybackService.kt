@@ -81,7 +81,8 @@ import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import kotlinx.coroutines.guava.future
 import com.music.audify.playback.audio.DspChain
-import com.music.audify.playback.audio.VocalReductionProcessor
+import com.music.audify.playback.sing.SingEngine
+import com.music.audify.playback.sing.VocalStemProcessor
 import com.music.audify.playback.cast.CastController
 import com.music.audify.playback.cast.CastPlayback
 import com.music.audify.playback.cast.CastSink
@@ -663,8 +664,10 @@ class PlaybackService : MediaLibraryService() {
      */
     private val loudnessA = LoudnessProcessor().apply { gainFor = ::loudnessGainFor }
     private val loudnessB = LoudnessProcessor().apply { gainFor = ::loudnessGainFor }
-    private val vocalReductionA = VocalReductionProcessor()
-    private val vocalReductionB = VocalReductionProcessor()
+    private val singEngineLazy = lazy { SingEngine(applicationContext) }
+    private val singEngine by singEngineLazy
+    private val vocalReductionA by lazy { VocalStemProcessor(singEngine) }
+    private val vocalReductionB by lazy { VocalStemProcessor(singEngine) }
     private var loudnessRetryJob: Job? = null
 
     /** The platform audio session currently advertised to system audio tools. */
@@ -1063,6 +1066,11 @@ class PlaybackService : MediaLibraryService() {
             // The player this fired on, which is by definition the one the
             // session is currently pointed at.
             val exoPlayer = player ?: return
+            val videoOrigin = mediaItem?.toSong()?.isVideoOrigin == true
+            activeVocalReduction().setTrack(mediaItem?.mediaId?.takeUnless { videoOrigin }, exoPlayer.duration)
+            mediaItem?.localConfiguration?.uri?.let { uri ->
+                mediaItem.mediaId.takeIf { it.isNotBlank() }?.let { singEngine.prepare(it, uri, videoOrigin) }
+            }
             // A quality swap replaces the playing item, which Media3
             // reports here as a playlist change — indistinguishable, from
             // this callback's point of view, from the queue moving on. It
@@ -1888,6 +1896,7 @@ class PlaybackService : MediaLibraryService() {
         // playback starts and when the queue moves on while already playing.
         lastRepeatMode = exoPlayer.repeatMode
         exoPlayer.addListener(playbackListener)
+        updateVocalTrack(vocalReductionA, exoPlayer)
         // Start Discord observation only after the persisted queue is restored.
         // Its initial StateFlow emission publishes the current track, including
         // a paused one when Hide when paused is off. Starting this collector
@@ -2713,6 +2722,7 @@ class PlaybackService : MediaLibraryService() {
         val heldFilter = activeFilter
         activeFilter = spareFilter
         spareFilter = heldFilter
+        updateVocalTrack(activeVocalReduction(), incoming)
 
         incoming.addListener(playbackListener)
         incoming.addAnalyticsListener(formatListener)
@@ -3562,7 +3572,7 @@ class PlaybackService : MediaLibraryService() {
         equalizer: EqualizerProcessor,
         filter: TransitionFilterProcessor,
         loudness: LoudnessProcessor,
-        vocalReduction: VocalReductionProcessor,
+        vocalReduction: VocalStemProcessor,
         ownsSession: Boolean,
     ): ExoPlayer = ExoPlayer.Builder(this)
         .setRenderersFactory(silenceSkippingRenderers(spatial, equalizer, filter, loudness, vocalReduction))
@@ -3597,6 +3607,7 @@ class PlaybackService : MediaLibraryService() {
         val heldFilter = activeFilter
         activeFilter = spareFilter
         spareFilter = heldFilter
+        updateVocalTrack(activeVocalReduction(), incoming)
         incoming.addListener(playbackListener)
         incoming.addAnalyticsListener(formatListener)
         adoptFormatOf(incoming)
@@ -6928,7 +6939,7 @@ class PlaybackService : MediaLibraryService() {
         equalizer: EqualizerProcessor,
         transition: TransitionFilterProcessor,
         loudness: LoudnessProcessor,
-        vocalReduction: VocalReductionProcessor,
+        vocalReduction: VocalStemProcessor,
     ) = object : FfmpegFallbackRenderersFactory(this) {
         init {
             // Do not force PCM_FLOAT onto an OEM speaker mixer merely because
@@ -7569,11 +7580,23 @@ class PlaybackService : MediaLibraryService() {
         equalizerProcessorB.setTuning(enabled, curve, balance)
     }
 
-    /** A conservative centre reduction, applied identically to both crossfade decks. */
+    /** Applies the AI vocal-separation preference to the live source and active track. */
     private fun applyKaraokeMode() {
-        val strength = if (AppSettings.karaokeMode.value) AppSettings.karaokeStrength.value else 0f
-        vocalReductionA.strength = strength
-        vocalReductionB.strength = strength
+        singEngine.setLevel(1f - AppSettings.karaokeStrength.value)
+        singEngine.setEnabled(AppSettings.karaokeMode.value)
+        player?.let { updateVocalTrack(activeVocalReduction(), it) }
+    }
+
+    private fun activeVocalReduction(): VocalStemProcessor =
+        if (activeFilter === transitionFilterA) vocalReductionA else vocalReductionB
+
+    private fun updateVocalTrack(processor: VocalStemProcessor, deck: ExoPlayer) {
+        val item = deck.currentMediaItem ?: return
+        val videoOrigin = item.toSong()?.isVideoOrigin == true
+        processor.setTrack(item.mediaId.takeUnless { videoOrigin }, deck.duration)
+        if (AppSettings.karaokeMode.value) {
+            item.localConfiguration?.uri?.let { singEngine.prepare(item.mediaId, it, videoOrigin) }
+        }
     }
 
     /**
@@ -8095,6 +8118,11 @@ class PlaybackService : MediaLibraryService() {
         // stop, and the next one picks the session up where it was.
         CastController.detach(castPlayback)
         castPlayback.release()
+        if (singEngineLazy.isInitialized()) {
+            vocalReductionA.close()
+            vocalReductionB.close()
+            singEngine.close()
+        }
         closeAudioEffectSession()
         bluetoothTracker.stop()
         contentResolver.unregisterContentObserver(musicVolumeObserver)

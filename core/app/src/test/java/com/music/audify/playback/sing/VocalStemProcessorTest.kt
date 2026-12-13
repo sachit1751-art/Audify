@@ -1,0 +1,97 @@
+package com.music.audify.playback.sing
+
+import com.music.audify.playback.audio.AudioBlock
+import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.File
+import kotlin.math.PI
+import kotlin.math.sin
+
+class VocalStemProcessorTest {
+    private class Source(override val store: StemStore) : VocalStemProcessor.Source {
+        @Volatile var enabled = false
+        override val onNow: Boolean get() = enabled
+        override val levelNow = 0f
+    }
+
+    @Test fun disabledProcessorPassesPcmThroughExactly() {
+        val root = kotlin.io.path.createTempDirectory("sing-pass").toFile()
+        val source = Source(StemStore(root))
+        val processor = VocalStemProcessor(source)
+        try {
+            processor.configure(48_000, 2)
+            processor.setTrack("track", 5_000_000L)
+            val block = AudioBlock(2, 256)
+            block.reset(256)
+            for (i in 0 until block.sampleCount) block.samples[i] = (i % 17 - 8) / 10f
+            val original = block.samples.copyOf(block.sampleCount)
+            processor.process(block)
+            assertArrayEquals(original, block.samples.copyOf(block.sampleCount), 0f)
+        } finally {
+            processor.close()
+            root.deleteRecursively()
+        }
+    }
+
+    @Test fun alignedQuickStemIsSubtractedFromPlaybackPcm() {
+        val root = kotlin.io.path.createTempDirectory("sing-stem").toFile()
+        val store = StemStore(root)
+        val source = Source(store).apply { enabled = true }
+        val processor = VocalStemProcessor(source)
+        val id = "track"
+        val rate = 44_100
+        val frames = rate * 5
+        val quick = requireNotNull(store.quick)
+        quick.pcm(id).outputStream().buffered().use { output ->
+            for (frame in 0 until frames) {
+                val sample = (sin(2.0 * PI * 440.0 * frame / rate) * 0.25 * 32767).toInt().toShort()
+                output.write(sample.toInt() and 0xff)
+                output.write((sample.toInt() shr 8) and 0xff)
+                output.write(sample.toInt() and 0xff)
+                output.write((sample.toInt() shr 8) and 0xff)
+            }
+        }
+        quick.writeMeta(id, StemStore.Meta(rate, frames.toLong(), complete = true, method = Separation.QUICK.name))
+        try {
+            processor.configure(rate, 2)
+            processor.setTrack(id, 5_000_000L)
+            var frame = 0
+            repeat(190) {
+                val block = AudioBlock(2, 1024)
+                block.reset(1024)
+                for (i in 0 until 1024) {
+                    val sample = (sin(2.0 * PI * 440.0 * (frame + i) / rate) * 0.25).toFloat()
+                    block.samples[i * 2] = sample
+                    block.samples[i * 2 + 1] = sample
+                }
+                processor.setPositionUs(frame * 1_000_000L / rate)
+                processor.process(block)
+                frame += 1024
+            }
+            val deadline = System.currentTimeMillis() + 5_000L
+            while (processor.alignment.first != id && System.currentTimeMillis() < deadline) {
+                Thread.sleep(100)
+            }
+            assertTrue("quick stem should align to the playing track: ${processor.alignment}", processor.alignment.first == id)
+            var lastRms = 1f
+            repeat(4) {
+                val block = AudioBlock(2, 1024)
+                block.reset(1024)
+                for (i in 0 until 1024) {
+                    val sample = (sin(2.0 * PI * 440.0 * (frame + i) / rate) * 0.25).toFloat()
+                    block.samples[i * 2] = sample
+                    block.samples[i * 2 + 1] = sample
+                }
+                processor.setPositionUs(frame * 1_000_000L / rate)
+                processor.process(block)
+                frame += 1024
+                lastRms = kotlin.math.sqrt(block.samples.take(block.sampleCount).map { it * it }.average()).toFloat()
+            }
+            assertTrue("aligned vocals should be attenuated; RMS=$lastRms", lastRms < 0.25f * 0.5f)
+        } finally {
+            processor.close()
+            root.deleteRecursively()
+        }
+    }
+}
