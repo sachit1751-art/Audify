@@ -440,6 +440,13 @@ data class ShelfItem(
     val isVideo: Boolean = false,
     /** Explicit-content marker when the provider supplies one. */
     val isExplicit: Boolean? = null,
+    /**
+     * A track on this device: its playable identity. Home shelves built from the
+     * listener's own library carry it, so their cards play the local file rather
+     * than looking for a stream.
+     */
+    val localUri: String? = null,
+    val localPath: String? = null,
 )
 
 /** How a shelf's items are laid out — the web player's `ShelfLayout`, by the same rules. */

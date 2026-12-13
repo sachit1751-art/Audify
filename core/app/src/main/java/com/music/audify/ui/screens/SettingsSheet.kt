@@ -369,6 +369,7 @@ fun SettingsScreen(
     val syncSmartPlaylistsToYouTubeMusic by AppSettings.syncSmartPlaylistsToYouTubeMusic.collectAsStateWithLifecycle()
     val listenTogetherButton by AppSettings.showListenTogetherButton.collectAsStateWithLifecycle()
     val listenTogetherTab by AppSettings.showListenTogetherTab.collectAsStateWithLifecycle()
+    val shortsTab by AppSettings.showShortsTab.collectAsStateWithLifecycle()
     val reduceAnimation by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
     val incognitoMode by AppSettings.incognitoMode.collectAsStateWithLifecycle()
     val karaokeMode by AppSettings.karaokeMode.collectAsStateWithLifecycle()
@@ -2407,6 +2408,21 @@ fun SettingsScreen(
                         )
                     },
                     onClick = { AppSettings.setShowListenTogetherTab(!listenTogetherTab) },
+                )
+            }
+            val shortsTabTitle = stringResource(R.string.show_shorts_tab)
+            row(shortsTabTitle, "shorts", "reels", "video", "clip", "tab", "navbar", "navigation") {
+                SettingsRow(
+                    icon = Icons.Rounded.PlayArrow,
+                    title = shortsTabTitle,
+                    subtitle = stringResource(R.string.show_shorts_tab_subtitle),
+                    trailing = {
+                        IosSwitch(
+                            checked = shortsTab,
+                            onCheckedChange = AppSettings::setShowShortsTab,
+                        )
+                    },
+                    onClick = { AppSettings.setShowShortsTab(!shortsTab) },
                 )
             }
             val listenTogetherButtonTitle = stringResource(R.string.show_listen_together_button)

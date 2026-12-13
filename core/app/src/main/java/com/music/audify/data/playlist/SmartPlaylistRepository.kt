@@ -2,10 +2,16 @@
 // Project: AUDIFY
 package com.music.audify.data.playlist
 
+import android.content.Context
+import com.music.audify.data.LocalMediaRepository
 import com.music.audify.data.model.Song
 import com.music.audify.data.stats.ListeningStats
 import com.music.audify.data.stats.LocalLibraryStore
+import com.music.audify.data.spotify.LocalPlaylistStore
 import java.util.Locale
+
+/** The local-store identity of a Smart Playlist's generated snapshots. */
+const val SMART_PLAYLIST_LOCAL_PREFIX = "local:playlist:smart_"
 
 /**
  * Builds a fresh result from the current library and listening aggregates.
@@ -17,6 +23,74 @@ import java.util.Locale
  * recent-history and listening signals are joined here.
  */
 object SmartPlaylistRepository {
+
+    /**
+     * Every track the rules may draw from: device music, downloads, saved
+     * favourites, listening history and the listening aggregates.
+     *
+     * Read in one place so the Home shelf, the Smart Playlists screen and the
+     * detail page always judge the same library.
+     */
+    suspend fun loadCandidates(context: Context): List<Song> {
+        val local = runCatching { LocalMediaRepository.getLocalMusic(context) }.getOrDefault(emptyList())
+        val downloaded = runCatching { LocalMediaRepository.getDownloadedSongs(context) }.getOrDefault(emptyList())
+        val listened = runCatching { ListeningStats.trackSnapshot().map { it.song } }.getOrDefault(emptyList())
+        return (local + downloaded + LocalLibraryStore.history.value + LocalLibraryStore.favorites.value + listened)
+            .filter { it.videoId.isNotBlank() }
+            .distinctBy { it.videoId }
+    }
+
+    /** The local-store id of one definition's generated snapshot. */
+    fun snapshotPlaylistId(definition: SmartPlaylistDefinition): String = "smart_${definition.id}"
+
+    /**
+     * Re-evaluate one saved definition and publish it as its local-store
+     * snapshot, so opening its page from Home never shows a stale or missing
+     * track list.
+     */
+    suspend fun refreshSnapshot(context: Context, definition: SmartPlaylistDefinition): List<Song> =
+        refreshSnapshot(definition, loadCandidates(context)) { songs ->
+            LocalPlaylistStore.saveOrReplacePlaylist(
+                snapshotPlaylistId(definition),
+                definition.title,
+                songs,
+            )
+        }
+
+    /**
+     * Re-evaluate [definition] from [candidates] and hand the fresh tracks to
+     * [publish]. Split from the context overload so the same evaluation can run
+     * against a library the caller already loaded.
+     */
+    suspend fun refreshSnapshot(
+        definition: SmartPlaylistDefinition,
+        candidates: List<Song>,
+        publish: suspend (List<Song>) -> Unit,
+    ): List<Song> {
+        val songs = evaluate(definition, candidates)
+        publish(songs)
+        return songs
+    }
+
+    /**
+     * The songs one Smart Playlist page opens with.
+     *
+     * Rules, not a saved list, are what the page means, so [refresh] runs first
+     * and the snapshot is read after it. Home may have synced that snapshot
+     * before the library was readable, or before the rules changed; the opened
+     * page must never show that stale copy. Null when [definitionId] names no
+     * saved definition, so the caller can fall back to its own lookup.
+     */
+    suspend fun openPageSongs(
+        definitionId: String,
+        definitions: List<SmartPlaylistDefinition>,
+        readSnapshot: (String) -> List<Song>?,
+        refresh: suspend (SmartPlaylistDefinition) -> Unit,
+    ): List<Song>? {
+        val definition = definitions.firstOrNull { it.id == definitionId } ?: return null
+        refresh(definition)
+        return readSnapshot(snapshotPlaylistId(definition))
+    }
 
     /** Re-evaluate one saved definition when its page is opened or previewed. */
     suspend fun evaluate(

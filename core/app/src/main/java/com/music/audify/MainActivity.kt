@@ -404,8 +404,11 @@ import com.music.audify.data.settings.LibraryViewType
 import com.music.audify.data.settings.LocalMusicSort
 import com.music.audify.ui.screens.HomeScreen
 import com.music.audify.ui.screens.isQuickPicksShelfTitle
+import com.music.audify.ui.screens.buildLocalQuickPicks
+import com.music.audify.ui.screens.withLocalQuickPicks
 import com.music.audify.ui.screens.LibraryGridPage
 import com.music.audify.ui.screens.LibraryScreen
+import com.music.audify.ui.screens.MusicShortsScreen
 import com.music.audify.ui.screens.MoodGenrePlaylistsScreen
 import com.music.audify.ui.screens.SearchScreen
 import com.music.audify.data.settings.SongSort
@@ -441,6 +444,29 @@ private fun List<HomeShelf>.withoutVideosPreservingQuickPicks(): List<HomeShelf>
         if (isQuickPicksShelfTitle(shelf.title)) listOf(shelf)
         else listOf(shelf).withoutVideos()
     }
+
+/**
+ * Reads the listener's own music into the Quick picks fallback row. The row's
+ * shape lives in buildLocalQuickPicks so it can be tested without Android.
+ */
+private suspend fun localQuickPicks(context: android.content.Context): List<ShelfItem> {
+    val played = runCatching { ListeningStats.trackSnapshot() }
+        .getOrDefault(emptyList())
+        .sortedWith(
+            compareByDescending<com.music.audify.data.stats.ListeningTrackSnapshot> { it.plays }
+                .thenByDescending { it.lastPlayedAtEpochMs },
+        )
+        .map { it.song }
+    val local = runCatching { LocalMediaRepository.getLocalMusic(context) }.getOrDefault(emptyList())
+    val downloaded = runCatching { LocalMediaRepository.getDownloadedSongs(context) }.getOrDefault(emptyList())
+    return buildLocalQuickPicks(
+        playbackHistory = LocalLibraryStore.history.value,
+        mostPlayed = played,
+        favorites = LocalLibraryStore.favorites.value,
+        downloaded = downloaded,
+        deviceMusic = local,
+    )
+}
 
 private const val TOP_FADE_START = 0.55f
 private const val TOP_FADE_RAMP = 0.3f
@@ -1344,8 +1370,10 @@ private fun AudifyApp(
         localFolderStates.keys.retainAll(open)
     }
     val showListenTogetherTab by AppSettings.showListenTogetherTab.collectAsStateWithLifecycle()
-    val togetherTabIndex = if (showListenTogetherTab) 3 else -1
-    val settingsTabIndex = if (showListenTogetherTab) 4 else 3
+    val showShortsTab by AppSettings.showShortsTab.collectAsStateWithLifecycle()
+    val togetherTabIndex = togetherBarIndex(showListenTogetherTab)
+    val shortsTabIndex = shortsBarIndex(showListenTogetherTab, showShortsTab)
+    val settingsTabIndex = settingsBarIndex(showListenTogetherTab, showShortsTab)
     val pageStates = rememberSaveableStateHolder()
     val pageKeysSeen = remember { mutableSetOf<String>() }
     val livePageKeys = navigator.entries.map { AppDestination.Route(it).key } +
@@ -1353,8 +1381,10 @@ private fun AudifyApp(
         com.music.audify.ui.navigation.routeBackedPrimaryTabKeys(
             settingsTabIndex = settingsTabIndex,
             togetherTabIndex = togetherTabIndex,
+            shortsTabIndex = shortsTabIndex,
             settingsOnStack = AppRoute.Settings in navigator,
             togetherOnStack = AppRoute.ListenTogether in navigator,
+            shortsOnStack = AppRoute.Shorts in navigator,
         )
     LaunchedEffect(livePageKeys) {
         val gone = pageKeysSeen.filter { it !in livePageKeys }
@@ -1396,25 +1426,29 @@ private fun AudifyApp(
     val searchLabel = stringResource(R.string.search)
     val settingsLabel = stringResource(R.string.settings)
     val listenTogetherTabLabel = stringResource(R.string.listen_together_tab)
+    val shortsTabLabel = stringResource(R.string.shorts_tab)
     val historyLabel = stringResource(R.string.history)
     val replayLabel = stringResource(R.string.replay)
     val queueLabel = stringResource(R.string.queue)
     val sharedLinkLabel = stringResource(R.string.shared_link)
     val openedFileLabel = stringResource(R.string.opened_file)
-    val tabs = remember(homeLabel, exploreLabel, libraryLabel, settingsLabel, listenTogetherTabLabel, showListenTogetherTab) {
+    val tabs = remember(homeLabel, exploreLabel, libraryLabel, settingsLabel, listenTogetherTabLabel, shortsTabLabel, showListenTogetherTab, showShortsTab) {
         buildList {
             add(BottomTab(homeLabel, AudifyIcons.Home))
             add(BottomTab(exploreLabel, AudifyIcons.TabExplore))
             add(BottomTab(libraryLabel, AudifyIcons.TabLibrary))
             if (showListenTogetherTab) add(BottomTab(listenTogetherTabLabel, SfIcons.Groups))
+            if (showShortsTab) add(BottomTab(shortsTabLabel, Icons.Rounded.GraphicEq))
             add(BottomTab(settingsLabel, Icons.Rounded.Settings))
         }
     }
-    val selectedBarIndex = when {
-        showListenTogetherTab && route == AppRoute.ListenTogether -> togetherTabIndex
-        AppRoute.Settings in navigator -> settingsTabIndex
-        else -> selectedTab.coerceAtMost(TAB_LIBRARY)
-    }
+    val selectedBarIndex = selectedBarIndexFor(
+        selectedTab = selectedTab,
+        route = route,
+        showListenTogetherTab = showListenTogetherTab,
+        showShortsTab = showShortsTab,
+        settingsOnStack = AppRoute.Settings in navigator,
+    )
 
     val scope = rememberCoroutineScope()
 
@@ -2091,6 +2125,8 @@ private fun AudifyApp(
                 artist = InnertubeParser.artistFromSubtitle(item.subtitle),
                 thumbnailUrl = item.thumbnailUrl,
                 isVideo = item.isVideo,
+                localUri = item.localUri,
+                localPath = item.localPath,
             )
         }
     }
@@ -2384,6 +2420,27 @@ private fun AudifyApp(
                 .coerceAtLeast(1_000L)
             delay(millisToNextHour)
         }
+    }
+
+    // Echo keeps Quick picks on Home whatever the feed says. When the provider
+    // sends no such shelf, build one here so the section never goes missing.
+    val localPicks by produceState<List<ShelfItem>>(
+        initialValue = emptyList(),
+        selectedTab,
+        route,
+        detail,
+        homeState,
+    ) {
+        value = emptyList()
+        if (selectedTab != TAB_HOME || route != null || detail != null) return@produceState
+        if (homeState is UiState.Loading) return@produceState
+        val shelves = (homeState as? UiState.Success)?.data.orEmpty()
+        if (shelves.any { isQuickPicksShelfTitle(it.title) }) return@produceState
+        value = withContext(Dispatchers.IO) { localQuickPicks(context) }
+    }
+    val homeStateWithQuickPicks: UiState<List<HomeShelf>> = when (val loadedHome = visibleHomeState) {
+        is UiState.Success -> UiState.Success(withLocalQuickPicks(loadedHome.data, localPicks))
+        else -> visibleHomeState
     }
 
     val playerShowing = showNowPlaying
@@ -2683,6 +2740,8 @@ private fun AudifyApp(
                 visibleEntry?.route == AppRoute.Settings -> AppDestination.PrimaryTab(settingsTabIndex)
                 showListenTogetherTab && visibleEntry?.route == AppRoute.ListenTogether ->
                     AppDestination.PrimaryTab(togetherTabIndex)
+                showShortsTab && visibleEntry?.route == AppRoute.Shorts ->
+                    AppDestination.PrimaryTab(shortsTabIndex)
                 visibleEntry != null -> AppDestination.Route(visibleEntry)
                 detail != null -> AppDestination.Release(detail.browseId)
                 selectedTab in TAB_HOME..TAB_LIBRARY -> AppDestination.PrimaryTab(selectedTab)
@@ -2789,6 +2848,7 @@ private fun AudifyApp(
                 visibleEntry == null -> selectedBarIndex
                 AppRoute.Settings in navigator -> settingsTabIndex
                 showListenTogetherTab && AppRoute.ListenTogether in navigator -> togetherTabIndex
+                showShortsTab && AppRoute.Shorts in navigator -> shortsTabIndex
                 else -> null
             }
 
@@ -2953,6 +3013,7 @@ private fun AudifyApp(
                                 ?: when ((destination as? AppDestination.PrimaryTab)?.index) {
                                     settingsTabIndex -> AppRoute.Settings
                                     togetherTabIndex -> AppRoute.ListenTogether
+                                    shortsTabIndex -> AppRoute.Shorts
                                     else -> null
                                 }
                             val live = (destination as? AppDestination.Release)?.let { release ->
@@ -3167,6 +3228,49 @@ private fun AudifyApp(
                                         },
                                         contentPadding = listPadding,
                                         onEditServer = { editingPartyServer = true },
+                                    )
+                                } else if (pageRoute == AppRoute.Shorts) {
+                                    val shortsFeed = remember(homeState) {
+                                        shortsSongs((homeState as? UiState.Success)?.data.orEmpty())
+                                    }
+                                    MusicShortsScreen(
+                                        songs = shortsFeed,
+                                        playingVideoId = player.song?.videoId,
+                                        isPlaying = player.isPlaying,
+                                        likeStatusOf = { id -> likeStatuses[id] ?: LikeStatus.INDIFFERENT },
+                                        onPlay = { list, idx -> play(list, idx) },
+                                        onTogglePlay = {
+                                            if (player.isPlaying) controller?.pause() else controller?.play()
+                                        },
+                                        onToggleLike = { song -> toggleLikeOf(song) },
+                                        onToggleDislike = { song ->
+                                            val previousStatus = viewModel.toggleDislike(song.videoId)
+                                            if (
+                                                previousStatus != null &&
+                                                shouldSkipAfterDislike(
+                                                    previousStatus = previousStatus,
+                                                    targetVideoId = song.videoId,
+                                                    currentVideoId = player.song?.videoId,
+                                                )
+                                            ) {
+                                                controller?.seekToNextMediaItem()
+                                            }
+                                        },
+                                        onAddToPlaylist = { song ->
+                                            playlistTarget = song
+                                            viewModel.loadPlaylists()
+                                        },
+                                        onShare = { },
+                                        onDownload = { song -> downloadSong(song) },
+                                        onOpenFullTrack = { },
+                                        onViewArtist = { song ->
+                                            song.artistId?.let { id ->
+                                                openByName(id, song.artist, null, BrowseType.ARTIST)
+                                            }
+                                        },
+                                        onContextAction = { },
+                                        onInfo = { song -> songActions = song },
+                                        onExit = { navigator.clear() },
                                     )
                                 } else if (pageRoute == AppRoute.Equalizer) {
                                     EqualizerScreen(
@@ -3504,7 +3608,7 @@ private fun AudifyApp(
                                         ?: selectedTab
                                 ) {
                                     TAB_HOME -> HomeScreen(
-                                        state = visibleHomeState,
+                                        state = homeStateWithQuickPicks,
                                         providerHeader = homeProviderHeader,
                                         listState = homeListState,
                                         currentSong = player.song,
@@ -4016,6 +4120,7 @@ private fun AudifyApp(
                         AppRoute.Sources -> stringResource(R.string.sources)
                         AppRoute.WearOs -> stringResource(R.string.wear_os_section)
                         AppRoute.ListenTogether -> stringResource(R.string.listen_together)
+                        AppRoute.Shorts -> stringResource(R.string.shorts_tab)
                         AppRoute.Equalizer -> stringResource(R.string.equalizer)
                         AppRoute.Settings -> stringResource(R.string.settings)
                         is AppRoute.SettingsSection -> stringResource(route.category.title)
@@ -4054,6 +4159,7 @@ private fun AudifyApp(
                             AppRoute.Equalizer -> stringResource(R.string.equalizer)
                             AppRoute.EqualizerPresets -> stringResource(R.string.equalizer_preset)
                             AppRoute.ListenTogether -> stringResource(R.string.listen_together)
+                        AppRoute.Shorts -> stringResource(R.string.shorts_tab)
                             AppRoute.Sources -> stringResource(R.string.source)
                             AppRoute.WearOs -> stringResource(R.string.wear_os_section)
                             else -> null
@@ -4327,6 +4433,12 @@ private fun AudifyApp(
                         navigator.clear()
                         viewModel.closeMoodGenre()
                         navigator.push(AppRoute.ListenTogether)
+                        return@tabSelected
+                    }
+                    if (isShortsBarTap(barIndex, showListenTogetherTab, showShortsTab)) {
+                        navigator.clear()
+                        viewModel.closeMoodGenre()
+                        navigator.push(AppRoute.Shorts)
                         return@tabSelected
                     }
                     if (barIndex == settingsTabIndex) {
@@ -6564,5 +6676,5 @@ private const val SNAPSHOT_RELEASE_DELAY_MS = 400L
 
 private const val TAB_HOME = 0
 private const val TAB_EXPLORE = 1
-private const val TAB_LIBRARY = 2
+internal const val TAB_LIBRARY = 2
 private const val TAB_SEARCH = 3

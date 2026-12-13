@@ -145,6 +145,8 @@ enum class RadioRecommendationReason {
     HIGHER_MEASURED_ENERGY,
     LOWER_MEASURED_ENERGY,
     PROVIDER_ORDER,
+    STATS_SKIPPED,
+    STATS_LISTENED_THROUGH,
 }
 
 /** Session-only explanations; bounded so a long radio session cannot grow this map forever. */

@@ -3885,6 +3885,33 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             var monthlyListenerCount: String? = null
             /** Whether this artist is subscribed to — see [DetailPage.subscription]. */
             var subscription: SubscriptionState? = null
+            // A Smart Playlist page is generated from rules, not stored as a
+            // fixed list. Re-evaluate it on open so a tap from Home shows the
+            // current songs even when the Home shelf synced before the library
+            // was readable, or the rules changed since that sync.
+            var smartPageSongs: List<Song>? = null
+            if (browseId.startsWith(com.music.audify.data.playlist.SMART_PLAYLIST_LOCAL_PREFIX)) {
+                val definitionId = browseId.removePrefix(
+                    com.music.audify.data.playlist.SMART_PLAYLIST_LOCAL_PREFIX,
+                )
+                smartPageSongs = runCatching {
+                    com.music.audify.data.playlist.SmartPlaylistRepository.openPageSongs(
+                        definitionId = definitionId,
+                        definitions = com.music.audify.data.playlist.SmartPlaylistStore.definitions.value,
+                        readSnapshot = { id ->
+                            com.music.audify.data.spotify.LocalPlaylistStore
+                                .getPlaylist("local:playlist:smart_$id")
+                                ?.songs
+                        },
+                        refresh = { definition ->
+                            com.music.audify.data.playlist.SmartPlaylistRepository.refreshSnapshot(
+                                getApplication(),
+                                definition,
+                            )
+                        },
+                    )
+                }.getOrNull()
+            }
             val localPlaylist = com.music.audify.data.spotify.LocalPlaylistStore.getPlaylist(browseId)
             val remote = remoteLibrary(browseId)
             // A release downloaded whole and opened by its YouTube id — the
@@ -3910,7 +3937,15 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             // Named by the store rather than by whatever opened it, which
             // may be a "Playing from" label from before a rename.
             OfflinePlaylists.get(browseId)?.let { name = it.title }
-            val local = localPageState(browseId)
+            // A Smart Playlist page shows what its rules just produced, so the
+            // page cannot read the snapshot Home synced earlier by mistake.
+            val local = smartPageSongs?.let { songs ->
+                if (songs.isEmpty()) {
+                    UiState.Error(text(R.string.no_tracks_here), retryable = false)
+                } else {
+                    UiState.Success(songs)
+                }
+            } ?: localPageState(browseId)
             // Reopened by id alone — the player's "Playing from" — a page off
             // the device arrives with only its title, and offline nothing from
             // YouTube or Apple ever lends it a cover. It takes the cover and

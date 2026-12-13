@@ -169,5 +169,6 @@ Project: AUDIFY
 
     <!-- Music Shorts tab visibility in the bottom navigation bar. -->
     <string name="show_shorts_tab" translatable="false">Show Shorts tab</string>
+    <string name="shorts_tab" translatable="false">Shorts</string>
     <string name="show_shorts_tab_subtitle" translatable="false">Adds the Shorts page to the bottom navigation bar.</string>
 </resources>

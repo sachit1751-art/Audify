@@ -886,12 +886,13 @@ fun HomeScreen(
             if (smartPlaylistItems.isNotEmpty()) {
                 item(key = "smart-playlists") {
                     Box(Modifier.fillMaxWidth().revealOnAppear("home:smart-playlists", revealSeenState, homeRevealEnabled)) {
-                        QuickPickStackShelf(
+                        Shelf(
                             shelf = HomeShelf("Smart Playlists", smartPlaylistItems),
                             onItemClick = { item -> onItemClick(item, "Smart Playlists") },
                             onItemLongPress = onItemLongPress,
                             currentSong = currentSong,
                             isPlaying = isPlaying,
+                            homeStyle = true,
                         )
                     }
                 }

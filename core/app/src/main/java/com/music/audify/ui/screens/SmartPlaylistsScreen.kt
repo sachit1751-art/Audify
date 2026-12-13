@@ -97,14 +97,7 @@ fun rememberSmartPlaylistShelfItems(): List<ShelfItem> {
     var results by remember { mutableStateOf<Map<String, List<Song>>>(emptyMap()) }
 
     LaunchedEffect(context, history, favorites) {
-        candidates = withContext(Dispatchers.IO) {
-            val local = runCatching { LocalMediaRepository.getLocalMusic(context) }.getOrDefault(emptyList())
-            val downloaded = runCatching { LocalMediaRepository.getDownloadedSongs(context) }.getOrDefault(emptyList())
-            val listened = runCatching { ListeningStats.trackSnapshot().map { it.song } }.getOrDefault(emptyList())
-            (local + downloaded + history + favorites + listened)
-                .filter { it.videoId.isNotBlank() }
-                .distinctBy { it.videoId }
-        }
+        candidates = withContext(Dispatchers.IO) { SmartPlaylistRepository.loadCandidates(context) }
     }
     LaunchedEffect(definitions, candidates) {
         results = withContext(Dispatchers.IO) {
@@ -158,14 +151,7 @@ fun SmartPlaylistsScreen(
 
     LaunchedEffect(context, refreshVersion, history, favorites) {
         loadingLibrary = true
-        candidates = withContext(Dispatchers.IO) {
-            val local = runCatching { LocalMediaRepository.getLocalMusic(context) }.getOrDefault(emptyList())
-            val downloaded = runCatching { LocalMediaRepository.getDownloadedSongs(context) }.getOrDefault(emptyList())
-            val listened = runCatching { ListeningStats.trackSnapshot().map { it.song } }.getOrDefault(emptyList())
-            (local + downloaded + history + favorites + listened)
-                .filter { it.videoId.isNotBlank() }
-                .distinctBy { it.videoId }
-        }
+        candidates = withContext(Dispatchers.IO) { SmartPlaylistRepository.loadCandidates(context) }
         loadingLibrary = false
     }
     LaunchedEffect(definitions, candidates, refreshVersion, loadingLibrary) {
