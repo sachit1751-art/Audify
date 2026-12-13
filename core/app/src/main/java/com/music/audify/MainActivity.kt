@@ -801,6 +801,8 @@ private fun AudifyApp(
     val spotifyImportLocalFallbackTemplate = stringResource(R.string.spotify_import_local_fallback)
     val spotifyImportDoneTemplate = stringResource(R.string.spotify_import_done)
     val pinnedPlaylistLimitTemplate = stringResource(R.string.pinned_playlist_limit)
+    val playlistPinnedMessage = stringResource(R.string.playlist_pinned)
+    val playlistUnpinnedMessage = stringResource(R.string.playlist_unpinned)
     val couldntOpenLinkMessage = stringResource(R.string.couldnt_open_link)
     val loginFailedMessage = stringResource(R.string.login_failed)
     val clipboard = LocalClipboard.current
@@ -5439,21 +5441,29 @@ private fun AudifyApp(
                     },
                     onTogglePin = pinnableId?.let { id ->
                         {
+                            val wasPinned = id in pinnedPlaylists
+                            // A card is kept for every pin, not only Spotify ones: a
+                            // pinned playlist that no loaded shelf holds (opened from
+                            // search or a link) still has to appear in the pinned area
+                            // of the Library tab.
                             val nowPinned = AppSettings.togglePinnedPlaylist(
                                 id,
-                                if (id.startsWith(SPOTIFY_PAGE_PREFIX)) {
-                                    AppSettings.PinnedCard(target.title, target.subtitle, target.thumbnailUrl)
-                                } else {
+                                if (wasPinned) {
                                     null
+                                } else {
+                                    AppSettings.PinnedCard(target.title, target.subtitle, target.thumbnailUrl)
                                 },
                             )
-                            if (!nowPinned && id !in pinnedPlaylists) {
-                                Toast.makeText(
-                                    context,
-                                    pinnedPlaylistLimitTemplate.replace("%1\$d", AppSettings.MAX_PINNED_PLAYLISTS.toString()),
-                                    Toast.LENGTH_SHORT,
-                                ).show()
+                            val message = when {
+                                nowPinned && !wasPinned -> playlistPinnedMessage
+                                !nowPinned && wasPinned -> playlistUnpinnedMessage
+                                !nowPinned -> pinnedPlaylistLimitTemplate.replace(
+                                    "%1\$d",
+                                    AppSettings.MAX_PINNED_PLAYLISTS.toString(),
+                                )
+                                else -> null
                             }
+                            message?.let { Toast.makeText(context, it, Toast.LENGTH_SHORT).show() }
                             browseActions = null
                         }
                     },

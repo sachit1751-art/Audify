@@ -759,24 +759,27 @@ private fun LibraryPinnedGrid(
     onClick: (ShelfItem) -> Unit,
     onLongPress: (ShelfItem) -> Unit,
 ) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = PAGE_GUTTER)
-            .padding(top = 4.dp, bottom = 20.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        items.chunked(3).forEach { rowItems ->
-            Row(horizontalArrangement = Arrangement.spacedBy(LIBRARY_GRID_SPACING)) {
-                rowItems.forEach { item ->
-                    ShelfCard(
-                        item = item,
-                        onClick = { onClick(item) },
-                        onLongPress = { onLongPress(item) },
-                        modifier = Modifier.weight(1f),
-                    )
+    Column(Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 20.dp)) {
+        // A named area, so a freshly pinned playlist is easy to find: without a
+        // heading the grid reads as a stray row of covers above "Playlists".
+        SectionHeader(title = stringResource(Res.string.pinned))
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = PAGE_GUTTER),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            items.chunked(3).forEach { rowItems ->
+                Row(horizontalArrangement = Arrangement.spacedBy(LIBRARY_GRID_SPACING)) {
+                    rowItems.forEach { item ->
+                        ShelfCard(
+                            item = item,
+                            onClick = { onClick(item) },
+                            onLongPress = { onLongPress(item) },
+                            modifier = Modifier.weight(1f),
+                            isPinned = true,
+                        )
+                    }
+                    repeat(3 - rowItems.size) { Spacer(Modifier.weight(1f)) }
                 }
-                repeat(3 - rowItems.size) { Spacer(Modifier.weight(1f)) }
             }
         }
     }

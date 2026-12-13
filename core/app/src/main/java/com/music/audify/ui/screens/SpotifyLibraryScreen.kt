@@ -31,7 +31,6 @@ import com.music.audify.sharedui.resources.spotify_logo
 import com.music.audify.sharedui.resources.Res
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Icon
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -51,6 +50,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.music.audify.R
+import com.music.audify.ui.components.cardGridSkeleton
 import com.music.audify.data.settings.AppSettings
 import com.music.audify.data.spotify.SpotifyLibrary
 import com.music.audify.data.spotify.SpotifyPlaylist
@@ -157,11 +157,16 @@ fun SpotifyLibraryScreen(
                 }
             } else {
                 if (loading) {
-                    item {
-                        Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
-                            CircularProgressIndicator(color = SpotifyGreen)
-                        }
-                    }
+                    // The page's own grid, not a spinner: the covers land where
+                    // the placeholders were instead of pushing the page down.
+                    cardGridSkeleton(
+                        columns = 2,
+                        rows = 2,
+                        keyPrefix = "skeleton:spotify",
+                        gutter = 20.dp,
+                        spacing = 14.dp,
+                        cardCorner = 12.dp,
+                    )
                 }
                 error?.let { message ->
                     item {
