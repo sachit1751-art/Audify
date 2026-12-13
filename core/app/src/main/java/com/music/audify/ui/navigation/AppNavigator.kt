@@ -22,7 +22,6 @@ sealed interface AppRoute {
     data object Sources : AppRoute
     data object WearOs : AppRoute
     data object ListenTogether : AppRoute
-    data object Shorts : AppRoute
     data object Equalizer : AppRoute
     data object Replay : AppRoute
     data object History : AppRoute
@@ -196,16 +195,11 @@ sealed interface AppDestination {
 internal fun routeBackedPrimaryTabKeys(
     settingsTabIndex: Int,
     togetherTabIndex: Int,
-    shortsTabIndex: Int = -1,
     settingsOnStack: Boolean,
     togetherOnStack: Boolean,
-    shortsOnStack: Boolean = false,
 ): Set<String> = buildSet {
     if (settingsOnStack) add(AppDestination.PrimaryTab(settingsTabIndex).key)
     if (togetherTabIndex >= 0 && togetherOnStack) {
         add(AppDestination.PrimaryTab(togetherTabIndex).key)
-    }
-    if (shortsTabIndex >= 0 && shortsOnStack) {
-        add(AppDestination.PrimaryTab(shortsTabIndex).key)
     }
 }

@@ -33,7 +33,7 @@ class QuickPicksFallbackTest {
     }
 
     @Test
-    fun theFallbackRowLeadsTheHomeOrdering() {
+    fun theLegacyFallbackRowIsFilteredOutOfHome() {
         val picks = buildLocalQuickPicks(
             playbackHistory = listOf(song("history")),
             mostPlayed = emptyList(),
@@ -48,8 +48,8 @@ class QuickPicksFallbackTest {
 
         val ordered = homeFeedShelves(feed, dropEditorial = false)
 
-        assertEquals("Quick picks", ordered.first().title)
-        assertEquals(listOf("history"), ordered.first().items.map { it.videoId })
+        assertEquals(listOf("Albums", "Recents"), ordered.map { it.title })
+        assertTrue(ordered.none { it.title == "Quick picks" })
     }
 
     @Test

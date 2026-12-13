@@ -11,6 +11,8 @@ import com.music.audify.data.playlist.SmartPlaylistSort
 import com.music.audify.data.playlist.mergeSmartPlaylistCandidates
 import com.music.audify.data.playlist.mergeSmartPlaylistAdditions
 import com.music.audify.data.playlist.rankSmartPlaylistRecommendations
+import com.music.audify.data.playlist.rankPersonalizedPlaylist
+import com.music.audify.data.playlist.personalizedTasteScore
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -68,6 +70,7 @@ class SmartPlaylistEngineTest {
         assertFalse(SmartPlaylistEngine.validate(SmartPlaylistDefinition("1", "No rules")).isNullOrBlank())
         assertNull(SmartPlaylistEngine.validate(SmartPlaylistDefinition("1", "Valid", likedOnly = true)))
         assertFalse(SmartPlaylistEngine.validate(SmartPlaylistDefinition("1", "Too many", likedOnly = true, maxTracks = 501)).isNullOrBlank())
+        assertNull(SmartPlaylistEngine.validate(SmartPlaylistDefinition("for-you", "Made for You", personalized = true)))
     }
 
     @Test fun `most played sorting uses aggregate play counts with stable tie breaks`() {
@@ -173,6 +176,110 @@ class SmartPlaylistEngineTest {
             listening = mapOf("popular" to SmartPlaylistListening(100, 900_000, now * 1_000)),
         )
         assertTrue(ranked.isEmpty())
+    }
+
+    @Test fun `personalized playlist combines familiar anchors with related discovery`() {
+        val familiar = song("familiar", artist = "Anchor")
+        val related = song("related", artist = "Anchor")
+        val unrelated = song("unrelated", artist = "Other")
+        val result = rankPersonalizedPlaylist(
+            candidates = listOf(unrelated, related, familiar),
+            seeds = listOf(familiar),
+            listening = mapOf("related" to SmartPlaylistListening(3, 180_000, now * 1_000)),
+            likedIds = emptySet(),
+            maxTracks = 10,
+        )
+        assertEquals(listOf("familiar", "related"), result.map { it.videoId })
+    }
+
+    @Test fun `personalized playlist uses liked tracks as a positive signal`() {
+        val seed = song("seed", artist = "Anchor")
+        val liked = song("liked", artist = "Other")
+        val unrelated = song("unrelated", artist = "Other")
+        val result = rankPersonalizedPlaylist(
+            candidates = listOf(unrelated, liked),
+            seeds = listOf(seed),
+            listening = emptyMap(),
+            likedIds = setOf("liked"),
+            maxTracks = 10,
+        )
+        assertEquals(listOf("seed", "liked"), result.map { it.videoId })
+    }
+
+    @Test fun `personalized playlist accepts radio discovery beyond the exact seed artist`() {
+        val seed = song("seed", artist = "Favourite Artist")
+        val discovery = song("discovery", artist = "Related Artist")
+        val result = rankPersonalizedPlaylist(
+            candidates = listOf(discovery),
+            seeds = listOf(seed),
+            listening = emptyMap(),
+            likedIds = emptySet(),
+            radioRecommendations = listOf(discovery),
+            maxTracks = 20,
+        )
+        assertEquals(listOf("seed", "discovery"), result.map { it.videoId })
+    }
+
+    @Test fun `AI discovery recommendations are ranked ahead of unrelated library tracks`() {
+        val seed = song("seed", artist = "Favourite Artist")
+        val aiPick = song("ai-pick", artist = "New Artist")
+        val unrelated = song("unrelated", artist = "Other Artist")
+        val result = rankPersonalizedPlaylist(
+            candidates = listOf(unrelated, aiPick),
+            seeds = listOf(seed),
+            listening = emptyMap(),
+            likedIds = emptySet(),
+            aiRecommendations = listOf(aiPick),
+            maxTracks = 10,
+        )
+        assertEquals(listOf("seed", "ai-pick"), result.map { it.videoId })
+    }
+
+    @Test fun `personalized discovery balances AI relevance with artist variety`() {
+        val seed = song("seed", artist = "Favourite Artist")
+        val first = song("first", artist = "Favourite Artist")
+        val secondSameArtist = song("second", artist = "Favourite Artist")
+        val newArtist = song("new-artist", artist = "New Artist")
+        val result = rankPersonalizedPlaylist(
+            candidates = listOf(first, secondSameArtist, newArtist),
+            seeds = listOf(seed),
+            listening = emptyMap(),
+            likedIds = emptySet(),
+            aiRecommendations = listOf(first, newArtist, secondSameArtist),
+            maxTracks = 4,
+        )
+        assertEquals("seed", result.first().videoId)
+        assertEquals("first", result[1].videoId)
+        assertEquals("new-artist", result[2].videoId)
+    }
+
+    @Test fun `personalized engine accepts pause without generating tracks`() {
+        val paused = SmartPlaylistDefinition(
+            id = "paused-personalized",
+            title = "Paused taste mix",
+            personalized = true,
+            paused = true,
+        )
+        assertNull(SmartPlaylistEngine.validate(paused))
+        assertTrue(SmartPlaylistEngine.evaluate(paused, listOf(song("seed")), emptySet(), emptySet(), now).isEmpty())
+    }
+
+    @Test fun `personalized taste score favours sustained recent listening and likes`() {
+        val recentLiked = personalizedTasteScore(
+            plays = 8,
+            listenedMs = 900_000,
+            lastPlayedAtEpochMs = now * 1_000,
+            liked = true,
+            nowEpochMs = now * 1_000,
+        )
+        val oldOccasional = personalizedTasteScore(
+            plays = 1,
+            listenedMs = 20_000,
+            lastPlayedAtEpochMs = (now - 40L * 86_400) * 1_000,
+            liked = false,
+            nowEpochMs = now * 1_000,
+        )
+        assertTrue(recentLiked > oldOccasional)
     }
 
     @Test fun `candidate merge includes played and liked streamed tracks without duplicates`() {

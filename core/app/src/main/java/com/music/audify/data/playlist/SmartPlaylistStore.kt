@@ -21,6 +21,17 @@ object SmartPlaylistStore {
     fun init(context: Context) {
         prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         _definitions.value = decode(prefs.getString(KEY_DEFINITIONS, "[]") ?: "[]")
+        if (_definitions.value.none { it.personalized }) {
+            save(
+                SmartPlaylistDefinition(
+                    id = "made-for-you",
+                    title = "Made for You",
+                    personalized = true,
+                    sortBy = SmartPlaylistSort.MOST_PLAYED,
+                    maxTracks = 60,
+                ),
+            )
+        }
     }
 
     @Synchronized
@@ -116,6 +127,7 @@ object SmartPlaylistStore {
                     put("sortBy", definition.sortBy.name)
                     put("maxTracks", definition.maxTracks)
                     put("paused", definition.paused)
+                    put("personalized", definition.personalized)
                     put("includedSongIds", JSONArray(definition.includedSongIds.distinct().take(SmartPlaylistEngine.MAX_TRACKS)))
                 })
             }
@@ -154,6 +166,7 @@ object SmartPlaylistStore {
                     .getOrDefault(SmartPlaylistSort.LIBRARY_ORDER),
                 maxTracks = item.optInt("maxTracks", 100).coerceIn(1, SmartPlaylistEngine.MAX_TRACKS),
                 paused = item.optBoolean("paused"),
+                personalized = item.optBoolean("personalized"),
                 includedSongIds = item.optJSONArray("includedSongIds")?.let { values ->
                     (0 until values.length()).mapNotNull { values.optString(it).takeIf(String::isNotBlank) }
                 }.orEmpty().distinct().take(SmartPlaylistEngine.MAX_TRACKS),

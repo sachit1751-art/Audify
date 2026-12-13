@@ -11,6 +11,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import java.io.File
@@ -55,6 +57,10 @@ import java.util.Locale
  * goes anywhere.
  */
 object ListeningStats {
+
+    private val _smartPlaylistRevision = MutableStateFlow(0L)
+    /** Changes only when a completed listen is counted, not on every playback sample. */
+    val smartPlaylistRevision = _smartPlaylistRevision.asStateFlow()
 
     private lateinit var directory: File
 
@@ -236,6 +242,7 @@ object ListeningStats {
             bucket.days[day] = (bucket.days[day] ?: 0L) + playedMs
             dirty = true
         }
+        if (countsAsPlay) _smartPlaylistRevision.value++
     }
 
     /**

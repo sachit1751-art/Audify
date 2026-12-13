@@ -328,10 +328,6 @@ fun SettingsScreen(
         AboutSettingsContent(version = version, modifier = modifier, contentPadding = contentPadding)
         return
     }
-    if (section == SettingsCategory.INVITE_FRIENDS) {
-        InviteFriendsSettingsContent(modifier = modifier, contentPadding = contentPadding)
-        return
-    }
     val unknownErrorMessage = stringResource(R.string.unknown_error)
     val exportSucceededTemplate = stringResource(R.string.export_succeeded)
     val exportFailedTemplate = stringResource(R.string.export_failed)
@@ -370,7 +366,6 @@ fun SettingsScreen(
     val syncSmartPlaylistsToYouTubeMusic by AppSettings.syncSmartPlaylistsToYouTubeMusic.collectAsStateWithLifecycle()
     val listenTogetherButton by AppSettings.showListenTogetherButton.collectAsStateWithLifecycle()
     val listenTogetherTab by AppSettings.showListenTogetherTab.collectAsStateWithLifecycle()
-    val shortsTab by AppSettings.showShortsTab.collectAsStateWithLifecycle()
     val reduceAnimation by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
     val incognitoMode by AppSettings.incognitoMode.collectAsStateWithLifecycle()
     val karaokeMode by AppSettings.karaokeMode.collectAsStateWithLifecycle()
@@ -2409,21 +2404,6 @@ fun SettingsScreen(
                         )
                     },
                     onClick = { AppSettings.setShowListenTogetherTab(!listenTogetherTab) },
-                )
-            }
-            val shortsTabTitle = stringResource(R.string.show_shorts_tab)
-            row(shortsTabTitle, "shorts", "reels", "video", "clip", "tab", "navbar", "navigation") {
-                SettingsRow(
-                    icon = Icons.Rounded.PlayArrow,
-                    title = shortsTabTitle,
-                    subtitle = stringResource(R.string.show_shorts_tab_subtitle),
-                    trailing = {
-                        IosSwitch(
-                            checked = shortsTab,
-                            onCheckedChange = AppSettings::setShowShortsTab,
-                        )
-                    },
-                    onClick = { AppSettings.setShowShortsTab(!shortsTab) },
                 )
             }
             val listenTogetherButtonTitle = stringResource(R.string.show_listen_together_button)
@@ -4978,315 +4958,11 @@ private fun ClassicSegmentedControl(
 // ---- Pages ------------------------------------------------------------------
 
 /**
- * Where "Invite a friend" points.
- *
- * One link for everyone: Audify has no per-person referral codes, and a plain
- * link everyone can share beats a code the app cannot hand out.
- */
-private const val AUDIFY_INVITE_LINK = "https://audify.in"
-
-@Composable
-private fun InviteFriendsSettingsContent(
-    modifier: Modifier,
-    contentPadding: PaddingValues,
-) {
-    val context = LocalContext.current
-    val inviteLink = AUDIFY_INVITE_LINK
-    val shareMessage = stringResource(R.string.invite_friends_share_message, inviteLink)
-    var showQr by rememberSaveable { mutableStateOf(false) }
-    val accent = MaterialTheme.colorScheme.primary
-    val surfaceColor = MaterialTheme.colorScheme.surface
-    val onSurfaceColor = MaterialTheme.colorScheme.onSurface
-    val sparkleColor = MaterialTheme.colorScheme.tertiary
-    val transition = rememberInfiniteTransition(label = "invite-music-motion")
-    val motion by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 2200, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart,
-        ),
-        label = "invite-equalizer-motion",
-    )
-
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .wrapContentWidth(Alignment.CenterHorizontally)
-            .widthIn(max = 720.dp)
-            .verticalScroll(rememberScrollState())
-            .padding(contentPadding),
-        verticalArrangement = Arrangement.spacedBy(18.dp),
-    ) {
-        SettingsPageTitle(stringResource(R.string.invite_a_friend))
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(224.dp)
-                .clip(RoundedCornerShape(28.dp))
-                .background(
-                    Brush.linearGradient(
-                        listOf(
-                            MaterialTheme.colorScheme.primary.copy(alpha = 0.28f),
-                            MaterialTheme.colorScheme.tertiary.copy(alpha = 0.20f),
-                            MaterialTheme.colorScheme.surfaceVariant,
-                        ),
-                    ),
-                ),
-            contentAlignment = Alignment.Center,
-        ) {
-            Canvas(Modifier.fillMaxSize()) {
-                val center = Offset(size.width * 0.5f, size.height * 0.47f)
-                val radius = size.minDimension * 0.245f
-                drawCircle(
-                    color = accent.copy(alpha = 0.10f),
-                    radius = radius * 1.52f,
-                    center = center,
-                )
-                drawCircle(
-                    color = surfaceColor.copy(alpha = 0.88f),
-                    radius = radius,
-                    center = center,
-                )
-                for (ring in 1..5) {
-                    drawCircle(
-                        color = onSurfaceColor.copy(alpha = 0.08f),
-                        radius = radius * (ring / 6f),
-                        center = center,
-                        style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.dp.toPx()),
-                    )
-                }
-                drawCircle(
-                    color = accent,
-                    radius = radius * 0.16f,
-                    center = center,
-                )
-                val barCount = 27
-                val barWidth = 3.dp.toPx()
-                val spacing = 7.dp.toPx()
-                val totalWidth = (barCount - 1) * spacing
-                for (index in 0 until barCount) {
-                    val wave = (kotlin.math.sin(index * 0.62f + motion * 6.283f) + 1f) * 0.5f
-                    val barHeight = (12f + wave * 34f).dp.toPx()
-                    val x = center.x - totalWidth / 2f + index * spacing
-                    drawLine(
-                        color = accent.copy(alpha = 0.35f + wave * 0.55f),
-                        start = Offset(x, size.height * 0.86f - barHeight / 2f),
-                        end = Offset(x, size.height * 0.86f + barHeight / 2f),
-                        strokeWidth = barWidth,
-                        cap = androidx.compose.ui.graphics.StrokeCap.Round,
-                    )
-                }
-                val sparklePoints = listOf(
-                    Offset(size.width * 0.17f, size.height * 0.25f),
-                    Offset(size.width * 0.81f, size.height * 0.22f),
-                    Offset(size.width * 0.77f, size.height * 0.66f),
-                    Offset(size.width * 0.22f, size.height * 0.68f),
-                )
-                sparklePoints.forEachIndexed { index, point ->
-                    val pulse = 0.45f + 0.55f * kotlin.math.abs(
-                        kotlin.math.sin(motion * 6.283f + index * 1.4f),
-                    )
-                    drawCircle(
-                        color = sparkleColor.copy(alpha = pulse),
-                        radius = (2.5f + pulse * 2f).dp.toPx(),
-                        center = point,
-                    )
-                }
-            }
-            Text(
-                text = "AUDIFY  •  LISTEN TOGETHER",
-                modifier = Modifier
-                    .align(Alignment.TopCenter)
-                    .padding(top = 16.dp),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.72f),
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 1.4.sp,
-            )
-        }
-
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(
-                text = stringResource(R.string.invite_friends_headline),
-                style = MaterialTheme.typography.headlineSmall,
-                color = MaterialTheme.colorScheme.onSurface,
-                fontWeight = FontWeight.Bold,
-            )
-            Text(
-                text = stringResource(R.string.invite_friends_body),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-
-        val share: () -> Unit = {
-            val sendIntent = Intent(Intent.ACTION_SEND).apply {
-                type = "text/plain"
-                putExtra(Intent.EXTRA_TEXT, shareMessage)
-            }
-            context.startActivity(Intent.createChooser(sendIntent, context.getString(R.string.invite_a_friend)))
-        }
-        val copyLink: () -> Unit = {
-            val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-            clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Audify invite link", inviteLink))
-            Toast.makeText(context, R.string.invite_friends_copied, Toast.LENGTH_SHORT).show()
-        }
-
-        // One filled action. Copy and QR are quieter choices under it, so the
-        // screen asks a single question: who do you want to listen with?
-        Surface(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(18.dp))
-                .clickable(onClick = share),
-            color = MaterialTheme.colorScheme.primary,
-            shape = RoundedCornerShape(18.dp),
-        ) {
-            Row(
-                modifier = Modifier.padding(horizontal = 20.dp, vertical = 17.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center,
-            ) {
-                Icon(SfIcons.Share, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary)
-                Text(
-                    text = stringResource(R.string.invite_friends_share),
-                    modifier = Modifier.padding(start = 10.dp),
-                    color = MaterialTheme.colorScheme.onPrimary,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                )
-            }
-        }
-
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = GROUP_INSET),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            InviteActionButton(
-                label = stringResource(R.string.invite_friends_copy),
-                icon = SfIcons.ContentCopy,
-                onClick = copyLink,
-                modifier = Modifier.weight(1f),
-            )
-            InviteActionButton(
-                label = stringResource(if (showQr) R.string.invite_friends_hide_qr else R.string.invite_friends_show_qr),
-                icon = SfIcons.Apps,
-                onClick = { showQr = !showQr },
-                modifier = Modifier.weight(1f),
-            )
-        }
-
-        SettingsGroup(header = stringResource(R.string.invite_friends_benefits_header)) {
-            val benefits = listOf(
-                Triple(SfIcons.MusicNote, R.string.invite_benefit_music_title, R.string.invite_benefit_music_detail),
-                Triple(SfIcons.Groups, R.string.invite_benefit_together_title, R.string.invite_benefit_together_detail),
-                Triple(SfIcons.Download, R.string.invite_benefit_offline_title, R.string.invite_benefit_offline_detail),
-                Triple(SfIcons.SurroundSound, R.string.invite_benefit_hifi_title, R.string.invite_benefit_hifi_detail),
-                Triple(SfIcons.Notes, R.string.invite_benefit_lyrics_title, R.string.invite_benefit_lyrics_detail),
-                Triple(SfIcons.Apps, R.string.invite_benefit_screens_title, R.string.invite_benefit_screens_detail),
-            )
-            benefits.forEachIndexed { index, (icon, title, detail) ->
-                if (index > 0) RowDivider()
-                SettingsRow(
-                    icon = icon,
-                    title = stringResource(title),
-                    subtitle = stringResource(detail),
-                )
-            }
-        }
-
-        SettingsGroup(header = stringResource(R.string.invite_friends_how_header)) {
-            SettingsRow(icon = SfIcons.Share, title = stringResource(R.string.invite_step_1))
-            RowDivider()
-            SettingsRow(icon = SfIcons.Download, title = stringResource(R.string.invite_step_2))
-            RowDivider()
-            SettingsRow(icon = SfIcons.PlayCircle, title = stringResource(R.string.invite_step_3))
-        }
-
-        SettingsGroup(
-            header = stringResource(R.string.invite_friends_link_title),
-            footer = stringResource(R.string.invite_friends_footnote),
-        ) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = inviteLink,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f),
-                    )
-                    TextButton(onClick = copyLink) {
-                        Text(stringResource(R.string.invite_friends_copy))
-                    }
-                }
-                if (showQr) {
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(14.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        QrCode(
-                            content = inviteLink,
-                            size = 140.dp,
-                            foreground = MaterialTheme.colorScheme.onSurface,
-                            background = MaterialTheme.colorScheme.surface,
-                        )
-                        Text(
-                            text = stringResource(R.string.invite_friends_qr_hint),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-/** The quieter second row of actions: copy the link, or show it as a code. */
-@Composable
-private fun InviteActionButton(
-    label: String,
-    icon: ImageVector,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Surface(
-        modifier = modifier.clip(RoundedCornerShape(16.dp)).clickable(onClick = onClick),
-        color = MaterialTheme.colorScheme.surfaceVariant,
-        shape = RoundedCornerShape(16.dp),
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Center,
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(18.dp),
-            )
-            Text(
-                text = label,
-                modifier = Modifier.padding(start = 8.dp),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-        }
-    }
-}
-
-/**
  * The groups of Settings that are pages of their own, in the order the main
  * page lists them. Account, Listen Together and Audio quality aren't here:
  * they stay on the main page, where they always were.
  */
 enum class SettingsCategory(@param:StringRes val title: Int) {
-    INVITE_FRIENDS(R.string.invite_a_friend),
     DOWNLOADS(R.string.downloads),
     PLAYBACK(R.string.playback),
     APPEARANCE(R.string.appearance),
@@ -5305,7 +4981,6 @@ enum class SettingsCategory(@param:StringRes val title: Int) {
 
     val icon: ImageVector
         get() = when (this) {
-            INVITE_FRIENDS -> Icons.Rounded.Groups
             DOWNLOADS -> Icons.Rounded.Download
             PLAYBACK -> Icons.Rounded.SmartDisplay
             APPEARANCE -> Icons.Rounded.Brightness4
@@ -5872,7 +5547,6 @@ private fun IosConfirmDialog(
 @Composable
 private fun SettingsCategoryList(onOpen: (SettingsCategory) -> Unit) {
     val categories = listOf(
-        SettingsCategory.INVITE_FRIENDS,
         SettingsCategory.DOWNLOADS,
         SettingsCategory.PLAYBACK,
         SettingsCategory.APPEARANCE,

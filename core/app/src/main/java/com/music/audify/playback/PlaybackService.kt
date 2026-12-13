@@ -6588,6 +6588,7 @@ class PlaybackService : MediaLibraryService() {
             cancelPrefetch()
             return
         }
+        val nextIndex = player.nextMediaItemIndex
         // Direct Source Stream reads ahead from its own window instead — see
         // [driveDirectWindow]. Anything the ordinary read-ahead had running
         // for the old queue is dropped with it.
@@ -6596,7 +6597,6 @@ class PlaybackService : MediaLibraryService() {
             if (preferredPrefetchRequest != null) cancelPrefetch()
             return
         }
-        val nextIndex = player.nextMediaItemIndex
         val upcomingSongs = if (nextIndex != C.INDEX_UNSET) {
             val end = (nextIndex + AudioCache.QUEUE_DEPTH - 1).coerceAtMost(player.mediaItemCount - 1)
             // A video about to be converted plays under another id, so every

@@ -3,10 +3,10 @@ package com.music.audify.playback
 import kotlin.random.Random
 
 /** Number of CONTEXT tracks to expose ahead of the currently playing track. */
-const val WINDOW_AHEAD = 25
+const val WINDOW_AHEAD = 40
 
 /** Refill the materialized CONTEXT window when fewer than this many are ahead. */
-const val WINDOW_LOW_WATER = 12
+const val WINDOW_LOW_WATER = 20
 
 /** Short name for the upcoming-window refill threshold. */
 const val LOW_WATER = WINDOW_LOW_WATER

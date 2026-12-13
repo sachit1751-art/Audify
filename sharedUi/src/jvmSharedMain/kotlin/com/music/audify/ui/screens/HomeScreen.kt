@@ -149,7 +149,6 @@ import com.music.audify.ui.components.trackColumnWidth
 import com.music.audify.ui.player.MeshGradientBackground
 import com.music.audify.ui.player.MeshPalette
 import com.music.audify.ui.motion.microPressScale
-import com.music.audify.ui.screens.QuickPickStackShelf
 import kotlinx.coroutines.launch
 
 /** How far the Listen now heading and feed sit above the shared top inset. */
@@ -748,6 +747,8 @@ fun HomeScreen(
     hideBranding: Boolean = false,
     /** The listener's pinned playlists, as one row above the feed. Null or empty draws nothing. */
     pinnedShelf: HomeShelf? = null,
+    /** Listener's quick-access tracks, shown as Echo-style 3×3 cover grid. */
+    speedDialShelf: HomeShelf? = null,
     /** Smart playlists shown as a Home section with the same stack + dice layout. */
     smartPlaylistItems: List<ShelfItem> = emptyList(),
     /** A discovery shelf selected for the listener's current local-time block. */
@@ -855,6 +856,18 @@ fun HomeScreen(
                 }
             }
             // Pinned playlists: one tap from Home instead of a trip to Library.
+            if (speedDialShelf != null && speedDialShelf.items.isNotEmpty()) {
+                item(key = "speed-dial") {
+                    SpeedDialShelf(
+                        shelf = speedDialShelf,
+                        onItemClick = { onItemClick(it, speedDialShelf.title) },
+                        onItemLongPress = onItemLongPress,
+                        currentSong = currentSong,
+                        isPlaying = isPlaying,
+                        onPlaySongs = onPlaySongs,
+                    )
+                }
+            }
             if (pinnedShelf != null && pinnedShelf.items.isNotEmpty()) {
                 item(key = "pinned-playlists") {
                     Box(Modifier.fillMaxWidth().revealOnAppear("home:pinned", revealSeenState, homeRevealEnabled)) {
@@ -1073,12 +1086,7 @@ private fun ProviderShortcutGrid(
 fun homeFeedShelves(shelves: List<HomeShelf>, dropEditorial: Boolean = true): List<HomeShelf> {
     val editorial = if (dropEditorial) editorialShelfIndex(shelves) else null
     val kept = if (editorial != null) shelves.filterIndexed { index, _ -> index != editorial } else shelves
-    val quickPicks = kept.indexOfFirst { isQuickPicksShelf(it.title) }
-    val albums = kept.indexOfFirst { it.title.contains("Albums", ignoreCase = true) }
-    val ordered = if (quickPicks >= 0 && albums >= 0 && albums < quickPicks) {
-        kept.toMutableList().apply { add(quickPicks, removeAt(albums)) }
-    } else kept
-    return ordered.withoutSpeedDial().withQuickPicksFirst()
+    return kept.withoutSpeedDial().filterNot { isQuickPicksShelf(it.title) }
 }
 
 /**
@@ -1137,12 +1145,13 @@ private fun androidx.compose.foundation.lazy.LazyListScope.itemsIndexedShelves(
 ) {
     // Recents swaps places with Listen again once it arrives, so its slot is
     // reserved from the start and the rows beneath are already where they will stay.
+    val feedWithoutQuickPicks = shelves.filterNot { isQuickPicksShelf(it.title) }
     val withRecentsSlot = if (
-        recentsPending && shelves.none { it.title.trim().equals(RECENTS_TITLE, ignoreCase = true) }
+        recentsPending && feedWithoutQuickPicks.none { it.title.trim().equals(RECENTS_TITLE, ignoreCase = true) }
     ) {
-        listOf(HomeShelf(title = RECENTS_TITLE, items = emptyList())) + shelves
+        listOf(HomeShelf(title = RECENTS_TITLE, items = emptyList())) + feedWithoutQuickPicks
     } else {
-        shelves
+        feedWithoutQuickPicks
     }
     val quickPicksIndex = withRecentsSlot.indexOfFirst { isQuickPicksShelf(it.title) }
     val albumsIndex = withRecentsSlot.indexOfFirst { it.title.contains("Albums", ignoreCase = true) }
@@ -1179,22 +1188,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.itemsIndexedShelves(
             ) {
             val openItem: (ShelfItem) -> Unit = { item -> onItemClick(item, shelf.title) }
             val isListenAgain = LISTEN_AGAIN_TITLES.any { shelf.title.trim().equals(it, ignoreCase = true) }
-            val isQuickPicks = QUICK_PICKS_TITLES.any { shelf.title.trim().equals(it, ignoreCase = true) }
-            // Quick Picks: three stacked cards beside a random-dice button.
-            // The dice randomly selects and plays a quick pick track with a roll
-            // animation, so the section reads as a quick pick stack every time.
-            if (isQuickPicks) {
-                QuickPickStackShelf(
-                    shelf = shelf.copy(
-                        title = localizeShelfTitle(shelf.title),
-                        subtitle = localizeShelfSubtitle(shelf.subtitle),
-                    ),
-                    onItemClick = openItem,
-                    onItemLongPress = onItemLongPress,
-                    currentSong = currentSong,
-                    isPlaying = isPlaying,
-                )
-            } else if (shelf.isMixShelf()) {
+            if (shelf.isMixShelf()) {
                 MixCoverShelf(
                     shelf = shelf,
                     onItemClick = openItem,
@@ -1209,12 +1203,8 @@ private fun androidx.compose.foundation.lazy.LazyListScope.itemsIndexedShelves(
                     currentSong = currentSong,
                     isPlaying = isPlaying,
                 )
-            } else if (isListenAgain || (
-                    !isQuickPicks && (
-                        shelf.layout == ShelfLayout.LIST ||
-                            shelf.title.equals(RECENTS_TITLE, ignoreCase = true)
-                        )
-                    )
+            } else if (isListenAgain || shelf.layout == ShelfLayout.LIST ||
+                shelf.title.equals(RECENTS_TITLE, ignoreCase = true)
             ) {
                 RecentShelf(
                     shelf = shelf,
@@ -1233,7 +1223,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.itemsIndexedShelves(
                 )
             } else {
                 Shelf(
-                    shelf = if (isQuickPicks || isListenAgain) {
+                    shelf = if (isListenAgain) {
                         shelf.copy(
                             title = localizeShelfTitle(shelf.title),
                             subtitle = localizeShelfSubtitle(shelf.subtitle),
@@ -1248,20 +1238,6 @@ private fun androidx.compose.foundation.lazy.LazyListScope.itemsIndexedShelves(
                     homeStyle = true,
                 )
             }
-            }
-        }
-        if (isQuickPicksShelf(shelf.title)) {
-            item(key = "home-listen-together") {
-                Box(Modifier.fillMaxWidth().revealOnAppear("home:listen-together", revealSeenState, revealEnabled)) {
-                    ListenTogetherShelf(shelf.items.take(2).map { it.thumbnailUrl }, onListenTogetherClick)
-                }
-            }
-            if (onPodcastsClick != null) {
-                item(key = "home-podcasts") {
-                    Box(Modifier.fillMaxWidth().revealOnAppear("home:podcasts", revealSeenState, revealEnabled)) {
-                        HomePodcastsShelf(podcastShows, onPodcastsClick)
-                    }
-                }
             }
         }
     }
@@ -1314,7 +1290,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.itemsIndexedShelves(
             }
         }
     }
-    if (ordered.none { isQuickPicksShelf(it.title) } && onPodcastsClick != null) {
+    if (onPodcastsClick != null) {
         item(key = "home-listen-together-fallback") {
             Box(Modifier.fillMaxWidth().revealOnAppear("home:listen-together", revealSeenState, revealEnabled)) {
                 ListenTogetherShelf(emptyList(), onListenTogetherClick)

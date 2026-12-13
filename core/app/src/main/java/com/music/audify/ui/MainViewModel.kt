@@ -1019,6 +1019,32 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private var likedSyncJob: Job? = null
 
     /**
+     * Prime the shared rating map independently of opening the Library tab.
+     * Search, player, queue and menus all read the same LikeState; waiting for
+     * the user to visit Library made an already-liked track briefly look
+     * unliked when it was first found elsewhere in the app.
+     */
+    private fun warmLikedMusicState() {
+        val identity = listenerKey()
+        viewModelScope.launch {
+            // A recent Library snapshot gives an immediate answer on warm starts.
+            val cached = readCatalogCache("library", LIBRARY_CACHE_TTL_MS)
+                ?.let { CatalogCacheCodec.readLibrary(it.payload) }
+            if (identity != listenerKey()) return@launch
+            cached?.likedSongs
+                ?.mapTo(HashSet()) { it.videoId }
+                ?.let(LikeState::seedLiked)
+
+            // Refresh the first Liked Music page even if Library has never opened.
+            val firstPage = YtMusicRepository.browseSongs(YtMusicRepository.LIKED_MUSIC).getOrNull()
+                ?: return@launch
+            if (identity != listenerKey()) return@launch
+            LikeState.seedLiked(firstPage.songs.mapTo(HashSet()) { it.videoId })
+            firstPage.continuation?.let { syncLikedMusic(identity, it) }
+        }
+    }
+
+    /**
      * Loads the account state behind an opening track menu — the library
      * tokens, and any rating the response happens to state.
      *
@@ -1725,6 +1751,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         startSuggestPipeline()
         startTypeaheadMediaPipeline()
         loadHome()
+        if (_signedIn.value) warmLikedMusicState()
         viewModelScope.launch {
             var wasOnline = NetworkConnectivity.status.value.isOnline
             NetworkConnectivity.status.collect { status ->

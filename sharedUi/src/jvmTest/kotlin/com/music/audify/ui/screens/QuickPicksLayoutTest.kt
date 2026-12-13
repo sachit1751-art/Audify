@@ -8,7 +8,7 @@ import org.junit.Test
 
 class QuickPicksLayoutTest {
     @Test
-    fun quickPicksLeadTheDefaultHomeShelfOrder() {
+    fun quickPicksAreExcludedFromTheHomeFeed() {
         val ordered = homeFeedShelves(
             listOf(
                 HomeShelf(title = "Albums", items = emptyList()),
@@ -18,11 +18,11 @@ class QuickPicksLayoutTest {
             dropEditorial = false,
         )
 
-        assertEquals("Quick picks", ordered.first().title)
+        assertEquals(listOf("Albums", "Recents"), ordered.map { it.title })
     }
 
     @Test
-    fun translatedSpeedDialShelfIsKeptAndTreatedAsQuickPicks() {
+    fun translatedSpeedDialShelfIsExcludedFromTheHomeFeed() {
         assertTrue(isQuickPicksShelfTitle("Speed dial"))
         assertTrue(isQuickPicksShelfTitle("Quick picks"))
         val ordered = homeFeedShelves(
@@ -33,12 +33,11 @@ class QuickPicksLayoutTest {
             dropEditorial = false,
         )
 
-        assertEquals("Speed dial", ordered.first().title)
-        assertEquals(1, ordered.count { it.title.equals("Speed dial", ignoreCase = true) })
+        assertEquals(listOf("Albums"), ordered.map { it.title })
     }
 
     @Test
-    fun providerQuickPicksAndLocalSpeedDialRemainSeparate() {
+    fun quickPicksAndLocalSpeedDialAreExcludedFromTheHomeFeed() {
         val ordered = homeFeedShelves(
             listOf(
                 HomeShelf(title = "My speed dial", items = emptyList()),
@@ -48,9 +47,9 @@ class QuickPicksLayoutTest {
             dropEditorial = false,
         )
 
-        assertTrue(ordered.any { it.title == "Speed dial" })
+        assertTrue(ordered.none { it.title == "Speed dial" })
         assertTrue(ordered.none { it.title == "My speed dial" })
-        assertEquals("Speed dial", ordered.first().title)
+        assertEquals(listOf("Albums"), ordered.map { it.title })
     }
 
     @Test

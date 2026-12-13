@@ -34,6 +34,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -1150,7 +1151,11 @@ fun NowPlayingScreen(
     val clipDimmed by remember { derivedStateOf { clipMixFade.value < 0.999f } }
     // A music video plays its own picture where the sleeve is — see
     // [MusicVideoSurface] — and takes the place of any animated cover.
-    val videoMode = showsMusicVideo(song)
+    // Keep the track's audio source untouched; this switch only chooses whether
+    // the matching music-video picture is shown in the player.
+    var videoModeChoice by remember(song.videoId) { mutableStateOf<Boolean?>(null) }
+    val canSwitchVideoMode = song.isVideo && PlayerPlatform.host.musicVideoSupported
+    val videoMode = (videoModeChoice ?: showsMusicVideo(song)) && canSwitchVideoMode
     // Square video covers: the picture takes the sleeve's own slot, cropped to
     // it, instead of the full-width box at the video's shape.
     val squareVideo = videoMode && VideoThumbnails.square

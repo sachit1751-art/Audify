@@ -34,6 +34,8 @@ data class SmartPlaylistDefinition(
     val sortBy: SmartPlaylistSort = SmartPlaylistSort.LIBRARY_ORDER,
     val maxTracks: Int = 100,
     val paused: Boolean = false,
+    /** Generated from listening taste and radio recommendations, not manual rules. */
+    val personalized: Boolean = false,
     /** Explicit user additions; kept separate from rule-generated matches. */
     val includedSongIds: List<String> = emptyList(),
 )
@@ -60,7 +62,7 @@ object SmartPlaylistEngine {
         definition.minimumPlays != null && definition.minimumPlays !in 1..10_000 ->
             "Minimum plays must be between 1 and 10,000"
         definition.maxTracks !in 1..MAX_TRACKS -> "Track limit must be between 1 and $MAX_TRACKS"
-        definition.artists.isEmpty() && !definition.likedOnly &&
+        !definition.personalized && definition.artists.isEmpty() && !definition.likedOnly &&
             definition.addedWithinDays == null && !definition.excludeRecentHistory &&
             definition.playedWithinDays == null && definition.notPlayedWithinDays == null &&
             definition.minimumPlays == null && definition.sortBy == SmartPlaylistSort.LIBRARY_ORDER ->

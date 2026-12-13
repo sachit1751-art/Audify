@@ -1475,7 +1475,7 @@ object AudioCache {
      * is left alone, and a different one replaces it outright, since on a run
      * of skips only wherever the listener actually lands is worth chasing.
      */
-    fun prefetchQueue(upcoming: List<Upcoming>) {
+    fun prefetchQueue(upcoming: List<Upcoming>, delayMs: Long = PREFETCH_DELAY_MS) {
         if (!cacheReady) return
         val mediaIds = upcoming.map { it.mediaId }
         if (mediaIds == pendingQueue) return
@@ -1562,13 +1562,13 @@ object AudioCache {
                 val cacheBytes = (!substitutable || warmed != null) && !pinnedToYouTube
                 if (cacheBytes) {
                     launch(TrackLog.about(next)) {
-                        delay(PREFETCH_DELAY_MS)
+                        delay(delayMs.coerceAtLeast(0L))
                         fetch(next, 0, PRELOAD_BYTES)
                         fetchWhole(next)
                     }
                 }
                 launch {
-                    delay(PREFETCH_DELAY_MS)
+                    delay(delayMs.coerceAtLeast(0L))
                     for (id in videoIds.take(QUEUE_LOOKAHEAD + 1).let { if (cacheBytes) it.drop(1) else it }) {
                         // A track already pinned to another source has no use
                         // for a YouTube URL: nothing will ask for one, and

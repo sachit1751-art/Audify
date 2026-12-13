@@ -36,6 +36,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Slider
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -60,6 +61,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.audify.data.model.ShelfItem
 import com.music.audify.data.model.Song
 import com.music.audify.data.playlist.SmartPlaylistDefinition
+import com.music.audify.data.playlist.AiPlaylistSettings
 import com.music.audify.data.playlist.SmartPlaylistEngine
 import com.music.audify.data.playlist.SmartPlaylistPreset
 import com.music.audify.data.playlist.SmartPlaylistRepository
@@ -90,13 +92,15 @@ fun rememberSmartPlaylistShelfItems(): List<ShelfItem> {
     val definitions by SmartPlaylistStore.definitions.collectAsStateWithLifecycle()
     val history by LocalLibraryStore.history.collectAsStateWithLifecycle()
     val favorites by LocalLibraryStore.favorites.collectAsStateWithLifecycle()
+    val listeningRevision by com.music.audify.data.stats.ListeningStats.smartPlaylistRevision.collectAsStateWithLifecycle()
+    val aiSettingsRevision by AiPlaylistSettings.revision.collectAsStateWithLifecycle()
     var candidates by remember { mutableStateOf<List<Song>>(emptyList()) }
     var results by remember { mutableStateOf<Map<String, List<Song>>>(emptyMap()) }
 
     LaunchedEffect(context, history, favorites) {
         candidates = withContext(Dispatchers.IO) { SmartPlaylistRepository.loadCandidates(context) }
     }
-    LaunchedEffect(definitions, candidates) {
+    LaunchedEffect(definitions, candidates, listeningRevision, aiSettingsRevision) {
         results = withContext(Dispatchers.IO) {
             val evaluated = SmartPlaylistRepository.evaluateAll(candidates)
             com.music.audify.data.spotify.LocalPlaylistStore.syncSmartPlaylists(
@@ -142,6 +146,11 @@ fun SmartPlaylistsScreen(
     val definitions by SmartPlaylistStore.definitions.collectAsStateWithLifecycle()
     val history by LocalLibraryStore.history.collectAsStateWithLifecycle()
     val favorites by LocalLibraryStore.favorites.collectAsStateWithLifecycle()
+    val listeningRevision by com.music.audify.data.stats.ListeningStats.smartPlaylistRevision.collectAsStateWithLifecycle()
+    val aiEnabled by AiPlaylistSettings.enabled.collectAsStateWithLifecycle()
+    val aiSettingsRevision by AiPlaylistSettings.revision.collectAsStateWithLifecycle()
+    var aiApiKey by rememberSaveable { mutableStateOf(AiPlaylistSettings.apiKey.value) }
+    var aiModel by rememberSaveable { mutableStateOf(AiPlaylistSettings.model.value) }
     var loadingLibrary by remember { mutableStateOf(true) }
     var candidates by remember { mutableStateOf<List<Song>>(emptyList()) }
     var results by remember { mutableStateOf<Map<String, List<Song>>>(emptyMap()) }
@@ -155,7 +164,7 @@ fun SmartPlaylistsScreen(
         candidates = withContext(Dispatchers.IO) { SmartPlaylistRepository.loadCandidates(context) }
         loadingLibrary = false
     }
-    LaunchedEffect(definitions, candidates, refreshVersion, loadingLibrary) {
+    LaunchedEffect(definitions, candidates, refreshVersion, loadingLibrary, listeningRevision, aiSettingsRevision) {
         if (loadingLibrary) return@LaunchedEffect
         val evaluated = withContext(Dispatchers.IO) {
             val currentResults = SmartPlaylistRepository.evaluateAll(candidates)
@@ -175,6 +184,10 @@ fun SmartPlaylistsScreen(
     }
     LaunchedEffect(initialPlaylistId) {
         initialPlaylistId?.let(onOpenPlaylist)
+    }
+    LaunchedEffect(aiSettingsRevision) {
+        aiApiKey = AiPlaylistSettings.apiKey.value
+        aiModel = AiPlaylistSettings.model.value
     }
 
     val openEditor: (SmartPlaylistDefinition?) -> Unit = { target ->
@@ -199,6 +212,66 @@ fun SmartPlaylistsScreen(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 4.dp),
             )
+        }
+        item(key = "ai-hub") {
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Text("AI Hub", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    "Use an AI music curator to discover tracks beyond your existing library. Audify still builds a local taste mix when AI is off.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("AI playlist recommendations", style = MaterialTheme.typography.bodyMedium)
+                        Text(
+                            if (aiEnabled && AiPlaylistSettings.apiKey.value.isNotBlank()) "Enabled · OpenRouter"
+                            else "Optional · requires your own OpenRouter API key",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Switch(
+                        checked = aiEnabled,
+                        onCheckedChange = { enabled -> AiPlaylistSettings.save(enabled, aiApiKey, aiModel) },
+                    )
+                }
+                PillTextField(
+                    value = aiApiKey,
+                    onValueChange = { aiApiKey = it.take(512) },
+                    placeholder = "OpenRouter API key",
+                    isPassword = true,
+                )
+                PillTextField(
+                    value = aiModel,
+                    onValueChange = { aiModel = it.take(120) },
+                    placeholder = "Model (e.g. openai/gpt-4o-mini)",
+                )
+                Text(
+                    "Your key is stored encrypted on this device. When enabled, your listening signals are sent to OpenRouter to generate recommendations.",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(
+                        onClick = {
+                            AiPlaylistSettings.save(aiEnabled, aiApiKey, aiModel)
+                            refreshVersion++
+                        },
+                        modifier = Modifier.weight(1f),
+                    ) { Text("Save AI settings") }
+                    TextButton(
+                        onClick = {
+                            AiPlaylistSettings.invalidateCache()
+                            refreshVersion++
+                        },
+                        enabled = aiEnabled && aiApiKey.isNotBlank() && !loadingLibrary,
+                    ) { Text("Refresh AI picks") }
+                }
+            }
         }
         item(key = "actions") {
             Row(

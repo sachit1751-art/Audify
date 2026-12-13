@@ -25,7 +25,7 @@ class BoundedQueuePlannerTest {
 
         assertEquals((5 until 30).map { "context-$it" }, plan.history.map(Song::videoId))
         assertEquals("context-30", plan.current.videoId)
-        assertEquals((31..55).map { "context-$it" }, plan.contextUpcoming.map { context[it.canonicalIndex].videoId })
+        assertEquals((31..(30 + WINDOW_AHEAD)).map { "context-$it" }, plan.contextUpcoming.map { context[it.canonicalIndex].videoId })
         assertEquals(MAX_QUEUE_HISTORY, plan.history.size)
         assertEquals(WINDOW_AHEAD, plan.contextUpcoming.size)
         assertTrue(plan.history.all { it.queueTier == QueueTier.CONTEXT })

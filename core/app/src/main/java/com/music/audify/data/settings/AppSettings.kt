@@ -836,9 +836,6 @@ object AppSettings {
     /** Show a Listen Together tab in the bottom navigation bar when explicitly enabled. */
     val showListenTogetherTab = MutableStateFlow(false)
 
-    /** Show a Music Shorts tab in the bottom navigation bar when explicitly enabled. */
-    val showShortsTab = MutableStateFlow(true)
-
     /** Freezes the main player's mesh gradient instead of letting it drift/crossfade. */
     val reduceAnimation = MutableStateFlow(false)
 
@@ -1481,6 +1478,11 @@ object AppSettings {
         }
         com.music.audify.data.spotify.LocalPlaylistStore.init(context)
         com.music.audify.data.playlist.SmartPlaylistStore.init(context)
+        com.music.audify.data.playlist.AiPlaylistSettings.init(context)
+        startupIoScope.launch {
+            runCatching { com.music.audify.data.playlist.SmartPlaylistRefreshWorker.schedule(context) }
+                .onFailure { android.util.Log.w("Audify", "Could not schedule smart playlist refresh", it) }
+        }
         com.music.audify.data.stats.LocalLibraryStore.init(context)
         startupIoScope.launch {
             runCatching { com.music.audify.data.stats.AutomaticBackupScheduler.schedule(context) }
@@ -1639,7 +1641,6 @@ object AppSettings {
             KEY_NERD_STATS to false,
             KEY_LISTEN_TOGETHER_BUTTON to false,
             KEY_LISTEN_TOGETHER_TAB to false,
-            KEY_SHOW_SHORTS_TAB to true,
             KEY_SIGNATURE_API_ENABLED to false,
             KEY_DISCORD_RPC_ENABLED to true,
             KEY_LIQUID_GLASS to false,
@@ -1789,7 +1790,6 @@ object AppSettings {
                 .putBoolean(KEY_NERD_STATS, false)
                 .putBoolean(KEY_LISTEN_TOGETHER_BUTTON, false)
                 .putBoolean(KEY_LISTEN_TOGETHER_TAB, false)
-                .putBoolean(KEY_SHOW_SHORTS_TAB, true)
                 .putBoolean(KEY_SIGNATURE_API_ENABLED, false)
                 .putBoolean(KEY_SHOW_CACHE_FOLDER, false)
                 .putBoolean(KEY_PRIORITIZE_SYLLABLE_SYNC, false)
@@ -1937,7 +1937,6 @@ object AppSettings {
         showNerdStats.value = prefs.getBoolean(KEY_NERD_STATS, false)
         showListenTogetherButton.value = prefs.getBoolean(KEY_LISTEN_TOGETHER_BUTTON, false)
         showListenTogetherTab.value = prefs.getBoolean(KEY_LISTEN_TOGETHER_TAB, false)
-        showShortsTab.value = prefs.getBoolean(KEY_SHOW_SHORTS_TAB, true)
         reduceAnimation.value = prefs.getBoolean(KEY_REDUCE_ANIMATION, false)
         incognitoMode.value = prefs.getBoolean(KEY_INCOGNITO_MODE, false)
         coverSlideAnimation.value = prefs.getBoolean(KEY_COVER_SLIDE_ANIMATION, true)
@@ -2495,11 +2494,6 @@ object AppSettings {
     fun setShowListenTogetherTab(value: Boolean) {
         showListenTogetherTab.value = value
         prefs.edit {putBoolean(KEY_LISTEN_TOGETHER_TAB, value)}
-    }
-
-    fun setShowShortsTab(value: Boolean) {
-        showShortsTab.value = value
-        prefs.edit {putBoolean(KEY_SHOW_SHORTS_TAB, value)}
     }
 
     fun setShowListenTogetherButton(value: Boolean) {
@@ -3998,7 +3992,6 @@ object AppSettings {
     private const val KEY_LISTEN_TOGETHER_BUTTON = "show_listen_together_button"
     // v2 intentionally defaults hidden; do not inherit the earlier always-on tab.
     private const val KEY_LISTEN_TOGETHER_TAB = "show_listen_together_tab_v2"
-    private const val KEY_SHOW_SHORTS_TAB = "show_shorts_tab_v2"
     private const val KEY_CACHE_LIMIT = "audio_cache_limit_bytes"
     private const val KEY_CANVAS_CACHE_LIMIT = "canvas_cache_limit_bytes"
     private const val KEY_AUTOMATIC_CACHE_CLEANUP = "automatic_cache_cleanup"
