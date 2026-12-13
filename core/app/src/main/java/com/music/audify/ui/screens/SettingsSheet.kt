@@ -1696,7 +1696,7 @@ fun SettingsScreen(
                     modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, top = 8.dp, bottom = 8.dp),
                 )
                 Text(
-                    "Choose a gradient wallpaper for the whole app",
+                    "Choose a built-in gradient for the whole app, or use a custom photo",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 10.dp),

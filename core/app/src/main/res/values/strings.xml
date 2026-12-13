@@ -505,20 +505,12 @@ Project: AUDIFY
   <string name="show_listen_together_button_subtitle">Off, the player shows only the audio output button between lyrics and the queue</string>
   <string name="app_icon">App icon</string>
   <string name="app_icon_default">Default</string>
-  <string name="app_icon_ocean" translatable="false">Ocean</string>
-  <string name="app_icon_sunset" translatable="false">Sunset</string>
-  <string name="app_icon_violet" translatable="false">Violet</string>
-  <string name="app_icon_emerald" translatable="false">Emerald</string>
-  <string name="app_icon_coral" translatable="false">Coral</string>
-  <string name="app_icon_amber" translatable="false">Amber</string>
-  <string name="app_icon_arctic" translatable="false">Arctic</string>
   <string name="app_icon_previous" translatable="false">Classic</string>
-  <string name="app_icon_rose" translatable="false">Rose</string>
-  <string name="app_icon_mint" translatable="false">Mint</string>
-  <string name="app_icon_lavender" translatable="false">Lavender</string>
-  <string name="app_icon_ruby" translatable="false">Ruby</string>
 
   <string name="app_icon_liquid_glass">Liquid Glass</string>
+  <string name="app_icon_frequency" translatable="false">Frequency</string>
+  <string name="app_icon_festival" translatable="false">Festival</string>
+  <string name="app_icon_winter" translatable="false">Winter</string>
 
 
 

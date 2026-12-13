@@ -435,7 +435,7 @@ enum class ThemeMode(val label: String) {
 
 /** Built-in app-wide backgrounds; a custom photo takes precedence. */
 enum class AppBackgroundStyle(val label: String) {
-    PLAIN("Plain"), OCEAN("Ocean")
+    PLAIN("Plain"), OCEAN("Ocean"), MOVING_GRADIENT("Moving gradient")
 }
 
 /**

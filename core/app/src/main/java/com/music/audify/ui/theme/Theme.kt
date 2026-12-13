@@ -49,6 +49,10 @@ import com.music.audify.data.settings.AppSettings
 import com.music.audify.data.settings.ThemePack
 import com.music.audify.data.settings.ThemePacks
 import com.music.audify.data.settings.ThemeSurfaceStyle
+import com.music.audify.ui.player.MeshGradientBackground
+import com.music.audify.ui.player.WelcomeMeshPalettes
+import com.music.audify.ui.player.MESH_CYCLE_MILLIS
+import com.music.audify.ui.player.cyclingMeshPalette
 
 private val DarkColors = darkColorScheme(
     primary = Color(0xFFFA243C),
@@ -380,6 +384,11 @@ fun AudifyTheme(
         )
     }
     val backgroundStyle by AppSettings.backgroundStyle.collectAsStateWithLifecycle()
+    val showMovingGradient = backgroundStyle == AppBackgroundStyle.MOVING_GRADIENT && backgroundUri.isNullOrBlank()
+    val movingBackgroundPalette = cyclingMeshPalette(
+        palettes = WelcomeMeshPalettes,
+        running = showMovingGradient,
+    )
     // Match the original 1.9.3 built-in wallpaper treatment: restrained,
     // theme-derived vertical gradients without the later radial bloom overlays.
     val appBackgroundBrush = remember(
@@ -392,6 +401,7 @@ fun AudifyTheme(
                 if (darkTheme) listOf(base.withAccent(scheme.secondary, .32f), base.withAccent(scheme.primary, .27f), base.withAccent(scheme.tertiary, .20f), base)
                 else listOf(base.withAccent(scheme.secondary, .48f), base.withAccent(scheme.primary, .40f), base.withAccent(scheme.tertiary, .31f), base),
             )
+            AppBackgroundStyle.MOVING_GRADIENT -> Brush.verticalGradient(listOf(base, base))
         }
     }
     MaterialTheme(
@@ -426,6 +436,25 @@ fun AudifyTheme(
             Box(
                 Modifier.fillMaxSize().drawBehind { drawRect(appBackgroundBrush) },
             ) {
+                if (showMovingGradient) {
+                    MeshGradientBackground(
+                        palette = movingBackgroundPalette,
+                        modifier = Modifier.fillMaxSize(),
+                        trackKey = "app-background",
+                        continuous = true,
+                        driftMillis = 6_000,
+                        colorFadeMillis = MESH_CYCLE_MILLIS,
+                    )
+                    Box(
+                        Modifier.fillMaxSize().background(
+                            Brush.verticalGradient(
+                                0f to Color.Black.copy(alpha = 0.05f),
+                                0.55f to Color.Transparent,
+                                1f to Color.Black.copy(alpha = 0.45f),
+                            ),
+                        ),
+                    )
+                }
                 if (!backgroundUri.isNullOrBlank()) {
                     AsyncImage(
                         model = backgroundUri,

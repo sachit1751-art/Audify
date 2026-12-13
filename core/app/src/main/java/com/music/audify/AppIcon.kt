@@ -21,17 +21,9 @@ enum class AppIcon(
 ) {
     Default("LauncherDefault", R.mipmap.ic_launcher, R.string.app_icon_default, manifestEnabled = true),
     LiquidGlass("LauncherGlassLight", R.mipmap.ic_liquid_glass, R.string.app_icon_liquid_glass),
-    Ocean("LauncherOcean", R.mipmap.ic_launcher_ocean, R.string.app_icon_ocean),
-    Sunset("LauncherSunset", R.mipmap.ic_launcher_sunset, R.string.app_icon_sunset),
-    Violet("LauncherViolet", R.mipmap.ic_launcher_violet, R.string.app_icon_violet),
-    Emerald("LauncherEmerald", R.mipmap.ic_launcher_emerald, R.string.app_icon_emerald),
-    Coral("LauncherCoral", R.mipmap.ic_launcher_coral, R.string.app_icon_coral),
-    Amber("LauncherAmber", R.mipmap.ic_launcher_amber, R.string.app_icon_amber),
-    Arctic("LauncherArctic", R.mipmap.ic_launcher_arctic, R.string.app_icon_arctic),
-    Rose("LauncherRose", R.mipmap.ic_launcher_rose, R.string.app_icon_rose),
-    Mint("LauncherMint", R.mipmap.ic_launcher_mint, R.string.app_icon_mint),
-    Lavender("LauncherLavender", R.mipmap.ic_launcher_lavender, R.string.app_icon_lavender),
-    Ruby("LauncherRuby", R.mipmap.ic_launcher_ruby, R.string.app_icon_ruby),
+    Frequency("LauncherFrequency", R.mipmap.ic_launcher_frequency, R.string.app_icon_frequency),
+    Festival("LauncherFestival", R.mipmap.ic_launcher_festival, R.string.app_icon_festival),
+    Winter("LauncherWinter", R.mipmap.ic_launcher_winter, R.string.app_icon_winter),
     Previous("LauncherPrevious", R.mipmap.ic_launcher_previous, R.string.app_icon_previous);
 
     private fun component(context: Context) =
