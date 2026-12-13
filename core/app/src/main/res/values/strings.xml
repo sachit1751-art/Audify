@@ -12,6 +12,7 @@ Project: AUDIFY
   <string name="manage_storage_subtitle" translatable="false">Audio cache: %1$s · Animated artwork: %2$s</string>
   <string name="show_details" translatable="false">Show</string>
   <string name="hide_details" translatable="false">Hide</string>
+  <string name="ai_hub" translatable="false">AI Hub</string>
   <string name="clear_temporary_caches" translatable="false">Clear temporary caches</string>
   <string name="clear_temporary_caches_subtitle" translatable="false">Clears artwork and animation caches, then removes expired temporary files. Keeps cached audio and downloads.</string>
   <string name="temporary_caches_cleared" translatable="false">Temporary caches cleared</string>

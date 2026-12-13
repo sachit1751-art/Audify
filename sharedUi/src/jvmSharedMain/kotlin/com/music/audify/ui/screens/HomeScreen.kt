@@ -271,7 +271,15 @@ private fun SpeedDialShelf(
                 if (item.browseId != null) {
                     null
                 } else {
-                    Song(videoId = id, title = item.title, artist = item.subtitle, thumbnailUrl = item.thumbnailUrl)
+                    Song(
+                        videoId = id,
+                        title = item.title,
+                        artist = item.subtitle,
+                        thumbnailUrl = item.thumbnailUrl,
+                        isVideo = item.isVideo,
+                        localUri = item.localUri,
+                        localPath = item.localPath,
+                    )
                 }
             }
         }
@@ -501,33 +509,6 @@ private fun SpeedDialTile(
             contentScale = ContentScale.Crop,
             modifier = Modifier.fillMaxSize(),
         )
-        Column(
-            modifier = Modifier
-                .align(Alignment.BottomStart)
-                .fillMaxWidth()
-                .background(Brush.verticalGradient(listOf(Color.Transparent, MaterialTheme.colorScheme.scrim.copy(alpha = 0.72f))))
-                .padding(
-                    start = 8.dp,
-                    end = if (isBrowse) 32.dp else 8.dp,
-                    top = 6.dp,
-                    bottom = 6.dp,
-                ),
-        ) {
-            Text(
-                text = item.title,
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.inverseOnSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                text = localizeCardSubtitle(item.subtitle),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.inverseOnSurface.copy(alpha = 0.75f),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
         if (isCurrent && isPlaying) SearchPlayingBars(Modifier.align(Alignment.Center))
         if (isBrowse) {
             SpeedDialBadge(Modifier.align(Alignment.BottomEnd).padding(6.dp))
@@ -795,6 +776,21 @@ fun HomeScreen(
             .let { discovered -> (saved + discovered).distinctBy(PodcastProviderShow::browseId).take(12) }
             .also { homePodcastShows = it }
     }
+    val speedDialHasLeadSection = pinnedShelf?.items?.isNotEmpty() == true ||
+        timeAwareShelf?.items?.isNotEmpty() == true || smartPlaylistItems.isNotEmpty()
+    fun androidx.compose.foundation.lazy.LazyListScope.addSpeedDialShelf() {
+        val shelf = speedDialShelf?.takeIf { it.items.isNotEmpty() } ?: return
+        item(key = "speed-dial") {
+            SpeedDialShelf(
+                shelf = shelf,
+                onItemClick = { onItemClick(it, shelf.title) },
+                onItemLongPress = onItemLongPress,
+                currentSong = currentSong,
+                isPlaying = isPlaying,
+                onPlaySongs = onPlaySongs,
+            )
+        }
+    }
     CompositionLocalProvider(
         LocalArtworkMotion provides (artworkMotion && feedReady),
         LocalArtworkImages provides feedReady,
@@ -856,18 +852,6 @@ fun HomeScreen(
                 }
             }
             // Pinned playlists: one tap from Home instead of a trip to Library.
-            if (speedDialShelf != null && speedDialShelf.items.isNotEmpty()) {
-                item(key = "speed-dial") {
-                    SpeedDialShelf(
-                        shelf = speedDialShelf,
-                        onItemClick = { onItemClick(it, speedDialShelf.title) },
-                        onItemLongPress = onItemLongPress,
-                        currentSong = currentSong,
-                        isPlaying = isPlaying,
-                        onPlaySongs = onPlaySongs,
-                    )
-                }
-            }
             if (pinnedShelf != null && pinnedShelf.items.isNotEmpty()) {
                 item(key = "pinned-playlists") {
                     Box(Modifier.fillMaxWidth().revealOnAppear("home:pinned", revealSeenState, homeRevealEnabled)) {
@@ -896,6 +880,11 @@ fun HomeScreen(
                     }
                 }
             }
+            if (timeAwareShelf?.items?.isNotEmpty() == true ||
+                (timeAwareShelf?.items.isNullOrEmpty() && pinnedShelf?.items?.isNotEmpty() == true)
+            ) {
+                addSpeedDialShelf()
+            }
             if (smartPlaylistItems.isNotEmpty()) {
                 item(key = "smart-playlists") {
                     Box(Modifier.fillMaxWidth().revealOnAppear("home:smart-playlists", revealSeenState, homeRevealEnabled)) {
@@ -909,6 +898,9 @@ fun HomeScreen(
                         )
                     }
                 }
+            }
+            if (pinnedShelf?.items.isNullOrEmpty() && timeAwareShelf?.items.isNullOrEmpty() && smartPlaylistItems.isNotEmpty()) {
+                addSpeedDialShelf()
             }
             if (onTopPickClick != null && topPicksAboveFeed) {
                 when {
@@ -984,6 +976,19 @@ fun HomeScreen(
                         onPodcastsClick = onPodcastsClick,
                         revealSeenState = revealSeenState,
                         revealEnabled = homeRevealEnabled,
+                        speedDialItem = if (speedDialHasLeadSection) null else speedDialShelf
+                            ?.takeIf { it.items.isNotEmpty() }?.let { shelf ->
+                                {
+                                    SpeedDialShelf(
+                                        shelf = shelf,
+                                        onItemClick = { onItemClick(it, shelf.title) },
+                                        onItemLongPress = onItemLongPress,
+                                        currentSong = currentSong,
+                                        isPlaying = isPlaying,
+                                        onPlaySongs = onPlaySongs,
+                                    )
+                                }
+                            },
                         topPicksPending = onTopPickClick != null && topPicksWaiting,
                         topPicksItem = if (onTopPickClick != null && !topPicks.isNullOrEmpty()) {
                             {
@@ -1142,6 +1147,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.itemsIndexedShelves(
     onPodcastsClick: ((PodcastProviderShow?) -> Unit)? = null,
     revealSeenState: RevealSeenState,
     revealEnabled: Boolean,
+    speedDialItem: (@Composable () -> Unit)? = null,
 ) {
     // Recents swaps places with Listen again once it arrives, so its slot is
     // reserved from the start and the rows beneath are already where they will stay.
@@ -1253,7 +1259,12 @@ private fun androidx.compose.foundation.lazy.LazyListScope.itemsIndexedShelves(
         var shelfIndex = 0
         homeLayout.arrange(entries) { it.first }.forEach { (key, shelf) ->
             when {
-                shelf != null -> shelfItem(shelfIndex++, shelf)
+                shelf != null -> {
+                    shelfItem(shelfIndex++, shelf)
+                    if (shelfIndex == 1 && speedDialItem != null) {
+                        item(key = "speed-dial") { speedDialItem() }
+                    }
+                }
                 key == HOME_SLOT_TOP_PICKS -> if (topPicksItem != null) {
                     item(key = "top-picks") {
                         Box(Modifier.fillMaxWidth().revealOnAppear("home:top-picks", revealSeenState, revealEnabled)) {
@@ -1282,6 +1293,9 @@ private fun androidx.compose.foundation.lazy.LazyListScope.itemsIndexedShelves(
             }
         }
         shelfItem(index, shelf)
+        if (index == 0 && speedDialItem != null) {
+            item(key = "speed-dial") { speedDialItem() }
+        }
     }
     if (moodAt >= ordered.size && onMoodClick != null) {
         item(key = "find-your-mood") {
@@ -1289,6 +1303,9 @@ private fun androidx.compose.foundation.lazy.LazyListScope.itemsIndexedShelves(
                 FindYourMoodShelf(onMoodClick, onMoodsShowAll)
             }
         }
+    }
+    if (ordered.isEmpty() && speedDialItem != null) {
+        item(key = "speed-dial") { speedDialItem() }
     }
     if (onPodcastsClick != null) {
         item(key = "home-listen-together-fallback") {

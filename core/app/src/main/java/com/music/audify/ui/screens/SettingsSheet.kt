@@ -1023,6 +1023,8 @@ fun SettingsScreen(
         // does this minute cost"; these answer "what am I keeping, and when may
         // it be fetched" â€” and those two questions only make sense read
         // together, which is what puts them side by side here.
+        if (section == SettingsCategory.AI_HUB) AiHubSettingsScreen(contentPadding = PaddingValues(0.dp))
+
         if (shows(SettingsCategory.DOWNLOADS)) SearchableSettingsGroup(
             search,
             header = stringResource(R.string.downloads),
@@ -4963,6 +4965,7 @@ private fun ClassicSegmentedControl(
  * they stay on the main page, where they always were.
  */
 enum class SettingsCategory(@param:StringRes val title: Int) {
+    AI_HUB(R.string.ai_hub),
     DOWNLOADS(R.string.downloads),
     PLAYBACK(R.string.playback),
     APPEARANCE(R.string.appearance),
@@ -4981,6 +4984,7 @@ enum class SettingsCategory(@param:StringRes val title: Int) {
 
     val icon: ImageVector
         get() = when (this) {
+            AI_HUB -> Icons.Rounded.AutoAwesome
             DOWNLOADS -> Icons.Rounded.Download
             PLAYBACK -> Icons.Rounded.SmartDisplay
             APPEARANCE -> Icons.Rounded.Brightness4
@@ -5547,6 +5551,7 @@ private fun IosConfirmDialog(
 @Composable
 private fun SettingsCategoryList(onOpen: (SettingsCategory) -> Unit) {
     val categories = listOf(
+        SettingsCategory.AI_HUB,
         SettingsCategory.DOWNLOADS,
         SettingsCategory.PLAYBACK,
         SettingsCategory.APPEARANCE,

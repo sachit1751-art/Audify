@@ -169,6 +169,7 @@ import com.music.audify.data.model.SearchFilter
 import com.music.audify.data.model.SearchResult
 import com.music.audify.data.model.ShelfItem
 import com.music.audify.data.model.Song
+import com.music.audify.data.playlist.rankSpeedDialTracks
 import com.music.audify.data.model.isUnresolvedSpotify
 import com.music.audify.data.model.isVisibleWithExplicitFilter
 import com.music.audify.data.model.UiState
@@ -771,11 +772,23 @@ private fun AudifyApp(
     val context = LocalContext.current
     val sampleHistory by LocalLibraryStore.history.collectAsStateWithLifecycle()
     val sampleFavorites by LocalLibraryStore.favorites.collectAsStateWithLifecycle()
-    val speedDialShelf = remember(sampleHistory, sampleFavorites) {
-        val quickTracks = (sampleFavorites.take(4) + sampleHistory.take(12))
-            .distinctBy { it.videoId }
-            .take(8)
-            .map { song ->
+    val listeningRevision by ListeningStats.smartPlaylistRevision.collectAsStateWithLifecycle()
+    val speedDialTracks by produceState(
+        initialValue = emptyList<Song>(),
+        sampleHistory,
+        sampleFavorites,
+        listeningRevision,
+    ) {
+        value = withContext(Dispatchers.IO) {
+            rankSpeedDialTracks(
+                favorites = sampleFavorites,
+                history = sampleHistory,
+                listening = ListeningStats.trackSnapshot(),
+            )
+        }
+    }
+    val speedDialShelf = remember(speedDialTracks) {
+        val quickTracks = speedDialTracks.map { song ->
                 com.music.audify.data.model.ShelfItem(
                     title = song.title,
                     subtitle = song.artist,

@@ -79,6 +79,7 @@ import com.music.audify.ui.components.settingsRowsSkeleton
 import com.music.audify.ui.icons.SfIcons
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.UUID
 
@@ -149,8 +150,6 @@ fun SmartPlaylistsScreen(
     val listeningRevision by com.music.audify.data.stats.ListeningStats.smartPlaylistRevision.collectAsStateWithLifecycle()
     val aiEnabled by AiPlaylistSettings.enabled.collectAsStateWithLifecycle()
     val aiSettingsRevision by AiPlaylistSettings.revision.collectAsStateWithLifecycle()
-    var aiApiKey by rememberSaveable { mutableStateOf(AiPlaylistSettings.apiKey.value) }
-    var aiModel by rememberSaveable { mutableStateOf(AiPlaylistSettings.model.value) }
     var loadingLibrary by remember { mutableStateOf(true) }
     var candidates by remember { mutableStateOf<List<Song>>(emptyList()) }
     var results by remember { mutableStateOf<Map<String, List<Song>>>(emptyMap()) }
@@ -185,10 +184,6 @@ fun SmartPlaylistsScreen(
     LaunchedEffect(initialPlaylistId) {
         initialPlaylistId?.let(onOpenPlaylist)
     }
-    LaunchedEffect(aiSettingsRevision) {
-        aiApiKey = AiPlaylistSettings.apiKey.value
-        aiModel = AiPlaylistSettings.model.value
-    }
 
     val openEditor: (SmartPlaylistDefinition?) -> Unit = { target ->
         editing = target
@@ -212,66 +207,12 @@ fun SmartPlaylistsScreen(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 4.dp),
             )
-        }
-        item(key = "ai-hub") {
-            Column(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 10.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                Text("AI Hub", style = MaterialTheme.typography.titleMedium)
-                Text(
-                    "Use an AI music curator to discover tracks beyond your existing library. Audify still builds a local taste mix when AI is off.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text("AI playlist recommendations", style = MaterialTheme.typography.bodyMedium)
-                        Text(
-                            if (aiEnabled && AiPlaylistSettings.apiKey.value.isNotBlank()) "Enabled · OpenRouter"
-                            else "Optional · requires your own OpenRouter API key",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    Switch(
-                        checked = aiEnabled,
-                        onCheckedChange = { enabled -> AiPlaylistSettings.save(enabled, aiApiKey, aiModel) },
-                    )
-                }
-                PillTextField(
-                    value = aiApiKey,
-                    onValueChange = { aiApiKey = it.take(512) },
-                    placeholder = "OpenRouter API key",
-                    isPassword = true,
-                )
-                PillTextField(
-                    value = aiModel,
-                    onValueChange = { aiModel = it.take(120) },
-                    placeholder = "Model (e.g. openai/gpt-4o-mini)",
-                )
-                Text(
-                    "Your key is stored encrypted on this device. When enabled, your listening signals are sent to OpenRouter to generate recommendations.",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(
-                        onClick = {
-                            AiPlaylistSettings.save(aiEnabled, aiApiKey, aiModel)
-                            refreshVersion++
-                        },
-                        modifier = Modifier.weight(1f),
-                    ) { Text("Save AI settings") }
-                    TextButton(
-                        onClick = {
-                            AiPlaylistSettings.invalidateCache()
-                            refreshVersion++
-                        },
-                        enabled = aiEnabled && aiApiKey.isNotBlank() && !loadingLibrary,
-                    ) { Text("Refresh AI picks") }
-                }
-            }
+            Text(
+                "AI discovery is optional and configured in Settings → AI Hub.",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 4.dp),
+            )
         }
         item(key = "actions") {
             Row(
@@ -283,8 +224,14 @@ fun SmartPlaylistsScreen(
                     onClick = { openEditor(null) },
                     modifier = Modifier.weight(1f).height(48.dp),
                 ) { Text("Create smart playlist") }
-                TextButton(onClick = { refreshVersion++ }, enabled = !loadingLibrary) {
-                    Text(if (loadingLibrary) "Loading…" else "Refresh")
+                TextButton(
+                    onClick = {
+                        if (aiEnabled) AiPlaylistSettings.invalidateCache()
+                        refreshVersion++
+                    },
+                    enabled = !loadingLibrary,
+                ) {
+                    Text(if (loadingLibrary) "Loading…" else if (aiEnabled) "Refresh picks" else "Refresh")
                 }
             }
         }
@@ -472,6 +419,7 @@ private fun SmartPlaylistEditorSheet(
             sortBy = sortBy,
             maxTracks = maxTracks,
             paused = initial?.paused ?: false,
+            personalized = initial?.personalized ?: false,
             includedSongIds = initial?.includedSongIds.orEmpty(),
         )
 
