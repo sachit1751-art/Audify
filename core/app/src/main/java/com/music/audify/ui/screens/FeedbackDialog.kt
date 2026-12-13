@@ -45,6 +45,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -97,9 +98,27 @@ internal fun FeedbackDialog(
     var error by remember { mutableStateOf<String?>(null) }
     var receipt by remember { mutableStateOf<FeedbackRepository.Receipt?>(null) }
     var trackedIssues by remember { mutableStateOf(FeedbackRepository.trackedIssues(context)) }
-    var selectedIssue by remember { mutableStateOf<FeedbackRepository.IssueDetail?>(null) }
-    var loadingIssue by remember { mutableStateOf<Int?>(null) }
-    var issueError by remember { mutableStateOf<String?>(null) }
+    var reportDetails by remember { mutableStateOf<Map<Int, FeedbackRepository.IssueDetail>>(emptyMap()) }
+    var expandedReport by remember { mutableStateOf<Int?>(null) }
+    var loadingReports by remember { mutableStateOf<Set<Int>>(emptySet()) }
+    var reportsError by remember { mutableStateOf<String?>(null) }
+
+    suspend fun loadReport(number: Int) {
+        loadingReports = loadingReports + number
+        runCatching { FeedbackRepository.fetchIssue(number) }
+            .onSuccess { detail ->
+                reportDetails = reportDetails + (number to detail)
+                reportsError = null
+            }
+            .onFailure { reportsError = it.message ?: "Could not load this report." }
+        loadingReports = loadingReports - number
+    }
+
+    // Status is read as soon as the sheet opens: a report the listener was told
+    // they could follow should never sit there looking unchecked.
+    LaunchedEffect(trackedIssues.map { it.number }) {
+        trackedIssues.filterNot { it.number in reportDetails }.forEach { loadReport(it.number) }
+    }
 
     fun diagnosticLines(): Map<String, String> = mapOf(
         "app_version" to "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
@@ -158,51 +177,56 @@ internal fun FeedbackDialog(
                 ) {
                     if (trackedIssues.isNotEmpty()) {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text("YOUR REPORTS", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.SemiBold)
-                            trackedIssues.forEach { tracked ->
-                                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant), shape = RoundedCornerShape(12.dp)) {
-                                    Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                                        Text(tracked.title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
-                                        Row(verticalAlignment = Alignment.CenterVertically) {
-                                            Text("#${tracked.number}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
-                                            OutlinedButton(
-                                                onClick = {
-                                                    loadingIssue = tracked.number
-                                                    issueError = null
-                                                    scope.launch {
-                                                        runCatching { FeedbackRepository.fetchIssue(tracked.number) }
-                                                            .onSuccess { selectedIssue = it }
-                                                            .onFailure { issueError = it.message ?: "Could not refresh this report." }
-                                                        loadingIssue = null
-                                                    }
-                                                },
-                                                enabled = loadingIssue == null,
-                                            ) { Text(if (loadingIssue == tracked.number) "Checking…" else "Refresh status") }
-                                        }
-                                        selectedIssue?.takeIf { it.number == tracked.number }?.let { detail ->
-                                            Text(detail.status, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
-                                            Text("Updated ${detail.updatedAt ?: "recently"}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                            if (detail.labels.isNotEmpty()) Text(detail.labels.joinToString(" · "), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                            if (detail.body.isNotBlank()) {
-                                                HorizontalRule()
-                                                Text("Original report", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
-                                                Text(detail.body, style = MaterialTheme.typography.bodySmall)
-                                            }
-                                            if (detail.comments.isNotEmpty()) {
-                                                HorizontalRule()
-                                                Text("Conversation", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
-                                            }
-                                            detail.comments.forEach { comment ->
-                                                HorizontalRule()
-                                                Text(comment.author, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
-                                                Text(comment.body, style = MaterialTheme.typography.bodySmall)
-                                            }
-                                            OutlinedButton(onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, detail.url.toUri())) }, modifier = Modifier.fillMaxWidth()) { Text("Open conversation on GitHub") }
-                                        }
-                                    }
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    "YOUR REPORTS (${trackedIssues.size})",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    fontWeight = FontWeight.SemiBold,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                if (loadingReports.isNotEmpty()) {
+                                    Text(
+                                        "Checking…",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                } else {
+                                    Text(
+                                        "Refresh all",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.clickable {
+                                            scope.launch { trackedIssues.forEach { loadReport(it.number) } }
+                                        },
+                                    )
                                 }
                             }
-                            issueError?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+                            Text(
+                                "Tap a report to see its status and replies.",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            trackedIssues.forEach { tracked ->
+                                ReportEntryCard(
+                                    tracked = tracked,
+                                    detail = reportDetails[tracked.number],
+                                    loading = tracked.number in loadingReports,
+                                    expanded = expandedReport == tracked.number,
+                                    onToggle = {
+                                        expandedReport = if (expandedReport == tracked.number) null else tracked.number
+                                        if (reportDetails[tracked.number] == null) {
+                                            scope.launch { loadReport(tracked.number) }
+                                        }
+                                    },
+                                    onOpenOnGitHub = {
+                                        context.startActivity(Intent(Intent.ACTION_VIEW, tracked.url.toUri()))
+                                    },
+                                )
+                            }
+                            reportsError?.let {
+                                Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                            }
                         }
                     }
 
@@ -360,6 +384,134 @@ internal fun FeedbackDialog(
             },
         )
     }
+}
+
+/**
+ * One tracked report. The status is a pill so the state reads at a glance, and
+ * the report opens in place: the sheet already holds the reply conversation,
+ * so sending the listener to a browser to find it is a detour.
+ */
+@Composable
+private fun ReportEntryCard(
+    tracked: FeedbackRepository.TrackedIssue,
+    detail: FeedbackRepository.IssueDetail?,
+    loading: Boolean,
+    expanded: Boolean,
+    onToggle: () -> Unit,
+    onOpenOnGitHub: () -> Unit,
+) {
+    Card(
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+        shape = RoundedCornerShape(14.dp),
+    ) {
+        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(
+                modifier = Modifier.fillMaxWidth().clickable(onClick = onToggle),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text(
+                        tracked.title,
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.Medium,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
+                    )
+                    when {
+                        detail != null -> ReportStatusPill(
+                            text = detail.status,
+                            closed = detail.state.equals("closed", ignoreCase = true),
+                        )
+                        loading -> Text(
+                            "Checking…",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        else -> ReportStatusPill(text = "Not checked", closed = true)
+                    }
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        buildString {
+                            append("#${tracked.number}")
+                            detail?.updatedAt?.takeIf(String::isNotBlank)?.let { append(" \u00B7 updated $it") }
+                        },
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Icon(
+                        imageVector = if (expanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                        contentDescription = if (expanded) "Hide report" else "Show report",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+            }
+            if (expanded && detail != null) {
+                HorizontalRule()
+                if (detail.labels.isNotEmpty()) {
+                    Text(
+                        detail.labels.joinToString(" · "),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                if (detail.body.isNotBlank()) {
+                    Text("Original report", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+                    Text(detail.body, style = MaterialTheme.typography.bodySmall)
+                }
+                if (detail.comments.isNotEmpty()) {
+                    HorizontalRule()
+                    Text("Replies", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+                    detail.comments.forEach { comment ->
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    comment.author,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                comment.createdAt?.let {
+                                    Text(
+                                        it,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
+                            Text(comment.body, style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                }
+                OutlinedButton(onClick = onOpenOnGitHub, modifier = Modifier.fillMaxWidth()) {
+                    Text("Open on GitHub")
+                }
+            }
+        }
+    }
+}
+
+/** The report state, in the theme's accent while the report is still open. */
+@Composable
+private fun ReportStatusPill(text: String, closed: Boolean) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.labelSmall,
+        color = if (closed) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onPrimaryContainer,
+        maxLines = 1,
+        modifier = Modifier
+            .clip(RoundedCornerShape(50))
+            .background(if (closed) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.primaryContainer)
+            .padding(horizontal = 9.dp, vertical = 3.dp),
+    )
 }
 
 @Composable

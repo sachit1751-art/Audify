@@ -2,84 +2,81 @@
 // Project: AUDIFY
 package com.music.audify.ui.screens
 
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import com.music.audify.ui.components.AudifyAlertDialog as AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.Slider
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.RectangleShape
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.music.audify.data.LocalMediaRepository
-import com.music.audify.data.model.Song
 import com.music.audify.data.model.ShelfItem
-import coil3.compose.AsyncImage
-import com.music.audify.data.model.ROW_ART_PX
-import com.music.audify.data.model.artworkAt
+import com.music.audify.data.model.Song
 import com.music.audify.data.playlist.SmartPlaylistDefinition
 import com.music.audify.data.playlist.SmartPlaylistEngine
+import com.music.audify.data.playlist.SmartPlaylistPreset
 import com.music.audify.data.playlist.SmartPlaylistRepository
 import com.music.audify.data.playlist.SmartPlaylistSort
 import com.music.audify.data.playlist.SmartPlaylistStore
-import com.music.audify.data.stats.LocalLibraryStore
-import com.music.audify.data.stats.ListeningStats
+import com.music.audify.data.playlist.label
+import com.music.audify.data.playlist.matchesPreset
+import com.music.audify.data.playlist.ruleLabels
+import com.music.audify.data.playlist.rulesSummary
 import com.music.audify.data.settings.AppSettings
+import com.music.audify.data.stats.LocalLibraryStore
+import com.music.audify.ui.components.AudifyAlertDialog as AlertDialog
+import com.music.audify.ui.components.PillTextField
+import com.music.audify.ui.components.settingsRowsSkeleton
 import com.music.audify.ui.icons.SfIcons
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import java.util.UUID
 
@@ -97,14 +94,7 @@ fun rememberSmartPlaylistShelfItems(): List<ShelfItem> {
     var results by remember { mutableStateOf<Map<String, List<Song>>>(emptyMap()) }
 
     LaunchedEffect(context, history, favorites) {
-        candidates = withContext(Dispatchers.IO) {
-            val local = runCatching { LocalMediaRepository.getLocalMusic(context) }.getOrDefault(emptyList())
-            val downloaded = runCatching { LocalMediaRepository.getDownloadedSongs(context) }.getOrDefault(emptyList())
-            val listened = runCatching { ListeningStats.trackSnapshot().map { it.song } }.getOrDefault(emptyList())
-            (local + downloaded + history + favorites + listened)
-                .filter { it.videoId.isNotBlank() }
-                .distinctBy { it.videoId }
-        }
+        candidates = withContext(Dispatchers.IO) { SmartPlaylistRepository.loadCandidates(context) }
     }
     LaunchedEffect(definitions, candidates) {
         results = withContext(Dispatchers.IO) {
@@ -136,7 +126,11 @@ fun rememberSmartPlaylistShelfItems(): List<ShelfItem> {
     }
 }
 
-/** A rule-backed playlist shelf. Results are recomputed from current local and listening data. */
+/**
+ * The Smart Playlist manager: every saved rule set, with edit, pause and
+ * delete on each row. Rows reuse the Settings group and row, so the page
+ * follows the same theme colours and spacing as the rest of the app.
+ */
 @Composable
 fun SmartPlaylistsScreen(
     contentPadding: PaddingValues,
@@ -158,14 +152,7 @@ fun SmartPlaylistsScreen(
 
     LaunchedEffect(context, refreshVersion, history, favorites) {
         loadingLibrary = true
-        candidates = withContext(Dispatchers.IO) {
-            val local = runCatching { LocalMediaRepository.getLocalMusic(context) }.getOrDefault(emptyList())
-            val downloaded = runCatching { LocalMediaRepository.getDownloadedSongs(context) }.getOrDefault(emptyList())
-            val listened = runCatching { ListeningStats.trackSnapshot().map { it.song } }.getOrDefault(emptyList())
-            (local + downloaded + history + favorites + listened)
-                .filter { it.videoId.isNotBlank() }
-                .distinctBy { it.videoId }
-        }
+        candidates = withContext(Dispatchers.IO) { SmartPlaylistRepository.loadCandidates(context) }
         loadingLibrary = false
     }
     LaunchedEffect(definitions, candidates, refreshVersion, loadingLibrary) {
@@ -190,145 +177,99 @@ fun SmartPlaylistsScreen(
         initialPlaylistId?.let(onOpenPlaylist)
     }
 
-    Column(
-        modifier = Modifier.fillMaxSize().padding(contentPadding).padding(horizontal = 20.dp),
+    val openEditor: (SmartPlaylistDefinition?) -> Unit = { target ->
+        editing = target
+        showEditor = true
+    }
+
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(
+            top = contentPadding.calculateTopPadding(),
+            bottom = contentPadding.calculateBottomPadding() + 28.dp,
+        ),
     ) {
-        Text(
-            "Smart Playlists",
-            style = MaterialTheme.typography.displayLarge,
-            color = MaterialTheme.colorScheme.onBackground,
-            modifier = Modifier.padding(top = 8.dp, bottom = 2.dp),
-        )
-        Text(
-            "Your music, organised automatically.",
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
+        item(key = "title") {
+            SettingsPageTitle("Smart Playlists")
+        }
+        item(key = "intro") {
             Text(
-                "${definitions.size} PLAYLISTS  ·  ${candidates.size} TRACKS IN LIBRARY",
-                style = MaterialTheme.typography.labelSmall,
+                "Your music, organised automatically. Rules stay on this device and update as your library changes.",
+                style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.weight(1f),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 4.dp),
             )
-            TextButton(onClick = { refreshVersion++ }, enabled = !loadingLibrary) {
-                Text(if (loadingLibrary) "Loading…" else "Refresh")
+        }
+        item(key = "actions") {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Button(
+                    onClick = { openEditor(null) },
+                    modifier = Modifier.weight(1f).height(48.dp),
+                ) { Text("Create smart playlist") }
+                TextButton(onClick = { refreshVersion++ }, enabled = !loadingLibrary) {
+                    Text(if (loadingLibrary) "Loading…" else "Refresh")
+                }
             }
         }
-        Button(
-            onClick = { editing = null; showEditor = true },
-            modifier = Modifier.fillMaxWidth(),
-        ) { Text("Create smart playlist") }
-        if (!loadingLibrary && candidates.isEmpty()) {
+        item(key = "counts") {
             Text(
-                "No tracks found yet. Play music, like tracks or download music, then refresh.",
-                style = MaterialTheme.typography.bodySmall,
+                "${definitions.size} playlists  \u00B7  ${candidates.size} tracks in library",
+                style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 4.dp),
+                modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 2.dp),
             )
         }
-        if (definitions.isEmpty()) {
-            Card(Modifier.fillMaxWidth().padding(top = 18.dp), shape = RoundedCornerShape(22.dp)) {
-                Column(
-                    modifier = Modifier.fillMaxWidth().padding(20.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
+        if (loadingLibrary && definitions.isEmpty()) {
+            settingsRowsSkeleton(rows = 3, keyPrefix = "skeleton:smart-playlist")
+        } else if (definitions.isEmpty()) {
+            item(key = "empty") {
+                SettingsGroup(
+                    header = "Your playlists",
+                    footer = if (loadingLibrary) {
+                        "Reading your library and listening history…"
+                    } else if (candidates.isEmpty()) {
+                        "No tracks found yet. Play music, like tracks or download music, then refresh."
+                    } else {
+                        "A smart playlist is a rule, not a copy. It stays current as your library grows."
+                    },
                 ) {
-                    Text("A playlist that keeps itself fresh", style = MaterialTheme.typography.titleLarge)
-                    Text(
-                        if (loadingLibrary) "Loading your library and listening history..."
-                        else "Create a playlist that stays fresh using liked tracks, recent listening, new additions or music you want to rediscover.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    SettingsRow(
+                        icon = SfIcons.AutoAwesome,
+                        title = "No smart playlists yet",
+                        subtitle = "Start from liked tracks, recent listening or music you want to rediscover.",
+                        onClick = { openEditor(null) },
                     )
-                    TextButton(
-                        onClick = { editing = null; showEditor = true },
-                        enabled = !loadingLibrary || candidates.isNotEmpty(),
-                    ) { Text("Set up your first playlist") }
                 }
             }
         } else {
-            LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(top = 12.dp, bottom = 28.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
+            item(key = "list") {
+                SettingsGroup(
+                    header = "Your playlists",
+                    footer = "Tap a playlist to play it. Use the menu to edit, pause or delete it.",
                 ) {
-                    items(definitions, key = { it.id }) { definition ->
+                    definitions.forEachIndexed { index, definition ->
+                        if (index > 0) RowDivider()
                         val songs = results[definition.id].orEmpty()
-                        Card(
-                            modifier = Modifier.fillMaxWidth().clickable { onOpenPlaylist(definition.id) },
-                            shape = RoundedCornerShape(20.dp),
-                        ) {
-                            Column(Modifier.padding(14.dp)) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(14.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                Box(
-                                    Modifier.size(112.dp)
-                                        .clip(RoundedCornerShape(14.dp)),
-                                ) {
-                                    PlaylistArtwork(songs.take(4), Modifier.fillMaxSize())
-                                    Text(
-                                        "AI MIX",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurface,
-                                        modifier = Modifier.align(Alignment.BottomStart).padding(6.dp)
-                                            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.92f), RoundedCornerShape(50))
-                                            .padding(horizontal = 7.dp, vertical = 4.dp),
-                                    )
-                                }
-                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Text(
-                                            definition.title,
-                                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold),
-                                            maxLines = 2,
-                                            overflow = TextOverflow.Ellipsis,
-                                            modifier = Modifier.weight(1f),
-                                        )
-                                        Box {
-                                            var menuExpanded by remember(definition.id) { mutableStateOf(false) }
-                                            TextButton(onClick = { menuExpanded = true }) { Text("More") }
-                                            DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
-                                                DropdownMenuItem(text = { Text("Edit") }, onClick = { menuExpanded = false; editing = definition; showEditor = true })
-                                                DropdownMenuItem(
-                                                    text = { Text(if (definition.paused) "Resume" else "Pause") },
-                                                    onClick = { menuExpanded = false; SmartPlaylistStore.setPaused(definition.id, !definition.paused) },
-                                                )
-                                                DropdownMenuItem(text = { Text("Delete") }, onClick = { menuExpanded = false; deleting = definition })
-                                            }
-                                        }
-                                    }
-                                    Text(
-                                        if (definition.paused) "Paused" else "${songs.size} tracks \u00B7 Auto-updating",
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                    Text(
-                                        definition.summaryLabel(),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        maxLines = 2,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                }
-                                }
-                            }
-                        }
+                        SmartPlaylistRow(
+                            definition = definition,
+                            trackCount = songs.size,
+                            onClick = { onOpenPlaylist(definition.id) },
+                            onEdit = { openEditor(definition) },
+                            onTogglePaused = { SmartPlaylistStore.setPaused(definition.id, !definition.paused) },
+                            onDelete = { deleting = definition },
+                        )
                     }
                 }
+            }
         }
     }
 
     if (showEditor) {
-        SmartPlaylistEditorDialog(
+        SmartPlaylistEditorSheet(
             initial = editing,
             candidates = candidates,
             onDismiss = { showEditor = false },
@@ -363,83 +304,74 @@ fun SmartPlaylistsScreen(
     }
 }
 
-
-private fun SmartPlaylistDefinition.summaryLabel(): String = buildList {
-    if (likedOnly) add("Liked tracks")
-    addedWithinDays?.let { add("Added in ${it}d") }
-    playedWithinDays?.let { add("Played in ${it}d") }
-    notPlayedWithinDays?.let { add("Not played in ${it}d") }
-    minimumPlays?.let { add("At least $it plays") }
-    if (excludeRecentHistory) add("Hides recent tracks")
-}.take(2).joinToString(" \u00B7 ").ifBlank { "Based on your library" }
-
+/** One saved rule set: cover, name, rules, and the edit / pause / delete menu. */
 @Composable
-private fun PlaylistArtwork(songs: List<Song>, modifier: Modifier = Modifier) {
-    if (songs.isEmpty()) {
-        ArtworkPlaceholder(modifier)
-        return
-    }
-    Row(modifier) {
-        Column(Modifier.weight(1f).fillMaxHeight()) {
-            SongArtwork(songs[0], Modifier.weight(1f).fillMaxWidth())
-            if (songs.size > 2) {
-                SongArtwork(songs[2], Modifier.weight(1f).fillMaxWidth())
+private fun SmartPlaylistRow(
+    definition: SmartPlaylistDefinition,
+    trackCount: Int,
+    onClick: () -> Unit,
+    onEdit: () -> Unit,
+    onTogglePaused: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    var menuOpen by remember(definition.id) { mutableStateOf(false) }
+    Box {
+        SettingsRow(
+            icon = if (definition.paused) SfIcons.MusicOff else SfIcons.AutoAwesome,
+            iconTint = if (definition.paused) {
+                MaterialTheme.colorScheme.onSurfaceVariant
             } else {
-                ArtworkPlaceholder(Modifier.weight(1f).fillMaxWidth())
-            }
-        }
-        Column(Modifier.weight(1f).fillMaxHeight()) {
-            if (songs.size > 1) {
-                SongArtwork(songs[1], Modifier.weight(1f).fillMaxWidth())
+                MaterialTheme.colorScheme.primary
+            },
+            title = definition.title,
+            subtitle = if (definition.paused) {
+                "$trackCount tracks \u00B7 Paused \u00B7 ${definition.rulesSummary()}"
             } else {
-                ArtworkPlaceholder(Modifier.weight(1f).fillMaxWidth())
-            }
-            if (songs.size > 3) {
-                SongArtwork(songs[3], Modifier.weight(1f).fillMaxWidth())
-            } else {
-                ArtworkPlaceholder(Modifier.weight(1f).fillMaxWidth())
-            }
-        }
-    }
-}
-
-@Composable
-private fun ArtworkPlaceholder(modifier: Modifier = Modifier) {
-    Box(
-        modifier.background(MaterialTheme.colorScheme.surfaceVariant),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text("\u266B", style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
-}
-
-@Composable
-private fun SongArtwork(song: Song, modifier: Modifier = Modifier) {
-    Box(modifier.background(MaterialTheme.colorScheme.surfaceVariant), contentAlignment = Alignment.Center) {
-        val artwork = if (song.isVideo) song.thumbnailUrl else song.artworkAt(ROW_ART_PX)
-        if (!artwork.isNullOrBlank()) {
-            AsyncImage(
-                model = artwork,
-                contentDescription = "Artwork for ${song.title}",
-                contentScale = if (song.isVideo) ContentScale.Fit else ContentScale.Crop,
-                modifier = Modifier.fillMaxSize(),
+                "$trackCount tracks \u00B7 ${definition.rulesSummary()}"
+            },
+            badge = if (definition.paused) "Paused" else null,
+            onClick = onClick,
+            trailing = {
+                IconButton(onClick = { menuOpen = true }) {
+                    Icon(
+                        SfIcons.Miscellaneous,
+                        contentDescription = "Options for ${definition.title}",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            },
+        )
+        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+            DropdownMenuItem(
+                text = { Text("Edit rules") },
+                onClick = { menuOpen = false; onEdit() },
             )
-        } else {
-            Text("\u266B", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            DropdownMenuItem(
+                text = { Text(if (definition.paused) "Resume" else "Pause") },
+                onClick = { menuOpen = false; onTogglePaused() },
+            )
+            DropdownMenuItem(
+                text = { Text("Delete") },
+                onClick = { menuOpen = false; onDelete() },
+            )
         }
     }
 }
 
+/**
+ * The editor. It reuses the app's settings rows and pill text fields, so the
+ * sheet wears the same colours as the rest of the app in every theme, and it
+ * counts the matching tracks while the user changes the rules.
+ */
 @Composable
 @OptIn(ExperimentalMaterial3Api::class)
-private fun SmartPlaylistEditorDialog(
+private fun SmartPlaylistEditorSheet(
     initial: SmartPlaylistDefinition?,
     candidates: List<Song>,
     onDismiss: () -> Unit,
     onSave: (SmartPlaylistDefinition) -> Unit,
 ) {
     var title by remember(initial?.id) { mutableStateOf(initial?.title.orEmpty()) }
-    var advancedExpanded by remember(initial?.id) { mutableStateOf(false) }
     var likedOnly by remember(initial?.id) { mutableStateOf(initial?.likedOnly ?: false) }
     var excludeRecent by remember(initial?.id) { mutableStateOf(initial?.excludeRecentHistory ?: false) }
     var addedDays by remember(initial?.id) { mutableStateOf(initial?.addedWithinDays?.toString().orEmpty()) }
@@ -450,28 +382,13 @@ private fun SmartPlaylistEditorDialog(
     var sortBy by remember(initial?.id) { mutableStateOf(initial?.sortBy ?: SmartPlaylistSort.MOST_PLAYED) }
     var sortMenu by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
-    var previewCount by remember { mutableStateOf<Int?>(null) }
-    var previewing by remember { mutableStateOf(false) }
-    val scope = rememberCoroutineScope()
+    var previewCount by remember(initial?.id) { mutableStateOf<Int?>(null) }
+    var previewing by remember { mutableStateOf(true) }
 
-    fun resetPresetFilters() {
-        likedOnly = false
-        excludeRecent = false
-        addedDays = ""
-        playedDays = ""
-        notPlayedDays = ""
-        minimumPlays = ""
-    }
-
-    fun buildDefinition(): SmartPlaylistDefinition? {
-        val rawNumbers = listOf(addedDays, playedDays, notPlayedDays, minimumPlays)
-        if (rawNumbers.any { it.isNotBlank() && it.toIntOrNull() == null }) {
-            error = "Rule values must be whole numbers."
-            return null
-        }
-        val definition = SmartPlaylistDefinition(
+    fun draft(definitionTitle: String = title.ifBlank { "Untitled" }): SmartPlaylistDefinition =
+        SmartPlaylistDefinition(
             id = initial?.id ?: UUID.randomUUID().toString(),
-            title = title.trim(),
+            title = definitionTitle.trim(),
             artists = initial?.artists.orEmpty(),
             likedOnly = likedOnly,
             addedWithinDays = addedDays.toIntOrNull(),
@@ -484,8 +401,38 @@ private fun SmartPlaylistEditorDialog(
             paused = initial?.paused ?: false,
             includedSongIds = initial?.includedSongIds.orEmpty(),
         )
-        error = SmartPlaylistEngine.validate(definition)
-        return definition.takeIf { error == null }
+
+    // Count the matches a moment after the last change, so the sheet always
+    // states what the playlist will hold before it is saved.
+    LaunchedEffect(
+        likedOnly, excludeRecent, addedDays, playedDays, notPlayedDays,
+        minimumPlays, maxTracks, sortBy, candidates,
+    ) {
+        val current = draft()
+        if (SmartPlaylistEngine.validate(current) != null) {
+            previewing = false
+            previewCount = null
+            return@LaunchedEffect
+        }
+        previewing = true
+        delay(200)
+        previewCount = withContext(Dispatchers.Default) {
+            SmartPlaylistRepository.evaluate(current, candidates).size
+        }
+        previewing = false
+    }
+
+    fun applyPreset(preset: SmartPlaylistPreset) {
+        val applied = preset.applyTo(draft())
+        likedOnly = applied.likedOnly
+        excludeRecent = applied.excludeRecentHistory
+        addedDays = applied.addedWithinDays?.toString().orEmpty()
+        playedDays = applied.playedWithinDays?.toString().orEmpty()
+        notPlayedDays = applied.notPlayedWithinDays?.toString().orEmpty()
+        minimumPlays = applied.minimumPlays?.toString().orEmpty()
+        sortBy = applied.sortBy
+        error = null
+        if (title.isBlank()) title = preset.defaultTitle
     }
 
     ModalBottomSheet(
@@ -511,152 +458,283 @@ private fun SmartPlaylistEditorDialog(
                         color = MaterialTheme.colorScheme.onBackground,
                     )
                     Text(
-                        "Saved on this device · updates as your library changes",
+                        "Saved on this device \u00B7 updates as your library changes",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+
             Column(
-                modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())
-                    .padding(horizontal = 20.dp, vertical = 18.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
             ) {
-                OutlinedTextField(
-                    value = title,
-                    onValueChange = { title = it; previewCount = null },
-                    label = { Text("Playlist name") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                Text("Start with", style = MaterialTheme.typography.titleSmall)
-                Text(
-                    "Choose a starting point. You can fine-tune it below.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        TextButton(onClick = {
-                            resetPresetFilters()
-                            likedOnly = true
-                            sortBy = SmartPlaylistSort.MOST_PLAYED
-                            previewCount = null
-                        }) { Text("Liked") }
-                        TextButton(onClick = {
-                            resetPresetFilters()
-                            playedDays = "30"
-                            sortBy = SmartPlaylistSort.RECENTLY_PLAYED
-                            previewCount = null
-                        }) { Text("Recently played") }
-                        TextButton(onClick = {
-                            resetPresetFilters()
-                            notPlayedDays = "30"
-                            sortBy = SmartPlaylistSort.MOST_PLAYED
-                            previewCount = null
-                        }) { Text("Rediscover") }
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        TextButton(onClick = {
-                            resetPresetFilters()
-                            addedDays = "30"
-                            sortBy = SmartPlaylistSort.RECENTLY_ADDED
-                            previewCount = null
-                        }) { Text("New additions") }
-                        TextButton(onClick = {
-                            resetPresetFilters()
-                            sortBy = SmartPlaylistSort.MOST_PLAYED
-                            previewCount = null
-                        }) { Text("Most played") }
+                SettingsGroup(header = "Name", topSpacing = 4.dp) {
+                    Box(Modifier.padding(horizontal = 12.dp, vertical = 12.dp)) {
+                        PillTextField(
+                            value = title,
+                            onValueChange = { title = it; error = null },
+                            placeholder = "My smart playlist",
+                            container = MaterialTheme.colorScheme.surface,
+                        )
                     }
                 }
-                RuleCheckbox("Liked tracks only", likedOnly) { likedOnly = it; previewCount = null }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Order: ${sortBy.label()}", modifier = Modifier.weight(1f))
-                    TextButton(onClick = { sortMenu = true }) { Text("Change") }
-                    DropdownMenu(expanded = sortMenu, onDismissRequest = { sortMenu = false }) {
-                        SmartPlaylistSort.entries.forEach { option ->
-                            DropdownMenuItem(
-                                text = { Text(option.label()) },
-                                onClick = { sortBy = option; sortMenu = false; previewCount = null },
+
+                SettingsGroup(
+                    header = "Start with",
+                    footer = "A preset sets the rules for you. You can change every rule below.",
+                ) {
+                    Column(
+                        modifier = Modifier.padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        val current = draft()
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            PresetChip(
+                                preset = SmartPlaylistPreset.LIKED,
+                                selected = current.matchesPreset(SmartPlaylistPreset.LIKED),
+                                onClick = { applyPreset(SmartPlaylistPreset.LIKED) },
+                                modifier = Modifier.weight(1f),
+                            )
+                            PresetChip(
+                                preset = SmartPlaylistPreset.RECENT,
+                                selected = current.matchesPreset(SmartPlaylistPreset.RECENT),
+                                onClick = { applyPreset(SmartPlaylistPreset.RECENT) },
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            PresetChip(
+                                preset = SmartPlaylistPreset.REDISCOVER,
+                                selected = current.matchesPreset(SmartPlaylistPreset.REDISCOVER),
+                                onClick = { applyPreset(SmartPlaylistPreset.REDISCOVER) },
+                                modifier = Modifier.weight(1f),
+                            )
+                            PresetChip(
+                                preset = SmartPlaylistPreset.NEW,
+                                selected = current.matchesPreset(SmartPlaylistPreset.NEW),
+                                onClick = { applyPreset(SmartPlaylistPreset.NEW) },
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            PresetChip(
+                                preset = SmartPlaylistPreset.TOP,
+                                selected = current.matchesPreset(SmartPlaylistPreset.TOP),
+                                onClick = { applyPreset(SmartPlaylistPreset.TOP) },
+                                modifier = Modifier.weight(1f),
+                            )
+                            Spacer(Modifier.weight(1f))
+                        }
+                    }
+                }
+
+                SettingsGroup(header = "Filters", footer = "Leave a number blank to ignore that rule.") {
+                    SettingsSubRow(
+                        title = "Liked tracks only",
+                        checked = likedOnly,
+                        onCheckedChange = { likedOnly = it; error = null },
+                    )
+                    RowDivider()
+                    SettingsSubRow(
+                        title = "Hide recently played tracks",
+                        checked = excludeRecent,
+                        onCheckedChange = { excludeRecent = it; error = null },
+                    )
+                    RowDivider()
+                    NumberRuleRow("Added in the last", addedDays) { addedDays = it; error = null }
+                    RowDivider()
+                    NumberRuleRow("Played in the last", playedDays) { playedDays = it; error = null }
+                    RowDivider()
+                    NumberRuleRow("Not played in the last", notPlayedDays) { notPlayedDays = it; error = null }
+                    RowDivider()
+                    NumberRuleRow("Minimum plays", minimumPlays) { minimumPlays = it; error = null }
+                }
+
+                SettingsGroup(header = "Order and size") {
+                    Box {
+                        SettingsRow(
+                            title = "Order",
+                            value = sortBy.label(),
+                            onClick = { sortMenu = true },
+                        )
+                        DropdownMenu(expanded = sortMenu, onDismissRequest = { sortMenu = false }) {
+                            SmartPlaylistSort.entries.forEach { option ->
+                                DropdownMenuItem(
+                                    text = { Text(option.label()) },
+                                    onClick = { sortBy = option; sortMenu = false; error = null },
+                                )
+                            }
+                        }
+                    }
+                    RowDivider()
+                    Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                "Tracks in this playlist",
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = MaterialTheme.colorScheme.onBackground,
+                                modifier = Modifier.weight(1f),
+                            )
+                            Text(
+                                "$maxTracks",
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                        }
+                        Slider(
+                            value = maxTracks.toFloat(),
+                            onValueChange = { maxTracks = (it / 10f).toInt() * 10 },
+                            valueRange = 10f..500f,
+                            steps = 48,
+                        )
+                        Row {
+                            Text(
+                                "10",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.weight(1f),
+                            )
+                            Text(
+                                "500",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
                     }
                 }
-                TextButton(onClick = { advancedExpanded = !advancedExpanded }) {
-                    Text(if (advancedExpanded) "Fewer controls" else "More controls")
+
+                SettingsGroup(header = "Result", topSpacing = 16.dp) {
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(
+                            when {
+                                previewing -> "Counting matching tracks…"
+                                previewCount != null -> "$previewCount tracks match these rules"
+                                else -> "Add at least one rule to build this playlist"
+                            },
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onBackground,
+                        )
+                        Text(
+                            draft().ruleLabels().joinToString(" \u00B7 "),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    error?.let {
+                        RowDivider()
+                        Text(
+                            it,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                        )
+                    }
                 }
-                if (advancedExpanded) {
-                    RuleCheckbox("Hide recently played tracks", excludeRecent) { excludeRecent = it; previewCount = null }
-                    NumberRuleField("Added in the last (days)", addedDays) { addedDays = it; previewCount = null }
-                    NumberRuleField("Played in the last (days)", playedDays) { playedDays = it; previewCount = null }
-                    NumberRuleField("Not played in the last (days)", notPlayedDays) { notPlayedDays = it; previewCount = null }
-                    NumberRuleField("Minimum number of plays", minimumPlays) { minimumPlays = it; previewCount = null }
-                }
-                Text("Playlist size: $maxTracks tracks", style = MaterialTheme.typography.bodyMedium)
-                Slider(
-                    value = maxTracks.toFloat(),
-                    onValueChange = { maxTracks = (it / 10f).toInt() * 10; previewCount = null },
-                    valueRange = 10f..500f,
-                    steps = 48,
-                )
-                error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
-                previewCount?.let { Text("Preview: $it matching tracks", color = MaterialTheme.colorScheme.primary) }
+                Spacer(Modifier.height(12.dp))
             }
+
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             Row(
-                modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 18.dp, vertical = 12.dp),
+                modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface)
+                    .navigationBarsPadding().padding(horizontal = 18.dp, vertical = 12.dp),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                TextButton(
-                    enabled = !previewing,
-                    onClick = {
-                        val draft = buildDefinition() ?: return@TextButton
-                        scope.launch {
-                            previewing = true
-                            previewCount = withContext(Dispatchers.Default) {
-                                SmartPlaylistRepository.evaluate(draft, candidates).size
-                            }
-                            previewing = false
-                        }
-                    },
-                ) { Text(if (previewing) "Checking…" else "Preview") }
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        if (initial == null) "New playlist" else "Editing",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Text(
+                        when {
+                            previewing -> "Counting…"
+                            previewCount != null -> "$previewCount tracks"
+                            else -> "No rules yet"
+                        },
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
                 Button(
-                    onClick = { buildDefinition()?.let(onSave) },
-                    enabled = title.isNotBlank() && !previewing,
-                    modifier = Modifier.weight(1f).height(50.dp),
-                ) { Text(if (initial == null) "Create Smart Playlist" else "Save changes") }
+                    onClick = {
+                        val current = draft()
+                        error = SmartPlaylistEngine.validate(current)
+                        if (error == null) onSave(current)
+                    },
+                    enabled = title.isNotBlank(),
+                    modifier = Modifier.height(50.dp),
+                ) { Text(if (initial == null) "Create" else "Save") }
             }
         }
     }
 }
 
+/** A rule number with the app's pill field: blank means the rule is off. */
 @Composable
-private fun RuleCheckbox(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Checkbox(checked = checked, onCheckedChange = onChange)
-        Text(label, style = MaterialTheme.typography.bodyMedium)
-    }
-}
-
-@Composable
-private fun NumberRuleField(label: String, value: String, onValueChange: (String) -> Unit) {
-    OutlinedTextField(
-        value = value,
-        onValueChange = onValueChange,
-        label = { Text(label) },
-        singleLine = true,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-        modifier = Modifier.fillMaxWidth(),
+private fun NumberRuleRow(
+    label: String,
+    value: String,
+    onValueChange: (String) -> Unit,
+) {
+    SettingsRow(
+        title = label,
+        subtitle = "Days",
+        trailing = {
+            Box(Modifier.width(76.dp)) {
+                PillTextField(
+                    value = value,
+                    onValueChange = { entered -> onValueChange(entered.filter(Char::isDigit).take(4)) },
+                    placeholder = "Any",
+                    container = MaterialTheme.colorScheme.surface,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                )
+            }
+        },
     )
 }
 
-private fun SmartPlaylistSort.label(): String = when (this) {
-    SmartPlaylistSort.LIBRARY_ORDER -> "Library order"
-    SmartPlaylistSort.MOST_PLAYED -> "Most played"
-    SmartPlaylistSort.RECENTLY_PLAYED -> "Recently played"
-    SmartPlaylistSort.RECENTLY_ADDED -> "Recently added"
-    SmartPlaylistSort.TITLE -> "Title"
+/** A preset in the sheet: filled with the theme accent while it is in force. */
+@Composable
+private fun PresetChip(
+    preset: SmartPlaylistPreset,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val shape = RoundedCornerShape(14.dp)
+    Column(
+        modifier = modifier
+            .clip(shape)
+            .background(if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface)
+            .border(
+                1.dp,
+                if (selected) Color.Transparent else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
+                shape,
+            )
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+    ) {
+        Text(
+            preset.label,
+            style = MaterialTheme.typography.labelLarge,
+            color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Text(
+            preset.hint,
+            style = MaterialTheme.typography.labelSmall,
+            color = if (selected) {
+                MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.78f)
+            } else {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            },
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
 }

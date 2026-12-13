@@ -73,14 +73,33 @@ Project: AUDIFY
   <string name="about" translatable="false">About</string>
   <string name="invite_a_friend">Invite a friend</string>
   <string name="invite_friends_headline">Good music is better shared.</string>
-  <string name="invite_friends_body">Bring your friends to Audify. Discover music, listen together, and enjoy an ad-free experience.</string>
-  <string name="invite_friends_share">Share Audify with a friend</string>
-  <string name="invite_friends_link_title">Your referral link</string>
-  <string name="invite_friends_link_pending">Your personal invite link will appear here.</string>
-  <string name="invite_friends_link_pending_note">Referral sharing will be enabled as soon as the invite link is configured.</string>
+  <string name="invite_friends_body">Send your friend one link. They get the same app, and you can start a party the moment they join.</string>
+  <string name="invite_friends_share">Share invite link</string>
+  <string name="invite_friends_benefits_header">Your friend gets</string>
+  <string name="invite_benefit_music_title">Free music</string>
+  <string name="invite_benefit_music_detail">The whole catalogue, no subscription and no ads.</string>
+  <string name="invite_benefit_together_title">Listen together</string>
+  <string name="invite_benefit_together_detail">One party, one queue, every phone in sync.</string>
+  <string name="invite_benefit_offline_title">Offline downloads</string>
+  <string name="invite_benefit_offline_detail">Keep albums and playlists on the phone for the flight.</string>
+  <string name="invite_benefit_hifi_title">Hi-fi output</string>
+  <string name="invite_benefit_hifi_detail">Bit-perfect USB DAC audio, plus the equalizer.</string>
+  <string name="invite_benefit_lyrics_title">Synced lyrics</string>
+  <string name="invite_benefit_lyrics_detail">Every line, in time with the song.</string>
+  <string name="invite_benefit_screens_title">Every screen</string>
+  <string name="invite_benefit_screens_detail">Phone, web, TV, desktop and Watch.</string>
+  <string name="invite_friends_how_header">How it works</string>
+  <string name="invite_step_1">Send the link to a friend.</string>
+  <string name="invite_step_2">They open it and install Audify.</string>
+  <string name="invite_step_3">Start a party and press play together.</string>
+  <string name="invite_friends_link_title">Your invite link</string>
+  <string name="invite_friends_show_qr">Show QR</string>
+  <string name="invite_friends_hide_qr">Hide QR</string>
+  <string name="invite_friends_qr_hint">Point a camera at this code to open the link.</string>
+  <string name="invite_friends_footnote">No account is needed to listen. Your friend joins as a guest.</string>
   <string name="invite_friends_copy">Copy link</string>
   <string name="invite_friends_copied">Invite link copied</string>
-  <string name="invite_friends_share_message">Try Audify for music discovery and ad-free listening: %1$s</string>
+  <string name="invite_friends_share_message">Try Audify \u2014 free music, offline downloads and listening together: %1$s</string>
 
 
 
@@ -1186,6 +1205,8 @@ Project: AUDIFY
   <string name="open_playlist">Open playlist</string>
   <string name="pin">Pin</string>
   <string name="unpin">Unpin</string>
+  <string name="playlist_pinned">Pinned to Library</string>
+  <string name="playlist_unpinned">Removed from pinned</string>
   <string name="rename">Edit</string>
   <string name="downloading">Downloading</string>
   <string name="delete_playlist">Delete playlist</string>

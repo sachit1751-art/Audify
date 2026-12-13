@@ -149,6 +149,7 @@ import com.music.audify.ui.components.trackColumnWidth
 import com.music.audify.ui.player.MeshGradientBackground
 import com.music.audify.ui.player.MeshPalette
 import com.music.audify.ui.motion.microPressScale
+import com.music.audify.ui.screens.QuickPickStackShelf
 import kotlinx.coroutines.launch
 
 /** How far the Listen now heading and feed sit above the shared top inset. */
@@ -747,6 +748,8 @@ fun HomeScreen(
     hideBranding: Boolean = false,
     /** The listener's pinned playlists, as one row above the feed. Null or empty draws nothing. */
     pinnedShelf: HomeShelf? = null,
+    /** Smart playlists shown as a Home section with the same stack + dice layout. */
+    smartPlaylistItems: List<ShelfItem> = emptyList(),
     /** A discovery shelf selected for the listener's current local-time block. */
     timeAwareShelf: HomeShelf? = null,
     /** Header actions: search, arrange Home shelves, and open the account. */
@@ -872,6 +875,20 @@ fun HomeScreen(
                         Shelf(
                             shelf = timeAwareShelf,
                             onItemClick = { onItemClick(it, timeAwareShelf.title) },
+                            onItemLongPress = onItemLongPress,
+                            currentSong = currentSong,
+                            isPlaying = isPlaying,
+                            homeStyle = true,
+                        )
+                    }
+                }
+            }
+            if (smartPlaylistItems.isNotEmpty()) {
+                item(key = "smart-playlists") {
+                    Box(Modifier.fillMaxWidth().revealOnAppear("home:smart-playlists", revealSeenState, homeRevealEnabled)) {
+                        Shelf(
+                            shelf = HomeShelf("Smart Playlists", smartPlaylistItems),
+                            onItemClick = { item -> onItemClick(item, "Smart Playlists") },
                             onItemLongPress = onItemLongPress,
                             currentSong = currentSong,
                             isPlaying = isPlaying,
@@ -1163,10 +1180,11 @@ private fun androidx.compose.foundation.lazy.LazyListScope.itemsIndexedShelves(
             val openItem: (ShelfItem) -> Unit = { item -> onItemClick(item, shelf.title) }
             val isListenAgain = LISTEN_AGAIN_TITLES.any { shelf.title.trim().equals(it, ignoreCase = true) }
             val isQuickPicks = QUICK_PICKS_TITLES.any { shelf.title.trim().equals(it, ignoreCase = true) }
-            // Quick Picks has its own compact three-row horizontal track shelf
-            // on Home. The Library keeps its independent shelf presentation.
+            // Quick Picks: three stacked cards beside a random-dice button.
+            // The dice randomly selects and plays a quick pick track with a roll
+            // animation, so the section reads as a quick pick stack every time.
             if (isQuickPicks) {
-                QuickPicksShelf(
+                QuickPickStackShelf(
                     shelf = shelf.copy(
                         title = localizeShelfTitle(shelf.title),
                         subtitle = localizeShelfSubtitle(shelf.subtitle),

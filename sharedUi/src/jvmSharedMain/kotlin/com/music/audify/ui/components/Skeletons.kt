@@ -31,6 +31,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.compositeOver
@@ -110,8 +111,8 @@ private fun ShimmerBoxDraw(modifier: Modifier, shape: Shape, sweep: State<Float>
     // loading state into a solid accent-coloured block. The moving highlight
     // stays a little brighter and narrower, especially on saturated palettes.
     val base = lerp(scheme.surfaceVariant, scheme.primary, 0.12f)
-    val highlight = lerp(base, scheme.primary, 0.24f)
-        .copy(alpha = 0.78f)
+    val highlight = lerp(base, scheme.primary, 0.30f)
+        .copy(alpha = 0.86f)
         .compositeOver(base)
     Box(
         modifier
@@ -120,12 +121,14 @@ private fun ShimmerBoxDraw(modifier: Modifier, shape: Shape, sweep: State<Float>
                 // The band travels from fully off one edge to fully off the
                 // other, which leaves a beat of flat grey between passes rather
                 // than a highlight permanently parked somewhere on the block.
-                val band = (size.width * 0.34f).coerceAtLeast(28.dp.toPx())
+                // It runs on a slight slant: on a column of cards a level sweep
+                // reads as a rolling shutter, while a slanted one reads as light.
+                val band = (size.width * 0.42f).coerceAtLeast(36.dp.toPx())
                 val startX = -band + sweep.value * (size.width + band * 2)
-                val brush = Brush.horizontalGradient(
+                val brush = Brush.linearGradient(
                     colors = listOf(base, highlight, base),
-                    startX = startX,
-                    endX = startX + band,
+                    start = Offset(startX, 0f),
+                    end = Offset(startX + band, size.height * 0.45f),
                 )
                 onDrawBehind { drawRect(brush) }
             },
@@ -335,6 +338,69 @@ fun LazyListScope.feedSkeleton(shelves: Int = 3, firstIsHero: Boolean = true) {
 /** Appended to the feed while a further page of shelves is on its way. */
 fun LazyListScope.feedMoreSkeleton() {
     item(key = "skeleton:more") { ShelfSkeleton() }
+}
+
+/**
+ * A grid of square cards with two caption lines, drawn as rows so it can sit in
+ * any `LazyColumn` without a second scroller. It stands in for every page that
+ * lists covers in columns — an account's playlists, saved albums, downloads —
+ * at the same column count and spacing the real grid uses.
+ */
+fun LazyListScope.cardGridSkeleton(
+    columns: Int = 2,
+    rows: Int = 3,
+    keyPrefix: String = "skeleton:grid",
+    gutter: Dp = PAGE_GUTTER,
+    spacing: Dp = 14.dp,
+    cardCorner: Dp = 14.dp,
+) {
+    items(rows, key = { "$keyPrefix:$it" }) { row ->
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = gutter, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(spacing),
+        ) {
+            repeat(columns) { column ->
+                val index = row * columns + column
+                Column(Modifier.weight(1f)) {
+                    ShimmerBox(
+                        modifier = Modifier.fillMaxWidth().aspectRatio(1f),
+                        shape = RoundedCornerShape(cardCorner),
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    SkeletonLine(fraction = TitleWidths[index % TitleWidths.size], height = 13.dp)
+                    Spacer(Modifier.height(6.dp))
+                    SkeletonLine(fraction = SubtitleWidths[index % SubtitleWidths.size], height = 11.dp)
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Settings-style rows on their own, for a page that is still reading saved
+ * data: a leading glyph, a title line, a quieter subtitle line and the shape of
+ * a switch or value on the right. Same 52dp row height as the real rows.
+ */
+fun LazyListScope.settingsRowsSkeleton(
+    rows: Int = 6,
+    keyPrefix: String = "skeleton:setting",
+) {
+    items(rows, key = { "$keyPrefix:$it" }) { index ->
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = PAGE_GUTTER, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            ShimmerBox(Modifier.size(24.dp), RoundedCornerShape(7.dp))
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.weight(1f)) {
+                SkeletonLine(fraction = TitleWidths[index % TitleWidths.size], height = 13.dp)
+                Spacer(Modifier.height(7.dp))
+                SkeletonLine(fraction = SubtitleWidths[index % SubtitleWidths.size] + 0.16f, height = 10.dp)
+            }
+            Spacer(Modifier.width(14.dp))
+            ShimmerBox(Modifier.width(42.dp).height(24.dp), RoundedCornerShape(50))
+        }
+    }
 }
 
 /**

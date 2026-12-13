@@ -201,6 +201,7 @@ import com.music.audify.ui.components.GlassConfirmDialog
 import com.music.audify.ui.components.GlassSegmentedControl
 import com.music.audify.ui.components.LiquidThemeSelector
 import com.music.audify.ui.components.PillSegmentedControl
+import com.music.audify.ui.components.QrCode
 import com.music.audify.ui.components.isGlassSupported
 import com.music.audify.ui.components.languageDisplayNameRes
 import com.music.audify.ui.components.MessageState
@@ -369,6 +370,7 @@ fun SettingsScreen(
     val syncSmartPlaylistsToYouTubeMusic by AppSettings.syncSmartPlaylistsToYouTubeMusic.collectAsStateWithLifecycle()
     val listenTogetherButton by AppSettings.showListenTogetherButton.collectAsStateWithLifecycle()
     val listenTogetherTab by AppSettings.showListenTogetherTab.collectAsStateWithLifecycle()
+    val shortsTab by AppSettings.showShortsTab.collectAsStateWithLifecycle()
     val reduceAnimation by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
     val incognitoMode by AppSettings.incognitoMode.collectAsStateWithLifecycle()
     val karaokeMode by AppSettings.karaokeMode.collectAsStateWithLifecycle()
@@ -2407,6 +2409,21 @@ fun SettingsScreen(
                         )
                     },
                     onClick = { AppSettings.setShowListenTogetherTab(!listenTogetherTab) },
+                )
+            }
+            val shortsTabTitle = stringResource(R.string.show_shorts_tab)
+            row(shortsTabTitle, "shorts", "reels", "video", "clip", "tab", "navbar", "navigation") {
+                SettingsRow(
+                    icon = Icons.Rounded.PlayArrow,
+                    title = shortsTabTitle,
+                    subtitle = stringResource(R.string.show_shorts_tab_subtitle),
+                    trailing = {
+                        IosSwitch(
+                            checked = shortsTab,
+                            onCheckedChange = AppSettings::setShowShortsTab,
+                        )
+                    },
+                    onClick = { AppSettings.setShowShortsTab(!shortsTab) },
                 )
             }
             val listenTogetherButtonTitle = stringResource(R.string.show_listen_together_button)
@@ -4960,7 +4977,13 @@ private fun ClassicSegmentedControl(
 
 // ---- Pages ------------------------------------------------------------------
 
-private const val AUDIFY_REFERRAL_LINK = ""
+/**
+ * Where "Invite a friend" points.
+ *
+ * One link for everyone: Audify has no per-person referral codes, and a plain
+ * link everyone can share beats a code the app cannot hand out.
+ */
+private const val AUDIFY_INVITE_LINK = "https://audify.in"
 
 @Composable
 private fun InviteFriendsSettingsContent(
@@ -4968,7 +4991,9 @@ private fun InviteFriendsSettingsContent(
     contentPadding: PaddingValues,
 ) {
     val context = LocalContext.current
-    val referralLink = AUDIFY_REFERRAL_LINK.takeIf(String::isNotBlank)
+    val inviteLink = AUDIFY_INVITE_LINK
+    val shareMessage = stringResource(R.string.invite_friends_share_message, inviteLink)
+    var showQr by rememberSaveable { mutableStateOf(false) }
     val accent = MaterialTheme.colorScheme.primary
     val surfaceColor = MaterialTheme.colorScheme.surface
     val onSurfaceColor = MaterialTheme.colorScheme.onSurface
@@ -5095,18 +5120,26 @@ private fun InviteFriendsSettingsContent(
             )
         }
 
+        val share: () -> Unit = {
+            val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                type = "text/plain"
+                putExtra(Intent.EXTRA_TEXT, shareMessage)
+            }
+            context.startActivity(Intent.createChooser(sendIntent, context.getString(R.string.invite_a_friend)))
+        }
+        val copyLink: () -> Unit = {
+            val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+            clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Audify invite link", inviteLink))
+            Toast.makeText(context, R.string.invite_friends_copied, Toast.LENGTH_SHORT).show()
+        }
+
+        // One filled action. Copy and QR are quieter choices under it, so the
+        // screen asks a single question: who do you want to listen with?
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(18.dp))
-                .clickable(enabled = referralLink != null) {
-                    val message = context.getString(R.string.invite_friends_share_message, requireNotNull(referralLink))
-                    val sendIntent = Intent(Intent.ACTION_SEND).apply {
-                        type = "text/plain"
-                        putExtra(Intent.EXTRA_TEXT, message)
-                    }
-                    context.startActivity(Intent.createChooser(sendIntent, context.getString(R.string.invite_a_friend)))
-                },
+                .clickable(onClick = share),
             color = MaterialTheme.colorScheme.primary,
             shape = RoundedCornerShape(18.dp),
         ) {
@@ -5126,30 +5159,123 @@ private fun InviteFriendsSettingsContent(
             }
         }
 
-        SettingsGroup(footer = stringResource(R.string.invite_friends_link_pending_note)) {
-            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    text = stringResource(R.string.invite_friends_link_title),
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface,
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = GROUP_INSET),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            InviteActionButton(
+                label = stringResource(R.string.invite_friends_copy),
+                icon = SfIcons.ContentCopy,
+                onClick = copyLink,
+                modifier = Modifier.weight(1f),
+            )
+            InviteActionButton(
+                label = stringResource(if (showQr) R.string.invite_friends_hide_qr else R.string.invite_friends_show_qr),
+                icon = SfIcons.Apps,
+                onClick = { showQr = !showQr },
+                modifier = Modifier.weight(1f),
+            )
+        }
+
+        SettingsGroup(header = stringResource(R.string.invite_friends_benefits_header)) {
+            val benefits = listOf(
+                Triple(SfIcons.MusicNote, R.string.invite_benefit_music_title, R.string.invite_benefit_music_detail),
+                Triple(SfIcons.Groups, R.string.invite_benefit_together_title, R.string.invite_benefit_together_detail),
+                Triple(SfIcons.Download, R.string.invite_benefit_offline_title, R.string.invite_benefit_offline_detail),
+                Triple(SfIcons.SurroundSound, R.string.invite_benefit_hifi_title, R.string.invite_benefit_hifi_detail),
+                Triple(SfIcons.Notes, R.string.invite_benefit_lyrics_title, R.string.invite_benefit_lyrics_detail),
+                Triple(SfIcons.Apps, R.string.invite_benefit_screens_title, R.string.invite_benefit_screens_detail),
+            )
+            benefits.forEachIndexed { index, (icon, title, detail) ->
+                if (index > 0) RowDivider()
+                SettingsRow(
+                    icon = icon,
+                    title = stringResource(title),
+                    subtitle = stringResource(detail),
                 )
-                Text(
-                    text = referralLink ?: stringResource(R.string.invite_friends_link_pending),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                TextButton(
-                    onClick = {
-                        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-                        clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Audify invite link", referralLink))
-                        Toast.makeText(context, R.string.invite_friends_copied, Toast.LENGTH_SHORT).show()
-                    },
-                    enabled = referralLink != null,
-                ) {
-                    Text(stringResource(R.string.invite_friends_copy))
+            }
+        }
+
+        SettingsGroup(header = stringResource(R.string.invite_friends_how_header)) {
+            SettingsRow(icon = SfIcons.Share, title = stringResource(R.string.invite_step_1))
+            RowDivider()
+            SettingsRow(icon = SfIcons.Download, title = stringResource(R.string.invite_step_2))
+            RowDivider()
+            SettingsRow(icon = SfIcons.PlayCircle, title = stringResource(R.string.invite_step_3))
+        }
+
+        SettingsGroup(
+            header = stringResource(R.string.invite_friends_link_title),
+            footer = stringResource(R.string.invite_friends_footnote),
+        ) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = inviteLink,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
+                    )
+                    TextButton(onClick = copyLink) {
+                        Text(stringResource(R.string.invite_friends_copy))
+                    }
+                }
+                if (showQr) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        QrCode(
+                            content = inviteLink,
+                            size = 140.dp,
+                            foreground = MaterialTheme.colorScheme.onSurface,
+                            background = MaterialTheme.colorScheme.surface,
+                        )
+                        Text(
+                            text = stringResource(R.string.invite_friends_qr_hint),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
                 }
             }
+        }
+    }
+}
+
+/** The quieter second row of actions: copy the link, or show it as a code. */
+@Composable
+private fun InviteActionButton(
+    label: String,
+    icon: ImageVector,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        modifier = modifier.clip(RoundedCornerShape(16.dp)).clickable(onClick = onClick),
+        color = MaterialTheme.colorScheme.surfaceVariant,
+        shape = RoundedCornerShape(16.dp),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center,
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(18.dp),
+            )
+            Text(
+                text = label,
+                modifier = Modifier.padding(start = 8.dp),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
         }
     }
 }
