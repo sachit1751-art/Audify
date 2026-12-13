@@ -3476,6 +3476,7 @@ private fun AudifyApp(
                                         },
                                         onAddSuggested = { song -> viewModel.addSuggestedSong(page.browseId, song) },
                                         onRetry = { viewModel.retryDetail(page.browseId) },
+                                        onLoadMore = viewModel::loadMoreDetail,
                                         onAddSongs = if (localPlaylists.any { it.browseId == page.browseId }) {
                                             {
                                                 addSongsPlaylist = localPlaylists.firstOrNull { it.browseId == page.browseId }

@@ -197,6 +197,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
      */
     private var homeContinuation: String? = null
 
+    /** Spotify sends Home shelves in one response; expose them to the lazy feed in bounded batches. */
+    private var spotifyHomePendingShelves: List<HomeShelf> = emptyList()
+
     /** Titles already on screen, so a later page can't repeat a shelf. */
     private val homeSeenTitles = mutableSetOf<String>()
 
@@ -2249,6 +2252,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Tapping a tab should leave any pushed page behind. */
     fun clearDetail() {
+        fillInJobs.values.forEach { it.cancel() }
+        fillInJobs.clear()
         if (_detailStack.value.isNotEmpty()) _detailStack.value = emptyList()
         navigator.onDetailStackShrunk(0)
     }
@@ -2263,11 +2268,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         homeSeenVideoIds.clear()
         homeSeenContinuationTokens.clear()
         val spotifyHome = AppSettings.homeProvider.value == com.music.audify.data.settings.HomeProvider.SPOTIFY
+        spotifyHomePendingShelves = emptyList()
         if (spotifyHome) {
             val cached = SpotifyHomeSource.cached()
             if (cached != null) {
                 _homeHeader.value = cached.header
-                _home.value = UiState.Success(filterExplicitHomeShelves(cached.shelves))
+                publishSpotifyHomeShelves(cached.shelves)
             } else {
                 _home.value = UiState.Loading
             }
@@ -2326,7 +2332,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                             // Spotify has already curated and ordered these
                             // shelves. Do not run YouTube's track dedupe or
                             // recommendation shuffling over its collection cards.
-                            _home.value = UiState.Success(visible)
+                            publishSpotifyHomeShelves(visible)
                         }
                     }
                 } catch (error: CancellationException) {
@@ -2415,6 +2421,14 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 }
             }
         }
+    }
+
+    /** Publish only the first Spotify shelf batch; the Home list requests the rest near its end. */
+    private fun publishSpotifyHomeShelves(shelves: List<HomeShelf>) {
+        val visible = filterExplicitHomeShelves(shelves)
+        val firstPage = firstSpotifyHomeShelfPage(visible)
+        spotifyHomePendingShelves = visible.drop(firstPage.size)
+        _home.value = UiState.Success(firstPage)
     }
 
     /**
@@ -2675,12 +2689,18 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 homeSeenVideoIds.clear()
                 _homeHeader.value = result.header
                 val visible = filterExplicitHomeShelves(result.shelves)
-                _home.value = if (visible.isEmpty() && result.header.shortcuts.isEmpty()) UiState.Error(
-                    "Spotify returned no Home shelves. Refresh or switch the catalogue to YouTube Music.",
-                ) else UiState.Success(visible)
+                if (visible.isEmpty() && result.header.shortcuts.isEmpty()) {
+                    spotifyHomePendingShelves = emptyList()
+                    _home.value = UiState.Error(
+                        "Spotify returned no Home shelves. Refresh or switch the catalogue to YouTube Music.",
+                    )
+                } else {
+                    publishSpotifyHomeShelves(visible)
+                }
             }
             return@coroutineScope
         }
+        spotifyHomePendingShelves = emptyList()
         val refreshSeed = kotlin.random.Random.nextLong() xor homeVariationSeed
         homePreviousSessionVideoIds.clear()
         homePreviousSessionVideoIds.addAll(homeSeenVideoIds)
@@ -2754,6 +2774,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
      * loaded — [homeContinuation] covers all three by construction.
      */
     fun loadMoreHome() {
+        if (AppSettings.homeProvider.value == com.music.audify.data.settings.HomeProvider.SPOTIFY) {
+            loadMoreSpotifyHomeShelves()
+            return
+        }
         val token = homeContinuation ?: return
         if (_homeLoadingMore.value) return
         val identity = listenerKey()
@@ -2837,6 +2861,28 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                         YtMusicRepository.HOME_FALLBACK_TOKEN_PREFIX,
                     )
                 }
+            } finally {
+                if (identity == listenerKey() && pagingGeneration == homePagingGeneration.get()) {
+                    _homeLoadingMore.value = false
+                }
+            }
+        }
+    }
+
+    /** Append one small batch from Spotify's already-received Home response. */
+    private fun loadMoreSpotifyHomeShelves() {
+        if (spotifyHomePendingShelves.isEmpty() || _homeLoadingMore.value) return
+        val identity = listenerKey()
+        val pagingGeneration = homePagingGeneration.get()
+        _homeLoadingMore.value = true
+        viewModelScope.launch {
+            try {
+                val nextPage = nextSpotifyHomeShelfPage(spotifyHomePendingShelves)
+                if (nextPage.isEmpty()) return@launch
+                if (identity != listenerKey() || pagingGeneration != homePagingGeneration.get()) return@launch
+                val current = (_home.value as? UiState.Success)?.data ?: return@launch
+                spotifyHomePendingShelves = spotifyHomePendingShelves.drop(nextPage.size)
+                _home.value = UiState.Success(current + nextPage)
             } finally {
                 if (identity == listenerKey() && pagingGeneration == homePagingGeneration.get()) {
                     _homeLoadingMore.value = false
@@ -4103,9 +4149,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 }
             }
             if (state is UiState.Error && state.retryable) scheduleNetworkRetry(IllegalStateException(state.message))
-            // Only once the first page is on screen: [fillIn] appends to it,
-            // and has nothing to append to before this.
-            more?.let { fillIn(browseId, it, thumbnailUrl ?: artwork) }
+            // Continuations are fetched on demand by the detail list as the
+            // reader approaches its final few loaded rows. The first page is
+            // enough to render the opening viewport; do not eagerly download
+            // every remaining page in the background.
         }
     }
 
@@ -4527,72 +4574,59 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         return if (songs.isEmpty()) UiState.Error(text(R.string.cached_songs_empty), retryable = false) else UiState.Success(songs)
     }
 
-    /**
-     * Follows a detail page's continuations in the background, appending each
-     * page to what is already being read.
-     *
-     * A playlist of a few hundred tracks is several round trips, and taking
-     * them before showing anything meant a spinner for all of them. Growing
-     * the list underneath the reader is also what makes it safe to keep
-     * following continuations however deep the playlist runs — nobody is
-     * waiting on the last one — so a playlist past YouTube's ~1000-track,
-     * ten-page shelf still loads to the end instead of stopping there.
-     *
-     * Stops the moment the page leaves the stack: there is no one to append
-     * for. A page that adds nothing new (below) is the other exit, for a feed
-     * that loops back on itself instead of running dry.
-     */
+    /** Called by the detail list when its last few loaded rows approach the viewport. */
+    fun loadMoreDetail(browseId: String) {
+        val page = _detailStack.value.lastOrNull { it.browseId == browseId } ?: return
+        if (page.type != BrowseType.PLAYLIST && page.type != BrowseType.ALBUM) return
+        val token = page.continuation ?: return
+        if (page.songs !is UiState.Success) return
+        val playbackSnapshot = BoundedContextRequests.snapshot.value
+        if (playbackSnapshot?.request?.source?.id == browseId && playbackSnapshot.serviceOwned) return
+        fillIn(browseId, token, page.thumbnailUrl)
+    }
+
+    /** Fetch exactly one continuation page, then wait for the reader to approach its end again. */
     private fun fillIn(browseId: String, token: String, artworkFallback: String?) {
-        fillInJobs[browseId]?.cancel()
+        if (fillInJobs[browseId]?.isActive == true) return
         fillInJobs[browseId] = viewModelScope.launch {
-            // Publish and draw the first response before spending the shared
-            // connection on page two. On a long playlist the continuation can
-            // otherwise start in the same main-loop turn as the state update,
-            // making a ready first screen feel as if it were still loading.
-            delay(150)
-            var next: String? = token
-            while (next != null) {
-                val fetched = YtMusicRepository.moreSongs(next).getOrNull() ?: return@launch
-                // Repository calls may finish after cancellation. Do not let
-                // an in-flight UI page append after the playback service has
-                // taken the continuation over.
-                currentCoroutineContext().ensureActive()
-                // The same page can be on the stack twice (opened again from
-                // inside itself). One walk per browseId grows every copy; a
-                // second walk replaces the first, so each copy merges by key
-                // and only takes a token from a page that taught it something.
-                val stack = _detailStack.value
-                if (stack.none { it.browseId == browseId }) return@launch
-                var progressed = false
-                val updated = stack.map { current ->
-                    if (current.browseId != browseId) return@map current
-                    val existing = (current.songs as? UiState.Success)?.data ?: return@map current
-                    val known = existing.mapTo(HashSet()) { it.contextEntryKey() }
-                    val added = fetched.songs
-                        .filter { known.add(it.contextEntryKey()) }
-                        .withArtwork(artworkFallback)
-                    val knownVideoIds = (existing + added).mapTo(HashSet()) { it.videoId }
-                    // Suggestions can arrive on a later page than the real
-                    // tracks, once the playlist's own continuation runs dry —
-                    // see parsePlaylistShelf — so they're tracked separately
-                    // rather than folded into [known].
-                    val knownSuggested = current.suggestedSongs.mapTo(HashSet()) { it.videoId }
-                    val addedSuggested = fetched.suggested
-                        .filter { it.videoId !in knownVideoIds && knownSuggested.add(it.videoId) }
-                        .withArtwork(artworkFallback)
-                    if (added.isEmpty() && addedSuggested.isEmpty()) return@map current
-                    progressed = true
-                    current.copy(
-                        songs = UiState.Success(existing + added),
-                        suggestedSongs = current.suggestedSongs + addedSuggested,
-                        continuation = fetched.continuation,
-                    )
-                }
-                // A page with nothing new for any copy means the feed has looped
-                // back rather than run dry with a token still attached.
-                if (!progressed) return@launch
+            // Leave the first visible batch time to draw before starting more I/O.
+            delay(120)
+            val fetched = YtMusicRepository.moreSongs(token).getOrNull() ?: return@launch
+            currentCoroutineContext().ensureActive()
+            val stack = _detailStack.value
+            if (stack.none { it.browseId == browseId }) return@launch
+            var progressed = false
+            val updated = stack.map { current ->
+                if (current.browseId != browseId || current.continuation != token) return@map current
+                val existing = (current.songs as? UiState.Success)?.data ?: return@map current
+                val known = existing.mapTo(HashSet()) { it.contextEntryKey() }
+                val added = fetched.songs
+                    .filter { known.add(it.contextEntryKey()) }
+                    .withArtwork(artworkFallback)
+                val knownVideoIds = (existing + added).mapTo(HashSet()) { it.videoId }
+                // Suggestions may arrive on a later response than the real tracks.
+                val knownSuggested = current.suggestedSongs.mapTo(HashSet()) { it.videoId }
+                val addedSuggested = fetched.suggested
+                    .filter { it.videoId !in knownVideoIds && knownSuggested.add(it.videoId) }
+                    .withArtwork(artworkFallback)
+                if (added.isEmpty() && addedSuggested.isEmpty()) return@map current
+                progressed = true
+                current.copy(
+                    songs = UiState.Success(existing + added),
+                    suggestedSongs = current.suggestedSongs + addedSuggested,
+                    continuation = fetched.continuation,
+                )
+            }
+            // A page with no new rows is treated as exhausted, avoiding a
+            // repeated request if the provider returns a looping token.
+            if (progressed) {
                 _detailStack.value = updated
-                next = fetched.continuation
+            } else {
+                _detailStack.value = stack.map { current ->
+                    if (current.browseId == browseId && current.continuation == token) {
+                        current.copy(continuation = null)
+                    } else current
+                }
             }
         }.also { job ->
             job.invokeOnCompletion {
@@ -4615,15 +4649,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         if (index < 0) return
         val page = stack[index]
         if (page.type != BrowseType.ALBUM && page.type != BrowseType.PLAYLIST) return
-        // Exactly one loader walks the continuation. While the service owns
-        // it the page's own fill-in stops; when the service gives up (or never
-        // took it — a party, a Cast race) the page resumes from the newest token.
-        if (snapshot.serviceOwned) {
-            if (snapshot.continuationToken != null) fillInJobs.remove(browseId)?.cancel()
-        } else if (snapshot.released && snapshot.continuationToken != null &&
-            fillInJobs[browseId]?.isActive != true
-        ) {
-            fillIn(browseId, snapshot.continuationToken, page.thumbnailUrl)
+        // Exactly one loader advances a continuation. When playback takes
+        // ownership, cancel any pending scroll-triggered UI request. The newest
+        // token remains on the page so scrolling can resume after the handoff.
+        if (snapshot.serviceOwned && snapshot.continuationToken != null) {
+            fillInJobs.remove(browseId)?.cancel()
         }
         val existing = (page.songs as? UiState.Success)?.data ?: return
         val known = existing.mapTo(HashSet()) { it.contextEntryKey() }
@@ -4645,10 +4675,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     /**
      * Returns the newest page snapshot for a bounded playback handoff. The
-     * page's own fill-in keeps running until the service reports that it has
-     * taken the continuation over (see [applyBoundedContextSnapshot]); the
-     * tap may yet go down another path, and cancelling here left the page
-     * permanently cut short whenever it did.
+     * page's scroll-triggered loader remains available until the service reports
+     * that it has taken continuation ownership (see [applyBoundedContextSnapshot]);
+     * a playback tap may yet go down another path, so the page keeps its newest
+     * token and can resume paging when the reader reaches the end again.
      */
     fun takePlaybackContext(browseId: String): DetailPage? {
         val stack = _detailStack.value

@@ -136,6 +136,20 @@ class HomeFeedRecommendationsTest {
         assertEquals("${prefix}0", initialHomeContinuation(null, prefix))
     }
 
+    @Test
+    fun spotifyHomeShelvesAreExposedInBoundedScrollBatchesWithoutDroppingOrder() {
+        val shelves = (1..10).map { HomeShelf("Shelf $it", listOf(browseCard("playlist-$it"))) }
+
+        val first = firstSpotifyHomeShelfPage(shelves)
+        val second = nextSpotifyHomeShelfPage(shelves.drop(first.size))
+        val third = nextSpotifyHomeShelfPage(shelves.drop(first.size + second.size))
+
+        assertEquals(4, first.size)
+        assertEquals(4, second.size)
+        assertEquals(2, third.size)
+        assertEquals(shelves, first + second + third)
+    }
+
     private fun track(id: String, artist: String) = ShelfItem(
         title = id,
         subtitle = artist,

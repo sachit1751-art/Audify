@@ -8,9 +8,12 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.border
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.material3.Button
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -30,6 +33,8 @@ import com.music.audify.data.playlist.AiPlaylistRecommender
 import com.music.audify.data.playlist.AiPlaylistSettings
 import com.music.audify.data.playlist.AiProvider
 import com.music.audify.data.playlist.AiRequestStatus
+import com.music.audify.ui.components.IosMenuPopover
+import com.music.audify.ui.components.IosMenuRow
 import com.music.audify.ui.components.PillTextField
 import kotlinx.coroutines.launch
 
@@ -46,6 +51,7 @@ fun AiHubSettingsScreen(contentPadding: PaddingValues) {
     var model by rememberSaveable { mutableStateOf(AiPlaylistSettings.model.value) }
     var endpoint by rememberSaveable { mutableStateOf(AiPlaylistSettings.endpoint.value) }
     var menuExpanded by remember { mutableStateOf(false) }
+    var providerAnchor by remember { mutableStateOf<Rect?>(null) }
     var testing by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
@@ -62,9 +68,8 @@ fun AiHubSettingsScreen(contentPadding: PaddingValues) {
         ),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        SettingsPageTitle("AI Hub")
         Text(
-            "Connect an AI provider to create personalised discovery mixes automatically. Audify sends a compact taste summary, not your full listening history or library.",
+            "Choose an AI provider for Smart Playlist suggestions. Audify shares a compact summary of your listening taste with that provider, not your full listening history or music library.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(horizontal = 20.dp),
@@ -84,26 +89,42 @@ fun AiHubSettingsScreen(contentPadding: PaddingValues) {
         SettingsGroup(header = "Provider", footer = "Each provider keeps its own encrypted API key and model setting on this device.") {
             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 androidx.compose.foundation.layout.Box {
-                    TextButton(onClick = { menuExpanded = true }) { Text("${provider.label}  ▾") }
-                    DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
-                        AiProvider.entries.forEach { option ->
-                            DropdownMenuItem(
-                                text = { Text(option.label) },
-                                onClick = {
-                                    AiPlaylistSettings.selectProvider(option)
-                                    apiKey = AiPlaylistSettings.keyFor(option)
-                                    model = AiPlaylistSettings.modelFor(option)
-                                    endpoint = AiPlaylistSettings.endpointFor(option)
-                                    menuExpanded = false
-                                },
-                            )
-                        }
+                    androidx.compose.foundation.layout.Box(
+                        Modifier.fillMaxWidth().onGloballyPositioned { providerAnchor = it.boundsInWindow() },
+                    ) {
+                        SettingsRow(
+                            title = "AI provider",
+                            value = provider.label,
+                            onClick = { menuExpanded = true },
+                        )
                     }
                 }
-                PillTextField(value = apiKey, onValueChange = { apiKey = it.take(1_024) }, placeholder = "${provider.label} API key", isPassword = true)
-                PillTextField(value = model, onValueChange = { model = it.take(160) }, placeholder = "Model ID · ${provider.defaultModel.ifBlank { "your-model-id" }}")
+                AiHubFieldFrame {
+                    PillTextField(
+                        value = apiKey,
+                        onValueChange = { apiKey = it.take(1_024) },
+                        placeholder = "${provider.label} API key",
+                        isPassword = true,
+                        container = MaterialTheme.colorScheme.surface,
+                    )
+                }
+                AiHubFieldFrame {
+                    PillTextField(
+                        value = model,
+                        onValueChange = { model = it.take(160) },
+                        placeholder = "Model ID · ${provider.defaultModel.ifBlank { "your-model-id" }}",
+                        container = MaterialTheme.colorScheme.surface,
+                    )
+                }
                 if (provider == AiProvider.CUSTOM) {
-                    PillTextField(value = endpoint, onValueChange = { endpoint = it.take(300) }, placeholder = "Custom HTTPS chat-completions URL")
+                    AiHubFieldFrame {
+                        PillTextField(
+                            value = endpoint,
+                            onValueChange = { endpoint = it.take(300) },
+                            placeholder = "Custom HTTPS chat-completions URL",
+                            container = MaterialTheme.colorScheme.surface,
+                        )
+                    }
                 }
                 Text("Supported: OpenRouter, OpenAI, Anthropic, Google Gemini, Groq, DeepSeek, Mistral, Together AI, Fireworks AI and custom OpenAI-compatible endpoints.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (message.isNotBlank()) {
@@ -128,5 +149,37 @@ fun AiHubSettingsScreen(contentPadding: PaddingValues) {
                 }
             }
         }
+    }
+    IosMenuPopover(
+        item = true.takeIf { menuExpanded },
+        anchor = providerAnchor,
+        onDismiss = { menuExpanded = false },
+    ) {
+        AiProvider.entries.forEach { option ->
+            IosMenuRow(
+                label = option.label,
+                icon = null,
+                value = if (option == provider) "Selected" else null,
+                onClick = {
+                    AiPlaylistSettings.selectProvider(option)
+                    apiKey = AiPlaylistSettings.keyFor(option)
+                    model = AiPlaylistSettings.modelFor(option)
+                    endpoint = AiPlaylistSettings.endpointFor(option)
+                    menuExpanded = false
+                },
+            )
+        }
+    }
+}
+
+@Composable
+private fun AiHubFieldFrame(content: @Composable () -> Unit) {
+    androidx.compose.foundation.layout.Box(
+        Modifier
+            .fillMaxWidth()
+            .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.62f), RoundedCornerShape(12.dp))
+            .padding(1.dp),
+    ) {
+        content()
     }
 }

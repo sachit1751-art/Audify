@@ -850,7 +850,12 @@ fun SettingsScreen(
             )
             .padding(contentPadding),
     ) {
-        SettingsPageTitle(stringResource(section?.title ?: R.string.settings))
+        // AI Hub is reached from the Settings category list, whose compact
+        // navigation title already identifies the page. Avoid a second,
+        // oversized copy of the same heading above its controls.
+        if (section != SettingsCategory.AI_HUB) {
+            SettingsPageTitle(stringResource(section?.title ?: R.string.settings))
+        }
         if (section == null) {
             SearchField(
                 query = searchQuery,

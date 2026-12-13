@@ -78,6 +78,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.withFrameMillis
 import androidx.compose.runtime.getValue
@@ -157,6 +158,7 @@ import coil3.request.ImageRequest
 import coil3.request.transformations
 import androidx.compose.runtime.mutableIntStateOf
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.distinctUntilChanged
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
@@ -428,6 +430,8 @@ fun DetailScreen(
     reorder: (@Composable (ArtworkPalette) -> Unit)? = null,
     /** Membuka popup tambah lagu. Hanya diberikan untuk playlist milik akun; null menyembunyikan tombolnya. */
     onAddSongs: (() -> Unit)? = null,
+    /** Fetches one more provider page when the reader reaches the end of loaded tracks. */
+    onLoadMore: (String) -> Unit = {},
 ) {
     val rawSongs = (page.songs as? UiState.Success)?.data.orEmpty()
     // A folder keeps its own sort — the one its top bar menu sets — rather
@@ -525,6 +529,28 @@ fun DetailScreen(
     // an album's track numbers stay the album's rather than becoming positions
     // in the filtered list.
     val matches = remember(songs, query) { songs.matching(query) }
+    // The list itself is lazy, but its provider data is paged separately. Ask
+    // for the next page while four loaded rows remain, so the next batch is
+    // already available before the reader reaches the end. Never walk every
+    // continuation just because a long playlist was opened.
+    val songPositionByKey = remember(matches) {
+        matches.mapIndexed { position, entry -> "${entry.index}_${entry.value.videoId}" to position }.toMap()
+    }
+    val prefetchThreshold = (matches.size - 4).coerceAtLeast(0)
+    LaunchedEffect(page.browseId, page.continuation, songPositionByKey, query, searching, folder, onLoadMore) {
+        if (page.continuation == null || matches.isEmpty() || query.isNotBlank() || searching || folder != null ||
+            (page.type != BrowseType.PLAYLIST && page.type != BrowseType.ALBUM)
+        ) return@LaunchedEffect
+        snapshotFlow {
+            listState.layoutInfo.visibleItemsInfo
+                .mapNotNull { songPositionByKey[it.key] }
+                .maxOrNull() ?: -1
+        }.distinctUntilChanged().collect { lastVisibleSongPosition ->
+            // Compare row positions rather than only the one trigger key: a
+            // fast fling can skip over a single target row between frames.
+            if (lastVisibleSongPosition >= prefetchThreshold) onLoadMore(page.browseId)
+        }
+    }
     // What a tap plays: the filtered set of tracks currently standing in the
     // list. When no filter is active, matches contains the full running order
     // and plays the complete release/playlist from the tapped position.
@@ -891,7 +917,7 @@ fun DetailScreen(
                     // already the largest thing on the page — Apple Music
                     // numbers those rows instead, and so does this.
                     val numbered = page.type == BrowseType.ALBUM
-                    val isCurrentRow = playingRowMatcher(matches.map { it.value }, currentSong)
+                    val isCurrentRow = playingRowMatcher(queue, currentSong)
                     if (matches.isEmpty() && state.data.isNotEmpty()) {
                         item(key = "no-matches") {
                             MessageState(stringResource(R.string.nothing_matches, query))

@@ -116,3 +116,14 @@ internal fun continueHomeAfterEmptyPages(nextToken: String?, fallbackPrefix: Str
 /** Keep a valid empty primary page's continuation; use catalogue fallback only after exhaustion. */
 internal fun initialHomeContinuation(primaryContinuation: String?, fallbackPrefix: String): String =
     primaryContinuation ?: "${fallbackPrefix}0"
+
+/** Spotify returns a complete Home response rather than a continuation token. */
+internal const val SPOTIFY_HOME_SHELF_PAGE_SIZE = 4
+
+/** First visible batch for Spotify Home; the remaining shelves wait for scroll paging. */
+internal fun firstSpotifyHomeShelfPage(shelves: List<HomeShelf>): List<HomeShelf> =
+    shelves.take(SPOTIFY_HOME_SHELF_PAGE_SIZE)
+
+/** Next bounded batch from the already-received Spotify Home response. */
+internal fun nextSpotifyHomeShelfPage(pending: List<HomeShelf>): List<HomeShelf> =
+    pending.take(SPOTIFY_HOME_SHELF_PAGE_SIZE)
