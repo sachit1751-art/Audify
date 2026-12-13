@@ -7060,8 +7060,10 @@ class PlaybackService : MediaLibraryService() {
      */
     private fun applyPitch(player: ExoPlayer, pitch: Float) {
         val current = player.playbackParameters
-        if (current.pitch == pitch) return
-        player.playbackParameters = PlaybackParameters(current.speed, pitch)
+        val singShift = Math.pow(2.0, AppSettings.singPitchSemitones.value / 12.0).toFloat()
+        val effectivePitch = (pitch * singShift).coerceIn(0.5f, 2f)
+        if (current.pitch == effectivePitch) return
+        player.playbackParameters = PlaybackParameters(current.speed, effectivePitch)
     }
 
     /**
@@ -7490,6 +7492,9 @@ class PlaybackService : MediaLibraryService() {
             // Pitch tidak ikut stretch crossfade, jadi boleh diterapkan kapan saja.
             AppSettings.playbackRate.collect { pitch ->
                 eachPlayer { applyPitch(it, pitch) }
+            }
+            AppSettings.singPitchSemitones.collect {
+                eachPlayer { applyPitch(it, AppSettings.playbackRate.value) }
             }
         }
         scope.launch {

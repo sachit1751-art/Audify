@@ -788,6 +788,8 @@ object AppSettings {
     val karaokeMode = MutableStateFlow(false)
     /** Amount of separated vocal stem removed by AI Sing (0..1); retained setting key preserves upgrades. */
     val karaokeStrength = MutableStateFlow(0.85f)
+    /** Independent pitch shift for Sing practice, in semitones; playback tempo remains unchanged. */
+    val singPitchSemitones = MutableStateFlow(0)
 
     /**
      * Which preset the bands currently are, or [EqualizerPreset.CUSTOM].
@@ -1900,6 +1902,7 @@ object AppSettings {
         equalizerBands.value = readEqualizerBands()
         karaokeMode.value = prefs.getBoolean(KEY_KARAOKE_MODE, false)
         karaokeStrength.value = prefs.getFloat(KEY_KARAOKE_STRENGTH, 0.85f).coerceIn(0f, 1f)
+        singPitchSemitones.value = prefs.getInt(KEY_SING_PITCH_SEMITONES, 0).coerceIn(-6, 6)
         equalizerPreset.value = EqualizerPreset.matching(equalizerBands.value)
         // KEY_SPEED lama adalah laju tanpa pitch (= tempo): dipindah jadi tempo
         // bila kunci tempo baru belum pernah ditulis.
@@ -2435,6 +2438,12 @@ object AppSettings {
         val clamped = value.takeIf(Float::isFinite)?.coerceIn(0f, 1f) ?: 0.85f
         karaokeStrength.value = clamped
         prefs.edit { putFloat(KEY_KARAOKE_STRENGTH, clamped) }
+    }
+
+    fun setSingPitchSemitones(value: Int) {
+        val clamped = value.coerceIn(-6, 6)
+        singPitchSemitones.value = clamped
+        prefs.edit { putInt(KEY_SING_PITCH_SEMITONES, clamped) }
     }
 
     /** Applies a preset's curve. [EqualizerPreset.CUSTOM] carries none, so it does nothing. */
@@ -3970,6 +3979,7 @@ object AppSettings {
     private const val KEY_EQ_ENABLED = "equalizer_enabled"
     private const val KEY_KARAOKE_MODE = "karaoke_mode"
     private const val KEY_KARAOKE_STRENGTH = "karaoke_strength"
+    private const val KEY_SING_PITCH_SEMITONES = "sing_pitch_semitones"
     private const val KEY_EQ_MODE = "equalizer_mode"
     private const val KEY_EQ_TONE_X = "equalizer_tone_x"
     private const val KEY_EQ_TONE_Y = "equalizer_tone_y"

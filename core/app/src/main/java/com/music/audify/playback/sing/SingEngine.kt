@@ -35,10 +35,6 @@ class SingEngine(context: Context) : VocalStemProcessor.Source, AutoCloseable {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val _enabled = MutableStateFlow(false)
     val enabled: StateFlow<Boolean> = _enabled.asStateFlow()
-    private val _progress = MutableStateFlow<Map<String, Float>>(emptyMap())
-    val progress: StateFlow<Map<String, Float>> = _progress.asStateFlow()
-    private val _message = MutableStateFlow<String?>(null)
-    val message: StateFlow<String?> = _message.asStateFlow()
     val modelStates get() = models.states
 
     @Volatile override var onNow: Boolean = false
@@ -83,14 +79,14 @@ class SingEngine(context: Context) : VocalStemProcessor.Source, AutoCloseable {
         work?.cancel()
         work = scope.launch {
             try {
-                _message.value = null
+                sharedMessage.value = null
                 separate(mediaId, uri)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Throwable) {
                 Log.w(TAG, "Vocal separation failed for $mediaId", error)
-                _message.value = error.message ?: "This track could not be prepared for vocal separation"
-                _progress.value = _progress.value - mediaId
+                sharedMessage.value = error.message ?: "This track could not be prepared for vocal separation"
+                sharedProgress.value = sharedProgress.value - mediaId
             }
         }
     }
@@ -124,7 +120,7 @@ class SingEngine(context: Context) : VocalStemProcessor.Source, AutoCloseable {
             val decoder = PcmDecoder(app, uri)
             val output = File(store.pcm(mediaId).parentFile, "${safe(mediaId)}.pcm.part")
             val totalFrames = decoder.totalFrames.coerceAtLeast(1L)
-            _progress.value = _progress.value + (mediaId to 0f)
+            sharedProgress.value = sharedProgress.value + (mediaId to 0f)
             store.delete(mediaId)
             decoder.use { dec ->
                 val toModel = Resampler(2, dec.sampleRate, Spleeter.RATE)
@@ -141,7 +137,7 @@ class SingEngine(context: Context) : VocalStemProcessor.Source, AutoCloseable {
                         }
                         stream.write(bytes.array())
                         writtenFrames += samples.size / 2
-                        _progress.value = _progress.value + (mediaId to (writtenFrames.toFloat() / totalFrames).coerceIn(0f, 0.99f))
+                        sharedProgress.value = sharedProgress.value + (mediaId to (writtenFrames.toFloat() / totalFrames).coerceIn(0f, 0.99f))
                     }
                     while (true) {
                         kotlinx.coroutines.currentCoroutineContext().ensureActive()
@@ -156,7 +152,7 @@ class SingEngine(context: Context) : VocalStemProcessor.Source, AutoCloseable {
                 store.writeMeta(mediaId, StemStore.Meta(dec.sampleRate, writtenFrames, complete = true, method = Separation.FULL.name))
             }
             store.quick?.delete(mediaId)
-            _progress.value = _progress.value + (mediaId to 1f)
+            sharedProgress.value = sharedProgress.value + (mediaId to 1f)
             store.trim(256L * 1024L * 1024L, setOf(mediaId))
         } catch (error: Throwable) {
             File(store.pcm(mediaId).parentFile, "${safe(mediaId)}.pcm.part").delete()
@@ -222,5 +218,11 @@ class SingEngine(context: Context) : VocalStemProcessor.Source, AutoCloseable {
         closeNetworks()
     }
 
-    private companion object { const val TAG = "AudifySing" }
+    companion object {
+        private const val TAG = "AudifySing"
+        private val sharedProgress = MutableStateFlow<Map<String, Float>>(emptyMap())
+        private val sharedMessage = MutableStateFlow<String?>(null)
+        val progress: StateFlow<Map<String, Float>> = sharedProgress.asStateFlow()
+        val message: StateFlow<String?> = sharedMessage.asStateFlow()
+    }
 }

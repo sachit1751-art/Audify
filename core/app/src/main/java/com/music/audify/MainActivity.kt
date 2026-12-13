@@ -380,6 +380,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.IntOffset
 import com.music.audify.ui.player.PlayerPanel
+import com.music.audify.ui.player.SingControlSheet
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.ui.layout.onSizeChanged
@@ -907,6 +908,7 @@ private fun AudifyApp(
     var editingSignatureApi by remember { mutableStateOf(false) }
     var librarySortMenuOpen by remember { mutableStateOf(false) }
     var showLyricsSources by remember { mutableStateOf(false) }
+    var showSingSheet by remember { mutableStateOf(false) }
     var showAppLanguage by remember { mutableStateOf(false) }
     var showHomeLayout by remember { mutableStateOf(false) }
     var showTranslationLanguage by remember { mutableStateOf(false) }
@@ -1147,6 +1149,8 @@ private fun AudifyApp(
     val lyricsSource by viewModel.lyricsSource.collectAsStateWithLifecycle()
     val lyricsChecked by viewModel.lyricsChecked.collectAsStateWithLifecycle()
     val lyricsProviderStates by viewModel.lyricsProviderStates.collectAsStateWithLifecycle()
+    val singEnabled by AppSettings.karaokeMode.collectAsStateWithLifecycle()
+    val singStrength by AppSettings.karaokeStrength.collectAsStateWithLifecycle()
     val searchHistory by viewModel.searchHistory.collectAsStateWithLifecycle()
     val searchSuggestions by viewModel.suggestions.collectAsStateWithLifecycle()
     val searchLoadingMore by viewModel.searchLoadingMore.collectAsStateWithLifecycle()
@@ -2512,6 +2516,21 @@ private fun AudifyApp(
             windowHeight = windowHeight,
             menuOpen = { songActions != null && menuFromPlayer && songMenuOrigin == null },
             onLiveCanvasChanged = { playerLiveCanvas = it },
+            singEnabled = singEnabled,
+            singLevel = 1f - singStrength,
+            onToggleSing = {
+                val store = com.music.audify.playback.sing.SingModelStore.get(context)
+                if (store.ready(com.music.audify.playback.sing.SingModelStore.Model.SING_MODEL)) {
+                    AppSettings.setKaraokeMode(!singEnabled)
+                } else {
+                    showSingSheet = true
+                }
+            },
+            onSingLevelChange = { AppSettings.setKaraokeStrength(1f - it) },
+            onOpenSingSheet = { showSingSheet = true },
+            singOverlay = {
+                if (showSingSheet) SingControlSheet(displayedSong) { showSingSheet = false }
+            },
             isPlaying = player.isPlaying,
             isLoading = playPauseBusy,
             position = player.position,
