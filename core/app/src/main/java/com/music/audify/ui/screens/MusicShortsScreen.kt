@@ -18,9 +18,12 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -48,7 +51,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -75,8 +80,13 @@ import com.music.audify.data.model.Song
 import com.music.audify.data.settings.AppSettings
 import com.music.audify.ui.icons.BrokenHeart
 import com.music.audify.ui.player.CanvasArtworkPlayer
+import com.music.audify.shortsBottomInset
+import com.music.audify.shortsFollowPage
+import com.music.audify.shortsPageToPlay
+import com.music.audify.shortsStartPage
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 
 @Composable
@@ -105,38 +115,67 @@ fun MusicShortsScreen(
     BackHandler(onBack = onExit)
 
     if (songs.isEmpty()) {
-        ShortsEmptyState(onExit = onExit, modifier = modifier)
+        ShortsEmptyState(
+            onExit = onExit,
+            bottomBarClearance = bottomBarClearance,
+            modifier = modifier,
+        )
         return
     }
 
-    val pager = rememberPagerState(pageCount = { songs.size }, initialPage = initialPage)
+    val pager = rememberPagerState(
+        pageCount = { songs.size },
+        initialPage = shortsStartPage(songs, playingVideoId, initialPage),
+    )
 
-    LaunchedEffect(Unit) {
-        val id = playingVideoId ?: return@LaunchedEffect
-        val i = songs.indexOfFirst { it.videoId == id }
-        if (i >= 0 && !isPlaying) onTogglePlay()
-    }
+    val latestSongs by rememberUpdatedState(songs)
+    val latestPlayingId by rememberUpdatedState(playingVideoId)
 
-    LaunchedEffect(pager.settledPage, songs) {
-        val index = pager.settledPage
-        val song = songs.getOrNull(index) ?: return@LaunchedEffect
-        if (song.videoId != playingVideoId) onPlay(songs, index)
+    // A swipe plays the page it lands on. The effect ignores the page a flow
+    // opens on, so coming from Home never swaps the song that is playing.
+    LaunchedEffect(pager) {
+        launch {
+            snapshotFlow { pager.settledPage }
+                .drop(1)
+                .collect { page ->
+                    val index = shortsPageToPlay(latestSongs, page, latestPlayingId)
+                    if (index >= 0) onPlay(latestSongs, index)
+                }
+        }
+        launch {
+            // A song the player moved to on its own (track end, mini player next)
+            // pulls the page with it, so the flow never shows a stale track.
+            snapshotFlow { latestPlayingId }.collect { id ->
+                val target = shortsFollowPage(
+                    songs = latestSongs,
+                    playingVideoId = id,
+                    currentPage = pager.currentPage,
+                    scrollInProgress = pager.isScrollInProgress,
+                )
+                if (target >= 0) pager.scrollToPage(target)
+            }
+        }
     }
 
     VerticalPager(
         state = pager,
         modifier = modifier.fillMaxSize(),
         beyondViewportPageCount = 1,
-        key = { index -> songs[index].videoId },
+        key = { index -> songs.getOrNull(index)?.videoId ?: "page-$index" },
     ) { page ->
-        val song = songs[page]
+        val song = songs.getOrNull(page) ?: return@VerticalPager
         val active = page == pager.currentPage
         ShortsPage(
             song = song,
             active = active,
             isPlaying = isPlaying && song.videoId == playingVideoId,
             likeStatus = likeStatusOf(song.videoId),
-            onTogglePlay = onTogglePlay,
+            onTogglePlay = {
+                // The play button plays the page song when the player holds another one.
+                val index = shortsPageToPlay(latestSongs, page, latestPlayingId)
+                if (index >= 0) onPlay(latestSongs, index) else onTogglePlay()
+            },
+            bottomBarClearance = bottomBarClearance,
             onToggleLike = { onToggleLike(song) },
             onToggleDislike = { onToggleDislike(song) },
             onSave = { onSave(song) },
@@ -166,6 +205,7 @@ private fun ShortsPage(
     isPlaying: Boolean,
     likeStatus: LikeStatus,
     onTogglePlay: () -> Unit,
+    bottomBarClearance: Dp,
     onToggleLike: () -> Unit,
     onToggleDislike: () -> Unit,
     onSave: () -> Unit,
@@ -193,6 +233,8 @@ private fun ShortsPage(
             .fillMaxSize()
             .background(Color.Black),
     ) {
+        val navBarsInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+        val clearance = shortsBottomInset(bottomBarClearance, navBarsInset)
         val clip = canvas
         if (clip != null) {
             CanvasArtworkPlayer(
@@ -328,7 +370,7 @@ private fun ShortsPage(
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
                 .padding(horizontal = 20.dp)
-                .padding(bottom = 100.dp),
+                .padding(bottom = clearance + 104.dp),
             verticalAlignment = Alignment.Bottom,
         ) {
             Column(modifier = Modifier.weight(1f)) {
@@ -374,8 +416,8 @@ private fun ShortsPage(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
-                .navigationBarsPadding()
-                .padding(horizontal = 12.dp, vertical = 16.dp),
+                .padding(horizontal = 12.dp, vertical = 16.dp)
+                .padding(bottom = clearance),
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -457,13 +499,18 @@ private fun ShortsAction(
 }
 
 @Composable
-private fun ShortsEmptyState(onExit: () -> Unit, modifier: Modifier = Modifier) {
+private fun ShortsEmptyState(
+    onExit: () -> Unit,
+    bottomBarClearance: Dp = 0.dp,
+    modifier: Modifier = Modifier,
+) {
     Box(
         modifier = modifier
             .fillMaxSize()
             .background(Color.Black)
             .statusBarsPadding()
             .navigationBarsPadding()
+            .padding(bottom = bottomBarClearance)
             .padding(horizontal = 32.dp),
         contentAlignment = Alignment.Center,
     ) {

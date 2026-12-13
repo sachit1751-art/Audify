@@ -2,6 +2,7 @@
 // Project: AUDIFY
 package com.music.audify
 
+import androidx.compose.ui.unit.Dp
 import com.music.audify.data.model.HomeShelf
 import com.music.audify.data.model.Song
 import com.music.audify.ui.navigation.AppRoute
@@ -55,6 +56,58 @@ internal fun selectedBarIndexFor(
     settingsOnStack -> settingsBarIndex(showListenTogetherTab, showShortsTab)
     else -> selectedTab.coerceAtMost(TAB_LIBRARY)
 }
+
+/*
+ * Music Flow keeps the page and the player in step. The page a flow opens on is
+ * the playing song, a swipe changes the song, and a song the player moves to on
+ * its own (track end, mini player next) pulls the page with it.
+ */
+
+/** The page a flow opens on: the playing song when the feed has it, else [initialPage]. */
+internal fun shortsStartPage(
+    songs: List<Song>,
+    playingVideoId: String?,
+    initialPage: Int = 0,
+): Int {
+    if (songs.isEmpty()) return 0
+    val playing = playingVideoId?.let { id -> songs.indexOfFirst { it.videoId == id } } ?: -1
+    if (playing >= 0) return playing
+    return initialPage.coerceIn(0, songs.lastIndex)
+}
+
+/** The page the player should pull the flow to, or -1 to leave the page alone. */
+internal fun shortsFollowPage(
+    songs: List<Song>,
+    playingVideoId: String?,
+    currentPage: Int,
+    scrollInProgress: Boolean,
+): Int {
+    if (scrollInProgress) return -1
+    val id = playingVideoId ?: return -1
+    val index = songs.indexOfFirst { it.videoId == id }
+    if (index < 0 || index == currentPage) return -1
+    return index
+}
+
+/**
+ * The index a settled page should start playing, or -1 when that page already
+ * holds the playing song. -1 is what stops a feed rebuild from restarting it.
+ */
+internal fun shortsPageToPlay(
+    songs: List<Song>,
+    page: Int,
+    playingVideoId: String?,
+): Int {
+    val song = songs.getOrNull(page) ?: return -1
+    return if (song.videoId == playingVideoId) -1 else page
+}
+
+/**
+ * How far the flow lifts its controls: clear of the floating player and
+ * navigation dock, and never less than the system navigation bar.
+ */
+internal fun shortsBottomInset(bottomBarClearance: Dp, navBarsInset: Dp): Dp =
+    maxOf(bottomBarClearance, navBarsInset)
 
 /**
  * The tracks the Shorts feed plays, read off the Home feed: every playable card

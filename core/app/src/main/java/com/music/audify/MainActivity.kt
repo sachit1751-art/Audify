@@ -3271,6 +3271,9 @@ private fun AudifyApp(
                                         onContextAction = { },
                                         onInfo = { song -> songActions = song },
                                         onExit = { navigator.clear() },
+                                        // Lift the flow's controls clear of the floating
+                                        // player and navigation dock.
+                                        bottomBarClearance = bottomChromeSpace,
                                     )
                                 } else if (pageRoute == AppRoute.Equalizer) {
                                     EqualizerScreen(
