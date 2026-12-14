@@ -6,6 +6,9 @@ import androidx.core.graphics.toColorInt
 import androidx.core.net.toUri
 import com.music.audify.ui.icons.SfIcons
 import com.music.audify.playback.sing.SingModelStore
+import com.music.audify.ui.player.SingSupportDialog
+import com.music.audify.ui.player.hasShownSingSupportPrompt
+import com.music.audify.ui.player.markSingSupportPromptShown
 import com.music.audify.sharedui.resources.Res
 import com.music.audify.sharedui.resources.spotify_logo
 import com.music.audify.sharedui.resources.youtube_music_logo
@@ -377,20 +380,31 @@ fun SettingsScreen(
     val backupScope = rememberCoroutineScope()
     val singModelStates by singModelStore.states.collectAsStateWithLifecycle()
     val singModelState = singModelStates[SingModelStore.Model.SING_MODEL] ?: SingModelStore.State.Missing
-    val singModelBytes by produceState(singModelStore.storageBytes(), singModelState) {
-        value = singModelStore.storageBytes()
-    }
-    // AI vocal separation follows the same explicit download-confirmation flow as Automix.
-    // 0 = idle, 1 = confirm download, 2 = downloading, 3 = ready, 4 = failed.
+    // 0 = idle, 2 = downloading, 4 = failed.
     var singModelStep by remember { mutableIntStateOf(0) }
+    var showSingSupportDialog by remember { mutableStateOf(false) }
     val startSingModelDownload: () -> Unit = {
         singModelStep = 2
         backupScope.launch { singModelStore.download(SingModelStore.Model.SING_MODEL) }
     }
+    val enableSingAfterSupport: () -> Unit = {
+        if (singModelStore.ready(SingModelStore.Model.SING_MODEL)) {
+            AppSettings.setKaraokeMode(true)
+        } else if (singModelStep == 0 || singModelStep == 4) {
+            startSingModelDownload()
+        }
+    }
+    val requestSingEnable: () -> Unit = {
+        if (hasShownSingSupportPrompt(context)) enableSingAfterSupport()
+        else showSingSupportDialog = true
+    }
     LaunchedEffect(singModelStep, singModelState) {
         if (singModelStep == 2) {
             when (singModelState) {
-                SingModelStore.State.Ready -> singModelStep = 3
+                SingModelStore.State.Ready -> {
+                    AppSettings.setKaraokeMode(true)
+                    singModelStep = 0
+                }
                 is SingModelStore.State.Failed -> singModelStep = 4
                 else -> Unit
             }
@@ -1488,48 +1502,31 @@ fun SettingsScreen(
                     )
                 }
             }
-            val karaokeTitle = stringResource(R.string.karaoke_mode)
+            val karaokeTitle = "Sing (Beta)"
             row(karaokeTitle, "karaoke", "sing", "spleeter ai", "remove vocals") {
-                BypassedByBitPerfect(bitPerfectReady) {
-                    SettingsRow(
-                        icon = SfIcons.MusicNote,
-                        title = karaokeTitle,
-                        subtitle = when {
-                            singModelStep == 2 -> "Downloading AI model · ${((singModelState as? SingModelStore.State.Downloading)?.fraction?.times(100f)?.toInt() ?: 0)}%"
-                            karaokeMode -> stringResource(R.string.karaoke_mode_subtitle)
-                            singModelState is SingModelStore.State.Ready -> "AI model downloaded · ${formatStoredBytes(singModelBytes)} stored"
-                            else -> stringResource(R.string.karaoke_mode_subtitle)
-                        },
-                        trailing = {
-                            IosSwitch(
-                                checked = karaokeMode || singModelStep == 2,
-                                enabled = singModelStep != 2,
-                                onCheckedChange = { enabled ->
-                                    when {
-                                        !enabled -> AppSettings.setKaraokeMode(false)
-                                        singModelStore.ready(SingModelStore.Model.SING_MODEL) -> AppSettings.setKaraokeMode(true)
-                                        singModelStep == 0 -> singModelStep = 1
-                                    }
-                                },
-                            )
-                        },
-                        onClick = {
-                            if (singModelStep == 2) return@SettingsRow
-                            if (karaokeMode) AppSettings.setKaraokeMode(false)
-                            else if (singModelStore.ready(SingModelStore.Model.SING_MODEL)) AppSettings.setKaraokeMode(true)
-                            else if (singModelStep == 0) singModelStep = 1
-                        },
-                    )
-                }
-            }
-            if (singModelState is SingModelStore.State.Ready) {
-                TextButton(
-                    onClick = {
-                        AppSettings.setKaraokeMode(false)
-                        singModelStore.delete(SingModelStore.Model.SING_MODEL)
+                SettingsRow(
+                    icon = SfIcons.MusicNote,
+                    title = karaokeTitle,
+                    subtitle = when {
+                        singModelStep == 2 -> "Downloading AI model · ${((singModelState as? SingModelStore.State.Downloading)?.fraction?.times(100f)?.toInt() ?: 0)}%"
+                        karaokeMode -> "Remove vocals with on-device AI"
+                        singModelState is SingModelStore.State.Ready -> "AI model ready on this device"
+                        else -> "Optional on-device AI vocal separation"
                     },
-                    modifier = Modifier.padding(start = 48.dp),
-                ) { Text("Delete AI model") }
+                    trailing = {
+                        IosSwitch(
+                            checked = karaokeMode || singModelStep == 2,
+                            enabled = singModelStep != 2,
+                            onCheckedChange = { enabled ->
+                                if (!enabled) AppSettings.setKaraokeMode(false) else requestSingEnable()
+                            },
+                        )
+                    },
+                    onClick = {
+                        if (singModelStep == 2) return@SettingsRow
+                        if (karaokeMode) AppSettings.setKaraokeMode(false) else requestSingEnable()
+                    },
+                )
             }
         }
 
@@ -3195,16 +3192,6 @@ fun SettingsScreen(
             onConfirm = { startAutomixDownload() },
         )
     }
-    if (singModelStep == 1) {
-        IosConfirmDialog(
-            title = "Download AI vocal separation?",
-            message = "AUDIFY needs an optional 36 MB AI model to separate vocals from the instrumental. It is stored on this device and is not included in the app download.",
-            confirmText = "Download",
-            dismissText = stringResource(R.string.cancel),
-            onDismiss = { singModelStep = 0 },
-            onConfirm = { startSingModelDownload() },
-        )
-    }
     if (singModelStep == 2) {
         val fraction = (singModelState as? SingModelStore.State.Downloading)?.fraction ?: 0f
         GlassAlertDialog(onDismiss = { singModelStep = 0 }) {
@@ -3220,7 +3207,7 @@ fun SettingsScreen(
                     modifier = Modifier.size(30.dp),
                 )
                 Text(
-                    text = "Downloading AI vocal separation",
+                    text = "Downloading Sing (Beta)",
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurface,
                     textAlign = TextAlign.Center,
@@ -3244,16 +3231,12 @@ fun SettingsScreen(
             AlertAction(label = "Continue in background", emphasised = true, onClick = { singModelStep = 0 })
         }
     }
-    if (singModelStep == 3) {
-        IosConfirmDialog(
-            title = "AI model ready",
-            message = "The vocal separation model is downloaded and verified (${formatStoredBytes(singModelBytes)} stored). Enable AI vocal separation now?",
-            confirmText = "Enable",
-            dismissText = "Not now",
-            onDismiss = { singModelStep = 0 },
-            onConfirm = {
-                AppSettings.setKaraokeMode(true)
-                singModelStep = 0
+    if (showSingSupportDialog) {
+        SingSupportDialog(
+            onStarOpened = {
+                markSingSupportPromptShown(context)
+                showSingSupportDialog = false
+                enableSingAfterSupport()
             },
         )
     }

@@ -53,6 +53,8 @@ import java.nio.ByteBuffer
 internal class BitPerfectRoutingSink(
     private val normal: AudioSink,
     private val bitPerfect: BitPerfectAudioSink,
+    /** DSP features such as Sing require the normal sink and must never be silently bypassed. */
+    private val forceNormalOutput: () -> Boolean = { false },
 ) : AudioSink {
 
     private var active: AudioSink = normal
@@ -67,7 +69,7 @@ internal class BitPerfectRoutingSink(
 
     override fun configure(audioSinkConfig: AudioSink.AudioSinkConfig) {
         lastConfig = audioSinkConfig
-        val target = if (bitPerfect.canAccept(audioSinkConfig.format)) {
+        val target = if (!forceNormalOutput() && bitPerfect.canAccept(audioSinkConfig.format)) {
             try {
                 bitPerfect.configure(audioSinkConfig)
                 bitPerfect
@@ -166,7 +168,8 @@ internal class BitPerfectRoutingSink(
     override fun handleDiscontinuity() = active.handleDiscontinuity()
 
     override fun supportsFormat(format: Format): Boolean =
-        bitPerfect.canAccept(format) || normal.supportsFormat(format)
+        if (forceNormalOutput()) normal.supportsFormat(format)
+        else bitPerfect.canAccept(format) || normal.supportsFormat(format)
 
     /**
      * Answered for the exclusive output first: this is what tells a FLAC
@@ -174,14 +177,20 @@ internal class BitPerfectRoutingSink(
      * hand over a 24-bit sample intact.
      */
     override fun getFormatSupport(format: Format): Int =
-        if (bitPerfect.canAccept(format)) {
+        if (!forceNormalOutput() && bitPerfect.canAccept(format)) {
             AudioSink.SINK_FORMAT_SUPPORTED_DIRECTLY
         } else {
             normal.getFormatSupport(format)
         }
 
     override fun getFormatOffloadSupport(format: Format): AudioOffloadSupport =
-        normal.getFormatOffloadSupport(format)
+        // Audio offload bypasses PrecisionAudioSink's PCM/DSP path entirely.
+        // Merely routing away from bit-perfect output is not enough: Media3
+        // could still select offload on the normal sink and play untouched
+        // audio while Sing appears enabled. Force decoded PCM whenever this
+        // DSP-dependent mode is active.
+        if (forceNormalOutput()) AudioOffloadSupport.DEFAULT_UNSUPPORTED
+        else normal.getFormatOffloadSupport(format)
 
     override fun getAudioTrackBufferSizeUs(): Long = active.getAudioTrackBufferSizeUs()
 

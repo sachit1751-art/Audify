@@ -4641,6 +4641,40 @@ private fun AudifyApp(
                         showSingSheet = true
                     }
                 } else null,
+                onFindBestPart = if (fromPlayer) {
+                    {
+                        songActions = null
+                        scope.launch {
+                            // The active player owns the authoritative duration. A
+                            // Song model can have no duration (especially local and
+                            // newly resolved tracks); clamping against zero made
+                            // Best Part seek straight back to the beginning.
+                            val activeController = controller
+                            val requestedMediaId = song.videoId
+                            val duration = activeController?.duration?.takeIf { it > 0L }
+                                ?: song.durationMillis().takeIf { it > 0L }
+                                ?: 0L
+                            runCatching {
+                                com.music.audify.ui.player.PlayerPlatform.host.bestPart(
+                                    song,
+                                    duration,
+                                    lyrics.orEmpty(),
+                                )
+                            }.onSuccess { start ->
+                                if (start != null && duration > 0L && start in 1 until duration &&
+                                    activeController?.currentMediaItem?.mediaId == requestedMediaId
+                                ) {
+                                    activeController.seekTo(start)
+                                    Toast.makeText(context, "Jumped to the best part", Toast.LENGTH_SHORT).show()
+                                } else {
+                                    Toast.makeText(context, "No clear best part found for this track", Toast.LENGTH_SHORT).show()
+                                }
+                            }.onFailure {
+                                Toast.makeText(context, "Couldn't find the best part. Try again later.", Toast.LENGTH_SHORT).show()
+                            }
+                        }
+                    }
+                } else null,
                 onUploadToWebDav =
                     if (com.music.audify.data.webdav.WebDavConfig.isConfigured(webdavUrl) &&
                         com.music.audify.data.webdav.WebDavUploads.isUploadable(song)

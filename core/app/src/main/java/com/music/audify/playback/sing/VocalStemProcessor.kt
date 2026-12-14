@@ -40,6 +40,7 @@ class VocalStemProcessor(
     private inner class Stems(private val store: () -> StemStore?) {
         var reader: StemStore.Reader? = null
         var readerFor: String? = null
+        var mismatchFor: String? = null
         var retryIn = 0
         var short = false
         var buf = FloatArray(0)
@@ -49,7 +50,16 @@ class VocalStemProcessor(
             if (readerFor == id && (reader == null || short)) retryIn -= frames
             if (readerFor != id || retryIn <= 0) {
                 reader?.close()
-                reader = store()?.reader(id)?.takeIf { it.meta.rate == rate }
+                val candidate = store()?.reader(id)
+                reader = candidate?.takeIf { it.meta.rate == rate }
+                if (candidate != null && reader == null) {
+                    val mismatch = "$id:${candidate.meta.rate}:$rate"
+                    if (mismatchFor != mismatch) {
+                        Log.e(TAG, "Stem sample-rate mismatch id=$id stemRate=${candidate.meta.rate} playbackRate=$rate")
+                        mismatchFor = mismatch
+                    }
+                    candidate.close()
+                } else mismatchFor = null
                 readerFor = id
                 retryIn = rate / 4
             }
@@ -65,7 +75,7 @@ class VocalStemProcessor(
             return real
         }
 
-        fun close() { reader?.close(); reader = null; readerFor = null }
+        fun close() { reader?.close(); reader = null; readerFor = null; mismatchFor = null }
     }
 
     private val full = Stems { sing.store }
@@ -112,6 +122,7 @@ class VocalStemProcessor(
     override fun configure(sampleRate: Int, channelCount: Int) {
         rate = sampleRate
         channels = channelCount
+        Log.i(TAG, "Configured Sing processor sampleRate=$sampleRate channels=$channelCount enabled=${sing.onNow}")
         periodFrames = if (trackDurationUs > 0) trackDurationUs * rate / 1_000_000 else -1L
         synchronized(ringLock) {
             if (ring.isNotEmpty() && (!sing.onNow || ring.size != rate * RING_SECONDS)) {
@@ -125,6 +136,7 @@ class VocalStemProcessor(
 
     /** Updated by the owning player deck whenever its media item changes. */
     fun setTrack(id: String?, durationUs: Long = -1L) {
+        Log.i(TAG, "Track set id=$id durationUs=$durationUs playbackRate=$rate enabled=${sing.onNow}")
         trackDurationUs = durationUs.takeIf { it > 0L } ?: -1L
         if (songId != id) {
             songId = id?.takeIf(String::isNotBlank)
@@ -146,9 +158,14 @@ class VocalStemProcessor(
     fun setPositionUs(positionUs: Long) {
         if (positionUs >= 0L && rate > 0) {
             val frame = positionUs * rate / 1_000_000
-            if (kotlin.math.abs(frame - position) > rate / 5) {
+            if (kotlin.math.abs(frame - position) > rate / 20) {
                 position = frame
                 fade = 0f
+                // A previous correlation belongs to the old playback window.
+                // Do not keep subtracting with its offset while the new window
+                // is still being collected and matched.
+                matchedFor = null
+                lag = 0L
                 recheck = true
                 synchronized(ringLock) { ringFilled = 0 }
             }
@@ -254,14 +271,22 @@ class VocalStemProcessor(
         val nearEnd = periodFrames > 0 && position + frames + rate / 10 >= periodFrames
         fun reaches(real: Int) = real == frames || (nearEnd && real > 0)
         val ownHere = reaches(realFull)
-        val target = if (matched && (ownHere || reaches(realQuick))) 1f else 0f
-        // The song's own vocals wherever they reach, the quick way's elsewhere: the change glides over ~30 ms, at the
-        // same place in the song (nothing is repeated or skipped; only what's subtracted changes).
-        val blendTarget = if (ownHere) 1f else 0f
+        val quickHere = reaches(realQuick)
         val vf = full.buf
         val vq = quick.buf
+        val fullFits = ownHere && vf.size >= frames * 2
+        val quickFits = quickHere && vq.size >= frames * 2
+        val target = if (matched && (fullFits || quickFits)) 1f else 0f
+        // The song's own vocals wherever they reach, the quick way's elsewhere: the change glides over ~30 ms, at the
+        // same place in the song (nothing is repeated or skipped; only what's subtracted changes).
+        val blendTarget = if (fullFits) 1f else 0f
         // A buffer that couldn't grow for this block (out of memory) holds too few frames: nothing is taken out of it.
-        val stemsFit = vf.size >= frames * 2 && vq.size >= frames * 2
+        // A completed full model deliberately deletes the temporary quick stem.
+        // Requiring BOTH buffers here made the processor silently stop removing
+        // vocals as soon as the full model finished — the success-toast /
+        // unchanged-audio failure. Either valid stem is sufficient; blend only
+        // while both are present.
+        val stemsFit = fullFits || quickFits
         val level = sing.levelNow
         val glide = 1f - exp(-1f / (0.03f * rate))
         val record = haveAny
@@ -286,8 +311,16 @@ class VocalStemProcessor(
                 sum += x
                 val v = when {
                     !haveAny || !stemsFit || gain < 1e-5f -> 0f
-                    channels == 1 -> (blend * (vf[f * 2] + vf[f * 2 + 1]) + (1 - blend) * (vq[f * 2] + vq[f * 2 + 1])) * 0.5f
-                    ch < 2 -> blend * vf[f * 2 + ch] + (1 - blend) * vq[f * 2 + ch]
+                    channels == 1 -> when {
+                        fullFits && quickFits -> (blend * (vf[f * 2] + vf[f * 2 + 1]) + (1 - blend) * (vq[f * 2] + vq[f * 2 + 1])) * 0.5f
+                        fullFits -> (vf[f * 2] + vf[f * 2 + 1]) * 0.5f
+                        else -> (vq[f * 2] + vq[f * 2 + 1]) * 0.5f
+                    }
+                    ch < 2 -> when {
+                        fullFits && quickFits -> blend * vf[f * 2 + ch] + (1 - blend) * vq[f * 2 + ch]
+                        fullFits -> vf[f * 2 + ch]
+                        else -> vq[f * 2 + ch]
+                    }
                     else -> 0f
                 }
                 val y = x - gain * v
@@ -298,7 +331,12 @@ class VocalStemProcessor(
         }
         energyFrames += frames
         if (energyFrames >= rate * 10L) {
-            if (matched) Log.d(TAG, "last 10 s: ${"%.1f".format(10 * kotlin.math.log10(outEnergy / inEnergy.coerceAtLeast(1e-12)))} dB with the vocals taken out (gain ${"%.2f".format(gain)})")
+            if (sing.onNow) Log.i(
+                TAG,
+                "Sing status id=$id rate=$rate fullRate=${full.reader?.meta?.rate} quickRate=${quick.reader?.meta?.rate} " +
+                    "fullFits=$fullFits quickFits=$quickFits matched=$matched gain=${"%.2f".format(gain)} " +
+                    "level=${"%.2f".format(sing.levelNow)} reduction=${"%.1f".format(10 * kotlin.math.log10(outEnergy / inEnergy.coerceAtLeast(1e-12)))}dB",
+            )
             inEnergy = 0.0; outEnergy = 0.0; energyFrames = 0
         }
         if (mono != null) remember(id!!, mono, frames, position)

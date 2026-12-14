@@ -113,6 +113,9 @@ interface PlayerHost {
         targetLanguageTag: String,
     ): LyricsRomanizationResult
 
+    /** Finds the most replayed section of a YouTube track, falling back to its first timed chorus. */
+    suspend fun bestPart(song: Song, durationMs: Long, lines: List<LyricLine>): Long? = null
+
     /** A short, non-blocking notice — a Toast on the phone. */
     fun showMessage(message: String)
 

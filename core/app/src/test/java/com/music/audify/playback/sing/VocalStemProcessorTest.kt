@@ -41,7 +41,7 @@ class VocalStemProcessorTest {
         val processor = VocalStemProcessor(source)
         val id = "track"
         val rate = 44_100
-        val frames = rate * 5
+        val frames = rate * 8
         val quick = requireNotNull(store.quick)
         quick.pcm(id).outputStream().buffered().use { output ->
             for (frame in 0 until frames) {
@@ -55,8 +55,11 @@ class VocalStemProcessorTest {
         quick.writeMeta(id, StemStore.Meta(rate, frames.toLong(), complete = true, method = Separation.QUICK.name))
         try {
             processor.configure(rate, 2)
-            processor.setTrack(id, 5_000_000L)
-            var frame = 0
+            processor.setTrack(id, 8_000_000L)
+            // Start from a mid-song seek, not frame zero. The playback owner
+            // must seed the processor with the player's current media position.
+            processor.setPositionUs(2_000_000L)
+            var frame = rate * 2
             repeat(190) {
                 val block = AudioBlock(2, 1024)
                 block.reset(1024)
@@ -89,6 +92,66 @@ class VocalStemProcessorTest {
                 lastRms = kotlin.math.sqrt(block.samples.take(block.sampleCount).map { it * it }.average()).toFloat()
             }
             assertTrue("aligned vocals should be attenuated; RMS=$lastRms", lastRms < 0.25f * 0.5f)
+        } finally {
+            processor.close()
+            root.deleteRecursively()
+        }
+    }
+
+    @Test fun alignedFullModelStemIsSubtractedWhenTemporaryQuickStemIsGone() {
+        val root = kotlin.io.path.createTempDirectory("sing-full-stem").toFile()
+        val store = StemStore(root)
+        val source = Source(store).apply { enabled = true }
+        val processor = VocalStemProcessor(source)
+        val id = "track"
+        val rate = 44_100
+        val frames = rate * 8
+        store.pcm(id).outputStream().buffered().use { output ->
+            for (frame in 0 until frames) {
+                val sample = (sin(2.0 * PI * 440.0 * frame / rate) * 0.25 * 32767).toInt().toShort()
+                output.write(sample.toInt() and 0xff)
+                output.write((sample.toInt() shr 8) and 0xff)
+                output.write(sample.toInt() and 0xff)
+                output.write((sample.toInt() shr 8) and 0xff)
+            }
+        }
+        store.writeMeta(id, StemStore.Meta(rate, frames.toLong(), complete = true, method = Separation.FULL.name))
+        store.quick?.delete(id)
+        try {
+            processor.configure(rate, 2)
+            processor.setTrack(id, 8_000_000L)
+            processor.setPositionUs(2_000_000L)
+            var frame = rate * 2
+            repeat(190) {
+                val block = AudioBlock(2, 1024)
+                block.reset(1024)
+                for (i in 0 until 1024) {
+                    val sample = (sin(2.0 * PI * 440.0 * (frame + i) / rate) * 0.25).toFloat()
+                    block.samples[i * 2] = sample
+                    block.samples[i * 2 + 1] = sample
+                }
+                processor.setPositionUs(frame * 1_000_000L / rate)
+                processor.process(block)
+                frame += 1024
+            }
+            val deadline = System.currentTimeMillis() + 5_000L
+            while (processor.alignment.first != id && System.currentTimeMillis() < deadline) Thread.sleep(100)
+            assertTrue("full model stem should align: ${processor.alignment}", processor.alignment.first == id)
+            var lastRms = 1f
+            repeat(4) {
+                val block = AudioBlock(2, 1024)
+                block.reset(1024)
+                for (i in 0 until 1024) {
+                    val sample = (sin(2.0 * PI * 440.0 * (frame + i) / rate) * 0.25).toFloat()
+                    block.samples[i * 2] = sample
+                    block.samples[i * 2 + 1] = sample
+                }
+                processor.setPositionUs(frame * 1_000_000L / rate)
+                processor.process(block)
+                frame += 1024
+                lastRms = kotlin.math.sqrt(block.samples.take(block.sampleCount).map { it * it }.average()).toFloat()
+            }
+            assertTrue("full-model vocals should be attenuated without a quick stem; RMS=$lastRms", lastRms < 0.25f * 0.5f)
         } finally {
             processor.close()
             root.deleteRecursively()

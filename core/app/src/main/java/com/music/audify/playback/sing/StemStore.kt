@@ -48,12 +48,17 @@ class StemStore(root: File, /** The folder (1.8.x: the quick way's stand-ins hav
     fun writeMeta(id: String, meta: Meta) = metaFile(id).writeText(json.encodeToString(meta))
 
     /** Fully separated already. */
-    fun complete(id: String) = meta(id)?.complete == true && pcm(id).isFile
+    fun complete(id: String): Boolean {
+        val m = meta(id) ?: return false
+        if (!m.complete || m.rate <= 0 || m.totalFrames <= 0) return false
+        val bytes = pcm(id).length() + pcmFrom(id).length()
+        return bytes == m.totalFrames * BYTES_PER_FRAME
+    }
 
     /** How far the vocals go so far, 0..1. */
     fun progress(id: String): Float {
         val m = meta(id) ?: return 0f
-        if (m.complete) return 1f
+        if (complete(id)) return 1f
         return ((pcm(id).length() + pcmFrom(id).length()) / BYTES_PER_FRAME).toFloat() / m.totalFrames.coerceAtLeast(1)
     }
 
@@ -135,7 +140,9 @@ class StemStore(root: File, /** The folder (1.8.x: the quick way's stand-ins hav
 
     companion object {
         /** Bumped when the separation changes, so older vocals are made again. */
-        const val VERSION = 1
+        // Version 2 requires exact PCM byte-count validation. Version-1 entries
+        // could be marked complete with a truncated stem and must be rebuilt.
+        const val VERSION = 2
         const val BYTES_PER_FRAME = 4L
         private const val FROM = ".from.pcm"
     }

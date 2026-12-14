@@ -37,8 +37,6 @@ class SingModelStore(context: Context) {
     private val mutableStates = MutableStateFlow(Model.entries.associateWith { if (ready(it)) State.Ready else State.Missing })
     val states: StateFlow<Map<Model, State>> = mutableStates
 
-    fun storageBytes(): Long = root.walkTopDown().filter(File::isFile).sumOf(File::length)
-
     fun dir(model: Model) = File(root, model.directory)
     fun ready(model: Model): Boolean {
         val folder = dir(model)
@@ -61,11 +59,6 @@ class SingModelStore(context: Context) {
 
     suspend fun downloadRequired(): Boolean {
         return download(Model.SING_MODEL)
-    }
-
-    fun delete(model: Model) {
-        dir(model).deleteRecursively()
-        mutableStates.update { it + (model to State.Missing) }
     }
 
     private suspend fun fetch(model: Model) = withContext(Dispatchers.IO) {

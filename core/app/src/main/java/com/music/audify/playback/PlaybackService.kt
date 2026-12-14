@@ -1056,6 +1056,10 @@ class PlaybackService : MediaLibraryService() {
             val exoPlayer = player ?: return
             if (reason == Player.DISCONTINUITY_REASON_SEEK) {
                 lastSeekAt = SystemClock.elapsedRealtime()
+                // FloatAudioProcessor keeps its own sample counter. A seek does
+                // not reset that counter to the player's new media position, so
+                // the vocal stem would otherwise be read from the old location.
+                activeVocalReduction().setPositionUs(exoPlayer.currentPosition.coerceAtLeast(0L) * 1_000L)
                 if (exoPlayer.isPlaying) pushDiscordPresence(exoPlayer)
                 updateLyricSubtitle()
             }
@@ -1069,7 +1073,11 @@ class PlaybackService : MediaLibraryService() {
             // A converted audio cut can retain video-origin metadata. Sing must
             // be gated on the *current* item being a video, not where it came from.
             val isMusicVideo = mediaItem?.toSong()?.isVideo == true
-            activeVocalReduction().setTrack(mediaItem?.mediaId?.takeUnless { isMusicVideo }, exoPlayer.duration)
+            activeVocalReduction().setTrack(
+                mediaItem?.mediaId?.takeUnless { isMusicVideo },
+                exoPlayer.duration.takeIf { it > 0L }?.times(1_000L) ?: -1L,
+            )
+            activeVocalReduction().setPositionUs(exoPlayer.currentPosition.coerceAtLeast(0L) * 1_000L)
             mediaItem?.localConfiguration?.uri?.let { uri ->
                 mediaItem.mediaId.takeIf { it.isNotBlank() }?.let { singEngine.prepare(it, uri, isMusicVideo) }
             }
@@ -7052,7 +7060,11 @@ class PlaybackService : MediaLibraryService() {
             )
             // In front of everything above: a track the bit-perfect output can
             // carry skips the DSP chain and Media3's sink altogether.
-            return BitPerfectRoutingSink(precision, BitPerfectAudioSink(BitPerfectOutput.forContext(context)))
+            return BitPerfectRoutingSink(
+                precision,
+                BitPerfectAudioSink(BitPerfectOutput.forContext(context)),
+                forceNormalOutput = { AppSettings.karaokeMode.value },
+            )
         }
     }
 
@@ -7555,6 +7567,14 @@ class PlaybackService : MediaLibraryService() {
             AppSettings.karaokeMode.collect { applyKaraokeMode() }
         }
         scope.launch {
+            AppSettings.karaokeMode.drop(1).collect {
+                // Direct bit-perfect output bypasses the DSP chain. Reconfigure
+                // both decks when Sing changes so the active stream is moved
+                // immediately to the processed PCM route (and restored on exit).
+                requestOutputReconfiguration(rebuild = true)
+            }
+        }
+        scope.launch {
             AppSettings.karaokeStrength.collect { applyKaraokeMode() }
         }
     }
@@ -7600,7 +7620,13 @@ class PlaybackService : MediaLibraryService() {
     private fun updateVocalTrack(processor: VocalStemProcessor, deck: ExoPlayer) {
         val item = deck.currentMediaItem ?: return
         val isMusicVideo = item.toSong()?.isVideo == true
-        processor.setTrack(item.mediaId.takeUnless { isMusicVideo }, deck.duration)
+        // ExoPlayer exposes duration/currentPosition in milliseconds; Sing's
+        // processor and decoder metadata use microseconds.
+        processor.setTrack(
+            item.mediaId.takeUnless { isMusicVideo },
+            deck.duration.takeIf { it > 0L }?.times(1_000L) ?: -1L,
+        )
+        processor.setPositionUs(deck.currentPosition.coerceAtLeast(0L) * 1_000L)
         if (AppSettings.karaokeMode.value) {
             item.localConfiguration?.uri?.let { singEngine.prepare(item.mediaId, it, isMusicVideo) }
         }

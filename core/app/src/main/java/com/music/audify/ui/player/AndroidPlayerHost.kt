@@ -20,6 +20,10 @@ import com.music.audify.data.canvas.CanvasArtwork
 import com.music.audify.data.canvas.CanvasRepository
 import com.music.audify.data.listentogether.ListenTogether
 import com.music.audify.data.lyrics.LyricLine
+import com.music.audify.data.lyrics.BestPart
+import com.music.audify.data.lyrics.BestPartHeatmap
+import com.music.audify.data.lyrics.BestPartHeatmapSource
+import com.music.audify.data.lyrics.LyricsRepository
 import com.music.audify.data.lyrics.LyricsTranslation
 import com.music.audify.data.model.Song
 import com.music.audify.data.settings.AppSettings
@@ -203,6 +207,38 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
             LyricsTranslation.RomanizationResult.AlreadyRomanized -> LyricsRomanizationResult.AlreadyRomanized
             LyricsTranslation.RomanizationResult.Unavailable -> LyricsRomanizationResult.Unavailable
         }
+
+    override suspend fun bestPart(song: Song, durationMs: Long, lines: List<LyricLine>): Long? {
+        val heatmap = if (song.localUri == null) {
+            BestPartHeatmapSource.fetch(song.videoId)
+        } else null
+        // Prism's BestParts checks its lyrics cache even when the lyrics page
+        // is not open. Audify previously only inspected the currently visible
+        // lyrics list, which is commonly empty when More → Find best part runs.
+        val usableLines = lines.takeIf { candidate ->
+            candidate.any { it.timeMs >= 0L && !it.isGap }
+        } ?: if (AppSettings.lyricsSources.value.isNotEmpty()) {
+            runCatching {
+                LyricsRepository.lyrics(
+                    videoId = song.videoId,
+                    title = song.title,
+                    artist = song.artist,
+                    durationMs = durationMs,
+                    album = song.albumName,
+                    sources = AppSettings.lyricsSources.value,
+                    order = AppSettings.lyricsSourceOrder.value,
+                )?.lines.orEmpty()
+            }.getOrDefault(emptyList())
+        } else emptyList()
+        val raw = heatmap?.let { BestPart.peakMs(it, durationMs) }
+            ?: BestPart.chorusMs(usableLines, durationMs)
+            ?: return null
+        return BestPart.snap(
+            targetMs = raw,
+            lineStarts = usableLines.asSequence().filter { it.timeMs >= 0L && !it.isGap }
+                .map { it.timeMs }.toList(),
+        ).coerceIn(0L, (durationMs - 1L).coerceAtLeast(0L))
+    }
 
     override fun showMessage(message: String) {
         main.post { Toast.makeText(app, message, Toast.LENGTH_SHORT).show() }

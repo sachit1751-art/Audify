@@ -117,6 +117,8 @@ fun SongActionsMenu(
     onDownload: () -> Unit,
     /** Opens the Sing controls; supplied only by the main player's More menu. */
     onOpenSing: (() -> Unit)? = null,
+    /** Finds and seeks to the track's best part; supplied only by the main player's More menu. */
+    onFindBestPart: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
     /**
      * Copies this track to the WebDAV server. Null hides the row — the caller
@@ -248,6 +250,16 @@ fun SongActionsMenu(
             ActionRow(
                 icon = SfIcons.Tune,
                 label = "Sing",
+                accent = palette.accent,
+                onClick = it,
+            )
+        }
+
+        onFindBestPart?.let {
+            if (startsGroup()) IosMenuSeparator()
+            ActionRow(
+                icon = SfIcons.MusicNote,
+                label = "Find best part",
                 accent = palette.accent,
                 onClick = it,
             )

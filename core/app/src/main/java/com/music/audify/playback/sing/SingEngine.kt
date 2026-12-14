@@ -50,6 +50,7 @@ class SingEngine(context: Context) : VocalStemProcessor.Source, AutoCloseable {
     private var requestedId: String? = null
 
     fun setEnabled(enabled: Boolean) {
+        Log.i(TAG, "Sing enabled=$enabled modelReady=${models.ready(SingModelStore.Model.SING_MODEL)}")
         _enabled.value = enabled
         onNow = enabled
         if (enabled) {
@@ -73,6 +74,7 @@ class SingEngine(context: Context) : VocalStemProcessor.Source, AutoCloseable {
 
     /** Prepare the exact URI selected by playback, never a guessed alternate recording. */
     fun prepare(mediaId: String, uri: Uri?, isMusicVideo: Boolean = false) {
+        Log.i(TAG, "Prepare requested id=$mediaId enabled=$onNow video=$isMusicVideo uri=${uri?.scheme} complete=${store.complete(mediaId)}")
         if (!onNow || mediaId.isBlank() || isMusicVideo || uri == null) return
         if (store.complete(mediaId)) {
             sharedMessage.value = null
@@ -123,10 +125,20 @@ class SingEngine(context: Context) : VocalStemProcessor.Source, AutoCloseable {
             }
             val modelDir = models.dir(SingModelStore.Model.SING_MODEL)
             val vocals = vocalsSession ?: env.createSession(File(modelDir, "vocals.fp16.onnx").path, options).also { vocalsSession = it }
-            val accompaniment = accompanimentSession ?: env.createSession(File(modelDir, "accompaniment.fp16.onnx").path, options).also { accompanimentSession = it }
+            // The vocals network is sufficient for Spleeter's LIGHT mask. If
+            // loading the accompaniment network fails (often the larger memory
+            // spike on constrained devices), keep the working vocals network
+            // and continue in LIGHT mode instead of reporting a total failure.
+            val accompaniment = accompanimentSession ?: runCatching {
+                env.createSession(File(modelDir, "accompaniment.fp16.onnx").path, options)
+                    .also { accompanimentSession = it }
+            }.onFailure { Log.w(TAG, "Accompaniment model unavailable; using the vocals-only mask", it) }
+                .getOrNull()
             val decoder = PcmDecoder(app, uri)
+            Log.i(TAG, "Separating id=$mediaId decoder=${decoder.name} sampleRate=${decoder.sampleRate}")
             val output = File(store.pcm(mediaId).parentFile, "${safe(mediaId)}.pcm.part")
-            val totalFrames = decoder.totalFrames.coerceAtLeast(1L)
+            val expectedFrames = decoder.totalFrames
+            val totalFrames = expectedFrames.coerceAtLeast(1L)
             sharedProgress.value = sharedProgress.value + (mediaId to 0f)
             store.delete(mediaId)
             decoder.use { dec ->
@@ -139,6 +151,7 @@ class SingEngine(context: Context) : VocalStemProcessor.Source, AutoCloseable {
                         if (samples.isEmpty()) return
                         val bytes = ByteBuffer.allocate(samples.size * 2).order(ByteOrder.LITTLE_ENDIAN)
                         samples.forEach { sample ->
+                            if (!sample.isFinite()) throw IOException("The vocal model produced invalid audio samples")
                             val value = (sample * 32767f).toInt().coerceIn(-32768, 32767)
                             bytes.putShort(value.toShort())
                         }
@@ -155,10 +168,21 @@ class SingEngine(context: Context) : VocalStemProcessor.Source, AutoCloseable {
                     write(fromModel.push(spleeter.finish()))
                     write(fromModel.finish())
                 }
+                if (writtenFrames <= 0L || output.length() != writtenFrames * StemStore.BYTES_PER_FRAME) {
+                    throw IOException("The separated vocal stem is empty or incomplete")
+                }
+                if (expectedFrames > 0L) {
+                    val tolerance = maxOf(dec.sampleRate * 3L, expectedFrames / 50L)
+                    if (kotlin.math.abs(writtenFrames - expectedFrames) > tolerance) {
+                        throw IOException("The separated vocal stem length does not match the decoded song")
+                    }
+                }
                 if (!output.renameTo(store.pcm(mediaId))) throw IOException("Could not commit the separated vocal stem")
-                store.writeMeta(mediaId, StemStore.Meta(dec.sampleRate, writtenFrames, complete = true, method = Separation.FULL.name))
+                store.writeMeta(mediaId, StemStore.Meta(dec.sampleRate, writtenFrames, complete = true, method = spleeter.ran.name))
+                if (!store.complete(mediaId)) throw IOException("The separated vocal stem failed its completion check")
             }
             store.quick?.delete(mediaId)
+            Log.i(TAG, "Separation committed id=$mediaId method=${store.meta(mediaId)?.method} rate=${store.meta(mediaId)?.rate} frames=${store.meta(mediaId)?.totalFrames} bytes=${store.pcm(mediaId).length()}")
             sharedProgress.value = sharedProgress.value + (mediaId to 1f)
             store.trim(256L * 1024L * 1024L, setOf(mediaId))
         } catch (error: Throwable) {
@@ -173,7 +197,7 @@ class SingEngine(context: Context) : VocalStemProcessor.Source, AutoCloseable {
     private suspend fun writeQuickStem(mediaId: String, uri: Uri) = withContext(Dispatchers.IO) {
         val target = store.quick ?: return@withContext
         val decoder = PcmDecoder(app, uri)
-        val part = File(target.dir, "${safe(mediaId)}.pcm.part")
+        val outputFile = target.pcm(mediaId)
         target.delete(mediaId)
         try {
             decoder.use { dec ->
@@ -181,14 +205,25 @@ class SingEngine(context: Context) : VocalStemProcessor.Source, AutoCloseable {
                 val fromModel = Resampler(2, Spleeter.RATE, dec.sampleRate)
                 val quick = Spleeter(null, null, null)
                 var frames = 0L
-                BufferedOutputStream(FileOutputStream(part), 32 * 1024).use { output ->
+                // Publish an incomplete stem before decoding. StemStore.Reader
+                // intentionally supports a growing PCM file, so the live audio
+                // processor can start removing vocals from the first available
+                // chunks instead of waiting for the entire song to finish.
+                target.writeMeta(
+                    mediaId,
+                    StemStore.Meta(dec.sampleRate, dec.totalFrames.coerceAtLeast(1L), complete = false, method = Separation.QUICK.name),
+                )
+                BufferedOutputStream(FileOutputStream(outputFile, false), 32 * 1024).use { output ->
                     fun write(samples: FloatArray) {
                         if (samples.isEmpty()) return
                         val bytes = ByteBuffer.allocate(samples.size * 2).order(ByteOrder.LITTLE_ENDIAN)
                         samples.forEach { sample ->
+                            if (!sample.isFinite()) throw IOException("The quick vocal pass produced invalid audio samples")
                             bytes.putShort((sample * 32767f).toInt().coerceIn(-32768, 32767).toShort())
                         }
                         output.write(bytes.array())
+                        // Make each decoded block visible to the playback reader.
+                        output.flush()
                         frames += samples.size / 2
                     }
                     while (true) {
@@ -200,11 +235,13 @@ class SingEngine(context: Context) : VocalStemProcessor.Source, AutoCloseable {
                     write(fromModel.push(quick.finish()))
                     write(fromModel.finish())
                 }
-                if (!part.renameTo(target.pcm(mediaId))) throw IOException("Could not save the quick vocal stem")
+                if (frames <= 0L || outputFile.length() != frames * StemStore.BYTES_PER_FRAME) {
+                    throw IOException("The quick vocal stem is empty or incomplete")
+                }
                 target.writeMeta(mediaId, StemStore.Meta(dec.sampleRate, frames, complete = true, method = Separation.QUICK.name))
+                if (!target.complete(mediaId)) throw IOException("The quick vocal stem failed its completion check")
             }
         } catch (error: Throwable) {
-            part.delete()
             target.delete(mediaId)
             throw error
         }

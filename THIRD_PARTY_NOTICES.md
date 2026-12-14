@@ -44,3 +44,21 @@ for matching. Microphone permission is requested only after the user taps
 Identify song. Captured audio is held in memory for the request and is not
 persisted by Audify. The recognition-history store is separate from Audify's
 playback history and playlists.
+
+## Prism Sing / Spleeter vocal separation
+
+The on-device vocal-separation pipeline under
+`core/app/src/main/java/com/music/audify/playback/sing/` is adapted from
+Prism: <https://github.com/Yigder/Prism> (Sing implementation). Prism is
+licensed under GNU GPL version 3; this adaptation is distributed under the
+same licence, consistent with Audify's project licence. Audify-specific
+changes include integration with its Media3 playback decks, audio processor
+chain, model download/store, and track lifecycle. The model archive is
+downloaded from Prism's `models-v1` release and SHA-256 verified before use.
+
+The best-part selection algorithm in
+`shared/src/jvmSharedMain/kotlin/com/music/audify/data/lyrics/BestPart.kt`
+is adapted from Prism's `BestPart.kt` and `BestParts.kt` implementation
+(<https://github.com/Yigder/Prism>). The adaptation uses Audify's existing
+Innertube client and synced-lyrics model; the surrounding player integration
+and heatmap cache are Audify-specific.

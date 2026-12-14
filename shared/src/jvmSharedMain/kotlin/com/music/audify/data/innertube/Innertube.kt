@@ -22,7 +22,9 @@ import io.ktor.serialization.kotlinx.json.json
 import com.music.audify.data.model.LikeStatus
 import com.music.audify.data.model.PlaylistMove
 import com.music.audify.data.model.PlaylistPrivacy
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.Json
@@ -41,6 +43,9 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
 import java.io.IOException
 import java.security.MessageDigest
 import java.util.Base64
@@ -97,6 +102,8 @@ object Innertube {
      */
     private const val WEB_REMIX_VERSION = "1.20250101.01.00"
     private const val WEB_REMIX_CLIENT_ID = "67"
+    /** Anonymous youtube.com WEB client used for Most-replayed heat markers. */
+    private const val WEB_CLIENT_VERSION = "2.20250925.01.00"
 
     private const val TAG = "Audify"
 
@@ -716,6 +723,39 @@ object Innertube {
         put("videoId", videoId)
         put("playlistId", "RDAMVM$videoId")
         put("isAudioOnly", true)
+    }
+
+    /** YouTube WEB's own `next` response; unlike YouTube Music's next, it carries Most-replayed heat markers. */
+    suspend fun bestPartHeatmap(videoId: String): JsonObject = withContext(Dispatchers.IO) {
+        // Ported from Prism's InnerTube.webPost: use the anonymous youtube.com
+        // WEB client, not the shared YouTube Music client/session.
+        val payload = buildJsonObject {
+            putJsonObject("context") {
+                putJsonObject("client") {
+                    put("clientName", "WEB")
+                    put("clientVersion", WEB_CLIENT_VERSION)
+                    put("hl", currentLanguage)
+                    put("gl", currentRegion)
+                    put("platform", "DESKTOP")
+                    put("userAgent", WEB_USER_AGENT)
+                }
+            }
+            put("videoId", videoId)
+        }
+        val request = Request.Builder()
+            .url("$YOUTUBE_ORIGIN/youtubei/v1/next?prettyPrint=false")
+            .post(payload.toString().toRequestBody("application/json; charset=utf-8".toMediaType()))
+            .header("User-Agent", WEB_USER_AGENT)
+            .header("Origin", YOUTUBE_ORIGIN)
+            .header("Referer", "$YOUTUBE_ORIGIN/")
+            .header("X-YouTube-Client-Name", "1")
+            .header("X-YouTube-Client-Version", WEB_CLIENT_VERSION)
+            .build()
+        com.music.audify.data.Http.client.newCall(request).execute().use { response ->
+            val body = response.body?.string() ?: throw IOException("YouTube returned an empty heatmap response")
+            if (!response.isSuccessful) throw IOException("YouTube returned HTTP ${response.code} for the heatmap")
+            json.parseToJsonElement(body).jsonObject
+        }
     }
 
     /**

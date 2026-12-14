@@ -68,4 +68,23 @@ class StemStoreTest {
         assertFalse(store.pcmFrom("s").exists() || store.pcm("s").exists())
         root.deleteRecursively()
     }
+
+    @Test fun completeStemMustContainEveryDeclaredPcmFrame() {
+        val root = kotlin.io.path.createTempDirectory("stems-short").toFile()
+        val store = StemStore(root)
+        store.writeMeta("s", StemStore.Meta(48_000, 10_000, complete = true))
+        write(store.pcm("s"), 0, 9_999)
+        assertFalse("a truncated stem must not be treated as complete", store.complete("s"))
+        assertTrue("a truncated stem must not report 100%", store.progress("s") < 1f)
+        java.io.FileOutputStream(store.pcm("s"), true).use { out ->
+            val sample = 9_999 % 30_000
+            out.write(sample and 0xff)
+            out.write((sample shr 8) and 0xff)
+            out.write((-sample) and 0xff)
+            out.write(((-sample) shr 8) and 0xff)
+        }
+        assertTrue("the exact declared PCM length is complete", store.complete("s"))
+        assertEquals(1f, store.progress("s"), 0f)
+        root.deleteRecursively()
+    }
 }
