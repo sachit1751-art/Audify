@@ -22,7 +22,10 @@ import androidx.media3.datasource.cache.CacheWriter
 import androidx.media3.datasource.cache.ContentMetadata
 import androidx.media3.datasource.cache.ContentMetadataMutations
 import androidx.media3.datasource.cache.SimpleCache
+import java.io.BufferedOutputStream
+import java.io.FileOutputStream
 import java.io.IOException
+import java.security.MessageDigest
 import com.music.audify.data.innertube.StreamResolver
 import com.music.audify.data.model.Song
 import com.music.audify.data.settings.AppSettings
@@ -183,6 +186,9 @@ object AudioCache {
 
     /** Enough to cover a hand-over, not enough to keep chasing a lost race. */
     private const val MAX_ATTEMPTS = 4
+
+    /** Bounded retries for a transient failure while staging the exact source for Sing. */
+    private const val SING_SOURCE_ATTEMPTS = 3
 
     /**
      * How many tracks past the immediate next one get their stream URL warmed
@@ -1441,6 +1447,7 @@ object AudioCache {
         .setCacheKeyFactory(keyFactory)
 
     /** Set once the player exists; read-ahead resolves streams the same way. */
+    @Volatile
     private var upstreamFactory: DataSource.Factory? = null
 
     fun setUpstream(factory: DataSource.Factory) {
@@ -1795,6 +1802,99 @@ object AudioCache {
             position += length
         }
         true
+    }
+
+    /**
+     * Copies the exact source selected by playback to a private Sing staging file.
+     *
+     * Do not use the shared SimpleCache for this read. The active player's
+     * CacheDataSource holds the cache span's writer lock while it streams; a
+     * second CacheDataSource targeting the same key can silently pass bytes
+     * through without storing them. Sing then mistakes that lock contention for
+     * a failed download. Reading the already-resolved playback URI through the
+     * same upstream factory, but outside SimpleCache, avoids that lock entirely.
+     *
+     * An open-ended sequential read also works when the server omits
+     * Content-Length or does not support byte ranges. A known length is still
+     * checked against the actual byte count before the staging file is committed.
+     */
+    suspend fun copyPlaybackSourceForSing(uri: Uri, destination: File): Long = withContext(Dispatchers.IO) {
+        val upstream = upstreamFactory ?: throw IOException("Playback audio source is not ready for Sing")
+        val key = runCatching { keyFactory.buildCacheKey(DataSpec(uri)) }.getOrDefault("unkeyed")
+        val safeKey = MessageDigest.getInstance("SHA-256")
+            .digest(key.toByteArray(Charsets.UTF_8))
+            .take(8)
+            .joinToString("") { "%02x".format(it) }
+        val cachedBefore = if (cacheReady && ::cache.isInitialized) runCatching {
+            cache.getCachedBytes(key, 0L, HEAD_PROBE_BYTES).coerceAtLeast(0L)
+        }.getOrDefault(0L) else 0L
+        val parent = destination.parentFile ?: throw IOException("Sing staging file has no parent directory")
+        if (!parent.exists() && !parent.mkdirs()) throw IOException("Could not create Sing staging directory")
+        val part = File(parent, destination.name + ".part")
+
+        var lastFailure: Exception? = null
+        repeat(SING_SOURCE_ATTEMPTS) { attempt ->
+            currentCoroutineContext().ensureActive()
+            part.delete()
+            val source = upstream.createDataSource()
+            var stage = "open"
+            var expectedLength = C.LENGTH_UNSET.toLong()
+            var copied = 0L
+            try {
+                expectedLength = source.open(DataSpec(uri))
+                stage = "read"
+                FileOutputStream(part).use { file ->
+                    val output = BufferedOutputStream(file, COPY_BUFFER_BYTES)
+                    try {
+                        val buffer = ByteArray(COPY_BUFFER_BYTES)
+                        while (true) {
+                            currentCoroutineContext().ensureActive()
+                            val count = source.read(buffer, 0, buffer.size)
+                            if (count == C.RESULT_END_OF_INPUT) break
+                            if (count <= 0) throw IOException("Playback source returned an empty read before end of input")
+                            output.write(buffer, 0, count)
+                            copied += count
+                        }
+                        output.flush()
+                        // Sync while the underlying FileOutputStream is still open.
+                        // Closing the buffered wrapper first also closes `file`;
+                        // calling fd.sync() after that throws "Stream Closed" and
+                        // makes every otherwise-complete staging attempt fail.
+                        file.fd.sync()
+                    } finally {
+                        output.close()
+                    }
+                }
+                if (copied <= 0L) throw IOException("Playback source returned no audio bytes")
+                if (expectedLength >= 0L && copied != expectedLength) {
+                    throw IOException("Playback source ended at $copied of $expectedLength bytes")
+                }
+                stage = "commit"
+                if (destination.exists() && !destination.delete()) throw IOException("Could not replace the previous Sing staging file")
+                if (!part.renameTo(destination)) throw IOException("Could not commit the Sing staging file")
+                android.util.Log.i(
+                    "AudifySingCache",
+                    "source staged scheme=${uri.scheme} cacheKeyHash=$safeKey metadataLength=$expectedLength cachedBefore=$cachedBefore requested=[0,${if (expectedLength >= 0L) expectedLength else "EOF"}) actualBytes=$copied attempt=${attempt + 1}",
+                )
+                return@withContext copied
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                part.delete()
+                throw cancelled
+            } catch (error: Exception) {
+                lastFailure = error
+                part.delete()
+                android.util.Log.w(
+                    "AudifySingCache",
+                    "source staging failed stage=$stage scheme=${uri.scheme} cacheKeyHash=$safeKey metadataLength=$expectedLength cachedBefore=$cachedBefore requested=[0,${if (expectedLength >= 0L) expectedLength else "EOF"}) actualBytes=$copied attempt=${attempt + 1}/$SING_SOURCE_ATTEMPTS",
+                    error,
+                )
+                if (attempt + 1 < SING_SOURCE_ATTEMPTS) delay(350L * (attempt + 1))
+            } finally {
+                runCatching { source.close() }
+            }
+        }
+        part.delete()
+        throw IOException("Could not stage the selected playback source for Sing after $SING_SOURCE_ATTEMPTS attempts", lastFailure)
     }
 
     /** Copies only a fully cached exact rendition; never falls through to the network. */

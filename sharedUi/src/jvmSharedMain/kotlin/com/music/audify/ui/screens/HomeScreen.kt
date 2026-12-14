@@ -251,12 +251,12 @@ private fun List<HomeShelf>.withOtherModelBelowListenAgain(): List<HomeShelf> {
 private const val HOME_SKELETON_SLOTS = 4
 
 private const val SPEED_DIAL_COLUMNS = 3
-private const val SPEED_DIAL_ROWS = 3
+private const val SPEED_DIAL_ROWS = 1
 private val SPEED_DIAL_GAP = 12.dp
 
 /**
- * Speed dial: a grid of square covers, three across and three down per page,
- * as YouTube Music draws it. One tap plays the track; pages scroll horizontally.
+ * Speed dial: one horizontal row of three square covers per snap position.
+ * One tap plays the track; rows scroll horizontally and snap independently.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -317,6 +317,7 @@ private fun SpeedDialShelf(
             }
             ShelfRow(
                 state = listState,
+                flingBehavior = rememberSnapFlingBehavior(lazyListState = listState),
                 contentPadding = PaddingValues(start = PAGE_GUTTER, end = PAGE_GUTTER, bottom = 24.dp),
                 horizontalArrangement = Arrangement.spacedBy(PAGE_GUTTER),
             ) {
@@ -2495,6 +2496,7 @@ internal fun ShelfCard(
     isCurrent: Boolean = false,
     isPlaying: Boolean = false,
     homeStyle: Boolean = false,
+    artworkOnly: Boolean = false,
 ) {
     val scheme = MaterialTheme.colorScheme
     val coverToken = remember { Any() }
@@ -2587,6 +2589,7 @@ internal fun ShelfCard(
                 }
             }
         }
+        if (!artworkOnly) {
         Spacer(Modifier.height(10.dp))
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -2622,5 +2625,6 @@ internal fun ShelfCard(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
+        }
     }
 }

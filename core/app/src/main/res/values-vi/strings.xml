@@ -1270,4 +1270,8 @@ Project: AUDIFY
     <string name="data_usage_unsupported">Bản Android này không cung cấp bộ đếm lưu lượng theo ứng dụng.</string>
     <string name="data_usage_last_updated">Cập nhật lúc %1$s</string>
     <string name="refresh_data">Làm mới dữ liệu</string>
+  <string name="playlist_pinned">Đã ghim vào Thư viện</string>
+  <string name="playlist_unpinned">Đã bỏ ghim</string>
+  <string name="radio_intent_smart_shuffle">Phát ngẫu nhiên thông minh</string>
+  <string name="radio_intent_smart_shuffle_description">Thêm các khám phá mới phù hợp để trải nghiệm nghe nhạc luôn đa dạng.</string>
 </resources>

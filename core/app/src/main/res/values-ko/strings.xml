@@ -1369,4 +1369,8 @@
     <string name="data_usage_unsupported">이 Android 빌드는 앱별 트래픽 카운터를 제공하지 않습니다.</string>
     <string name="data_usage_last_updated">업데이트: %1$s</string>
     <string name="refresh_data">데이터 새로고침</string>
+  <string name="playlist_pinned">라이브러리에 고정됨</string>
+  <string name="playlist_unpinned">고정 해제됨</string>
+  <string name="radio_intent_smart_shuffle">스마트 셔플</string>
+  <string name="radio_intent_smart_shuffle_description">청취 흐름을 다양하게 유지하면서 관련성 높은 새로운 음악을 섞어 줍니다.</string>
 </resources>

@@ -132,14 +132,6 @@ class AppNavigatorTest {
     }
 
     @Test
-    fun smartPlaylistsRouteReturnsToLibraryTab() {
-        navigator.push(AppRoute.SmartPlaylists)
-        assertEquals(AppRoute.SmartPlaylists, navigator.visibleRoute())
-        assertTrue(navigator.pop())
-        assertNull(navigator.visibleRoute())
-    }
-
-    @Test
     fun routeBackedPrimaryTabsStayInTheLiveSaveableStateKeys() {
         assertEquals(
             setOf("primary-tab:3"),

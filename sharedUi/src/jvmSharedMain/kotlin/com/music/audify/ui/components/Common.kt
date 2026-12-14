@@ -1486,7 +1486,6 @@ fun SignInBanner(
             Row(
                 Modifier
                     .clip(CircleShape)
-                    .background(Color.White)
                     .padding(start = 16.dp, end = 20.dp, top = 10.dp, bottom = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -1501,7 +1500,7 @@ fun SignInBanner(
                     style = MaterialTheme.typography.titleMedium,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.W700,
-                    color = Color.Black,
+                    color = Color.White,
                 )
             }
         }

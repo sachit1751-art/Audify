@@ -3096,24 +3096,6 @@ private fun AudifyApp(
                                         listState = replayListState,
                                         landingPage = replayLandingPage,
                                     )
-                                } else if (pageRoute == AppRoute.SmartPlaylists || pageRoute == AppRoute.SmartPlaylistCreate || pageRoute is AppRoute.SmartPlaylistDetail) {
-                                    com.music.audify.ui.screens.SmartPlaylistsScreen(
-                                        contentPadding = listPadding,
-                                        initialPlaylistId = (pageRoute as? AppRoute.SmartPlaylistDetail)?.playlistId,
-                                        initialShowEditor = pageRoute == AppRoute.SmartPlaylistCreate,
-                                        onOpenPlaylist = { definitionId ->
-                                            val playlist = localPlaylists.firstOrNull { it.id == "smart_$definitionId" }
-                                            viewModel.openDetail(
-                                                browseId = playlist?.browseId ?: "local:playlist:smart_$definitionId",
-                                                title = playlist?.title
-                                                    ?: smartPlaylistDefinitions.firstOrNull { it.id == definitionId }?.title.orEmpty(),
-                                                subtitle = playlist?.let { "${it.songs.size} songs" } ?: "Smart Playlist",
-                                                thumbnailUrl = playlist?.coverUrl
-                                                    ?: playlist?.songs?.firstOrNull()?.thumbnailUrl,
-                                                type = BrowseType.PLAYLIST,
-                                            )
-                                        },
-                                    )
                                 } else if (pageRoute is AppRoute.Podcasts) {
                                     com.music.audify.ui.screens.PodcastsScreen(
                                         initialProviderShow = pageRoute.initialShow,
@@ -3964,8 +3946,6 @@ private fun AudifyApp(
                                         artistsRow = libraryArtistsRow,
                                         onArtistsRowChange = AppSettings::setLibraryArtistsRow,
                                         layout = libraryLayout,
-                                        onSmartPlaylists = { navigator.push(AppRoute.SmartPlaylists) },
-                                        onCreateSmartPlaylist = { navigator.push(AppRoute.SmartPlaylistCreate) },
                                         smartPlaylistItems = rememberSmartPlaylistShelfItems(),
                                     )
                                 }
@@ -4076,7 +4056,6 @@ private fun AudifyApp(
                         AppRoute.HiddenPlaylists -> "Hidden playlists"
                         AppRoute.EqualizerPresets -> stringResource(R.string.equalizer_preset)
                         AppRoute.Replay -> stringResource(R.string.replay)
-                        AppRoute.SmartPlaylists, AppRoute.SmartPlaylistCreate, is AppRoute.SmartPlaylistDetail -> stringResource(R.string.smart_playlists)
                         is AppRoute.Podcasts -> "Podcasts"
                         null -> when {
                             detail != null && detailActiveShelf != null -> detailActiveShelf.title

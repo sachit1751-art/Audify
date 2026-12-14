@@ -1717,4 +1717,8 @@
     <string name="data_usage_unsupported">Versi Android ini tidak menyediakan penghitung lalu lintas per aplikasi.</string>
     <string name="data_usage_last_updated">Diperbarui %1$s</string>
     <string name="refresh_data">Perbarui data</string>
+  <string name="playlist_pinned">लाइब्रेरी में पिन किया गया</string>
+  <string name="playlist_unpinned">पिन किए गए से हटाया गया</string>
+  <string name="radio_intent_smart_shuffle">स्मार्ट शफल</string>
+  <string name="radio_intent_smart_shuffle_description">आपकी सुनने की लय को विविध रखते हुए प्रासंगिक नई खोजों को मिलाता है।</string>
 </resources>
