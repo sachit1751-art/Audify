@@ -45,6 +45,15 @@ enum class Haptic {
 
     /** Something growing to fill the screen, e.g. the mini player opening. */
     Expand,
+
+    /** A randomized action beginning, such as the Speed Dial mix picker. */
+    Shuffle,
+
+    /** A successful completion or confirmation. */
+    Confirm,
+
+    /** A blocked or invalid action. */
+    Reject,
 }
 
 /**

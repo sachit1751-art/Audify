@@ -361,12 +361,12 @@ fun LibraryScreen(
                 item(key = "replay-heading") {
                     Column(Modifier.padding(horizontal = PAGE_GUTTER).padding(top = 12.dp, bottom = 2.dp)) {
                         Text(
-                            text = "Your Replay",
+                            text = "Replay",
                             style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                             color = MaterialTheme.colorScheme.onBackground,
                         )
                         Text(
-                            text = "A look at what you have been listening to.",
+                            text = "Your recent listening history.",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )

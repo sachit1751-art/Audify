@@ -43,6 +43,7 @@ internal fun SingControlSheet(song: Song, onDismiss: () -> Unit) {
     val store = remember(context) { SingModelStore.get(context) }
     val modelStates by store.states.collectAsStateWithLifecycle()
     val separationProgress by SingEngine.progress.collectAsStateWithLifecycle()
+    val separationMessage by SingEngine.message.collectAsStateWithLifecycle()
     val enabled by AppSettings.karaokeMode.collectAsStateWithLifecycle()
     val strength by AppSettings.karaokeStrength.collectAsStateWithLifecycle()
     val pitch by AppSettings.singPitchSemitones.collectAsStateWithLifecycle()
@@ -89,7 +90,13 @@ internal fun SingControlSheet(song: Song, onDismiss: () -> Unit) {
                 Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
                     Text("Track preparation", style = MaterialTheme.typography.titleSmall)
                     when {
-                        trackProgress == null -> Text("Waiting for the current track to be prepared", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        song.isVideo -> Text("Switch to the audio version to use Sing.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        trackProgress == null && separationMessage != null -> Text(
+                            "Sing couldn't prepare this track: $separationMessage",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                        trackProgress == null -> Text("Preparing the current track…", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         trackProgress >= 1f -> Text("Vocals separated · ready", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
                         else -> {
                             Text("Separating vocals · ${(trackProgress * 100).toInt()}%", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

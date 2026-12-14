@@ -215,10 +215,10 @@ object LocalMediaRepository {
     suspend fun getDownloadedSongs(context: Context): List<Song> = withContext(Dispatchers.IO) {
         val appDownloads = Downloads.getDownloadedSongs(context)
         // Download records can retain a file:// URI while Android exposes the
-        // same physical file as content://media/... (or a SAF document URI).
-        // Canonicalize identities without issuing one MediaStore query per
-        // download: file paths are already identities, and API 29+ can map a
-        // document URI to its MediaStore URI directly.
+        // same physical file as content://media/.... Resolve indexed file URIs
+        // to their MediaStore row before comparing them with the device library;
+        // otherwise the Downloads and Local Music scans can publish two rows for
+        // one file when the provider does not expose DATA on the library query.
         val canonicalDownloads = appDownloads.map { song ->
             val uri = song.localUri?.toUri()
             if (uri == null) song else {
@@ -228,9 +228,14 @@ object LocalMediaRepository {
                 ) {
                     runCatching { MediaStore.getMediaUri(context, uri) }.getOrNull() ?: uri
                 } else uri
+                val mediaStoreSong = if (canonicalUri.scheme == "file") {
+                    runCatching { mediaStoreRow(context, canonicalUri) }.getOrNull()
+                } else null
                 song.copy(
-                    localUri = canonicalUri.toString(),
-                    localPath = song.localPath ?: uri.takeIf { it.scheme == "file" }?.path,
+                    localUri = mediaStoreSong?.localUri ?: canonicalUri.toString(),
+                    localPath = song.localPath
+                        ?: mediaStoreSong?.localPath
+                        ?: uri.takeIf { it.scheme == "file" }?.path,
                 )
             }
         }

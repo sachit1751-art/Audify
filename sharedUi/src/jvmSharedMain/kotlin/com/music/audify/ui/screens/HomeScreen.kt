@@ -16,6 +16,8 @@ import androidx.compose.foundation.Image
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
+import androidx.compose.foundation.gestures.snapping.SnapPosition
 import androidx.compose.foundation.background
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
@@ -53,6 +55,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -60,6 +63,8 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import com.music.audify.ui.components.ShelfRow
+import com.music.audify.ui.haptics.Haptic
+import com.music.audify.ui.haptics.rememberHaptics
 import com.music.audify.ui.components.shelfStagger
 import com.music.audify.ui.components.SkeletonShimmerHost
 import com.music.audify.ui.components.RevealSeenState
@@ -150,6 +155,7 @@ import com.music.audify.ui.player.MeshGradientBackground
 import com.music.audify.ui.player.MeshPalette
 import com.music.audify.ui.motion.microPressScale
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
 
 /** How far the Listen now heading and feed sit above the shared top inset. */
 internal val HOME_TITLE_LIFT = 64.dp
@@ -250,7 +256,7 @@ private val SPEED_DIAL_GAP = 12.dp
 
 /**
  * Speed dial: a grid of square covers, three across and three down per page,
- * as YouTube Music draws it. One tap plays the track; more pages scroll sideways.
+ * as YouTube Music draws it. One tap plays the track; pages scroll horizontally.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -324,9 +330,10 @@ private fun SpeedDialShelf(
                                 repeat(SPEED_DIAL_COLUMNS) { column ->
                                     val slot = rowIndex * SPEED_DIAL_COLUMNS + column
                                     val item = page.getOrNull(slot)
-                                    if (canShuffle && page === pages.first() && slot == SPEED_DIAL_COLUMNS * SPEED_DIAL_ROWS - 1) {
+                                    if (canShuffle && page === pages.first() && slot == perPage - 1) {
                                         SpeedDialShuffleTile(
                                             onClick = { onPlaySongs.invoke(shuffleSongs.shuffled()) },
+                                            previewSongs = shuffleSongs,
                                             modifier = Modifier.width(tile),
                                         )
                                     } else if (item != null) {
@@ -355,11 +362,14 @@ private fun SpeedDialShelf(
 @Composable
 private fun SpeedDialShuffleTile(
     onClick: () -> Unit,
+    previewSongs: List<Song>,
     modifier: Modifier = Modifier,
 ) {
+    val haptics = rememberHaptics()
     val shape = RoundedCornerShape(12.dp)
     val phase = remember { Animatable(0f) }
     var searching by remember { mutableStateOf(false) }
+    var previewIndex by remember { mutableStateOf(0) }
     val latestClick by rememberUpdatedState(onClick)
     // Idle breathing: a slow wave running through the four dots. It resumes from
     // where it stopped, and stops while searching or while the app is not on screen.
@@ -378,6 +388,7 @@ private fun SpeedDialShuffleTile(
         if (searching) {
             phase.snapTo(0f)
             phase.animateTo(1f, tween(durationMillis = 1100, easing = LinearEasing))
+            haptics.play(Haptic.Confirm)
             latestClick()
             phase.snapTo(0f)
             searching = false
@@ -394,7 +405,12 @@ private fun SpeedDialShuffleTile(
                     listOf(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.surface),
                 ),
             )
-            .longPressMenuClickable(onClick = { if (!searching) searching = true }, onLongClick = null),
+            .longPressMenuClickable(onClick = {
+                if (!searching) {
+                    haptics.play(Haptic.Shuffle)
+                    searching = true
+                }
+            }, onLongClick = null),
     ) {
         Canvas(
             Modifier
@@ -420,6 +436,36 @@ private fun SpeedDialShuffleTile(
                     radius = radius,
                     center = Offset(center.x + cos(angle) * reach, center.y + sin(angle) * reach),
                 )
+            }
+        }
+        if (searching) {
+            val preview = previewSongs.getOrNull(previewIndex)
+            Row(
+                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 7.dp)
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.88f))
+                    .padding(start = 4.dp, end = 9.dp, top = 4.dp, bottom = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (preview != null) {
+                    AsyncImage(
+                        model = preview.thumbnailUrl.artworkAt(CARD_ART_PX),
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.size(20.dp).clip(RoundedCornerShape(6.dp)),
+                    )
+                }
+                Text("Picking a mix", style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
+            }
+        }
+    }
+    LaunchedEffect(searching, previewSongs) {
+        if (searching && previewSongs.isNotEmpty()) {
+            repeat(9) {
+                previewIndex = (previewIndex + 1) % previewSongs.size
+                haptics.play(Haptic.Tick)
+                delay(115)
             }
         }
     }
@@ -1395,8 +1441,8 @@ private fun HomePodcastsShelf(
                                 modifier = Modifier.size(42.dp),
                             )
                         }
-                        Text("Discover podcasts", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 10.dp))
-                        Text("Browse shows and episodes", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("Browse podcasts", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 10.dp))
+                        Text("Shows and episodes", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }

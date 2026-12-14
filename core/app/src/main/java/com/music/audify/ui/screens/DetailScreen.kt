@@ -75,6 +75,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -968,6 +969,20 @@ fun DetailScreen(
                             )
                         }
                         }
+                    }
+                }
+            }
+
+            if (page.isLoadingMore && (page.type == BrowseType.PLAYLIST || page.type == BrowseType.ALBUM)) {
+                item(key = "loading-more-tracks") {
+                    Box(
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 22.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(22.dp),
+                            strokeWidth = 2.dp,
+                        )
                     }
                 }
             }

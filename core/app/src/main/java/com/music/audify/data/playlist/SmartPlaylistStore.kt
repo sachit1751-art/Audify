@@ -20,18 +20,13 @@ object SmartPlaylistStore {
     @Synchronized
     fun init(context: Context) {
         prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        _definitions.value = decode(prefs.getString(KEY_DEFINITIONS, "[]") ?: "[]")
-        if (_definitions.value.none { it.personalized }) {
-            save(
-                SmartPlaylistDefinition(
-                    id = "made-for-you",
-                    title = "Made for You",
-                    personalized = true,
-                    sortBy = SmartPlaylistSort.MOST_PLAYED,
-                    maxTracks = 60,
-                ),
-            )
-        }
+        val decoded = decode(prefs.getString(KEY_DEFINITIONS, "[]") ?: "[]")
+        // Remove only the exact legacy default that Audify used to seed on every
+        // install. Its stable ID was never user-selectable; all other saved
+        // Smart Playlists (including user-created personalized ones) survive.
+        val withoutLegacyDefault = decoded.filterNot(SmartPlaylistDefinition::isLegacyAutoSeededMadeForYou)
+        if (withoutLegacyDefault.size != decoded.size) persist(withoutLegacyDefault)
+        _definitions.value = withoutLegacyDefault
     }
 
     @Synchronized
@@ -177,4 +172,20 @@ object SmartPlaylistStore {
     private fun checkInitialized() = check(this::prefs.isInitialized) {
         "SmartPlaylistStore must be initialized before use"
     }
+
 }
+
+internal fun SmartPlaylistDefinition.isLegacyAutoSeededMadeForYou(): Boolean =
+    id == "made-for-you" &&
+        title == "Made for You" &&
+        personalized &&
+        artists.isEmpty() &&
+        !likedOnly &&
+        addedWithinDays == null &&
+        playedWithinDays == null &&
+        notPlayedWithinDays == null &&
+        minimumPlays == null &&
+        !excludeRecentHistory &&
+        sortBy == SmartPlaylistSort.MOST_PLAYED &&
+        maxTracks == 60 &&
+        includedSongIds.isEmpty()

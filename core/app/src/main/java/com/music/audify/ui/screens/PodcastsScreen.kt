@@ -146,8 +146,6 @@ fun PodcastsScreen(
     ) {
         if (selected == null && selectedProvider == null) item {
             Text("Podcasts", style = MaterialTheme.typography.headlineLarge)
-            Text("Discover shows and pick up where you left off", style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.padding(top = 3.dp, bottom = 10.dp))
             SearchField(
                 query = searchQuery,
                 onQueryChange = { searchQuery = it; providerSearchResults = null },
@@ -177,8 +175,7 @@ fun PodcastsScreen(
                 .filter { searchQuery.isBlank() || it.ref.episodeTitle.contains(searchQuery, true) || it.ref.showTitle.contains(searchQuery, true) }
                 .sortedByDescending { it.playbackPositionMs }
             item {
-                Text("Discover podcasts", style = MaterialTheme.typography.headlineSmall)
-                Text("Public YouTube Music podcast shows · no Premium required", style = MaterialTheme.typography.bodySmall)
+                Text("Explore shows", style = MaterialTheme.typography.titleLarge)
             }
             providerSearchResults?.let { results ->
                 item { Text("YouTube Music results", style = MaterialTheme.typography.titleLarge) }
@@ -204,10 +201,7 @@ fun PodcastsScreen(
                 val categoryShows = category.shows.filter { searchQuery.isBlank() || it.title.contains(searchQuery, true) || it.subtitle.contains(searchQuery, true) }
                 if (categoryShows.isNotEmpty()) {
                     item(key = "discovery:${category.title}") {
-                        Column {
-                            Text(category.title, style = MaterialTheme.typography.titleLarge)
-                            Text("Verified YouTube Music podcast shows", style = MaterialTheme.typography.bodySmall)
-                        }
+                        Text(category.title, style = MaterialTheme.typography.titleLarge)
                     }
                     item(key = "discovery-row:${category.title}") {
                         LazyRow(contentPadding = PaddingValues(horizontal = 2.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {

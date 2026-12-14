@@ -109,6 +109,9 @@ class AudifyApplication : Application(), SingletonImageLoader.Factory {
         // One process-wide network observer for feed recovery and connection UI.
         // It is independent of the media session and is safe on the app's min API 26.
         com.music.audify.data.NetworkConnectivity.initialize(this)
+        // Open the persistent audio-cache index during cold startup, off the
+        // main thread. Cached songs must be discoverable before playback starts.
+        com.music.audify.playback.AudioCache.initAsync(this)
         // Cheap context registration only; device callbacks remain lazy.
         com.music.audify.playback.audio.LosslessOutput.provideContext(this)
         // Opened off the main thread, alongside everything below: none of these

@@ -287,13 +287,15 @@ object AudifyIcons {
             viewportWidth = 512f, viewportHeight = 512f,
         ).addPath(
             pathData = addPathNodes(
-                "M154 27.24Q156 0.24 185 0.24H322Q352 0.24 353 27.24Z" +
-                    "M116 87.24Q121 56.24 150 56.24H356Q385 56.24 390 87.24Z" +
-                    "M133 500.24Q66 500.24 66 434.24V187.24Q66 121.24 133 121.24H378Q446 121.24 446 187.24V434.24Q446 500.24 385 500.24Z" +
+                // Vertically normalized to the ~400-unit optical bounds used by
+                // the adjacent Explore and Search tab glyphs.
+                "M154 68.4Q156 46.3 185 46.3H322Q352 46.3 353 68.4Z" +
+                    "M116 117.4Q121 92.2 150 92.2H356Q385 92.2 390 117.4Z" +
+                    "M133 456.3Q66 456.3 66 402.1V199.6Q66 145.5 133 145.5H378Q446 145.5 446 199.6V402.1Q446 456.3 385 456.3Z" +
                     // Beamed double note, cut out of the front card (even-odd): one outline, two heads joined by a beam.
                     // Shifted 9 left and 3 up from its bounding-box centre: the heads
                     // sit low and to the left, so the mass reads off-centre otherwise.
-                    "M210.8 219.5L344.1 192.8L344.1 365.5A39.9 30.5 0 1 1 325.2 339.5L325.2 234.4L229.7 253.5L229.7 391.7A39.9 30.5 0 1 1 210.8 365.8L210.8 257.3Z",
+                    "M210.8 226L344.1 204.2L344.1 345.8A39.9 25 0 1 1 325.2 324.5L325.2 238.1L229.7 254L229.7 367.3A39.9 25 0 1 1 210.8 346L210.8 257Z",
             ),
             pathFillType = androidx.compose.ui.graphics.PathFillType.EvenOdd,
             fill = stroke,
@@ -513,7 +515,9 @@ object AudifyIcons {
         ImageVector.Builder(
             name = "bc_instrumental",
             defaultWidth = 24.dp, defaultHeight = 24.dp,
-            viewportWidth = 24f, viewportHeight = 24f,
+            // Slightly taller viewport leaves the filled mark less dominant
+            // beside the outlined MusicNote while preserving its proportions.
+            viewportWidth = 24f, viewportHeight = 26f,
         ).addPath(
             pathData = addPathNodes(
                 "M19.952 1.651a.75.75 0 0 1 .298.599V16.303a3 3 0 0 1-2.176 2.884l-1.32.377a2.553 2.553 0 1 1-1.403-4.909" +
@@ -663,8 +667,10 @@ object AudifyIcons {
                 strokeLineCap = StrokeCap.Round,
                 strokeLineJoin = StrokeJoin.Round,
             ) {
-                moveTo(6f, 6f); lineTo(18f, 18f)
-                moveTo(18f, 6f); lineTo(6f, 18f)
+                // Match Plus's 14-unit footprint so swapping the two does not
+                // make the control visibly shrink when it changes state.
+                moveTo(5f, 5f); lineTo(19f, 19f)
+                moveTo(19f, 5f); lineTo(5f, 19f)
             }
         }.build()
     }

@@ -1149,8 +1149,6 @@ private fun AudifyApp(
     val lyricsSource by viewModel.lyricsSource.collectAsStateWithLifecycle()
     val lyricsChecked by viewModel.lyricsChecked.collectAsStateWithLifecycle()
     val lyricsProviderStates by viewModel.lyricsProviderStates.collectAsStateWithLifecycle()
-    val singEnabled by AppSettings.karaokeMode.collectAsStateWithLifecycle()
-    val singStrength by AppSettings.karaokeStrength.collectAsStateWithLifecycle()
     val searchHistory by viewModel.searchHistory.collectAsStateWithLifecycle()
     val searchSuggestions by viewModel.suggestions.collectAsStateWithLifecycle()
     val searchLoadingMore by viewModel.searchLoadingMore.collectAsStateWithLifecycle()
@@ -2516,18 +2514,6 @@ private fun AudifyApp(
             windowHeight = windowHeight,
             menuOpen = { songActions != null && menuFromPlayer && songMenuOrigin == null },
             onLiveCanvasChanged = { playerLiveCanvas = it },
-            singEnabled = singEnabled,
-            singLevel = 1f - singStrength,
-            onToggleSing = {
-                val store = com.music.audify.playback.sing.SingModelStore.get(context)
-                if (store.ready(com.music.audify.playback.sing.SingModelStore.Model.SING_MODEL)) {
-                    AppSettings.setKaraokeMode(!singEnabled)
-                } else {
-                    showSingSheet = true
-                }
-            },
-            onSingLevelChange = { AppSettings.setKaraokeStrength(1f - it) },
-            onOpenSingSheet = { showSingSheet = true },
             singOverlay = {
                 if (showSingSheet) SingControlSheet(displayedSong) { showSingSheet = false }
             },
@@ -2726,24 +2712,6 @@ private fun AudifyApp(
             .fillMaxSize()
             .background(Color.Transparent),
     ) {
-        if (!networkStatus.isOnline && !onboardingVisible) {
-            Surface(
-                modifier = Modifier
-                    .align(Alignment.TopCenter)
-                    .statusBarsPadding()
-                    .padding(top = 6.dp),
-                shape = RoundedCornerShape(20.dp),
-                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.94f),
-                tonalElevation = 2.dp,
-            ) {
-                Text(
-                    text = "Offline · cached music available",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                )
-            }
-        }
         BackHandler(enabled = canGoBack, onBack = goBack)
         val replayDrawable = replay.summary?.isEmpty == false
         BackHandler(enabled = replayDrawable && replayStory != null && !showReplayShare) { replayStory = null }
@@ -4688,6 +4656,12 @@ private fun AudifyApp(
                         downloadSong(song)
                     }
                 },
+                onOpenSing = if (fromPlayer) {
+                    {
+                        songActions = null
+                        showSingSheet = true
+                    }
+                } else null,
                 onUploadToWebDav =
                     if (com.music.audify.data.webdav.WebDavConfig.isConfigured(webdavUrl) &&
                         com.music.audify.data.webdav.WebDavUploads.isUploadable(song)

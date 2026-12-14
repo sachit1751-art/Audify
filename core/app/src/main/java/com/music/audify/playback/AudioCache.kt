@@ -239,6 +239,7 @@ object AudioCache {
      * [SimpleCache] still copes with files disappearing underneath it by
      * dropping the spans that named them.
      */
+    @Synchronized
     fun init(context: Context) {
         if (cacheReady) return
         appContext = context.applicationContext

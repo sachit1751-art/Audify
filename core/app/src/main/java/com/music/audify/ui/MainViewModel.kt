@@ -1082,7 +1082,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Re-fetched rather than cached for the session: playlists are edited here. */
     fun loadPlaylists() {
-        if (!_signedIn.value || _playlistsLoading.value) return
+        if (!_signedIn.value || _playlistsLoading.value || !NetworkConnectivity.status.value.isOnline) return
         val identity = listenerKey()
         _playlistsLoading.value = true
         viewModelScope.launch {
@@ -1769,6 +1769,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     homeRecentsJob?.cancel()
                     networkRecoveryJob?.cancel()
                 } else if (restored) {
+                    if (_signedIn.value) loadPlaylists()
                     if (_signedIn.value && !AppSettings.hideHomeRecents.value && homeRecentsRecoveryPending) {
                         homeRecentsRecoveryPending = false
                         loadHomeRecents(listenerKey(), homeLoadGeneration.get())
@@ -2082,6 +2083,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             val shelves = cached?.let { CatalogCacheCodec.readShelves(it.payload) }.orEmpty()
             if (shelves.isNotEmpty()) _exploreCharts.value = UiState.Success(shelves)
         }
+        if (!NetworkConnectivity.status.value.isOnline) {
+            if (_exploreCharts.value !is UiState.Success) {
+                _exploreCharts.value = UiState.Error(text(R.string.no_internet_connection), retryable = true)
+            }
+            return
+        }
         YtMusicRepository.exploreCharts()
             .onSuccess { shelves ->
                 val usable = shelves.filter { it.items.isNotEmpty() }
@@ -2107,6 +2114,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             val cached = readCatalogCache("explore", EXPLORE_CACHE_TTL_MS)
             val sections = cached?.let { CatalogCacheCodec.readMoods(it.payload) }.orEmpty()
             if (sections.isNotEmpty()) _explore.value = UiState.Success(withCachedArtwork(sections))
+        }
+        if (!NetworkConnectivity.status.value.isOnline) {
+            if (_explore.value !is UiState.Success) {
+                _explore.value = UiState.Error(text(R.string.no_internet_connection), retryable = true)
+            }
+            return
         }
         val state = YtMusicRepository.moodAndGenres().fold(
             onSuccess = { sections ->
@@ -2312,6 +2325,25 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
         homeContinuation = null
         homeSeenTitles.clear()
+        if (!NetworkConnectivity.status.value.isOnline) {
+            // Let disk hydration publish first. Starting remote Home requests
+            // while disconnected can win the race and replace a usable cache
+            // with an error before the cache reader gets to the main thread.
+            viewModelScope.launch {
+                homeCacheHydrationJob?.join()
+                if (identity != listenerKey() || generation != homeLoadGeneration.get()) return@launch
+                if (_home.value is UiState.Loading) {
+                    _home.value = UiState.Error(text(R.string.no_internet_connection), retryable = true)
+                }
+                _homePendingShelves.value = 0
+                _homeLoadingMore.value = false
+                _homeRecentlyPlayedLoading.value = false
+                if (_signedIn.value && !AppSettings.hideHomeRecents.value) {
+                    loadHomeRecents(identity, generation)
+                }
+            }
+            return
+        }
         _homeLoadingMore.value = false
         _homeRecentlyPlayedLoading.value = _signedIn.value && !AppSettings.hideHomeRecents.value
         if (spotifyHome) {
@@ -2912,6 +2944,15 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     page.copy(shelves = filterExplicitHomeShelves(page.shelves)),
                 ))
             }
+        }
+        // Offline is a valid browsing mode, not a failed refresh. The persisted
+        // catalogue above is allowed to be stale (within the cache's retention
+        // window); never replace it with a network error on a cold launch.
+        if (!NetworkConnectivity.status.value.isOnline) {
+            if (_library.value !is UiState.Success) {
+                _library.value = UiState.Error(text(R.string.no_internet_connection), retryable = true)
+            }
+            return
         }
         val next = YtMusicRepository.library(onPartial = { partial ->
             if (identity == listenerKey() && !partial.isEmpty) {
@@ -4570,6 +4611,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
      * is holding, most recently played first. See [AudioCache.cachedSongs].
      */
     private suspend fun cachedSongsState(): UiState<List<Song>> {
+        // A cold offline open can reach this folder before playback has caused
+        // AudioCache.initAsync(). Open its disk index on IO before enumerating.
+        withContext(Dispatchers.IO) { AudioCache.init(getApplication<Application>()) }
         val songs = AudioCache.cachedSongs().map { it.song }
         return if (songs.isEmpty()) UiState.Error(text(R.string.cached_songs_empty), retryable = false) else UiState.Success(songs)
     }
@@ -4589,43 +4633,59 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private fun fillIn(browseId: String, token: String, artworkFallback: String?) {
         if (fillInJobs[browseId]?.isActive == true) return
         fillInJobs[browseId] = viewModelScope.launch {
-            // Leave the first visible batch time to draw before starting more I/O.
-            delay(120)
-            val fetched = YtMusicRepository.moreSongs(token).getOrNull() ?: return@launch
-            currentCoroutineContext().ensureActive()
-            val stack = _detailStack.value
-            if (stack.none { it.browseId == browseId }) return@launch
-            var progressed = false
-            val updated = stack.map { current ->
-                if (current.browseId != browseId || current.continuation != token) return@map current
-                val existing = (current.songs as? UiState.Success)?.data ?: return@map current
-                val known = existing.mapTo(HashSet()) { it.contextEntryKey() }
-                val added = fetched.songs
-                    .filter { known.add(it.contextEntryKey()) }
-                    .withArtwork(artworkFallback)
-                val knownVideoIds = (existing + added).mapTo(HashSet()) { it.videoId }
-                // Suggestions may arrive on a later response than the real tracks.
-                val knownSuggested = current.suggestedSongs.mapTo(HashSet()) { it.videoId }
-                val addedSuggested = fetched.suggested
-                    .filter { it.videoId !in knownVideoIds && knownSuggested.add(it.videoId) }
-                    .withArtwork(artworkFallback)
-                if (added.isEmpty() && addedSuggested.isEmpty()) return@map current
-                progressed = true
-                current.copy(
-                    songs = UiState.Success(existing + added),
-                    suggestedSongs = current.suggestedSongs + addedSuggested,
-                    continuation = fetched.continuation,
-                )
+            fun updatePage(transform: (DetailPage) -> DetailPage) {
+                _detailStack.value = _detailStack.value.map { page ->
+                    if (page.browseId == browseId && page.continuation == token) transform(page) else page
+                }
             }
-            // A page with no new rows is treated as exhausted, avoiding a
-            // repeated request if the provider returns a looping token.
-            if (progressed) {
-                _detailStack.value = updated
-            } else {
+            updatePage { it.copy(isLoadingMore = true) }
+            try {
+                // Let the first visible batch draw before starting more I/O.
+                delay(120)
+                // One transient provider failure should not permanently stop a
+                // long playlist at the page boundary.
+                var fetched: YtMusicRepository.SongPage? = null
+                repeat(2) { attempt ->
+                    if (fetched == null) {
+                        fetched = YtMusicRepository.moreSongs(token).getOrNull()
+                        if (fetched == null && attempt == 0) delay(450)
+                    }
+                }
+                val nextPage = fetched ?: return@launch
+                currentCoroutineContext().ensureActive()
+                val stack = _detailStack.value
+                if (stack.none { it.browseId == browseId }) return@launch
                 _detailStack.value = stack.map { current ->
-                    if (current.browseId == browseId && current.continuation == token) {
-                        current.copy(continuation = null)
-                    } else current
+                    if (current.browseId != browseId || current.continuation != token) return@map current
+                    val existing = (current.songs as? UiState.Success)?.data ?: return@map current
+                    val known = existing.mapTo(HashSet()) { it.contextEntryKey() }
+                    val added = nextPage.songs
+                        .filter { known.add(it.contextEntryKey()) }
+                        .withArtwork(artworkFallback)
+                    val knownVideoIds = (existing + added).mapTo(HashSet()) { it.videoId }
+                    // Suggestions may arrive on a later response than the real tracks.
+                    val knownSuggested = current.suggestedSongs.mapTo(HashSet()) { it.videoId }
+                    val addedSuggested = nextPage.suggested
+                        .filter { it.videoId !in knownVideoIds && knownSuggested.add(it.videoId) }
+                        .withArtwork(artworkFallback)
+                    // Advance even when this page overlaps rows already loaded.
+                    // Only a repeated token is considered exhausted; otherwise
+                    // a large playlist can stop before its genuinely new rows.
+                    val nextToken = nextPage.continuation?.takeIf { it != token }
+                    current.copy(
+                        songs = UiState.Success(existing + added),
+                        suggestedSongs = current.suggestedSongs + addedSuggested,
+                        continuation = nextToken,
+                        isLoadingMore = false,
+                    )
+                }
+            } finally {
+                // Also clears the indicator when the page is closed or playback
+                // takes ownership and cancels this UI-side request.
+                _detailStack.value = _detailStack.value.map { page ->
+                    if (page.browseId == browseId && page.continuation == token && page.isLoadingMore) {
+                        page.copy(isLoadingMore = false)
+                    } else page
                 }
             }
         }.also { job ->

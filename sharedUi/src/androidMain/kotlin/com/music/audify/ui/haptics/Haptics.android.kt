@@ -101,6 +101,20 @@ private fun rhythmOf(haptic: Haptic): List<Beat> = when (haptic) {
         Beat(Beat.Kind.Tick, 0.45f, 12),
         Beat(Beat.Kind.Click, 0.6f, 12),
     )
+    Haptic.Shuffle -> listOf(
+        Beat(Beat.Kind.Tick, 0.35f, 0),
+        Beat(Beat.Kind.LowTick, 0.45f, 18),
+        Beat(Beat.Kind.Tick, 0.6f, 18),
+        Beat(Beat.Kind.Click, 0.8f, 18),
+    )
+    Haptic.Confirm -> listOf(
+        Beat(Beat.Kind.Tick, 0.35f, 0),
+        Beat(Beat.Kind.Click, 0.7f, 20),
+    )
+    Haptic.Reject -> listOf(
+        Beat(Beat.Kind.Click, 0.65f, 0),
+        Beat(Beat.Kind.LowTick, 0.35f, 24),
+    )
 }
 
 // ── The motor ─────────────────────────────────────────────────────────────────

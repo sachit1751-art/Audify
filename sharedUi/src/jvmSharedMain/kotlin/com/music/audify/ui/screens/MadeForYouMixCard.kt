@@ -71,13 +71,13 @@ fun mixContrastPalette(base: List<Color>): List<Color> {
 private fun mixDescription(title: String): String {
     val t = title.lowercase()
     return when {
-        "new music" in t || "new release" in t -> "Fresh releases picked for you, updated often."
-        "chill" in t -> "Laid-back tracks to unwind to, picked from what you love."
-        "friends" in t -> "Songs to share with friends, tuned to your taste."
-        "get up" in t -> "High-energy tracks to get you moving."
-        "favorite" in t -> "The songs you keep coming back to, all in one mix."
-        "replay" in t -> "Your recent listening, ready to play again."
-        else -> "A mix made just for you, from the music you love."
+        "new music" in t || "new release" in t -> "Recent releases."
+        "chill" in t -> "Relaxed tracks from your listening."
+        "friends" in t -> "A mix to share with friends."
+        "get up" in t -> "High-energy tracks."
+        "favorite" in t -> "Tracks you play most often."
+        "replay" in t -> "Your recent listening."
+        else -> "Based on your listening."
     }
 }
 

@@ -1066,10 +1066,12 @@ class PlaybackService : MediaLibraryService() {
             // The player this fired on, which is by definition the one the
             // session is currently pointed at.
             val exoPlayer = player ?: return
-            val videoOrigin = mediaItem?.toSong()?.isVideoOrigin == true
-            activeVocalReduction().setTrack(mediaItem?.mediaId?.takeUnless { videoOrigin }, exoPlayer.duration)
+            // A converted audio cut can retain video-origin metadata. Sing must
+            // be gated on the *current* item being a video, not where it came from.
+            val isMusicVideo = mediaItem?.toSong()?.isVideo == true
+            activeVocalReduction().setTrack(mediaItem?.mediaId?.takeUnless { isMusicVideo }, exoPlayer.duration)
             mediaItem?.localConfiguration?.uri?.let { uri ->
-                mediaItem.mediaId.takeIf { it.isNotBlank() }?.let { singEngine.prepare(it, uri, videoOrigin) }
+                mediaItem.mediaId.takeIf { it.isNotBlank() }?.let { singEngine.prepare(it, uri, isMusicVideo) }
             }
             // A quality swap replaces the playing item, which Media3
             // reports here as a playlist change — indistinguishable, from
@@ -7597,10 +7599,10 @@ class PlaybackService : MediaLibraryService() {
 
     private fun updateVocalTrack(processor: VocalStemProcessor, deck: ExoPlayer) {
         val item = deck.currentMediaItem ?: return
-        val videoOrigin = item.toSong()?.isVideoOrigin == true
-        processor.setTrack(item.mediaId.takeUnless { videoOrigin }, deck.duration)
+        val isMusicVideo = item.toSong()?.isVideo == true
+        processor.setTrack(item.mediaId.takeUnless { isMusicVideo }, deck.duration)
         if (AppSettings.karaokeMode.value) {
-            item.localConfiguration?.uri?.let { singEngine.prepare(item.mediaId, it, videoOrigin) }
+            item.localConfiguration?.uri?.let { singEngine.prepare(item.mediaId, it, isMusicVideo) }
         }
     }
 

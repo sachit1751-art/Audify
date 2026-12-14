@@ -199,6 +199,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.SingletonImageLoader
 import coil3.compose.AsyncImage
 import com.music.audify.ui.components.GlassConfirmDialog
+import com.music.audify.ui.components.GlassAlertDialog
+import com.music.audify.ui.components.AlertAction
+import com.music.audify.ui.components.AlertRule
 import com.music.audify.ui.components.GlassSegmentedControl
 import com.music.audify.ui.components.LiquidThemeSelector
 import com.music.audify.ui.components.PillSegmentedControl
@@ -1492,13 +1495,15 @@ fun SettingsScreen(
                         icon = SfIcons.MusicNote,
                         title = karaokeTitle,
                         subtitle = when {
+                            singModelStep == 2 -> "Downloading AI model · ${((singModelState as? SingModelStore.State.Downloading)?.fraction?.times(100f)?.toInt() ?: 0)}%"
                             karaokeMode -> stringResource(R.string.karaoke_mode_subtitle)
                             singModelState is SingModelStore.State.Ready -> "AI model downloaded · ${formatStoredBytes(singModelBytes)} stored"
                             else -> stringResource(R.string.karaoke_mode_subtitle)
                         },
                         trailing = {
                             IosSwitch(
-                                checked = karaokeMode,
+                                checked = karaokeMode || singModelStep == 2,
+                                enabled = singModelStep != 2,
                                 onCheckedChange = { enabled ->
                                     when {
                                         !enabled -> AppSettings.setKaraokeMode(false)
@@ -1509,6 +1514,7 @@ fun SettingsScreen(
                             )
                         },
                         onClick = {
+                            if (singModelStep == 2) return@SettingsRow
                             if (karaokeMode) AppSettings.setKaraokeMode(false)
                             else if (singModelStore.ready(SingModelStore.Model.SING_MODEL)) AppSettings.setKaraokeMode(true)
                             else if (singModelStep == 0) singModelStep = 1
@@ -3201,18 +3207,42 @@ fun SettingsScreen(
     }
     if (singModelStep == 2) {
         val fraction = (singModelState as? SingModelStore.State.Downloading)?.fraction ?: 0f
-        AlertDialog(
-            onDismissRequest = {},
-            title = { Text("Downloading AI model") },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("Downloading and verifying the vocal separation model… ${(fraction * 100).toInt()}%")
-                    LinearProgressIndicator(progress = { fraction }, modifier = Modifier.fillMaxWidth())
-                    Text("Keep AUDIFY open until the download finishes.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        GlassAlertDialog(onDismiss = { singModelStep = 0 }) {
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 22.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Icon(
+                    imageVector = SfIcons.MusicNote,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(30.dp),
+                )
+                Text(
+                    text = "Downloading AI vocal separation",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    textAlign = TextAlign.Center,
+                )
+                Text(
+                    text = "Spleeter · 36 MB · Stored on this device",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                )
+                LinearProgressIndicator(
+                    progress = { fraction },
+                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                )
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("Downloading and verifying", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("${(fraction * 100).toInt()}%", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurface)
                 }
-            },
-            confirmButton = {},
-        )
+            }
+            AlertRule()
+            AlertAction(label = "Continue in background", emphasised = true, onClick = { singModelStep = 0 })
+        }
     }
     if (singModelStep == 3) {
         IosConfirmDialog(

@@ -1043,11 +1043,6 @@ fun NowPlayingScreen(
      * rather than a still of it.
      */
     onLiveCanvasChanged: (Boolean) -> Unit = {},
-    singEnabled: Boolean = false,
-    singLevel: Float = 1f,
-    onToggleSing: () -> Unit = {},
-    onSingLevelChange: (Float) -> Unit = {},
-    onOpenSingSheet: () -> Unit = {},
     singOverlay: @Composable () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
@@ -2085,11 +2080,6 @@ fun NowPlayingScreen(
             onOpenOutput = openAudioOutput,
             onListenTogether = onListenTogether,
             onOpenListenTogetherMembers = openListenTogetherMembers,
-            singEnabled = singEnabled,
-            singLevel = singLevel,
-            onToggleSing = onToggleSing,
-            onSingLevelChange = onSingLevelChange,
-            onOpenSingSheet = onOpenSingSheet,
         )
         // Output name caption removed: the controls sit lower without it.
     }

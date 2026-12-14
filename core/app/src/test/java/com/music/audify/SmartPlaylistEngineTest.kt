@@ -13,6 +13,7 @@ import com.music.audify.data.playlist.mergeSmartPlaylistAdditions
 import com.music.audify.data.playlist.rankSmartPlaylistRecommendations
 import com.music.audify.data.playlist.rankPersonalizedPlaylist
 import com.music.audify.data.playlist.personalizedTasteScore
+import com.music.audify.data.playlist.isLegacyAutoSeededMadeForYou
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -71,6 +72,20 @@ class SmartPlaylistEngineTest {
         assertNull(SmartPlaylistEngine.validate(SmartPlaylistDefinition("1", "Valid", likedOnly = true)))
         assertFalse(SmartPlaylistEngine.validate(SmartPlaylistDefinition("1", "Too many", likedOnly = true, maxTracks = 501)).isNullOrBlank())
         assertNull(SmartPlaylistEngine.validate(SmartPlaylistDefinition("for-you", "Made for You", personalized = true)))
+    }
+
+    @Test fun `only the exact legacy Made for You default is removed`() {
+        val legacy = SmartPlaylistDefinition(
+            id = "made-for-you",
+            title = "Made for You",
+            personalized = true,
+            sortBy = SmartPlaylistSort.MOST_PLAYED,
+            maxTracks = 60,
+        )
+        assertTrue(legacy.isLegacyAutoSeededMadeForYou())
+        assertFalse(legacy.copy(id = "my-mix").isLegacyAutoSeededMadeForYou())
+        assertFalse(legacy.copy(title = "My Mix").isLegacyAutoSeededMadeForYou())
+        assertFalse(legacy.copy(includedSongIds = listOf("user-added-track")).isLegacyAutoSeededMadeForYou())
     }
 
     @Test fun `most played sorting uses aggregate play counts with stable tie breaks`() {

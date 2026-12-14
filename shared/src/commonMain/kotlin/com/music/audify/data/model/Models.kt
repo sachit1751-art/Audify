@@ -650,6 +650,8 @@ data class DetailPage(
     val type: BrowseType = BrowseType.OTHER,
     /** Continuation behind the currently visible songs, if the listing can grow. */
     val continuation: String? = null,
+    /** True while the next continuation page is being fetched. */
+    val isLoadingMore: Boolean = false,
     /** Albums / singles carousels, populated for artist pages. */
     val sections: List<HomeShelf> = emptyList(),
     /**

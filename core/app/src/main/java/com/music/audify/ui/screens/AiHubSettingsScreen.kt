@@ -2,19 +2,21 @@
 // Project: AUDIFY
 package com.music.audify.ui.screens
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -30,19 +32,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.clickable
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.audify.data.playlist.AiPlaylistRecommender
 import com.music.audify.data.playlist.AiPlaylistSettings
 import com.music.audify.data.playlist.AiProvider
 import com.music.audify.data.playlist.AiRequestStatus
+import com.music.audify.data.playlist.modelPresets
 import com.music.audify.ui.components.PillTextField
-import com.music.audify.ui.player.MeshGradientBackground
-import com.music.audify.ui.player.MESH_CYCLE_MILLIS
-import com.music.audify.ui.player.WelcomeMeshPalettes
-import com.music.audify.ui.player.cyclingMeshPalette
 import kotlinx.coroutines.launch
 
 @Composable
@@ -56,10 +54,10 @@ fun AiHubSettingsScreen(contentPadding: PaddingValues) {
     var apiKey by remember { mutableStateOf(AiPlaylistSettings.apiKey.value) }
     var model by rememberSaveable { mutableStateOf(AiPlaylistSettings.model.value) }
     var endpoint by rememberSaveable { mutableStateOf(AiPlaylistSettings.endpoint.value) }
-    var providerMenuExpanded by remember { mutableStateOf(false) }
+    var showProviderPicker by remember { mutableStateOf(false) }
+    var showModelPicker by remember { mutableStateOf(false) }
     var testing by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
-    val palette = cyclingMeshPalette(WelcomeMeshPalettes)
 
     LaunchedEffect(revision) {
         apiKey = AiPlaylistSettings.apiKey.value
@@ -67,58 +65,36 @@ fun AiHubSettingsScreen(contentPadding: PaddingValues) {
         endpoint = AiPlaylistSettings.endpoint.value
     }
 
-    Box(Modifier.fillMaxSize()) {
-        MeshGradientBackground(
-            palette = palette,
-            modifier = Modifier.fillMaxSize(),
-            trackKey = "ai-hub",
-            continuous = true,
-            driftMillis = 6_000,
-            colorFadeMillis = MESH_CYCLE_MILLIS,
-        )
-        Box(
-            Modifier.fillMaxSize().background(
-                Brush.verticalGradient(
-                    0f to Color.Black.copy(alpha = 0.10f),
-                    0.52f to Color.Black.copy(alpha = 0.18f),
-                    1f to Color.Black.copy(alpha = 0.58f),
-                ),
-            ),
-        )
-
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+    ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(
-                    top = contentPadding.calculateTopPadding() + 8.dp,
-                    bottom = contentPadding.calculateBottomPadding() + 32.dp,
-                ),
+                .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Column(
-                modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
+                modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(5.dp),
             ) {
-                Text("AI Hub", style = MaterialTheme.typography.headlineMedium, color = Color.White)
+                Text("AI Hub", style = MaterialTheme.typography.headlineMedium)
                 Text(
-                    "Configure an AI provider for Smart Playlists. Audify sends a compact taste summary, not your listening history or library.",
+                    "AI-assisted discovery for Personalized Smart Playlists. Audify sends a small taste summary to your selected provider; it does not upload your full library.",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = Color.White.copy(alpha = 0.78f),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
 
-            SettingsGroup(
-                header = "Smart playlists",
-                footer = "AI is optional. Recommendations remain available locally when AI is disabled or a provider cannot be reached.",
-            ) {
+            SettingsGroup(header = "Recommendation engine") {
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        Text("AI recommendations", style = MaterialTheme.typography.bodyLarge)
+                        Text("AI discovery", style = MaterialTheme.typography.bodyLarge)
                         Text(
-                            if (enabled) "On · ${provider.label}" else "Off · using local recommendations",
+                            if (enabled) "Enabled · ${provider.label}" else "Disabled · local discovery only",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -131,38 +107,30 @@ fun AiHubSettingsScreen(contentPadding: PaddingValues) {
             }
 
             SettingsGroup(
-                header = "Provider configuration",
-                footer = "API keys are stored in encrypted device preferences. Choose a provider, enter its key and model, then save.",
+                header = "How recommendations work",
+                footer = "AI discovery only affects Smart Playlists marked as Personalized. It does not change Home recommendations, search results or AutoPlay.",
             ) {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text("01  Audify builds a small taste profile from your most-played tracks and likes.",
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("02  Your chosen AI provider suggests tracks based on those signals.",
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("03  Audify searches YouTube Music and keeps only title-and-artist matches before ranking them with local picks.",
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+
+            SettingsGroup(header = "AI provider") {
                 Box(Modifier.fillMaxWidth()) {
                     SettingsRow(
                         title = "Provider",
                         subtitle = "Select the service used for playlist suggestions",
                         value = provider.label,
-                        onClick = { providerMenuExpanded = true },
+                        onClick = { showProviderPicker = true },
                     )
-                    DropdownMenu(
-                        expanded = providerMenuExpanded,
-                        onDismissRequest = { providerMenuExpanded = false },
-                    ) {
-                        AiProvider.entries.forEach { option ->
-                            DropdownMenuItem(
-                                text = { Text(option.label) },
-                                trailingIcon = {
-                                    if (option == provider) {
-                                        Text("Selected", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall)
-                                    }
-                                },
-                                onClick = {
-                                    AiPlaylistSettings.selectProvider(option)
-                                    apiKey = AiPlaylistSettings.keyFor(option)
-                                    model = AiPlaylistSettings.modelFor(option)
-                                    endpoint = AiPlaylistSettings.endpointFor(option)
-                                    providerMenuExpanded = false
-                                },
-                            )
-                        }
-                    }
                 }
 
                 Column(
@@ -178,7 +146,18 @@ fun AiHubSettingsScreen(contentPadding: PaddingValues) {
                         container = MaterialTheme.colorScheme.surface,
                     )
 
-                    AiHubFieldLabel("Model ID")
+                    if (provider.modelPresets().isNotEmpty()) {
+                        Box(Modifier.fillMaxWidth()) {
+                            SettingsRow(
+                                title = "Model",
+                                subtitle = "Choose a ready-to-use option",
+                                value = provider.modelPresets().firstOrNull { it.id == model }?.label ?: "Custom model",
+                                onClick = { showModelPicker = true },
+                            )
+                        }
+                    }
+
+                    AiHubFieldLabel(if (provider.modelPresets().isEmpty()) "Model ID" else "Custom model ID")
                     PillTextField(
                         value = model,
                         onValueChange = { model = it.take(160) },
@@ -196,12 +175,6 @@ fun AiHubSettingsScreen(contentPadding: PaddingValues) {
                         )
                     }
 
-                    Text(
-                        "OpenRouter · OpenAI · Anthropic · Gemini · Groq · DeepSeek · Mistral · Together AI · Fireworks AI · Custom",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(top = 3.dp),
-                    )
                 }
 
                 if (message.isNotBlank()) {
@@ -240,6 +213,83 @@ fun AiHubSettingsScreen(contentPadding: PaddingValues) {
                 }
             }
         }
+    }
+
+    if (showProviderPicker) {
+        AlertDialog(
+            onDismissRequest = { showProviderPicker = false },
+            title = { Text("Choose AI provider") },
+            text = {
+                Column(
+                    modifier = Modifier.fillMaxWidth().heightIn(max = 440.dp).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    AiProvider.entries.forEach { option ->
+                        val description = when (option) {
+                            AiProvider.OPENROUTER -> "One API key for models from multiple labs"
+                            AiProvider.OPENAI -> "OpenAI models and API billing"
+                            AiProvider.ANTHROPIC -> "Claude models and API billing"
+                            AiProvider.GEMINI -> "Google Gemini API"
+                            AiProvider.GROQ -> "Fast hosted open models"
+                            AiProvider.DEEPSEEK -> "DeepSeek API models"
+                            AiProvider.MISTRAL -> "Mistral API models"
+                            AiProvider.TOGETHER -> "Hosted open and commercial models"
+                            AiProvider.FIREWORKS -> "Hosted inference models"
+                            AiProvider.CUSTOM -> "Your own HTTPS OpenAI-compatible endpoint"
+                        }
+                        Row(
+                            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
+                                .background(if (option == provider) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f))
+                                .clickable {
+                                    AiPlaylistSettings.selectProvider(option)
+                                    apiKey = AiPlaylistSettings.keyFor(option)
+                                    model = AiPlaylistSettings.modelFor(option)
+                                    endpoint = AiPlaylistSettings.endpointFor(option)
+                                    showProviderPicker = false
+                                }.padding(horizontal = 14.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(option.label, style = MaterialTheme.typography.titleSmall)
+                                Text(description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            if (option == provider) Text("Selected", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { showProviderPicker = false }) { Text("Close") } },
+        )
+    }
+
+    if (showModelPicker) {
+        AlertDialog(
+            onDismissRequest = { showModelPicker = false },
+            title = { Text("Choose ${provider.label} model") },
+            text = {
+                Column(
+                    modifier = Modifier.fillMaxWidth().heightIn(max = 360.dp).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    provider.modelPresets().forEach { preset ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
+                                .background(if (model == preset.id) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f))
+                                .clickable { model = preset.id; showModelPicker = false }
+                                .padding(horizontal = 14.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(preset.label, style = MaterialTheme.typography.titleSmall)
+                                Text(preset.description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            if (model == preset.id) Text("Selected", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { showModelPicker = false }) { Text("Close") } },
+        )
     }
 }
 

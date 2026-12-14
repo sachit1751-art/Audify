@@ -7,6 +7,7 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyListPrefetchStrategy
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.gestures.FlingBehavior
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -60,6 +61,7 @@ fun ShelfRow(
     horizontalArrangement: Arrangement.Horizontal,
     modifier: Modifier = Modifier,
     state: LazyListState = rememberNestedShelfListState(),
+    flingBehavior: FlingBehavior? = null,
     content: LazyListScope.() -> Unit,
 ) {
     LocalShelfRowChrome.current.Wrap(state) {
@@ -68,6 +70,7 @@ fun ShelfRow(
             state = state,
             contentPadding = contentPadding,
             horizontalArrangement = horizontalArrangement,
+            flingBehavior = flingBehavior ?: androidx.compose.foundation.gestures.ScrollableDefaults.flingBehavior(),
             content = content,
         )
     }

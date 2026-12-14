@@ -36,6 +36,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Slider
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -202,13 +203,13 @@ fun SmartPlaylistsScreen(
         }
         item(key = "intro") {
             Text(
-                "Your music, organised automatically. Rules stay on this device and update as your library changes.",
+                "Playlists update as your library changes. Rules are stored on this device.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 4.dp),
             )
             Text(
-                "AI discovery is optional and configured in Settings → AI Hub.",
+                "AI suggestions are added only to playlists with Personalize enabled. Configure the provider in Settings → AI Hub.",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 4.dp),
@@ -267,16 +268,17 @@ fun SmartPlaylistsScreen(
             }
         } else {
             item(key = "list") {
-                SettingsGroup(
-                    header = "Your playlists",
-                    footer = "Tap a playlist to play it. Use the menu to edit, pause or delete it.",
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    definitions.forEachIndexed { index, definition ->
-                        if (index > 0) RowDivider()
-                        val songs = results[definition.id].orEmpty()
+                    Text("YOUR PLAYLISTS", style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(start = 4.dp, top = 4.dp, bottom = 2.dp))
+                    definitions.forEach { definition ->
                         SmartPlaylistRow(
                             definition = definition,
-                            trackCount = songs.size,
+                            songs = results[definition.id].orEmpty(),
                             onClick = { onOpenPlaylist(definition.id) },
                             onEdit = { openEditor(definition) },
                             onTogglePaused = { SmartPlaylistStore.setPaused(definition.id, !definition.paused) },
@@ -328,7 +330,7 @@ fun SmartPlaylistsScreen(
 @Composable
 private fun SmartPlaylistRow(
     definition: SmartPlaylistDefinition,
-    trackCount: Int,
+    songs: List<Song>,
     onClick: () -> Unit,
     onEdit: () -> Unit,
     onTogglePaused: () -> Unit,
@@ -336,40 +338,44 @@ private fun SmartPlaylistRow(
 ) {
     var menuOpen by remember(definition.id) { mutableStateOf(false) }
     Box {
-        SettingsRow(
-            icon = if (definition.paused) SfIcons.MusicOff else SfIcons.AutoAwesome,
-            iconTint = if (definition.paused) {
-                MaterialTheme.colorScheme.onSurfaceVariant
-            } else {
-                MaterialTheme.colorScheme.primary
-            },
-            title = definition.title,
-            subtitle = if (definition.paused) {
-                "$trackCount tracks \u00B7 Paused \u00B7 ${definition.rulesSummary()}"
-            } else {
-                "$trackCount tracks \u00B7 ${definition.rulesSummary()}"
-            },
-            badge = if (definition.paused) "Paused" else null,
-            onClick = onClick,
-            trailing = {
-                IconButton(onClick = { menuOpen = true }) {
-                    Icon(
-                        SfIcons.Miscellaneous,
-                        contentDescription = "Options for ${definition.title}",
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+        Surface(
+            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).clickable(onClick = onClick),
+            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.42f),
+            shape = RoundedCornerShape(22.dp),
+            tonalElevation = 1.dp,
+        ) {
+            Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Box(Modifier.clip(RoundedCornerShape(14.dp)).background(MaterialTheme.colorScheme.primaryContainer).padding(12.dp)) {
+                        Icon(if (definition.paused) SfIcons.MusicOff else SfIcons.AutoAwesome,
+                            contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                    }
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text(definition.title, style = MaterialTheme.typography.titleMedium,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text("${songs.size} tracks · ${if (definition.paused) "Paused" else "Updates automatically"}",
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    IconButton(onClick = { menuOpen = true }) {
+                        Icon(SfIcons.Miscellaneous, contentDescription = "More options for ${definition.title}",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                 }
-            },
-        )
+                Text(definition.rulesSummary(), style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                if (songs.isNotEmpty()) {
+                    Text(songs.take(3).joinToString("  ·  ") { it.title },
+                        style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    TextButton(onClick = onClick) { Text("Open") }
+                    TextButton(onClick = onEdit) { Text("Edit") }
+                    TextButton(onClick = onTogglePaused) { Text(if (definition.paused) "Resume" else "Pause") }
+                }
+            }
+        }
         DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-            DropdownMenuItem(
-                text = { Text("Edit rules") },
-                onClick = { menuOpen = false; onEdit() },
-            )
-            DropdownMenuItem(
-                text = { Text(if (definition.paused) "Resume" else "Pause") },
-                onClick = { menuOpen = false; onTogglePaused() },
-            )
             DropdownMenuItem(
                 text = { Text("Delete") },
                 onClick = { menuOpen = false; onDelete() },
@@ -556,6 +562,17 @@ private fun SmartPlaylistEditorSheet(
                             )
                         }
                     }
+                }
+
+                SettingsGroup(
+                    header = "Discovery",
+                    footer = "Personalized playlists combine your listening patterns, liked tracks and similar music. When AI discovery is enabled in AI Hub, verified AI picks are included too.",
+                ) {
+                    SettingsSubRow(
+                        title = "Personalize this playlist",
+                        checked = personalized,
+                        onCheckedChange = { personalized = it; error = null },
+                    )
                 }
 
                 SettingsGroup(header = "Filters", footer = "Leave a number blank to ignore that rule.") {

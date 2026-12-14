@@ -73,7 +73,12 @@ class SingEngine(context: Context) : VocalStemProcessor.Source, AutoCloseable {
 
     /** Prepare the exact URI selected by playback, never a guessed alternate recording. */
     fun prepare(mediaId: String, uri: Uri?, isMusicVideo: Boolean = false) {
-        if (!onNow || mediaId.isBlank() || isMusicVideo || uri == null || store.complete(mediaId)) return
+        if (!onNow || mediaId.isBlank() || isMusicVideo || uri == null) return
+        if (store.complete(mediaId)) {
+            sharedMessage.value = null
+            sharedProgress.value = sharedProgress.value + (mediaId to 1f)
+            return
+        }
         if (requestedId == mediaId && work?.isActive == true) return
         requestedId = mediaId
         work?.cancel()
@@ -94,6 +99,10 @@ class SingEngine(context: Context) : VocalStemProcessor.Source, AutoCloseable {
     private suspend fun separate(mediaId: String, sourceUri: Uri) = withContext(Dispatchers.IO) {
         Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND)
         val sourceFile = if (sourceUri.scheme == "file" || sourceUri.scheme == "content") null else {
+            // Application startup initializes the shared cache asynchronously. Sing can be
+            // requested before that background initialization wins the race, so make the
+            // cache ready here on this IO dispatcher before asking it to fill the rendition.
+            AudioCache.init(app)
             val cached = AudioCache.cacheWholeForSing(sourceUri)
             if (!cached) throw IOException("The selected audio source could not be cached completely for separation")
             File(app.cacheDir, "sing-source-${safe(mediaId)}.media").also { file ->

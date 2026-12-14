@@ -20,15 +20,15 @@ enum class AiProvider(
     val defaultModel: String,
     val protocol: AiProtocol = AiProtocol.OPENAI_COMPATIBLE,
 ) {
-    OPENROUTER("openrouter", "OpenRouter", "https://openrouter.ai/api/v1/chat/completions", "openai/gpt-4o-mini"),
-    OPENAI("openai", "OpenAI", "https://api.openai.com/v1/chat/completions", "gpt-4o-mini"),
-    ANTHROPIC("anthropic", "Anthropic", "https://api.anthropic.com/v1/messages", "claude-3-5-haiku-latest", AiProtocol.ANTHROPIC),
-    GEMINI("gemini", "Google Gemini", "https://generativelanguage.googleapis.com/v1beta/models", "gemini-2.5-flash", AiProtocol.GEMINI),
-    GROQ("groq", "Groq", "https://api.groq.com/openai/v1/chat/completions", "llama-3.3-70b-versatile"),
-    DEEPSEEK("deepseek", "DeepSeek", "https://api.deepseek.com/chat/completions", "deepseek-chat"),
-    MISTRAL("mistral", "Mistral", "https://api.mistral.ai/v1/chat/completions", "mistral-small-latest"),
-    TOGETHER("together", "Together AI", "https://api.together.xyz/v1/chat/completions", "meta-llama/Meta-Llama-3.1-8B-Instruct-Turbo"),
-    FIREWORKS("fireworks", "Fireworks AI", "https://api.fireworks.ai/inference/v1/chat/completions", "accounts/fireworks/models/llama-v3p1-8b-instruct"),
+    OPENROUTER("openrouter", "OpenRouter", "https://openrouter.ai/api/v1/chat/completions", "openai/gpt-6-luna"),
+    OPENAI("openai", "OpenAI", "https://api.openai.com/v1/chat/completions", "gpt-6-luna"),
+    ANTHROPIC("anthropic", "Anthropic", "https://api.anthropic.com/v1/messages", "claude-haiku-5-5", AiProtocol.ANTHROPIC),
+    GEMINI("gemini", "Google Gemini", "https://generativelanguage.googleapis.com/v1beta/models", "gemini-3.8-flash", AiProtocol.GEMINI),
+    GROQ("groq", "Groq", "https://api.groq.com/openai/v1/chat/completions", "openai/gpt-oss-120b"),
+    DEEPSEEK("deepseek", "DeepSeek", "https://api.deepseek.com/chat/completions", "deepseek-flash"),
+    MISTRAL("mistral", "Mistral", "https://api.mistral.ai/v1/chat/completions", "mistral-medium-3-5"),
+    TOGETHER("together", "Together AI", "https://api.together.xyz/v1/chat/completions", "moonshotai/Kimi-K3"),
+    FIREWORKS("fireworks", "Fireworks AI", "https://api.fireworks.ai/inference/v1/chat/completions", "accounts/fireworks/models/glm-5p3-flash"),
     CUSTOM("custom", "Custom OpenAI-compatible", "", ""),
     ;
 
@@ -38,6 +38,53 @@ enum class AiProvider(
 }
 
 enum class AiProtocol { OPENAI_COMPATIBLE, ANTHROPIC, GEMINI }
+
+data class AiModelPreset(val label: String, val id: String, val description: String)
+
+/** Small, human-readable starting points; the model ID remains editable for advanced users. */
+fun AiProvider.modelPresets(): List<AiModelPreset> = when (this) {
+    AiProvider.OPENROUTER -> listOf(
+        AiModelPreset("Fast · GPT-6 Luna", "openai/gpt-6-luna", "Quick recommendations with lower cost"),
+        AiModelPreset("Balanced · Gemini 3.8 Flash", "google/gemini-3.8-flash", "Good speed and quality"),
+        AiModelPreset("Creative · Claude Haiku 5.5", "anthropic/claude-haiku-5-5", "Strong lightweight writing"),
+    )
+    AiProvider.OPENAI -> listOf(
+        AiModelPreset("Fast · GPT-6 Luna", "gpt-6-luna", "Quick recommendations with lower cost"),
+        AiModelPreset("Balanced · GPT-6.2 Sol", "gpt-6.2-sol", "Higher quality for varied discovery"),
+        AiModelPreset("Advanced · GPT-6.3 Astra", "gpt-6.3-astra", "Most capable; may cost more"),
+    )
+    AiProvider.ANTHROPIC -> listOf(
+        AiModelPreset("Fast · Claude Haiku 5.5", "claude-haiku-5-5", "Quick, lightweight recommendations"),
+        AiModelPreset("Balanced · Claude Sonnet 5.5", "claude-sonnet-5-5", "Stronger reasoning and variety"),
+        AiModelPreset("Advanced · Claude Opus 5.5", "claude-opus-5-5", "Highest capability; may cost more"),
+    )
+    AiProvider.GEMINI -> listOf(
+        AiModelPreset("Fast · Gemini 3.5 Flash Lite", "gemini-3.5-flash-lite", "Fast and efficient"),
+        AiModelPreset("Balanced · Gemini 3.8 Flash", "gemini-3.8-flash", "Good speed and quality"),
+        AiModelPreset("Advanced · Gemini 4 Argon", "gemini-4-argon", "Higher capability"),
+    )
+    AiProvider.GROQ -> listOf(
+        AiModelPreset("Fast · GPT-OSS 20B", "openai/gpt-oss-20b", "Fast open model"),
+        AiModelPreset("Balanced · GPT-OSS 120B", "openai/gpt-oss-120b", "More capable open model"),
+    )
+    AiProvider.DEEPSEEK -> listOf(
+        AiModelPreset("Fast · DeepSeek Flash", "deepseek-flash", "Fast general-purpose model"),
+        AiModelPreset("Advanced · DeepSeek V4 Pro", "deepseek-v4-pro", "Higher capability"),
+    )
+    AiProvider.MISTRAL -> listOf(
+        AiModelPreset("Balanced · Mistral Medium 3.5", "mistral-medium-3-5", "General-purpose recommendations"),
+        AiModelPreset("Latest alias · Mistral Medium", "mistral-medium-latest", "Follows Mistral's current Medium model"),
+    )
+    AiProvider.TOGETHER -> listOf(
+        AiModelPreset("Balanced · Kimi K3", "moonshotai/Kimi-K3", "General-purpose recommendations"),
+        AiModelPreset("Open model · GPT-OSS 120B", "openai/gpt-oss-120b", "Open-weight model"),
+    )
+    AiProvider.FIREWORKS -> listOf(
+        AiModelPreset("Fast · GLM 5.3 Flash", "accounts/fireworks/models/glm-5p3-flash", "Fast general-purpose model"),
+        AiModelPreset("Balanced · Kimi K2.5", "accounts/fireworks/models/kimi-k2p5", "More capable general-purpose model"),
+    )
+    AiProvider.CUSTOM -> emptyList()
+}
 
 enum class AiRequestStatus {
     IDLE, CONNECTED, DISABLED, MISSING_KEY, INVALID_KEY, INSUFFICIENT_CREDITS,

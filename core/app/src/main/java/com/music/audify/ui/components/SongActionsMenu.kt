@@ -115,6 +115,8 @@ fun SongActionsMenu(
     onAddToQueue: () -> Unit,
     onStartRadio: () -> Unit,
     onDownload: () -> Unit,
+    /** Opens the Sing controls; supplied only by the main player's More menu. */
+    onOpenSing: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
     /**
      * Copies this track to the WebDAV server. Null hides the row — the caller
@@ -240,6 +242,16 @@ fun SongActionsMenu(
         fun startsGroup(): Boolean = drawnAny.also { drawnAny = true }
         val canRate = isOffline || signedIn
         val shareAction = onShare?.takeIf { !isOffline }
+
+        onOpenSing?.let {
+            if (startsGroup()) IosMenuSeparator()
+            ActionRow(
+                icon = SfIcons.Tune,
+                label = "Sing",
+                accent = palette.accent,
+                onClick = it,
+            )
+        }
 
         recommendationExplanation?.takeIf { song.queueTier == com.music.audify.data.model.QueueTier.AUTOPLAY }?.let { reason ->
             if (startsGroup()) IosMenuSeparator()

@@ -34,7 +34,6 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -68,8 +67,6 @@ import androidx.compose.material.icons.rounded.Cast
 import androidx.compose.material.icons.rounded.CastConnected
 import androidx.compose.material.icons.rounded.DirectionsCar
 import androidx.compose.material.icons.rounded.Headphones
-import androidx.compose.material.icons.rounded.Mic
-import androidx.compose.material.icons.rounded.MicOff
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.Tv
@@ -625,11 +622,6 @@ internal fun PlayerActionRow(
     onListenTogether: () -> Unit,
     /** Opens [ListenTogetherMembersSheet] rather than settings directly. */
     onOpenListenTogetherMembers: () -> Unit,
-    singEnabled: Boolean = false,
-    singLevel: Float = 1f,
-    onToggleSing: () -> Unit = {},
-    onSingLevelChange: (Float) -> Unit = {},
-    onOpenSingSheet: () -> Unit = {},
 ) {
     val showPartyButton by PlayerSettings.showListenTogetherButton.collectAsStateWithLifecycle()
     val inParty = rememberPartyBadge().inParty
@@ -681,13 +673,6 @@ internal fun PlayerActionRow(
                     // opening either closes the other; lit to say which is up.
                     onClick = onToggleLyrics,
                     highlighted = lyricsOpen,
-                )
-                SingPlayerGlyph(
-                    enabled = singEnabled,
-                    level = singLevel,
-                    onToggle = onToggleSing,
-                    onLevelChange = onSingLevelChange,
-                    onOpenSheet = onOpenSingSheet,
                 )
             }
             // Shuffle, repeat and AutoPlay now live under the current song in
@@ -744,56 +729,6 @@ internal fun PlayerActionRow(
                         .offset(x = (-1).dp, y = 3.dp),
                 )
             }
-        }
-    }
-}
-
-/** Sing's microphone sits beside Lyrics; a long press and vertical drag adjusts the lead voice. */
-@Composable
-private fun SingPlayerGlyph(
-    enabled: Boolean,
-    level: Float,
-    onToggle: () -> Unit,
-    onLevelChange: (Float) -> Unit,
-    onOpenSheet: () -> Unit,
-) {
-    val haptics = rememberHaptics()
-    var dragStart by remember { mutableStateOf(level) }
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(0.dp)) {
-        Box(
-            Modifier
-                .size(BOTTOM_ACTION_SIZE)
-                .clip(CircleShape)
-                .background(if (enabled) LocalPlayerTint.current.copy(alpha = 0.16f) else Color.Transparent)
-                .pointerInput(level) {
-                    detectDragGesturesAfterLongPress(
-                        onDragStart = { dragStart = level; haptics.play(Haptic.Select) },
-                        onDrag = { change, amount ->
-                            change.consume()
-                            onLevelChange((dragStart - amount.y / 180f).coerceIn(0f, 1f))
-                        },
-                    )
-                }
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                ) { haptics.play(Haptic.Tap); onToggle() },
-                contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                imageVector = if (enabled) Icons.Rounded.Mic else Icons.Rounded.MicOff,
-                contentDescription = if (enabled) "Turn Sing off; hold and drag to adjust vocals" else "Turn Sing on; hold and drag to adjust vocals",
-                tint = if (enabled) LocalPlayerTint.current else LocalPlayerTint.current.copy(alpha = 0.72f),
-                modifier = Modifier.size(23.dp),
-            )
-        }
-        Box(
-            Modifier.size(22.dp).clip(CircleShape).clickable(
-                interactionSource = remember { MutableInteractionSource() }, indication = null,
-            ) { haptics.play(Haptic.Select); onOpenSheet() },
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(Icons.Rounded.Tune, contentDescription = "Sing settings", tint = LocalPlayerTint.current.copy(alpha = 0.72f), modifier = Modifier.size(14.dp))
         }
     }
 }
