@@ -19,6 +19,12 @@ class BestPartTest {
         assertEquals(80_000L, BestPart.peakMs(curve(40..48), 200_000L))
     }
 
+    @Test fun preservesHeatmapTimelineWhenTheFirstMarkerStartsAfterZero() {
+        val shifted = BestPartHeatmap(segmentMs, curve(40..48).intensity, startMs = 4_000L)
+        assertEquals(84_000L, BestPart.peakMs(shifted, 204_000L))
+        assertEquals(4_000L, BestPartHeatmap.decode(segmentMs, shifted.encode(), shifted.startMs)!!.startMs)
+    }
+
     @Test fun openingOnlyIsIgnored() {
         assertNull(BestPart.peakMs(BestPartHeatmap(segmentMs, List(100) { if (it == 0) 1f else 0.3f }), 200_000L))
     }
@@ -77,6 +83,20 @@ class BestPartTest {
         assertEquals(100, heat.intensity.size)
         assertEquals(1f, heat.intensity[50], 0f)
         assertEquals(heat.intensity, BestPartHeatmap.decode(heat.segmentMs, heat.encode())!!.intensity)
+    }
+
+    @Test fun missingHeatMarkerDoesNotShiftTheRestOfTheSong() {
+        val markers = (0 until 100).filter { it != 30 }.joinToString(",") { index ->
+            """{"startMillis":"${4_000 + index * segmentMs}","durationMillis":"$segmentMs","intensityScoreNormalized":${if (index in 40..48) 0.9 else 0.3}}"""
+        }
+        val response = Json.parseToJsonElement(
+            """{"macroMarkersListEntity":{"markersList":{"markerType":"MARKER_TYPE_HEATMAP","markers":[$markers]}}}""",
+        ).jsonObject
+        val heat = BestPart.parse(response)!!
+        assertEquals(4_000L, heat.startMs)
+        assertEquals(100, heat.intensity.size)
+        assertEquals(0.3f, heat.intensity[30], 0.001f)
+        assertEquals(84_000L, BestPart.peakMs(heat, 204_000L))
     }
 
     @Test fun rejectsShortTracks() {

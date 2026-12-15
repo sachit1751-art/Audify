@@ -13,16 +13,21 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /** YouTube's audience replay curve. Each value is the normalized replay intensity of one segment. */
-data class BestPartHeatmap(val segmentMs: Long, val intensity: List<Float>) {
-    val durationMs: Long get() = segmentMs * intensity.size
+data class BestPartHeatmap(
+    val segmentMs: Long,
+    val intensity: List<Float>,
+    /** Timestamp of the first represented segment. Older cached curves default to zero. */
+    val startMs: Long = 0L,
+) {
+    val durationMs: Long get() = startMs + segmentMs * intensity.size
 
     fun encode(): String = intensity.joinToString(",") { "%.3f".format(java.util.Locale.ROOT, it) }
 
     companion object {
-        fun decode(segmentMs: Long, encoded: String): BestPartHeatmap? =
+        fun decode(segmentMs: Long, encoded: String, startMs: Long = 0L): BestPartHeatmap? =
             encoded.split(',').mapNotNull { it.toFloatOrNull() }
-                .takeIf { segmentMs > 0 && it.size >= 10 }
-                ?.let { BestPartHeatmap(segmentMs, it) }
+                .takeIf { segmentMs > 0 && startMs >= 0L && it.size >= 10 }
+                ?.let { BestPartHeatmap(segmentMs, it, startMs) }
     }
 }
 
@@ -46,12 +51,36 @@ object BestPart {
                 val start = obj.stringAt("startMillis")?.toLongOrNull() ?: return@mapNotNull null
                 val length = obj.stringAt("durationMillis")?.toLongOrNull() ?: return@mapNotNull null
                 val value = obj.stringAt("intensityScoreNormalized")?.toFloatOrNull() ?: return@mapNotNull null
+                if (start < 0L || length <= 0L || !value.isFinite()) return@mapNotNull null
                 Triple(start, length, value.coerceIn(0f, 1f))
             }?.sortedBy { it.first } ?: return null
         if (markers.size < 10) return null
         val segmentMs = markers.map { it.second }.sorted()[markers.size / 2]
         if (segmentMs <= 0L) return null
-        return BestPartHeatmap(segmentMs, markers.map { it.third })
+        // Do not compress missing markers: doing so shifts every later timestamp.
+        // Rebuild the original timeline and interpolate only the absent segments.
+        val firstStart = markers.first().first
+        val lastIndex = ((markers.last().first - firstStart).toDouble() / segmentMs).roundToInt()
+        if (lastIndex !in 9..20_000) return null
+        val known = HashMap<Int, Float>(markers.size)
+        markers.forEach { (start, _, value) ->
+            val index = ((start - firstStart).toDouble() / segmentMs).roundToInt()
+            if (index !in 0..lastIndex) return null
+            known[index] = value
+        }
+        if (known.size < 10) return null
+        val indices = known.keys.sorted()
+        val values = List(lastIndex + 1) { index ->
+            known[index] ?: run {
+                val before = indices.lastOrNull { it < index } ?: indices.first()
+                val after = indices.firstOrNull { it > index } ?: indices.last()
+                if (before == after) known.getValue(before) else {
+                    val fraction = (index - before).toFloat() / (after - before)
+                    known.getValue(before) + (known.getValue(after) - known.getValue(before)) * fraction
+                }
+            }
+        }
+        return BestPartHeatmap(segmentMs, values, firstStart)
     }
 
     /** Returns the start of a sustained replay peak, or null when no meaningful peak exists. */
@@ -79,7 +108,10 @@ object BestPart {
         }
         fun rise(index: Int) = smooth[index] / trend[index].coerceAtLeast(0.05f) - 1f
         val head = maxOf(SKIP_HEAD_MS, 2L * segment)
-        val candidates = (0 until count).filter { it * segment >= head && it * segment <= duration - SKIP_TAIL_MS }
+        val candidates = (0 until count).filter {
+            val timestamp = heatmap.startMs + it * segment
+            timestamp >= head && timestamp <= duration - SKIP_TAIL_MS
+        }
         if (candidates.isEmpty()) return null
         val peak = candidates.maxBy { rise(it) }
         if (rise(peak) < MIN_RISE || smooth[peak] - trend[peak] < MIN_LIFT) return null
@@ -93,7 +125,7 @@ object BestPart {
                 break
             }
         }
-        return jump * segment
+        return heatmap.startMs + jump * segment
     }
 
     /** First occurrence of the most repeated timed lyric line (chorus fallback). */

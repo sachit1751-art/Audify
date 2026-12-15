@@ -170,8 +170,10 @@ object WearBridge {
     private val lock = Any()
     private val queuePublishGeneration = AtomicLong(0L)
     private val queuePublishLock = Any()
+    private var queuePublishJob: Job? = null
 
     internal fun nextQueuePublishGeneration(): Long = synchronized(queuePublishLock) {
+        queuePublishJob?.cancel()
         queuePublishGeneration.incrementAndGet()
     }
 
@@ -271,37 +273,53 @@ object WearBridge {
         generation: Long,
         requestedAtMillis: Long,
     ) {
-        if (queuePublishGeneration.get() != generation) return
         val app = context.applicationContext
-        val request = PutDataMapRequest.create(P.PATH_QUEUE)
-        val items = ArrayList<DataMap>(rows.size)
-        rows.forEachIndexed { position, row ->
-            if (queuePublishGeneration.get() != generation) return
-            items += DataMap().apply {
-                putInt(P.KEY_INDEX, row.index)
-                row.queueEntryId?.let {
-                    putString(P.KEY_QUEUE_ENTRY_ID, it)
-                    putBoolean(P.KEY_QUEUE_ENTRY_ID_UNIQUE, row.queueEntryIdUnique)
+        val job = scope.launch {
+            if (queuePublishGeneration.get() != generation) return@launch
+            // Decode a small, bounded number of covers concurrently. A new queue
+            // request cancels this work instead of leaving an obsolete thread
+            // blocked on each image request.
+            val permits = Semaphore(3)
+            val artwork = coroutineScope {
+                rows.take(QUEUE_ART_ROWS).map { row ->
+                    async {
+                        permits.withPermit {
+                            loadBitmap(app, row.artworkUrl, ROW_ART_PX, P.ROW_ART_PX)?.jpeg(80)
+                        }
+                    }
                 }
-                putString(P.KEY_TITLE, row.title)
-                putString(P.KEY_ARTIST, row.artist)
-                if (position < QUEUE_ART_ROWS) {
-                    runBlocking { loadBitmap(app, row.artworkUrl, ROW_ART_PX, P.ROW_ART_PX) }
-                        ?.let { putAsset(P.KEY_ART, Asset.createFromBytes(it.jpeg(80))) }
+                    .awaitAll()
+            }
+            if (queuePublishGeneration.get() != generation) return@launch
+            val request = PutDataMapRequest.create(P.PATH_QUEUE)
+            val items = ArrayList<DataMap>(rows.size)
+            rows.forEachIndexed { position, row ->
+                items += DataMap().apply {
+                    putInt(P.KEY_INDEX, row.index)
+                    row.queueEntryId?.let {
+                        putString(P.KEY_QUEUE_ENTRY_ID, it)
+                        putBoolean(P.KEY_QUEUE_ENTRY_ID_UNIQUE, row.queueEntryIdUnique)
+                    }
+                    putString(P.KEY_TITLE, row.title)
+                    putString(P.KEY_ARTIST, row.artist)
+                    artwork.getOrNull(position)?.let { putAsset(P.KEY_ART, Asset.createFromBytes(it)) }
                 }
             }
-        }
-        if (queuePublishGeneration.get() != generation) return
-        request.dataMap.apply {
-            putDataMapArrayList(P.KEY_ITEMS, items)
-            putInt(P.KEY_CURRENT_INDEX, currentIndex)
-            putString(P.KEY_QUEUE_MEDIA_ID, currentMediaId.orEmpty())
-            currentEntryId?.let { putString(P.KEY_CURRENT_ENTRY_ID, it) }
-            // Always a change, so asking twice for the same queue still lands.
-            putLong(P.KEY_POSITION_AT, requestedAtMillis)
+            if (queuePublishGeneration.get() != generation) return@launch
+            request.dataMap.apply {
+                putDataMapArrayList(P.KEY_ITEMS, items)
+                putInt(P.KEY_CURRENT_INDEX, currentIndex)
+                putString(P.KEY_QUEUE_MEDIA_ID, currentMediaId.orEmpty())
+                currentEntryId?.let { putString(P.KEY_CURRENT_ENTRY_ID, it) }
+                // Always a change, so asking twice for the same queue still lands.
+                putLong(P.KEY_POSITION_AT, requestedAtMillis)
+            }
+            synchronized(queuePublishLock) {
+                if (queuePublishGeneration.get() == generation) put(app, request)
+            }
         }
         synchronized(queuePublishLock) {
-            if (queuePublishGeneration.get() == generation) put(app, request)
+            if (queuePublishGeneration.get() == generation) queuePublishJob = job else job.cancel()
         }
     }
 
@@ -938,12 +956,10 @@ class WearCommandService : WearableListenerService() {
                 // queue request invalidates this publication before it can win a race.
                 val generation = WearBridge.nextQueuePublishGeneration()
                 val requestedAtMillis = System.currentTimeMillis()
-                Thread {
-                    WearBridge.publishQueue(
-                        applicationContext, rows, current, mediaId, currentEntryId,
-                        generation, requestedAtMillis,
-                    )
-                }.start()
+                WearBridge.publishQueue(
+                    applicationContext, rows, current, mediaId, currentEntryId,
+                    generation, requestedAtMillis,
+                )
             }
         }
     }

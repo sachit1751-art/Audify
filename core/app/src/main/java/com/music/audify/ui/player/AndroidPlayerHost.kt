@@ -248,10 +248,13 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
         val file = File(directory, "$id.curve")
         val saved = runCatching {
             val lines = file.readLines()
-            BestPartHeatmap.decode(lines[0].toLong(), lines[1])
+            when (lines.size) {
+                2 -> BestPartHeatmap.decode(lines[0].toLong(), lines[1]) // legacy cache
+                else -> BestPartHeatmap.decode(lines[0].toLong(), lines[2], lines[1].toLong())
+            }
         }.getOrNull()
         saved ?: BestPartHeatmapSource.fetch(id)?.also { fresh ->
-            runCatching { file.writeText("${fresh.segmentMs}\n${fresh.encode()}") }
+            runCatching { file.writeText("${fresh.segmentMs}\n${fresh.startMs}\n${fresh.encode()}") }
         }
     }
 
