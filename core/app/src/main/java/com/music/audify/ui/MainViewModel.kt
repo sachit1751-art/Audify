@@ -3238,6 +3238,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         // The Library source answers from the device on every keystroke (see
         // [libraryResults]); YouTube's completions have nothing to add to it.
         if (_searchSource.value != SearchSource.YOUTUBE) return
+        // A previous query's media hits are not valid for the text now in the
+        // field. Clear them immediately rather than showing stale tracks for
+        // the duration of the next typeahead request's debounce/network trip.
+        _typeaheadResults.value = emptyList()
         // Keep an exact-query action available if either remote typeahead endpoint fails.
         _suggestions.value = listOf(newValue)
         // While typing, surface text completions — the pipeline already feeds

@@ -16,10 +16,13 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import com.music.audify.data.model.Song
 
 class BackupIoTest {
+    private val backupJson = Json { encodeDefaults = true }
+
     @Test
     fun legacyBackupWithoutSmartPlaylistRulesStillDecodes() {
         val legacy = """{"app":"audify","version":2,"versionName":"1.9.4"}"""
@@ -27,6 +30,41 @@ class BackupIoTest {
         val decoded = Json.Default.decodeFromString(Backup.BackupFile.serializer(), legacy)
 
         assertEquals("", decoded.smartPlaylists)
+    }
+
+    @Test
+    fun restoreRejectsDuplicateListeningMonthsBeforeChangingAnyData() {
+        val bucket = StoredBucket(month = "2026-12")
+        val backup = Backup.BackupFile(listening = listOf(bucket, bucket))
+        val encoded = backupJson.encodeToString(Backup.BackupFile.serializer(), backup)
+
+        assertThrows(IllegalArgumentException::class.java) {
+            Backup.decodeAndValidate(encoded)
+        }
+    }
+
+    @Test
+    fun restoreRejectsSongsWithoutStableIds() {
+        val backup = Backup.BackupFile(
+            favorites = listOf(Backup.BackupSong(videoId = " ", title = "Track", artist = "Artist")),
+        )
+        val encoded = backupJson.encodeToString(Backup.BackupFile.serializer(), backup)
+
+        assertThrows(IllegalArgumentException::class.java) {
+            Backup.decodeAndValidate(encoded)
+        }
+    }
+
+    @Test
+    fun restoreRejectsNonFinitePreferenceNumbers() {
+        val backup = Backup.BackupFile(
+            settings = mapOf("audio_gain" to Backup.PrefValue(type = "float", value = "NaN")),
+        )
+        val encoded = backupJson.encodeToString(Backup.BackupFile.serializer(), backup)
+
+        assertThrows(IllegalArgumentException::class.java) {
+            Backup.decodeAndValidate(encoded)
+        }
     }
 
     @Test

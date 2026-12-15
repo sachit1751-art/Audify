@@ -333,13 +333,49 @@ object Backup {
         smartPlaylists = SmartPlaylistStore.exportSnapshot(),
     )
 
-    private fun decodeAndValidate(text: String): BackupFile {
+    internal fun decodeAndValidate(text: String): BackupFile {
         require(text.toByteArray().size <= MAX_BACKUP_BYTES) { "Backup file is too large" }
         val file = runCatching { json.decodeFromString(BackupFile.serializer(), text) }
             .getOrElse { throw IllegalArgumentException("That doesn't look like an Audify backup", it) }
         require(file.app == APP_TAG) { "That backup is from another app" }
         require(file.version in 1..SCHEMA_VERSION) { "That backup version isn't supported" }
         require(file.favorites.size <= 100_000 && file.history.size <= 100_000) { "Backup contains too many songs" }
+        require(file.favorites.all { it.videoId.isNotBlank() } && file.history.all { it.videoId.isNotBlank() }) {
+            "Backup contains a song without a valid ID"
+        }
+        require(file.favorites.map { it.videoId }.distinct().size == file.favorites.size) {
+            "Backup contains duplicate favorites"
+        }
+        require(file.history.map { it.videoId }.distinct().size == file.history.size) {
+            "Backup contains duplicate history entries"
+        }
+        require(file.listening.size <= 2_400) { "Backup contains too many listening-stat months" }
+        val months = HashSet<String>(file.listening.size)
+        file.listening.forEach { bucket ->
+            val month = runCatching { java.time.YearMonth.parse(bucket.month).toString() }.getOrNull()
+            require(month != null && month == bucket.month && months.add(month)) {
+                "Backup contains an invalid or duplicate listening-stat month"
+            }
+            require(bucket.hours.size == 24 && bucket.hours.all { it >= 0L }) {
+                "Backup contains invalid hourly listening statistics"
+            }
+            require(bucket.days.all { (day, duration) -> day in 1..31 && duration >= 0L }) {
+                "Backup contains invalid daily listening statistics"
+            }
+        }
+        require(file.settings.size <= 20_000) { "Backup contains too many settings" }
+        file.settings.forEach { (key, value) ->
+            require(key.isNotBlank()) { "Backup contains an invalid setting name" }
+            when (value.type) {
+                "bool" -> require(value.value?.toBooleanStrictOrNull() != null) { "Backup contains an invalid Boolean setting" }
+                "int" -> require(value.value?.toIntOrNull() != null) { "Backup contains an invalid integer setting" }
+                "long" -> require(value.value?.toLongOrNull() != null) { "Backup contains an invalid long setting" }
+                "float" -> require(value.value?.toFloatOrNull()?.isFinite() == true) { "Backup contains an invalid decimal setting" }
+                "string" -> require(value.value != null) { "Backup contains an invalid text setting" }
+                "stringSet" -> require(value.values.size <= 20_000) { "Backup contains an oversized setting list" }
+                else -> Unit // Unknown preference types remain forward-compatible and are skipped.
+            }
+        }
         if (file.localPlaylists.isNotBlank()) validatedPlaylistCount(file.localPlaylists)
         if (file.smartPlaylists.isNotBlank()) SmartPlaylistStore.snapshotCount(file.smartPlaylists)
         return file

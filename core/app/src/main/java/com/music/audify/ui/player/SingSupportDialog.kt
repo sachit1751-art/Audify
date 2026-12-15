@@ -38,7 +38,7 @@ internal fun markSingSupportPromptShown(context: android.content.Context) {
         .edit().putBoolean("shown", true).apply()
 }
 
-/** Beta support prompt matching the supplied Rocky Flow reference. */
+/** Brief beta notice and GitHub support prompt shown before enabling Sing. */
 @Composable
 internal fun SingSupportDialog(onStarOpened: () -> Unit) {
     val context = LocalContext.current
@@ -57,18 +57,24 @@ internal fun SingSupportDialog(onStarOpened: () -> Unit) {
                 Column(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 28.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     Text(
-                        text = "Rockly Flow (Beta)",
-                        fontSize = 26.sp,
+                        text = "⭐",
+                        fontSize = 32.sp,
+                        textAlign = TextAlign.Center,
+                        color = Color.White,
+                    )
+                    Text(
+                        text = "Sing is still in beta",
+                        fontSize = 22.sp,
                         fontWeight = FontWeight.Bold,
                         textAlign = TextAlign.Center,
                         color = Color.White,
                     )
                     Text(
-                        text = "Still in beta, so expect a few rough edges.\nStar Zenith on GitHub to make it work.\nTap Star to continue.",
-                        fontSize = 20.sp,
+                        text = "We're working on it, so you may run into issues.",
+                        fontSize = 16.sp,
                         textAlign = TextAlign.Center,
                         color = Color.White,
                     )
@@ -80,7 +86,7 @@ internal fun SingSupportDialog(onStarOpened: () -> Unit) {
                         .background(Color.White.copy(alpha = 0.18f)),
                 )
                 Text(
-                    text = "Star on GitHub",
+                    text = "Star Audify on GitHub to continue",
                     modifier = Modifier
                         .fillMaxWidth()
                         .background(Color.Transparent)
@@ -95,7 +101,7 @@ internal fun SingSupportDialog(onStarOpened: () -> Unit) {
                         }
                         .padding(horizontal = 16.dp, vertical = 16.dp),
                     color = SupportAccent,
-                    fontSize = 24.sp,
+                    fontSize = 16.sp,
                     fontWeight = FontWeight.Bold,
                     textAlign = TextAlign.Center,
                 )
