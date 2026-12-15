@@ -19,12 +19,22 @@ enum class AppIcon(
     val previewRes: Int? = null,
     val manifestEnabled: Boolean = false,
 ) {
-    Default("LauncherDefault", R.mipmap.ic_launcher, R.string.app_icon_default, manifestEnabled = true),
+    Default("LauncherDefault", R.mipmap.ic_launcher_audify_retro, R.string.app_icon_default, manifestEnabled = true),
     LiquidGlass("LauncherGlassLight", R.mipmap.ic_liquid_glass, R.string.app_icon_liquid_glass),
     Frequency("LauncherFrequency", R.mipmap.ic_launcher_frequency, R.string.app_icon_frequency),
     Festival("LauncherFestival", R.mipmap.ic_launcher_festival, R.string.app_icon_festival),
     Winter("LauncherWinter", R.mipmap.ic_launcher_winter, R.string.app_icon_winter),
-    Previous("LauncherPrevious", R.mipmap.ic_launcher_previous, R.string.app_icon_previous);
+    Previous("LauncherPrevious", R.mipmap.ic_launcher_previous, R.string.app_icon_previous),
+    AudifyRetro("LauncherAudifyRetro", R.mipmap.ic_launcher_audify_retro, R.string.app_icon_audify_retro),
+    AudioPoster("LauncherAudioPoster", R.mipmap.ic_launcher_audio_poster, R.string.app_icon_audio_poster),
+    Christmas("LauncherChristmas", R.mipmap.ic_launcher_christmas, R.string.app_icon_christmas),
+    GlassStudio("LauncherGlassStudio", R.mipmap.ic_launcher_glass_studio, R.string.app_icon_glass_studio),
+    LiquidGold("LauncherLiquidGold", R.mipmap.ic_launcher_liquid_gold, R.string.app_icon_liquid_gold),
+    PrismCube("LauncherPrismCube", R.mipmap.ic_launcher_prism_cube, R.string.app_icon_prism_cube),
+    QuartzLime("LauncherQuartzLime", R.mipmap.ic_launcher_quartz_lime, R.string.app_icon_quartz_lime),
+    RetroMolded("LauncherRetroMolded", R.mipmap.ic_launcher_retro_molded, R.string.app_icon_retro_molded),
+    TactileToys("LauncherTactileToys", R.mipmap.ic_launcher_tactile_toys, R.string.app_icon_tactile_toys),
+    VaporBlur("LauncherVaporBlur", R.mipmap.ic_launcher_vapor_blur, R.string.app_icon_vapor_blur);
 
     private fun component(context: Context) =
         ComponentName(context.packageName, "${context.packageName}.$alias")

@@ -75,10 +75,10 @@ Project: AUDIFY
         android:usesCleartextTraffic="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
-        android:icon="@mipmap/ic_launcher"
+        android:icon="@mipmap/ic_launcher_audify_retro"
         android:label="@string/app_name"
         android:localeConfig="@xml/locales_config"
-        android:roundIcon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_audify_retro"
         android:supportsRtl="true"
         android:theme="@style/Theme.Audify"
         tools:targetApi="34">
@@ -258,8 +258,8 @@ Project: AUDIFY
             android:name="${applicationId}.LauncherDefault"
             android:enabled="true"
             android:exported="true"
-            android:icon="@mipmap/ic_launcher"
-            android:roundIcon="@mipmap/ic_launcher"
+            android:icon="@mipmap/ic_launcher_audify_retro"
+            android:roundIcon="@mipmap/ic_launcher_audify_retro"
             android:label="@string/app_name"
             android:targetActivity=".MainActivity">
             <intent-filter>
@@ -333,6 +333,37 @@ Project: AUDIFY
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+        </activity-alias>
+
+        <activity-alias android:name="${applicationId}.LauncherAudifyRetro" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_launcher_audify_retro" android:roundIcon="@mipmap/ic_launcher_audify_retro" android:label="@string/app_name" android:targetActivity=".MainActivity">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name="${applicationId}.LauncherAudioPoster" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_launcher_audio_poster" android:roundIcon="@mipmap/ic_launcher_audio_poster" android:label="@string/app_name" android:targetActivity=".MainActivity">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name="${applicationId}.LauncherChristmas" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_launcher_christmas" android:roundIcon="@mipmap/ic_launcher_christmas" android:label="@string/app_name" android:targetActivity=".MainActivity">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name="${applicationId}.LauncherGlassStudio" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_launcher_glass_studio" android:roundIcon="@mipmap/ic_launcher_glass_studio" android:label="@string/app_name" android:targetActivity=".MainActivity">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name="${applicationId}.LauncherLiquidGold" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_launcher_liquid_gold" android:roundIcon="@mipmap/ic_launcher_liquid_gold" android:label="@string/app_name" android:targetActivity=".MainActivity">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name="${applicationId}.LauncherPrismCube" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_launcher_prism_cube" android:roundIcon="@mipmap/ic_launcher_prism_cube" android:label="@string/app_name" android:targetActivity=".MainActivity">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name="${applicationId}.LauncherQuartzLime" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_launcher_quartz_lime" android:roundIcon="@mipmap/ic_launcher_quartz_lime" android:label="@string/app_name" android:targetActivity=".MainActivity">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name="${applicationId}.LauncherRetroMolded" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_launcher_retro_molded" android:roundIcon="@mipmap/ic_launcher_retro_molded" android:label="@string/app_name" android:targetActivity=".MainActivity">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name="${applicationId}.LauncherTactileToys" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_launcher_tactile_toys" android:roundIcon="@mipmap/ic_launcher_tactile_toys" android:label="@string/app_name" android:targetActivity=".MainActivity">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name="${applicationId}.LauncherVaporBlur" android:enabled="false" android:exported="true" android:icon="@mipmap/ic_launcher_vapor_blur" android:roundIcon="@mipmap/ic_launcher_vapor_blur" android:label="@string/app_name" android:targetActivity=".MainActivity">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
         </activity-alias>
 
         <service
