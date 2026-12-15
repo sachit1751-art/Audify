@@ -300,23 +300,17 @@ private fun SpeedDialShelf(
     Column(Modifier.padding(bottom = 26.dp)) {
         SectionHeader(shelf.title, shelf.subtitle)
         val isCurrentItem = shelf.items.playingItemMatcher(currentSong)
-        val hasShuffleTile = onShuffle != null
-        val rows = remember(shelf.items, hasShuffleTile) {
-            val firstPageItems = shelf.items.take(
-                SPEED_DIAL_COLUMNS * SPEED_DIAL_ROWS - if (hasShuffleTile) 1 else 0,
-            )
-            val firstPageRows = firstPageItems.chunked(SPEED_DIAL_COLUMNS).toMutableList()
-            if (hasShuffleTile) {
-                while (firstPageRows.size < SPEED_DIAL_ROWS) firstPageRows.add(emptyList())
-            }
-            (firstPageRows + shelf.items.drop(firstPageItems.size).chunked(SPEED_DIAL_COLUMNS))
-                .take(SPEED_DIAL_MAX_PAGES * SPEED_DIAL_ROWS)
+        val perPage = SPEED_DIAL_COLUMNS * SPEED_DIAL_ROWS
+        val pages = remember(shelf.items) {
+            val firstPage = shelf.items.take(perPage - 1)
+            val remainingPages = shelf.items.drop(perPage - 1).chunked(perPage)
+            (listOf(firstPage) + remainingPages).take(SPEED_DIAL_MAX_PAGES)
         }
         BoxWithConstraints {
             val pageWidth = maxWidth - PAGE_GUTTER * 2
             val tile = (pageWidth - SPEED_DIAL_GAP * (SPEED_DIAL_COLUMNS - 1)) / SPEED_DIAL_COLUMNS
             val listState = rememberShelfListState("speed-dial:${shelf.title}")
-            if (rows.size > 1) {
+            if (pages.size > 1) {
                 val currentPage by remember(listState) {
                     derivedStateOf {
                         val index = listState.firstVisibleItemIndex
@@ -324,7 +318,7 @@ private fun SpeedDialShelf(
                     }
                 }
                 SpeedDialPageDots(
-                    count = rows.size,
+                    count = pages.size,
                     current = currentPage,
                     modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 2.dp),
                 )
@@ -335,30 +329,35 @@ private fun SpeedDialShelf(
                 contentPadding = PaddingValues(start = PAGE_GUTTER, end = PAGE_GUTTER, bottom = 24.dp),
                 horizontalArrangement = Arrangement.spacedBy(PAGE_GUTTER),
             ) {
-                itemsIndexed(rows, contentType = { _, _ -> "speed-dial-row" }) { rowIndex, row ->
-                    Row(
+                itemsIndexed(pages, contentType = { _, _ -> "speed-dial-page" }) { pageIndex, page ->
+                    Column(
                         modifier = Modifier.width(pageWidth),
-                        horizontalArrangement = Arrangement.spacedBy(SPEED_DIAL_GAP),
+                        verticalArrangement = Arrangement.spacedBy(SPEED_DIAL_GAP),
                     ) {
-                        repeat(SPEED_DIAL_COLUMNS) { column ->
-                            val item = row.getOrNull(column)
-                            if (rowIndex == SPEED_DIAL_ROWS - 1 && column == SPEED_DIAL_COLUMNS - 1 && onShuffle != null) {
-                                SpeedDialShuffleTile(
-                                    onClick = onShuffle,
-                                    previewSongs = shufflePreviewSongs,
-                                    modifier = Modifier.width(tile),
-                                )
-                            } else if (item != null) {
-                                SpeedDialTile(
-                                    item = item,
-                                    onClick = { onItemClick(item) },
-                                    onLongPress = onItemLongPress?.let { { it(item) } },
-                                    isCurrent = isCurrentItem(item),
-                                    isPlaying = isCurrentItem(item) && isPlaying,
-                                    modifier = Modifier.width(tile),
-                                )
-                            } else {
-                                Spacer(Modifier.width(tile))
+                        repeat(SPEED_DIAL_ROWS) { rowIndex ->
+                            Row(horizontalArrangement = Arrangement.spacedBy(SPEED_DIAL_GAP)) {
+                                repeat(SPEED_DIAL_COLUMNS) { column ->
+                                    val slot = rowIndex * SPEED_DIAL_COLUMNS + column
+                                    val item = page.getOrNull(slot)
+                                    if (pageIndex == 0 && slot == perPage - 1 && onShuffle != null) {
+                                        SpeedDialShuffleTile(
+                                            onClick = onShuffle,
+                                            previewSongs = shufflePreviewSongs,
+                                            modifier = Modifier.width(tile),
+                                        )
+                                    } else if (item != null) {
+                                        SpeedDialTile(
+                                            item = item,
+                                            onClick = { onItemClick(item) },
+                                            onLongPress = onItemLongPress?.let { { it(item) } },
+                                            isCurrent = isCurrentItem(item),
+                                            isPlaying = isCurrentItem(item) && isPlaying,
+                                            modifier = Modifier.width(tile),
+                                        )
+                                    } else {
+                                        Spacer(Modifier.width(tile))
+                                    }
+                                }
                             }
                         }
                     }

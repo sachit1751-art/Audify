@@ -80,6 +80,7 @@ import androidx.compose.material.icons.rounded.Brightness4
 import androidx.compose.material.icons.rounded.Cached
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Favorite
@@ -126,6 +127,8 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
@@ -3802,7 +3805,7 @@ private fun StorageUsagePanel(
     var selectedClips by rememberSaveable { mutableStateOf(true) }
     var songSlider by remember(songLimitBytes) { mutableStateOf(if (songLimitBytes == AppSettings.UNLIMITED_CACHE_LIMIT_BYTES) 10752f else (songLimitBytes / (1024 * 1024)).toFloat()) }
     var clipSlider by remember(canvasLimitBytes) { mutableStateOf((canvasLimitBytes / (1024 * 1024)).toFloat()) }
-    var showCleanupAgePicker by rememberSaveable { mutableStateOf(false) }
+    var cleanupAgeMenuExpanded by rememberSaveable { mutableStateOf(false) }
     val cleanupAgeDays by AppSettings.automaticCacheCleanupAgeDays.collectAsStateWithLifecycle()
     var statusMessage by remember { mutableStateOf<String?>(null) }
     var statusIsError by remember { mutableStateOf(false) }
@@ -4054,41 +4057,58 @@ private fun StorageUsagePanel(
                     statusMessage = if (it) "Automatic cleanup enabled." else "Automatic cleanup disabled."
                 })
             }
-            Row(Modifier.fillMaxWidth().clickable { showCleanupAgePicker = true }.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text("Remove temporary files after", fontWeight = FontWeight.SemiBold)
-                    Text("$cleanupAgeDays days", style = MaterialTheme.typography.bodySmall, color = muted)
+                    Text("Choose an expiry period", style = MaterialTheme.typography.bodySmall, color = muted)
                 }
-                Icon(Icons.Rounded.ChevronRight, null, tint = muted)
-            }
-            if (showCleanupAgePicker) {
-                AudifyAlertDialog(
-                    onDismissRequest = { showCleanupAgePicker = false },
-                    title = { Text("Automatic cleanup") },
-                    text = {
-                        Column {
-                            listOf(1, 7, 14, 30).forEach { days ->
-                                Row(
-                                    Modifier.fillMaxWidth().clickable {
-                                        AppSettings.setAutomaticCacheCleanupAgeDays(days)
-                                        showCleanupAgePicker = false
-                                    }.padding(vertical = 9.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    androidx.compose.material3.RadioButton(
-                                        selected = cleanupAgeDays == days,
-                                        onClick = {
-                                            AppSettings.setAutomaticCacheCleanupAgeDays(days)
-                                            showCleanupAgePicker = false
-                                        },
-                                    )
-                                    Text(if (days == 1) "1 day" else "$days days")
-                                }
-                            }
+                Box(
+                    modifier = Modifier.width(160.dp),
+                    contentAlignment = Alignment.CenterEnd,
+                ) {
+                    Surface(
+                        onClick = { cleanupAgeMenuExpanded = true },
+                        modifier = Modifier.heightIn(min = 42.dp),
+                        shape = RoundedCornerShape(10.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        border = BorderStroke(1.dp, borderColor.copy(alpha = 0.38f)),
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(start = 12.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            Text(
+                                if (cleanupAgeDays == 1) "1 day" else "$cleanupAgeDays days",
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                            Icon(Icons.Rounded.ExpandMore, contentDescription = "Choose cleanup period", tint = muted)
                         }
-                    },
-                    confirmButton = { TextButton(onClick = { showCleanupAgePicker = false }) { Text("Done") } },
-                )
+                    }
+                    DropdownMenu(
+                        expanded = cleanupAgeMenuExpanded,
+                        onDismissRequest = { cleanupAgeMenuExpanded = false },
+                        modifier = Modifier.width(160.dp),
+                        shape = RoundedCornerShape(10.dp),
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        tonalElevation = 2.dp,
+                        shadowElevation = 10.dp,
+                    ) {
+                        listOf(1, 7, 14, 30).forEach { days ->
+                            DropdownMenuItem(
+                                text = { Text(if (days == 1) "1 day" else "$days days") },
+                                onClick = {
+                                    AppSettings.setAutomaticCacheCleanupAgeDays(days)
+                                    cleanupAgeMenuExpanded = false
+                                },
+                                trailingIcon = if (cleanupAgeDays == days) {
+                                    { Icon(Icons.Rounded.Check, contentDescription = "Selected", tint = accent) }
+                                } else null,
+                            )
+                        }
+                    }
+                }
             }
             StorageActionButton(text = "Run cleanup now", onClick = {
                 operationInProgress = true
