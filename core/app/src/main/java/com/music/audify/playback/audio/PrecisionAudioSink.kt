@@ -409,7 +409,7 @@ class PrecisionAudioSink(
             }
 
             // Process normalized Float32 samples through custom DSP chain
-            if (loopBlockUs != C.TIME_UNSET) dspChain.vocalReduction?.setPositionUs(loopBlockUs)
+            if (loopBlockUs != C.TIME_UNSET) dspChain.vocalReduction?.setPresentationPositionUs(loopBlockUs)
             dspChain.process(audioBlock)
 
             // Encode processed samples to target PCM output buffer (Float32 or PCM16)

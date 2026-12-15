@@ -51,6 +51,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import java.util.Locale
+import java.io.File
 import kotlin.math.roundToInt
 
 /**
@@ -210,7 +211,7 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
 
     override suspend fun bestPart(song: Song, durationMs: Long, lines: List<LyricLine>): Long? {
         val heatmap = if (song.localUri == null) {
-            BestPartHeatmapSource.fetch(song.videoId)
+            loadBestPartHeatmap(song.videoId)
         } else null
         // Prism's BestParts checks its lyrics cache even when the lyrics page
         // is not open. Audify previously only inspected the currently visible
@@ -233,11 +234,31 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
         val raw = heatmap?.let { BestPart.peakMs(it, durationMs) }
             ?: BestPart.chorusMs(usableLines, durationMs)
             ?: return null
-        return BestPart.snap(
-            targetMs = raw,
-            lineStarts = usableLines.asSequence().filter { it.timeMs >= 0L && !it.isGap }
-                .map { it.timeMs }.toList(),
-        ).coerceIn(0L, (durationMs - 1L).coerceAtLeast(0L))
+        // Seek to the timestamp detected by the replay heatmap / chorus
+        // algorithm itself. Snapping deliberately shifted this by up to a
+        // second (or 250 ms before a lyric), which made the button land before
+        // or after the actual detected best part.
+        return raw.coerceIn(0L, (durationMs - 1L).coerceAtLeast(0L))
+    }
+
+    /** Shares the persisted replay curve between the player markers and Find Best Part. */
+    private suspend fun loadBestPartHeatmap(id: String): BestPartHeatmap? = kotlinx.coroutines.withContext(Dispatchers.IO) {
+        if (!Regex("[A-Za-z0-9_-]{11}").matches(id)) return@withContext null
+        val directory = File(app.filesDir, "best-part-heatmaps").apply { mkdirs() }
+        val file = File(directory, "$id.curve")
+        val saved = runCatching {
+            val lines = file.readLines()
+            BestPartHeatmap.decode(lines[0].toLong(), lines[1])
+        }.getOrNull()
+        saved ?: BestPartHeatmapSource.fetch(id)?.also { fresh ->
+            runCatching { file.writeText("${fresh.segmentMs}\n${fresh.encode()}") }
+        }
+    }
+
+    override suspend fun bestPartMarkers(song: Song): List<Float> {
+        val id = song.videoId.takeIf { Regex("[A-Za-z0-9_-]{11}").matches(it) } ?: return emptyList()
+        val heatmap = loadBestPartHeatmap(id)
+        return heatmap?.intensity.orEmpty()
     }
 
     override fun showMessage(message: String) {

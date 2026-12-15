@@ -1214,6 +1214,12 @@ fun NowPlayingScreen(
     val meshRefreshMs = MESH_REFRESH_MS.takeIf { legacyMesh }
 
     val scrub = rememberPlayerScrub(song.videoId, position, durationMs)
+    var replayHeatmap by remember(song.videoId) { mutableStateOf<List<Float>>(emptyList()) }
+    LaunchedEffect(song.videoId, isPlaying) {
+        if (isPlaying && replayHeatmap.isEmpty()) {
+            replayHeatmap = runCatching { PlayerPlatform.host.bestPartMarkers(song) }.getOrDefault(emptyList())
+        }
+    }
     // Read by the scrubber itself — see [PlayerScrubber.shown].
     val shown: () -> Float = { scrub.shown(position.positionMs, durationMs) }
     // Back restarts the track rather than stepping back once it is a few
@@ -2481,6 +2487,7 @@ fun NowPlayingScreen(
                         PlayerScrubber(
                             shown = shown,
                             durationMs = durationMs,
+                            replayHeatmap = replayHeatmap,
                             loading = versionAligning || audioVersionSwitching ||
                                 (isLoading && !scrub.scrubbing && scrub.pendingSeek == null),
                             mixing = mixing && !scrub.scrubbing,
@@ -2749,6 +2756,7 @@ fun NowPlayingScreen(
                                 PlayerScrubber(
                                     shown = shown,
                                     durationMs = durationMs,
+                                    replayHeatmap = replayHeatmap,
                                     loading = versionAligning || audioVersionSwitching ||
                                         (isLoading && !scrub.scrubbing && scrub.pendingSeek == null),
                                     mixing = mixing && !scrub.scrubbing,
@@ -5158,6 +5166,7 @@ Spacer(Modifier.width(12.dp))
                     PlayerScrubber(
                         shown = shown,
                         durationMs = durationMs,
+                        replayHeatmap = replayHeatmap,
                         loading = versionSwitching ||
                             (isLoading && !scrub.scrubbing && scrub.pendingSeek == null),
                         mixing = mixing && !scrub.scrubbing,

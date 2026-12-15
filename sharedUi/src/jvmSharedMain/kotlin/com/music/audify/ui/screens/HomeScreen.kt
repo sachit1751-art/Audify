@@ -252,11 +252,39 @@ private const val HOME_SKELETON_SLOTS = 4
 
 private const val SPEED_DIAL_COLUMNS = 3
 private const val SPEED_DIAL_ROWS = 3
+private const val SPEED_DIAL_MAX_PAGES = 4
 private val SPEED_DIAL_GAP = 12.dp
 
+@Composable
+private fun SpeedDialLoadingPlaceholder() {
+    Column(Modifier.fillMaxWidth().padding(bottom = 26.dp)) {
+        SectionHeader(LOCAL_SPEED_DIAL_TITLE)
+        BoxWithConstraints {
+            val pageWidth = maxWidth - PAGE_GUTTER * 2
+            val tile = (pageWidth - SPEED_DIAL_GAP * (SPEED_DIAL_COLUMNS - 1)) / SPEED_DIAL_COLUMNS
+            Column(
+                Modifier.fillMaxWidth().padding(horizontal = PAGE_GUTTER).padding(bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(SPEED_DIAL_GAP),
+            ) {
+                repeat(SPEED_DIAL_ROWS) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(SPEED_DIAL_GAP)) {
+                        repeat(SPEED_DIAL_COLUMNS) {
+                            Box(
+                                Modifier.width(tile).aspectRatio(1f)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.42f)),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
 /**
- * Speed dial: a grid of square covers, three across and three down per page,
- * as YouTube Music draws it. One tap plays the track; pages scroll horizontally.
+ * Speed dial: a grid of square covers, three across and three down, capped at
+ * four pages. One tap plays the track; pages scroll horizontally.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -266,37 +294,17 @@ private fun SpeedDialShelf(
     onItemLongPress: ((ShelfItem) -> Unit)?,
     currentSong: Song?,
     isPlaying: Boolean,
-    onPlaySongs: ((List<Song>) -> Unit)? = null,
+    onShuffle: (() -> Unit)?,
+    shufflePreviewSongs: List<Song>,
 ) {
     Column(Modifier.padding(bottom = 26.dp)) {
         SectionHeader(shelf.title, shelf.subtitle)
         val isCurrentItem = shelf.items.playingItemMatcher(currentSong)
-        val shuffleSongs = remember(shelf.items) {
-            shelf.items.mapNotNull { item ->
-                val id = item.videoId ?: return@mapNotNull null
-                if (item.browseId != null) {
-                    null
-                } else {
-                    Song(
-                        videoId = id,
-                        title = item.title,
-                        artist = item.subtitle,
-                        thumbnailUrl = item.thumbnailUrl,
-                        isVideo = item.isVideo,
-                        localUri = item.localUri,
-                        localPath = item.localPath,
-                    )
-                }
-            }
-        }
-        val canShuffle = onPlaySongs != null && shuffleSongs.isNotEmpty()
         val perPage = SPEED_DIAL_COLUMNS * SPEED_DIAL_ROWS
-        val pages = remember(shelf.items, canShuffle) {
-            if (canShuffle) {
-                listOf(shelf.items.take(perPage - 1)) + shelf.items.drop(perPage - 1).chunked(perPage)
-            } else {
-                shelf.items.chunked(perPage)
-            }
+        val pages = remember(shelf.items) {
+            val firstPage = shelf.items.take(perPage - 1)
+            val remainingPages = shelf.items.drop(perPage - 1).chunked(perPage)
+            (listOf(firstPage) + remainingPages).take(SPEED_DIAL_MAX_PAGES)
         }
         BoxWithConstraints {
             val pageWidth = maxWidth - PAGE_GUTTER * 2
@@ -321,7 +329,7 @@ private fun SpeedDialShelf(
                 contentPadding = PaddingValues(start = PAGE_GUTTER, end = PAGE_GUTTER, bottom = 24.dp),
                 horizontalArrangement = Arrangement.spacedBy(PAGE_GUTTER),
             ) {
-                items(pages, contentType = { "speed-dial-page" }) { page ->
+                itemsIndexed(pages, contentType = { _, _ -> "speed-dial-page" }) { pageIndex, page ->
                     Column(
                         modifier = Modifier.width(pageWidth),
                         verticalArrangement = Arrangement.spacedBy(SPEED_DIAL_GAP),
@@ -331,10 +339,10 @@ private fun SpeedDialShelf(
                                 repeat(SPEED_DIAL_COLUMNS) { column ->
                                     val slot = rowIndex * SPEED_DIAL_COLUMNS + column
                                     val item = page.getOrNull(slot)
-                                    if (canShuffle && page === pages.first() && slot == perPage - 1) {
+                                    if (pageIndex == 0 && slot == perPage - 1 && onShuffle != null) {
                                         SpeedDialShuffleTile(
-                                            onClick = { onPlaySongs.invoke(shuffleSongs.shuffled()) },
-                                            previewSongs = shuffleSongs,
+                                            onClick = onShuffle,
+                                            previewSongs = shufflePreviewSongs,
                                             modifier = Modifier.width(tile),
                                         )
                                     } else if (item != null) {
@@ -777,6 +785,9 @@ fun HomeScreen(
     pinnedShelf: HomeShelf? = null,
     /** Listener's quick-access tracks, shown as Echo-style 3×3 cover grid. */
     speedDialShelf: HomeShelf? = null,
+    speedDialLoading: Boolean = false,
+    onShuffleSpeedDial: (() -> Unit)? = null,
+    speedDialShuffleSongs: List<Song> = emptyList(),
     /** Smart playlists shown as a Home section with the same stack + dice layout. */
     smartPlaylistItems: List<ShelfItem> = emptyList(),
     /** A discovery shelf selected for the listener's current local-time block. */
@@ -826,7 +837,11 @@ fun HomeScreen(
     val speedDialHasLeadSection = pinnedShelf?.items?.isNotEmpty() == true ||
         timeAwareShelf?.items?.isNotEmpty() == true || smartPlaylistItems.isNotEmpty()
     fun androidx.compose.foundation.lazy.LazyListScope.addSpeedDialShelf() {
-        val shelf = speedDialShelf?.takeIf { it.items.isNotEmpty() } ?: return
+        val shelf = speedDialShelf?.takeIf { it.items.isNotEmpty() }
+        if (shelf == null) {
+            if (speedDialLoading) item(key = "speed-dial-loading") { SpeedDialLoadingPlaceholder() }
+            return
+        }
         item(key = "speed-dial") {
             SpeedDialShelf(
                 shelf = shelf,
@@ -834,7 +849,8 @@ fun HomeScreen(
                 onItemLongPress = onItemLongPress,
                 currentSong = currentSong,
                 isPlaying = isPlaying,
-                onPlaySongs = onPlaySongs,
+                onShuffle = onShuffleSpeedDial,
+                shufflePreviewSongs = speedDialShuffleSongs,
             )
         }
     }
@@ -1023,7 +1039,9 @@ fun HomeScreen(
                         onPodcastsClick = onPodcastsClick,
                         revealSeenState = revealSeenState,
                         revealEnabled = homeRevealEnabled,
-                        speedDialItem = if (speedDialHasLeadSection) null else speedDialShelf
+                        speedDialItem = if (speedDialHasLeadSection) null else if (speedDialLoading && speedDialShelf?.items.isNullOrEmpty()) {
+                            { SpeedDialLoadingPlaceholder() }
+                        } else speedDialShelf
                             ?.takeIf { it.items.isNotEmpty() }?.let { shelf ->
                                 {
                                     SpeedDialShelf(
@@ -1032,7 +1050,8 @@ fun HomeScreen(
                                         onItemLongPress = onItemLongPress,
                                         currentSong = currentSong,
                                         isPlaying = isPlaying,
-                                        onPlaySongs = onPlaySongs,
+                onShuffle = onShuffleSpeedDial,
+                shufflePreviewSongs = speedDialShuffleSongs,
                                     )
                                 }
                             },

@@ -7343,6 +7343,14 @@ class PlaybackService : MediaLibraryService() {
             // listening, so the ordinary setup path in [onTrackBecameCurrent]
             // never runs for the track the rebuild resumes on.
             setupLoudness(items.getOrNull(index.coerceIn(items.indices))?.mediaId)
+            // Sing is per-player state too. Enabling it rebuilds the renderers
+            // so the active stream moves onto the DSP path. This happens before
+            // the playback listener is attached, so the new player's initial
+            // media-item callback cannot initialise its vocal processor.
+            // Re-anchor the processor to the resumed item and position here;
+            // otherwise its frame counter can remain at the old sink's offset
+            // and the stem no longer matches the PCM reaching the DSP chain.
+            updateVocalTrack(vocalReductionA, newActive)
         }
         newActive.addListener(playbackListener)
         newActive.addAnalyticsListener(formatListener)
@@ -7575,7 +7583,14 @@ class PlaybackService : MediaLibraryService() {
             }
         }
         scope.launch {
-            AppSettings.karaokeStrength.collect { applyKaraokeMode() }
+            // A level adjustment is a live DSP parameter change, not a track
+            // transition. Re-running applyKaraokeMode() here also called
+            // updateVocalTrack(), which re-anchored the processor to the deck's
+            // slightly-behind position and discarded its current stem match.
+            // That made the original vocal return while the slider was moving.
+            AppSettings.karaokeStrength.collect { strength ->
+                singEngine.setLevel(1f - strength)
+            }
         }
     }
 

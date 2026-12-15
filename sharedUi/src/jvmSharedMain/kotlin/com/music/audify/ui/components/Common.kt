@@ -42,6 +42,7 @@ import androidx.compose.material.icons.rounded.PlaylistAdd
 import androidx.compose.material.icons.rounded.PlaylistPlay
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -94,8 +95,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -103,9 +102,6 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Velocity
-import kotlin.math.PI
-import kotlin.math.cos
-import kotlin.math.sin
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -1084,10 +1080,6 @@ private const val ELASTIC_PULL_START_GRACE_MS = 600L
  */
 private const val ELASTIC_PULL_MIN_HOLD_MS = 900L
 
-/** Unit vectors of the indicator's 12 spokes, clockwise from twelve o'clock. */
-private val ELASTIC_SPOKE_COS = FloatArray(12) { cos((-90.0 + it * 30.0) * PI / 180.0).toFloat() }
-private val ELASTIC_SPOKE_SIN = FloatArray(12) { sin((-90.0 + it * 30.0) * PI / 180.0).toFloat() }
-
 /**
  * State of the elastic pull-to-refresh: the whole page follows the finger with
  * an iOS-style rubber-band, is held at a rest distance while a refresh runs and
@@ -1338,30 +1330,15 @@ private fun RefreshInputBlocker(state: ElasticRefreshState) {
 }
 
 /**
- * An iOS-style spoke indicator in the gap the pull opens, with a short label
- * under it. The spokes appear one by one with the drag, then a bright head
- * steps around them, trailing a fade, while the refresh runs. It lives in the
- * page, so it
- * goes where the page goes. Composed only while the page is displaced, so
- * nothing animates at rest.
+ * A compact Material-style refresh indicator in the gap opened by the pull.
+ * The arrow follows drag progress and becomes a determinate spinner while the
+ * request runs. It is composed only while the page is displaced.
  */
 @Composable
 private fun ElasticRefreshHint(state: ElasticRefreshState, topInset: Dp) {
     val visible by remember(state) { derivedStateOf { state.offset > 0f } }
     if (!visible) return
     val color = MaterialTheme.colorScheme.onSurfaceVariant
-    val spin = rememberInfiniteTransition(label = "elasticRefreshSpin")
-    val angle by spin.animateFloat(
-        initialValue = 0f,
-        targetValue = 360f,
-        animationSpec = infiniteRepeatable(tween(960, easing = LinearEasing)),
-        label = "elasticRefreshAngle",
-    )
-    val blend by animateFloatAsState(
-        targetValue = if (state.holding) 1f else 0f,
-        animationSpec = tween(280),
-        label = "elasticRefreshBlend",
-    )
     // 0 = pull, 1 = release, 2 = refreshing. Kept through the spring-back so the
     // label does not flip back to "pull" while the page is going home.
     var mode by remember { mutableStateOf(0) }
@@ -1381,7 +1358,7 @@ private fun ElasticRefreshHint(state: ElasticRefreshState, topInset: Dp) {
     )
     val density = LocalDensity.current
     val insetPx = with(density) { topInset.toPx() }
-    val halfPx = with(density) { 21.dp.toPx() }
+    val halfPx = with(density) { 22.dp.toPx() }
     val fadeStartPx = with(density) { 18.dp.toPx() }
     val fadeSpanPx = with(density) { 36.dp.toPx() }
     Box(Modifier.fillMaxSize()) {
@@ -1394,32 +1371,33 @@ private fun ElasticRefreshHint(state: ElasticRefreshState, topInset: Dp) {
                 },
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Canvas(Modifier.size(22.dp)) {
+            Surface(
+                modifier = Modifier.size(36.dp),
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.surfaceVariant,
+                tonalElevation = 2.dp,
+            ) {
                 val progress = (state.offset / state.thresholdPx.coerceAtLeast(1f)).coerceIn(0f, 1f)
-                val center = Offset(size.width / 2f, size.height / 2f)
-                val inner = 5.5.dp.toPx()
-                val outer = 10.dp.toPx()
-                val strokeWidth = 2.2.dp.toPx()
-                // Like iOS's activity indicator, the head steps from spoke to spoke.
-                val head = (angle / 30f).toInt() % 12
-                for (i in 0 until 12) {
-                    val pullAlpha = (progress * 12f - i).coerceIn(0f, 1f) * 0.5f
-                    val behind = (head - i + 12) % 12
-                    val spinAlpha = 1f - behind * 0.075f
-                    val a = pullAlpha + (spinAlpha - pullAlpha) * blend
-                    if (a <= 0.01f) continue
-                    val dx = ELASTIC_SPOKE_COS[i]
-                    val dy = ELASTIC_SPOKE_SIN[i]
-                    drawLine(
-                        color = color.copy(alpha = a),
-                        start = Offset(center.x + dx * inner, center.y + dy * inner),
-                        end = Offset(center.x + dx * outer, center.y + dy * outer),
-                        strokeWidth = strokeWidth,
-                        cap = StrokeCap.Round,
-                    )
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    if (state.holding) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(19.dp),
+                            strokeWidth = 2.dp,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                    } else {
+                        Icon(
+                            imageVector = Icons.Rounded.Refresh,
+                            contentDescription = null,
+                            modifier = Modifier
+                                .size(20.dp)
+                                .graphicsLayer { rotationZ = progress * 180f },
+                            tint = color,
+                        )
+                    }
                 }
             }
-            Spacer(Modifier.height(4.dp))
+            Spacer(Modifier.height(3.dp))
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelSmall,

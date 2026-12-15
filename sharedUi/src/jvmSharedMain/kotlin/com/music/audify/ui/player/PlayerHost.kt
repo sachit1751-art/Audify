@@ -116,6 +116,9 @@ interface PlayerHost {
     /** Finds the most replayed section of a YouTube track, falling back to its first timed chorus. */
     suspend fun bestPart(song: Song, durationMs: Long, lines: List<LyricLine>): Long? = null
 
+    /** YouTube's replay intensity, normalized per segment for the player scrubber. */
+    suspend fun bestPartMarkers(song: Song): List<Float> = emptyList()
+
     /** A short, non-blocking notice — a Toast on the phone. */
     fun showMessage(message: String)
 

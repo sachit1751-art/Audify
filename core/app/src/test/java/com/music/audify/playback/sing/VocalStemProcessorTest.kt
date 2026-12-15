@@ -5,6 +5,7 @@ import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
+import kotlin.random.Random
 import kotlin.math.PI
 import kotlin.math.sin
 
@@ -157,4 +158,64 @@ class VocalStemProcessorTest {
             root.deleteRecursively()
         }
     }
+
+    @Test fun nonPeriodicPolarityInvertedStemIsAlignedAndSubtracted() {
+        val root = kotlin.io.path.createTempDirectory("sing-linear-correlation").toFile()
+        val store = StemStore(root)
+        val source = Source(store).apply { enabled = true }
+        val processor = VocalStemProcessor(source)
+        val id = "noise-track"
+        val rate = 8_000
+        val frames = rate * 6
+        val offset = rate / 20 // 50 ms decoder priming difference.
+        val random = Random(42)
+        val music = FloatArray(frames) { random.nextFloat() * 0.4f - 0.2f }
+        val quick = requireNotNull(store.quick)
+        quick.pcm(id).outputStream().buffered().use { output ->
+            for (frame in 0 until frames) {
+                val aligned = if (frame >= offset) -music[frame - offset] else 0f
+                val sample = (aligned * 32767f).toInt().coerceIn(-32768, 32767).toShort()
+                output.write(sample.toInt() and 0xff)
+                output.write((sample.toInt() ushr 8) and 0xff)
+                output.write(sample.toInt() and 0xff)
+                output.write((sample.toInt() ushr 8) and 0xff)
+            }
+        }
+        quick.writeMeta(id, StemStore.Meta(rate, frames.toLong(), complete = true, method = Separation.QUICK.name))
+        try {
+            processor.configure(rate, 2)
+            processor.setTrack(id, frames * 1_000_000L / rate)
+            var frame = 0
+            while (frame < rate * 3) {
+                val count = minOf(256, rate * 3 - frame)
+                val block = AudioBlock(2, count)
+                block.reset(count)
+                for (i in 0 until count) {
+                    block.samples[i * 2] = music[frame + i]
+                    block.samples[i * 2 + 1] = music[frame + i]
+                }
+                processor.process(block)
+                frame += count
+            }
+            val deadline = System.currentTimeMillis() + 5_000L
+            while (processor.alignment.first != id && System.currentTimeMillis() < deadline) Thread.sleep(50)
+            assertTrue("non-periodic stem must align: ${processor.alignment}", processor.alignment.first == id)
+            assertTrue("50 ms priming offset must be recovered: ${processor.alignment.second}", processor.alignment.second == offset.toLong())
+            assertTrue("inverted stem polarity must be corrected", processor.alignmentPolarity == -1f)
+
+            val block = AudioBlock(2, 16_000)
+            block.reset(16_000)
+            for (i in 0 until 16_000) {
+                block.samples[i * 2] = music[frame + i]
+                block.samples[i * 2 + 1] = music[frame + i]
+            }
+            processor.process(block)
+            val rms = kotlin.math.sqrt(block.samples.take(block.sampleCount).map { it * it }.average()).toFloat()
+            assertTrue("polarity-corrected stem must actually be subtracted; RMS=$rms", rms < 0.02f)
+        } finally {
+            processor.close()
+            root.deleteRecursively()
+        }
+    }
+
 }

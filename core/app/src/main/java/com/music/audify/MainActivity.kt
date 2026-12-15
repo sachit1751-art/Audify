@@ -1,4 +1,4 @@
-﻿@file:androidx.annotation.OptIn(markerClass = [androidx.media3.common.util.UnstableApi::class])
+@file:androidx.annotation.OptIn(markerClass = [androidx.media3.common.util.UnstableApi::class])
 
 package com.music.audify
 
@@ -223,6 +223,7 @@ import com.music.audify.ui.screens.HistoryScreen
 import com.music.audify.ui.screens.RecognizeScreen
 import com.music.audify.ui.screens.RecognitionHistoryScreen
 import com.music.audify.ui.screens.LibraryReplayEntry
+import com.music.audify.ui.screens.SmartPlaylistsScreen
 import com.music.audify.ui.screens.rememberSmartPlaylistShelfItems
 import com.music.audify.ui.screens.SMART_PLAYLIST_BROWSE_PREFIX
 import com.music.audify.ui.screens.libraryDeviceItems
@@ -774,8 +775,8 @@ private fun AudifyApp(
     val sampleHistory by LocalLibraryStore.history.collectAsStateWithLifecycle()
     val sampleFavorites by LocalLibraryStore.favorites.collectAsStateWithLifecycle()
     val listeningRevision by ListeningStats.smartPlaylistRevision.collectAsStateWithLifecycle()
-    val speedDialTracks by produceState(
-        initialValue = emptyList<Song>(),
+    val speedDialTracksResult by produceState<List<Song>?>(
+        initialValue = null,
         sampleHistory,
         sampleFavorites,
         listeningRevision,
@@ -788,6 +789,8 @@ private fun AudifyApp(
             )
         }
     }
+    val speedDialTracks = speedDialTracksResult.orEmpty()
+    val speedDialLoading = speedDialTracksResult == null
     val speedDialShelf = remember(speedDialTracks) {
         val quickTracks = speedDialTracks.map { song ->
                 com.music.audify.data.model.ShelfItem(
@@ -3067,6 +3070,11 @@ private fun AudifyApp(
                                             contentPadding = listPadding,
                                         )
                                     }
+                                } else if (pageRoute == AppRoute.SmartPlaylists) {
+                                    SmartPlaylistsScreen(
+                                        contentPadding = listPadding,
+                                        initialShowEditor = true,
+                                    )
                                 } else if (pageRoute == AppRoute.Moods) {
                                     MoodGridPage(
                                         gridState = moodsGridState,
@@ -3541,6 +3549,9 @@ private fun AudifyApp(
                                         state = visibleHomeState,
                                         providerHeader = homeProviderHeader,
                                         speedDialShelf = speedDialShelf,
+                                        speedDialLoading = speedDialLoading,
+                                        onShuffleSpeedDial = { if (speedDialTracks.isNotEmpty()) play(speedDialTracks.shuffled(), 0) },
+                                        speedDialShuffleSongs = speedDialTracks,
                                         listState = homeListState,
                                         currentSong = player.song,
                                         isPlaying = player.isPlaying,
@@ -3947,6 +3958,7 @@ private fun AudifyApp(
                                         onArtistsRowChange = AppSettings::setLibraryArtistsRow,
                                         layout = libraryLayout,
                                         smartPlaylistItems = rememberSmartPlaylistShelfItems(),
+                                        onCreateSmartPlaylist = { navigator.push(AppRoute.SmartPlaylists) },
                                     )
                                 }
                             }
@@ -4038,6 +4050,7 @@ private fun AudifyApp(
                     title = when (route) {
                         AppRoute.Spotify -> stringResource(R.string.spotify)
                         AppRoute.Downloads -> stringResource(R.string.downloads)
+                        AppRoute.SmartPlaylists -> "Smart Playlists"
                         AppRoute.Discord -> "Discord"
                         AppRoute.History -> stringResource(R.string.history)
                         AppRoute.Recognize -> "Recognize"

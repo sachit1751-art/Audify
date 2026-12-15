@@ -12,7 +12,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -28,6 +27,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.audify.data.model.Song
 import com.music.audify.data.settings.AppSettings
 import com.music.audify.ui.components.IosSlider
+import com.music.audify.ui.components.IosSwitch
 import com.music.audify.playback.sing.SingEngine
 import com.music.audify.playback.sing.SingModelStore
 import kotlinx.coroutines.launch
@@ -68,16 +68,19 @@ internal fun SingControlSheet(song: Song, onDismiss: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text("Sing", style = MaterialTheme.typography.headlineSmall)
-                    Text("Sing (Beta)", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
+                Text("Sing (Beta)", modifier = Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall)
                 if (modelState == SingModelStore.State.Ready) {
-                    Switch(checked = enabled, onCheckedChange = { checked ->
+                    IosSwitch(checked = enabled, onCheckedChange = { checked ->
                         if (checked) requestSing(false) else AppSettings.setKaraokeMode(false)
                     })
                 }
             }
+
+            Text(
+                "Lower the original lead vocals and sing along with the instrumental. Sing separates vocals on your device; your audio stays on your phone.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
 
             when (modelState) {
                 SingModelStore.State.Missing -> {
@@ -142,4 +145,5 @@ internal fun SingControlSheet(song: Song, onDismiss: () -> Unit) {
             },
         )
     }
+
 }

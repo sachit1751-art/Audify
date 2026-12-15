@@ -60,8 +60,7 @@ internal fun SkipSegmentsDialog(
     var saved by remember(trackId) { mutableStateOf(AppSettings.skipSegmentsForTrack(trackId)) }
     var entries by remember(trackId) {
         mutableStateOf(
-            saved.map { formatSkipTimestamp(it.startMs) to formatSkipTimestamp(it.endMs) }
-                .ifEmpty { listOf("" to "") },
+            saved.map { formatSkipTimestamp(it.startMs) to formatSkipTimestamp(it.endMs) },
         )
     }
     LaunchedEffect(trackId, durationMs) {
@@ -77,7 +76,6 @@ internal fun SkipSegmentsDialog(
             AppSettings.setPlaybackWindowForTrack(trackId, null)
             saved = migrated
             entries = migrated.map { formatSkipTimestamp(it.startMs) to formatSkipTimestamp(it.endMs) }
-                .ifEmpty { listOf("" to "") }
         }
     }
     var error by remember(trackId) { mutableStateOf<String?>(null) }
@@ -232,7 +230,11 @@ internal fun SkipSegmentsDialog(
                         modifier = Modifier
                             .clip(RoundedCornerShape(12.dp))
                             .clickable {
-                                entries = entries + ("" to "")
+                                val initialEnd = if (durationKnown) minOf(durationMs, 30_000L).coerceAtLeast(1L) else null
+                                val newSection = if (initialEnd != null) {
+                                    formatSkipTimestamp(0L) to formatSkipTimestamp(initialEnd)
+                                } else "" to ""
+                                entries = entries + newSection
                                 error = null
                             }
                             .padding(horizontal = 10.dp, vertical = 9.dp),
@@ -240,7 +242,11 @@ internal fun SkipSegmentsDialog(
                     ) {
                         Icon(SfIcons.Add, contentDescription = null, tint = colors.primary, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(8.dp))
-                        Text("Add another range", color = colors.primary, style = MaterialTheme.typography.labelLarge)
+                        Text(
+                            if (entries.isEmpty()) "Add section" else "Add another section",
+                            color = colors.primary,
+                            style = MaterialTheme.typography.labelLarge,
+                        )
                     }
                 }
                 error?.let {

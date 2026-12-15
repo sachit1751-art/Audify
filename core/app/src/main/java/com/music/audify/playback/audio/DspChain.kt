@@ -14,7 +14,7 @@ import com.music.audify.playback.sing.VocalStemProcessor
 /**
  * Composite DSP chain executing Audify's custom audio processors in their canonical sequence:
  *
- * AudioBlock(Float32) -> SpatialAudioProcessor -> VocalStemProcessor -> EqualizerProcessor
+ * AudioBlock(Float32) -> VocalStemProcessor -> SpatialAudioProcessor -> EqualizerProcessor
  *   -> TransitionFilterProcessor -> LoudnessProcessor -> AudioBlock(Float32)
  *
  * Operates purely on in-place Float32 audio blocks without intermediate fixed-point quantization,
@@ -91,8 +91,13 @@ class DspChain(
             }
         }
 
-        spatial.process(block)
+        // Sing must see the decoder's untouched PCM, exactly as Prism does.
+        // SpatialAudioProcessor adds delayed cross-feed and changes the stereo
+        // phase; running it first makes the alignment ring compare processed
+        // playback against stems decoded from the original source. Subtracting
+        // those mismatched signals produces the audible doubled/echo effect.
         vocalReduction?.process(block)
+        spatial.process(block)
         equalizer.process(block)
         transition.process(block)
         // The equaliser leaves its overs in place for the stages after it to

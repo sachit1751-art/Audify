@@ -1,10 +1,5 @@
 package com.music.audify.ui.components
 
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -24,17 +19,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.State
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.Dp
@@ -45,28 +34,13 @@ import androidx.compose.ui.unit.dp
  * the real rows and cards so nothing jumps when the data lands.
  */
 
-/** How long one highlight sweep takes to cross a placeholder. */
-private const val SHIMMER_PERIOD_MS = 1200
-
-private val LocalSkeletonSweep = staticCompositionLocalOf<State<Float>?> { null }
-
-/** One draw-phase shimmer clock for a loading screen, rather than one animation per bone. */
+/** Keeps the existing screen structure while avoiding distracting, high-contrast shimmer loops. */
 @Composable
 fun SkeletonShimmerHost(
     enabled: Boolean,
     content: @Composable () -> Unit,
 ) {
-    if (enabled) {
-        val phase = rememberInfiniteTransition(label = "skeleton-host").animateFloat(
-            initialValue = 0f,
-            targetValue = 1f,
-            animationSpec = infiniteRepeatable(tween(SHIMMER_PERIOD_MS, easing = LinearEasing)),
-            label = "shared-sweep",
-        )
-        CompositionLocalProvider(LocalSkeletonSweep provides phase, content = content)
-    } else {
-        CompositionLocalProvider(LocalSkeletonSweep provides null, content = content)
-    }
+    content()
 }
 
 private val BlockShape = RoundedCornerShape(6.dp)
@@ -77,60 +51,18 @@ private val TitleWidths = listOf(0.68f, 0.46f, 0.58f, 0.74f, 0.52f)
 private val SubtitleWidths = listOf(0.34f, 0.44f, 0.27f, 0.38f, 0.31f)
 
 /**
- * One placeholder block, with a highlight sweeping across it.
- *
- * The sweep is read inside the draw block rather than the composable body: a
- * screenful of these would otherwise recompose on every animation frame, and
- * all any of them needs per frame is a fresh gradient.
+ * Quiet, static placeholder block. It uses the current surface palette and
+ * never runs a per-screen animation or recomposes while content is loading.
  */
 @Composable
 fun ShimmerBox(modifier: Modifier = Modifier, shape: Shape = BlockShape) {
-    val sharedSweep = LocalSkeletonSweep.current
-    if (sharedSweep != null) {
-        ShimmerBoxDraw(modifier, shape, sharedSweep)
-    } else {
-        ShimmerBoxWithOwnSweep(modifier, shape)
-    }
-}
-
-@Composable
-private fun ShimmerBoxWithOwnSweep(modifier: Modifier, shape: Shape) {
-    val sweep = rememberInfiniteTransition(label = "skeleton").animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(SHIMMER_PERIOD_MS, easing = LinearEasing)),
-        label = "sweep",
-    )
-    ShimmerBoxDraw(modifier, shape, sweep)
-}
-
-@Composable
-private fun ShimmerBoxDraw(modifier: Modifier, shape: Shape, sweep: State<Float>) {
     val scheme = MaterialTheme.colorScheme
-    // A low-strength wash carries the active theme without turning every
-    // loading state into a solid accent-coloured block. The moving highlight
-    // stays a little brighter and narrower, especially on saturated palettes.
-    val base = lerp(scheme.surfaceVariant, scheme.primary, 0.12f)
-    val highlight = lerp(base, scheme.primary, 0.30f)
-        .copy(alpha = 0.86f)
-        .compositeOver(base)
+    val base = lerp(scheme.surfaceVariant, scheme.onSurface, 0.035f)
     Box(
         modifier
             .clip(shape)
             .drawWithCache {
-                // The band travels from fully off one edge to fully off the
-                // other, which leaves a beat of flat grey between passes rather
-                // than a highlight permanently parked somewhere on the block.
-                // It runs on a slight slant: on a column of cards a level sweep
-                // reads as a rolling shutter, while a slanted one reads as light.
-                val band = (size.width * 0.42f).coerceAtLeast(36.dp.toPx())
-                val startX = -band + sweep.value * (size.width + band * 2)
-                val brush = Brush.linearGradient(
-                    colors = listOf(base, highlight, base),
-                    start = Offset(startX, 0f),
-                    end = Offset(startX + band, size.height * 0.45f),
-                )
-                onDrawBehind { drawRect(brush) }
+                onDrawBehind { drawRect(base) }
             },
     )
 }

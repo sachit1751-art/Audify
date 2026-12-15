@@ -93,6 +93,8 @@ fun ThinSlider(
      * unplayed bar so the mix is visible before it arrives.
      */
     transitionWindow: ClosedFloatingPointRange<Float>? = null,
+    /** YouTube replay intensity, one normalized value per segment. */
+    replayHeatmap: List<Float> = emptyList(),
     idleHeight: Dp = 7.dp,
     activeHeight: Dp = 12.dp,
     activeColor: Color = Color.White.copy(alpha = 0.92f),
@@ -253,6 +255,19 @@ fun ThinSlider(
                     ),
                     cornerRadius = radius,
                 )
+            }
+            // One subtle marker identifies the strongest replayed section.
+            if (replayHeatmap.isNotEmpty()) {
+                val peak = replayHeatmap.indices.maxByOrNull { replayHeatmap[it] } ?: -1
+                if (peak >= 0 && replayHeatmap[peak] > 0.02f) {
+                    val x = (peak + 0.5f) * (size.width / replayHeatmap.size)
+                    drawLine(
+                        color = Color.White.copy(alpha = 0.82f),
+                        start = androidx.compose.ui.geometry.Offset(x, 0f),
+                        end = androidx.compose.ui.geometry.Offset(x, size.height),
+                        strokeWidth = 1.5.dp.toPx(),
+                    )
+                }
             }
             // While an Automix blend runs, a soft band of light travels the whole
             // bar on the blend's own clock. A drag in progress always shows the finger.

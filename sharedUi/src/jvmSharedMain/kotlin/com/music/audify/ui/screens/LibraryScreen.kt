@@ -42,6 +42,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import com.music.audify.ui.components.ElasticRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -149,6 +150,7 @@ fun LibraryScreen(
     pinnedExtraItems: List<ShelfItem> = emptyList(),
     /** Generated rule-based playlists, appended after ordinary playlists. */
     smartPlaylistItems: List<ShelfItem> = emptyList(),
+    onCreateSmartPlaylist: () -> Unit = {},
 ) {
     val pinnedPlaylists by AppUi.host.pinnedPlaylists.collectAsStateWithLifecycle()
     val onDevice = stringResource(Res.string.on_device)
@@ -248,7 +250,7 @@ fun LibraryScreen(
                             onImportSpotifyPlaylist = onImportSpotifyPlaylist,
                             onShowAll = { onShowAll(emptyPlaylists) },
                         )
-                        SmartPlaylistShelf(smartPlaylistItems, onShelfItemClick, onShelfItemLongPress) {
+                        SmartPlaylistShelf(smartPlaylistItems, onShelfItemClick, onShelfItemLongPress, onCreateSmartPlaylist) {
                             onShowAll(HomeShelf("Smart Playlists", smartPlaylistItems))
                         }
                     }
@@ -299,7 +301,7 @@ fun LibraryScreen(
                                         onImportSpotifyPlaylist = onImportSpotifyPlaylist,
                                         onShowAll = { onShowAll(emptyPlaylists) },
                                     )
-                        SmartPlaylistShelf(smartPlaylistItems, onShelfItemClick, onShelfItemLongPress) {
+                        SmartPlaylistShelf(smartPlaylistItems, onShelfItemClick, onShelfItemLongPress, onCreateSmartPlaylist) {
                             onShowAll(HomeShelf("Smart Playlists", smartPlaylistItems))
                         }
                                 }
@@ -336,7 +338,7 @@ fun LibraryScreen(
                                             onShowAll = { onShowAll(pinnedFirst) },
                                             pinnedPlaylists = pinnedPlaylists,
                                         )
-                                        SmartPlaylistShelf(smartPlaylistItems, onShelfItemClick, onShelfItemLongPress) {
+                                        SmartPlaylistShelf(smartPlaylistItems, onShelfItemClick, onShelfItemLongPress, onCreateSmartPlaylist) {
                                             onShowAll(HomeShelf("Smart Playlists", smartPlaylistItems))
                                         }
                                     } else {
@@ -548,6 +550,7 @@ private fun SmartPlaylistShelf(
     items: List<ShelfItem>,
     onItemClick: (ShelfItem) -> Unit,
     onItemLongPress: (ShelfItem) -> Unit,
+    onCreate: () -> Unit,
     onShowAll: () -> Unit,
 ) {
     LibraryRowShelf(
@@ -555,6 +558,9 @@ private fun SmartPlaylistShelf(
         onItemClick = onItemClick,
         onItemLongPress = onItemLongPress,
         onShowAll = onShowAll,
+        headerAction = {
+            TextButton(onClick = onCreate) { Text("Create") }
+        },
     )
 }
 
@@ -691,6 +697,7 @@ private fun LibraryRowShelf(
     onShowAll: () -> Unit,
     leadingCards: List<@Composable (Modifier) -> Unit> = emptyList(),
     pinnedPlaylists: List<String> = emptyList(),
+    headerAction: (@Composable () -> Unit)? = null,
 ) {
     val leadingCount = leadingCards.size
     val visibleItems = shelf.items
@@ -699,6 +706,7 @@ private fun LibraryRowShelf(
             title = shelf.title,
             subtitle = shelf.subtitle,
             onShowAll = onShowAll.takeIf { shelf.items.size + leadingCount > LIBRARY_ROW_SHELF_MAX },
+            trailing = headerAction,
         )
         ShelfRow(
             state = rememberShelfListState("library:${shelf.title}"),

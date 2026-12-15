@@ -3231,15 +3231,6 @@ fun SettingsScreen(
             AlertAction(label = "Continue in background", emphasised = true, onClick = { singModelStep = 0 })
         }
     }
-    if (showSingSupportDialog) {
-        SingSupportDialog(
-            onStarOpened = {
-                markSingSupportPromptShown(context)
-                showSingSupportDialog = false
-                enableSingAfterSupport()
-            },
-        )
-    }
     if (singModelStep == 4) {
         val reason = (singModelState as? SingModelStore.State.Failed)?.reason ?: "Please try again."
         IosConfirmDialog(
@@ -3249,6 +3240,15 @@ fun SettingsScreen(
             dismissText = "Close",
             onDismiss = { singModelStep = 0 },
             onConfirm = { singModelStep = 0 },
+        )
+    }
+    if (showSingSupportDialog) {
+        SingSupportDialog(
+            onStarOpened = {
+                markSingSupportPromptShown(context)
+                showSingSupportDialog = false
+                enableSingAfterSupport()
+            },
         )
     }
     importPreview?.let { preview ->

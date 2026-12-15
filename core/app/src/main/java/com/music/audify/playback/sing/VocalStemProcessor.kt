@@ -90,6 +90,8 @@ class VocalStemProcessor(
     private var periodFrames = -1L
     /** The song frame the next input sample is (in the song's own frames). */
     private var position = 0L
+    /** Decoder PTS can carry a large container/stream offset; normalize it to the current media-item position. */
+    private var presentationTimeOriginUs: Long? = null
     private var inEnergy = 0.0
     private var outEnergy = 0.0
     private var energyFrames = 0L
@@ -108,11 +110,14 @@ class VocalStemProcessor(
 
     @Volatile private var lag = 0L
     @Volatile private var matchedFor: String? = null
+    /** Sign of the matched stem relative to playback; some decoder paths invert polarity. */
+    @Volatile private var polarity = 1f
     /** A seek, a new song or a change of key: the alignment is checked again at once rather than in [RECHECK_MS]. */
     @Volatile private var recheck = false
 
     /** The offset the vocals are read at, and the song it was found for (null until they line up). */
     val alignment: Pair<String?, Long> get() = matchedFor to lag
+    internal val alignmentPolarity: Float get() = polarity
 
     @Volatile private var alignerParked = false
     private val aligner = Thread({ alignLoop() }, "PrismSingAlign").apply { isDaemon = true; start() }
@@ -142,10 +147,12 @@ class VocalStemProcessor(
             songId = id?.takeIf(String::isNotBlank)
             periodFrames = if (trackDurationUs > 0 && rate > 0) trackDurationUs * rate / 1_000_000 else -1L
             position = 0L
+            presentationTimeOriginUs = null
             fade = 0f
             gain = 0f
             matchedFor = null
             lag = 0L
+            polarity = 1f
             synchronized(ringLock) { ringFilled = 0; ringSong = null }
             recheck = true
             if (songId != oomForSong) oomForSong = null
@@ -160,15 +167,43 @@ class VocalStemProcessor(
             val frame = positionUs * rate / 1_000_000
             if (kotlin.math.abs(frame - position) > rate / 20) {
                 position = frame
+                presentationTimeOriginUs = null
                 fade = 0f
                 // A previous correlation belongs to the old playback window.
                 // Do not keep subtracting with its offset while the new window
                 // is still being collected and matched.
                 matchedFor = null
                 lag = 0L
+                polarity = 1f
                 recheck = true
                 synchronized(ringLock) { ringFilled = 0 }
             }
+        }
+    }
+
+    /**
+     * Map the sink's absolute decoder PTS onto this media item's frame timeline.
+     * Some remote/container streams begin with a large timestamp offset. Treating
+     * that raw PTS as a song position made Sing seek billions of frames past its
+     * stem, so every read returned silence. The player transition/seek supplies
+     * the anchor; the first PCM PTS establishes only the offset from that anchor.
+     */
+    fun setPresentationPositionUs(presentationTimeUs: Long) {
+        if (presentationTimeUs < 0L || rate <= 0) return
+        val origin = presentationTimeOriginUs ?: run {
+            val currentUs = position * 1_000_000L / rate
+            (presentationTimeUs - currentUs).also { presentationTimeOriginUs = it }
+        }
+        val mediaPositionUs = (presentationTimeUs - origin).coerceAtLeast(0L)
+        val frame = mediaPositionUs * rate / 1_000_000L
+        if (kotlin.math.abs(frame - position) > rate / 20) {
+            position = frame
+            fade = 0f
+            matchedFor = null
+            lag = 0L
+            polarity = 1f
+            recheck = true
+            synchronized(ringLock) { ringFilled = 0 }
         }
     }
 
@@ -177,6 +212,7 @@ class VocalStemProcessor(
         gain = 0f
         matchedFor = null
         lag = 0L
+        polarity = 1f
         synchronized(ringLock) { ringFilled = 0 }
         recheck = true
         if (!sing.onNow) releaseSingBuffers()
@@ -187,6 +223,7 @@ class VocalStemProcessor(
         songId = null
         periodFrames = -1L
         position = 0L
+        presentationTimeOriginUs = null
         oomForSong = null
     }
 
@@ -265,6 +302,9 @@ class VocalStemProcessor(
         val realFull = if (on) full.read(id!!, position + shift, frames) else 0
         val realQuick = if (on) quick.read(id!!, position + shift, frames) else 0
         val haveAny = on && (full.reader != null || quick.reader != null)
+        // Never assume independently decoded PCM starts at the same frame.
+        // The background aligner must establish the offset before subtraction;
+        // otherwise even a small decoder priming delay produces audible combing.
         val matched = on && matchedFor == id
         // Subtract only where the vocals are written and known to line up. Mid-song, vocals not written yet (the
         // separation is behind) fade it out; in the song's last moments, what's there is used (the rest reads as 0).
@@ -323,7 +363,7 @@ class VocalStemProcessor(
                     }
                     else -> 0f
                 }
-                val y = x - gain * v
+                val y = x - gain * v * polarity
                 samples[sampleIndex] = y
                 inEnergy += x * x; outEnergy += y * y
             }
@@ -334,6 +374,7 @@ class VocalStemProcessor(
             if (sing.onNow) Log.i(
                 TAG,
                 "Sing status id=$id rate=$rate fullRate=${full.reader?.meta?.rate} quickRate=${quick.reader?.meta?.rate} " +
+                    "position=$position periodFrames=$periodFrames realFull=$realFull realQuick=$realQuick " +
                     "fullFits=$fullFits quickFits=$quickFits matched=$matched gain=${"%.2f".format(gain)} " +
                     "level=${"%.2f".format(sing.levelNow)} reduction=${"%.1f".format(10 * kotlin.math.log10(outEnergy / inEnergy.coerceAtLeast(1e-12)))}dB",
             )
@@ -360,6 +401,7 @@ class VocalStemProcessor(
     private fun alignLoop() {
         Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND)
         var lastCheck = 0L
+        var lastDiagnostic = 0L
         var misses = 0
         while (true) {
             // Till the vocals line up, looked at more often: the first seconds of Sing are the ones that count.
@@ -388,15 +430,30 @@ class VocalStemProcessor(
             }
             if (id == null || music == null) continue
             val locked = matchedFor == id
+            // The playback URI and the separation URI are identical. Their
+            // decoded PCM frame zero is the alignment anchor; do not reject a
+            // valid vocal stem because its correlation with the full mix is low.
             val now = System.currentTimeMillis()
             if (locked && !recheck && now - lastCheck < RECHECK_MS) continue
             lastCheck = now
             recheck = false
             val result = runCatching { match(id, music, end - music.size) }.getOrNull() ?: continue
-            if (result.second >= MIN_MATCH) {
+            if (now - lastDiagnostic >= 5_000L) {
+                lastDiagnostic = now
+                val fullMeta = sing.store.meta(id)
+                val quickMeta = sing.quickStore?.meta(id)
+                Log.i(
+                    TAG,
+                    "Alignment candidate id=$id score=${"%.4f".format(result.second)} offset=${result.first} " +
+                        "windowStart=${end - music.size} ringEnd=$end fullFrames=${fullMeta?.totalFrames} " +
+                        "quickFrames=${quickMeta?.totalFrames} fullComplete=${fullMeta?.complete} quickComplete=${quickMeta?.complete}",
+                )
+            }
+            if (kotlin.math.abs(result.second) >= MIN_MATCH) {
                 misses = 0
                 if (!locked || lag != result.first) Log.i(TAG, "lined up $id: offset ${result.first} frames, match ${"%.2f".format(result.second)}")
                 lag = result.first
+                polarity = if (result.second < 0f) -1f else 1f
                 matchedFor = id
             } else if (result.second >= 0f && locked && ++misses >= 2) {
                 Log.i(TAG, "$id no longer lines up (match ${"%.2f".format(result.second)}): vocals left in")
@@ -424,8 +481,13 @@ class VocalStemProcessor(
             var ve = 0.0; for (v in vocals) ve += v * v
             var me = 0.0; for (m in music) me += m * m
             if (ve / span < 1e-6 || me / music.size < 1e-6) return 0L to -1f
+            // This is a *linear* cross-correlation, not a circular one. Padding
+            // only to `span` wrapped the tail of the 2-second playback window
+            // around the FFT and contaminated every candidate lag. The padded
+            // transform must hold N + M - 1 samples for the full convolution.
             var size = 1
-            while (size < span) size = size shl 1
+            val linearCorrelationSize = music.size + vocals.size - 1
+            while (size < linearCorrelationSize) size = size shl 1
             val fft = Fft(size)
             val ar = DoubleArray(size); val ai = DoubleArray(size)
             val br = DoubleArray(size); val bi = DoubleArray(size)
@@ -439,11 +501,16 @@ class VocalStemProcessor(
                 ar[k] = re; ai[k] = im
             }
             fft.transform(ar, ai, inverse = true)
-            var best = 0; var bestV = Double.NEGATIVE_INFINITY
-            for (l in 0..2 * maxLag) if (ar[l] > bestV) { bestV = ar[l]; best = l }
+            var best = 0
+            var bestAbs = Double.NEGATIVE_INFINITY
+            var bestValue = 0.0
+            for (l in 0..2 * maxLag) {
+                val candidate = kotlin.math.abs(ar[l])
+                if (candidate > bestAbs) { bestAbs = candidate; bestValue = ar[l]; best = l }
+            }
             // The vocals' energy over the stretch that lined up.
             var ve2 = 0.0; for (i in best until best + music.size) ve2 += vocals[i] * vocals[i]
-            val rho = (bestV / sqrt(me * ve2.coerceAtLeast(1e-12))).toFloat()
+            val rho = (bestValue / sqrt(me * ve2.coerceAtLeast(1e-12))).toFloat()
             return (best - maxLag).toLong() to rho
         }
     }
@@ -454,7 +521,7 @@ class VocalStemProcessor(
         /** How much of what's playing is matched against the vocals (2 s, 1.8.x: 3 s held the first effect back). */
         private const val ALIGN_SECONDS = 2
         private const val MAX_LAG_MS = 150
-        /** How strongly the music must match the vocals to subtract them (the vocals are part of the music). */
+        /** Same tested match floor as Prism's playback processor. */
         private const val MIN_MATCH = 0.2f
         private const val RECHECK_MS = 20_000L
         /** With Sing off the aligner sleeps this long at a time; switching Sing on wakes it at once. */
