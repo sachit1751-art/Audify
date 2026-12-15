@@ -18,6 +18,7 @@ Project: AUDIFY
   <a href="https://github.com/sachit1751-art/Audify/releases/latest"><img src="https://img.shields.io/github/v/release/sachit1751-art/Audify?label=latest%20stable" alt="Latest stable release"></a>
   <a href="https://github.com/sachit1751-art/Audify/blob/main/LICENSE"><img src="https://img.shields.io/github/license/sachit1751-art/Audify" alt="GPL-3.0 license"></a>
   <a href="https://github.com/sachit1751-art/Audify/releases"><img src="https://img.shields.io/badge/downloads-28.9k-green" alt="GitHub downloads"></a>
+  <a href="https://discord.gg/PUQ7BFryK"><img src="https://img.shields.io/badge/Discord-Join%20the%20community-5865F2?logo=discord&logoColor=white" alt="Join the Audify Discord community"></a>
 </p>
 
 <p align="center">
@@ -211,6 +212,7 @@ Audify supports self-hosted audio addons. You can deploy the community-maintaine
 
 ## Community
 
+- **Discord:** [Join the Audify community](https://discord.gg/PUQ7BFryK) for community chat and updates.
 - **Questions and ideas:** [GitHub Discussions](https://github.com/sachit1751-art/Audify/discussions)
 - **Report a bug:** [Open a bug report](https://github.com/sachit1751-art/Audify/issues/new?template=bug_report.yml)
 - **Suggest a feature:** [Submit a feature suggestion](https://github.com/sachit1751-art/Audify/issues/new?template=feature_request.yml)
