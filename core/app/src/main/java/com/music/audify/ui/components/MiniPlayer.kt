@@ -644,7 +644,7 @@ fun MiniPlayer(
       if (catCompanionEnabled && isPlaying) {
           PixelCatSprite(
               pose = PixelCatPose.LISTEN,
-              size = 32.dp,
+              size = 36.dp,
               modifier = Modifier.align(Alignment.TopCenter).offset(y = catLift),
               pettable = true,
           )

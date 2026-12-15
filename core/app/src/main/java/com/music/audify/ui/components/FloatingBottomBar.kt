@@ -62,6 +62,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.audify.data.settings.AppSettings
 import com.music.audify.ui.haptics.Haptic
 import com.music.audify.ui.haptics.rememberHaptics
+import com.music.audify.ui.components.PixelCatSpeechBubble
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.materials.ExperimentalHazeMaterialsApi
 import dev.chrisbanes.haze.materials.HazeMaterials
@@ -409,10 +410,13 @@ fun FloatingBottomBar(
         }
       }
       if (showCompanion && catCompanionEnabled) {
+          PixelCatSpeechBubble(
+              modifier = Modifier.align(Alignment.TopCenter).offset(y = (-66).dp),
+          )
           PixelCatSprite(
               pose = PixelCatPose.IDLE,
-              size = 34.dp,
-              modifier = Modifier.align(Alignment.TopCenter).offset(y = (-17).dp),
+              size = 38.dp,
+              modifier = Modifier.align(Alignment.TopCenter).offset(y = (-19).dp),
               pettable = true,
           )
       }

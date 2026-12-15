@@ -1,25 +1,21 @@
 package com.music.audify.ui.components
 
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.tween
-import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.FilterQuality
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -28,15 +24,19 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import kotlin.math.abs
-import kotlin.math.sin
-import kotlin.math.PI
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.onLongClick
+import androidx.compose.ui.semantics.role
 
 /** App-owned preference exposed to shared player UI without coupling it to Android settings. */
 val LocalPixelCatCompanionEnabled = staticCompositionLocalOf { false }
 
 val LocalPixelCatController = staticCompositionLocalOf<PixelCatController?> { null }
 val LocalPixelCatBitmap = staticCompositionLocalOf<ImageBitmap?> { null }
+val LocalPixelCatBitmaps = staticCompositionLocalOf<Map<String, List<ImageBitmap>>> { emptyMap() }
 
 /** Shared state for the one logical companion; renderers only read its current pose. */
 @Stable
@@ -46,6 +46,10 @@ class PixelCatController(
     private val clockMs: () -> Long = { System.nanoTime() / 1_000_000L },
 ) {
     var pose by mutableStateOf(PixelCatPose.IDLE)
+        private set
+    var speechText by mutableStateOf<String?>(null)
+        private set
+    var assetVariant by mutableStateOf(0)
         private set
 
     private var playing = false
@@ -59,6 +63,95 @@ class PixelCatController(
     private var nextProgressWalkMs = Long.MAX_VALUE
     private var progressWalkUntilMs = 0L
     private var petCount = 0
+    private var napRequested = false
+    private var speechUntilMs = 0L
+    private var activePriority = 0
+    private var nextRareEventMs = clockMs() + FIRST_RARE_EVENT_DELAY_MS
+    private var nightMode = false
+    private var pendingPetPose: PixelCatPose? = null
+    private var pendingPetAtMs = 0L
+
+    fun setNightMode(isNight: Boolean) {
+        nightMode = isNight
+        if (isNight && !playing && !playerOpen && pose != PixelCatPose.SLEEP) {
+            react(PixelCatPose.MIDNIGHT, "The stars are out. Shhh…", 2_800L, priority = 35)
+        }
+    }
+
+    /** Priority: direct touch 100, critical feedback 90, celebration 80, playback 60, ambient 40. */
+    fun react(
+        nextPose: PixelCatPose,
+        message: String,
+        durationMs: Long = 2_400L,
+        priority: Int = 60,
+    ) {
+        val now = clockMs()
+        if (transientPoseUntilMs > now && priority < activePriority) {
+            poseAfterTransient = basePose()
+            scheduleNextBlink(transientPoseUntilMs)
+            return
+        }
+        napRequested = false
+        lastActivityMs = now
+        scheduleNextBlink(now + durationMs)
+        stopProgressWalk(now)
+        speechText = message.take(72)
+        speechUntilMs = now + durationMs
+        activePriority = priority
+        startTransient(nextPose, durationMs, basePose(), now)
+    }
+
+    fun onTrackChanged(title: String?) {
+        val cleanTitle = title?.trim()?.takeIf { it.isNotEmpty() }?.take(34)
+        react(PixelCatPose.CURIOUS, cleanTitle?.let { "What's this one? $it" } ?: "A new track!", priority = 55)
+    }
+
+    fun onFavouriteToggled(favourite: Boolean) {
+        react(
+            if (favourite) PixelCatPose.SURPRISED else PixelCatPose.IDLE,
+            if (favourite) "Added to your favourites!" else "Removed from favourites.",
+            durationMs = 2_200L,
+            priority = 80,
+        )
+    }
+
+    fun onQueueUpdated(playingNext: Boolean = false) {
+        react(
+            PixelCatPose.ALERT,
+            if (playingNext) "Coming up next!" else "Added to your queue!",
+            priority = 65,
+        )
+    }
+
+    fun onPlaybackError() {
+        react(PixelCatPose.SURPRISED, "That didn't work. Try another track?", 3_000L, priority = 95)
+    }
+
+    fun onPlaylistCreated(name: String?) {
+        val label = name?.trim()?.take(28)?.takeIf { it.isNotEmpty() }
+        react(PixelCatPose.PAW_WAVE, label?.let { "Your playlist '$it' is ready!" } ?: "Playlist created!", priority = 80)
+    }
+
+    fun onScreenChanged(screen: String) {
+        val message = when (screen.lowercase()) {
+            "home" -> "Back home!"
+            "explore" -> "Let's find something new."
+            "search" -> "Who are we looking for?"
+            "library" -> "Your music, right here."
+            else -> return
+        }
+        react(PixelCatPose.CURIOUS, message, durationMs = 1_800L, priority = 40)
+    }
+
+    fun onTouchAt(horizontalFraction: Float) {
+        val now = clockMs()
+        val sidePose = if (horizontalFraction < 0.5f) PixelCatPose.LOOK_LEFT else PixelCatPose.LOOK_RIGHT
+        val emote = PET_EMOTES[petCount % PET_EMOTES.size]
+        petCount += 1
+        pendingPetPose = emote
+        pendingPetAtMs = now + LOOK_TOUCH_DURATION_MS
+        react(sidePose, "Boop!", LOOK_TOUCH_DURATION_MS, priority = 100)
+    }
 
     /** Target position on the seek bar; Compose animates between targets at display rate. */
     var progressPosition by mutableStateOf(0.5f)
@@ -74,7 +167,9 @@ class PixelCatController(
         lastActivityMs = now
         scheduleNextBlink(now)
         stopProgressWalk(now)
-        if (pose == PixelCatPose.SLEEP || pose == PixelCatPose.YAWN) {
+        val wasNapping = napRequested || pose == PixelCatPose.SLEEP || pose == PixelCatPose.YAWN
+        napRequested = false
+        if (wasNapping) {
             startTransient(PixelCatPose.WAKE, WAKE_DURATION_MS, basePose(), now)
         } else {
             pose = basePose()
@@ -87,17 +182,23 @@ class PixelCatController(
         playing = isPlaying
         val now = clockMs()
         lastActivityMs = now
+        napRequested = false
         // A long idle period before playback must not trigger an immediate wag
         // the instant the listener presses Play.
         lastTailWagMs = now
         scheduleNextBlink(now)
-        transientPoseUntilMs = 0L
-        pose = basePose()
+        react(
+            if (isPlaying) PixelCatPose.LISTEN else PixelCatPose.IDLE,
+            if (isPlaying) "Let's listen." else "Taking a little break.",
+            durationMs = 1_900L,
+            priority = 60,
+        )
     }
 
     fun onPlayerVisibilityChanged(isOpen: Boolean) {
         if (playerOpen == isOpen) return
         playerOpen = isOpen
+        napRequested = false
         val now = clockMs()
         lastActivityMs = now
         scheduleNextBlink(now)
@@ -132,6 +233,7 @@ class PixelCatController(
     /** Petting is intentionally bound only to the resting navigation-bar sprite. */
     fun onPet() {
         val now = clockMs()
+        napRequested = false
         lastActivityMs = now
         scheduleNextBlink(now)
         stopProgressWalk(now)
@@ -140,16 +242,71 @@ class PixelCatController(
         val emote = PET_EMOTES[petCount % PET_EMOTES.size]
         petCount += 1
         val duration = if (emote == PixelCatPose.MUSIC_DANCE) DANCE_DURATION_MS else PET_EMOTE_DURATION_MS
+        if (emote == PixelCatPose.MUSIC_DANCE) scheduleNextBlink(now + duration)
+        speechText = listOf("Hehe!", "That tickles!", "Hey!", "More pets?")[petCount % 4]
+        speechUntilMs = now + duration
+        activePriority = 100
         startTransient(emote, duration, basePose(), now)
+    }
+
+    /** Double-tapping asks the companion to dance, independent of playback state. */
+    fun onDoublePet() {
+        val now = clockMs()
+        napRequested = false
+        lastActivityMs = now
+        scheduleNextBlink(now + DANCE_DURATION_MS)
+        stopProgressWalk(now)
+        speechText = "Dance break!"
+        speechUntilMs = now + DANCE_DURATION_MS
+        activePriority = 100
+        startTransient(PixelCatPose.MUSIC_DANCE, DANCE_DURATION_MS, basePose(), now)
+    }
+
+    /** Long-press toggles a deliberate nap; any later interaction wakes the cat. */
+    fun onNapToggle() {
+        if (napRequested || pose == PixelCatPose.SLEEP || pose == PixelCatPose.YAWN) {
+            onActivity()
+            return
+        }
+        val now = clockMs()
+        speechText = "Goodnight."
+        speechUntilMs = now + 1_800L
+        activePriority = 100
+        napRequested = true
+        lastActivityMs = now
+        scheduleNextBlink(now)
+        stopProgressWalk(now)
+        yawnStartedMs = now
+        transientPoseUntilMs = 0L
+        pose = PixelCatPose.YAWN
     }
 
     /** Called at a low frequency by the app host; only state transitions invalidate UI. */
     fun tick() {
         val now = clockMs()
+        if (speechUntilMs != 0L && now >= speechUntilMs) {
+            speechUntilMs = 0L
+            speechText = null
+            activePriority = 0
+        }
+        if (pendingPetPose != null && now >= pendingPetAtMs && transientPoseUntilMs <= now) {
+            val next = pendingPetPose!!
+            pendingPetPose = null
+            val duration = if (next == PixelCatPose.MUSIC_DANCE) DANCE_DURATION_MS else PET_EMOTE_DURATION_MS
+            speechText = listOf("Hehe!", "That tickles!", "Hey!", "More pets?")[petCount % 4]
+            speechUntilMs = now + duration
+            startTransient(next, duration, basePose(), now, priority = 100)
+        }
         if (transientPoseUntilMs != 0L && now >= transientPoseUntilMs) {
             transientPoseUntilMs = 0L
             pose = poseAfterTransient
         } else if (transientPoseUntilMs != 0L) {
+            return
+        }
+        if (napRequested) {
+            if (pose == PixelCatPose.YAWN && now - yawnStartedMs >= YAWN_DURATION_MS) {
+                pose = PixelCatPose.SLEEP
+            }
             return
         }
         if (playerOpen && (playing || now - lastActivityMs < IDLE_BEFORE_YAWN_MS)) {
@@ -183,6 +340,18 @@ class PixelCatController(
                 startTransient(PixelCatPose.BLINK, BLINK_DURATION_MS, basePose(), now)
             }
             return
+        }
+        if (pose != PixelCatPose.SLEEP && now >= nextRareEventMs && transientPoseUntilMs == 0L &&
+            now - lastActivityMs >= IDLE_BEFORE_YAWN_MS
+        ) {
+            nextRareEventMs = now + RARE_EVENT_INTERVAL_MS
+            when (emoteRoll().coerceIn(0, 99)) {
+                in 0..1 -> react(PixelCatPose.ZOOMIES, "ZOOMIES!!", 2_200L, priority = 30)
+                in 2..4 -> react(PixelCatPose.LOVE, "♡ You make Neko happy ♡", 2_400L, priority = 30)
+                5 -> react(PixelCatPose.MAIN_CHARACTER, "Main character moment.", 2_600L, priority = 30)
+                else -> Unit
+            }
+            if (transientPoseUntilMs > now) return
         }
         if (now - lastActivityMs < IDLE_BEFORE_YAWN_MS) {
             if (now >= nextBlinkMs) {
@@ -225,6 +394,9 @@ class PixelCatController(
         const val BLINK_DURATION_MS = 180L
         const val BLINK_BASE_INTERVAL_MS = 5_000L
         const val BLINK_INTERVAL_VARIANCE_MS = 4_000L
+        const val LOOK_TOUCH_DURATION_MS = 420L
+        const val FIRST_RARE_EVENT_DELAY_MS = 75_000L
+        const val RARE_EVENT_INTERVAL_MS = 90_000L
         val PET_EMOTES = listOf(
             PixelCatPose.BLEP,
             PixelCatPose.PAW_WAVE,
@@ -250,10 +422,13 @@ class PixelCatController(
         durationMs: Long,
         returnPose: PixelCatPose,
         now: Long,
+        priority: Int = activePriority,
     ) {
         this.pose = pose
+        assetVariant = emoteRoll().coerceAtLeast(0)
         poseAfterTransient = returnPose
         transientPoseUntilMs = now + durationMs
+        activePriority = priority
     }
 
     private fun scheduleNextBlink(now: Long) {
@@ -271,7 +446,7 @@ class PixelCatController(
 
 }
 
-/** Named poses in the first companion sprite sheet, in row-major order. */
+/** Discrete companion poses. Atlas coordinates remain as a fallback for older hosts. */
 enum class PixelCatPose(val column: Int, val row: Int) {
     IDLE(0, 0),
     BLINK(1, 0),
@@ -296,13 +471,54 @@ enum class PixelCatPose(val column: Int, val row: Int) {
     SIT_PROGRESS(0, 1),
     HOP(1, 3),
     WALKING(0, 0),
+    CURIOUS(2, 0),
+    LOOK_TOUCH(2, 0),
+    ZOOMIES(1, 3),
+    LOVE(3, 1),
+    MIDNIGHT(2, 2),
+    MAIN_CHARACTER(0, 2),
+}
+
+private val PixelCatPose.assetGroup: String
+    get() = when (this) {
+        PixelCatPose.IDLE, PixelCatPose.BLINK, PixelCatPose.LOOK_LEFT, PixelCatPose.LOOK_RIGHT,
+        PixelCatPose.SIT_PROGRESS, PixelCatPose.CURIOUS, PixelCatPose.LOOK_TOUCH -> "idle"
+        PixelCatPose.SURPRISED, PixelCatPose.IMPATIENT, PixelCatPose.SLEEPY, PixelCatPose.LOVE,
+        PixelCatPose.MIDNIGHT, PixelCatPose.MAIN_CHARACTER -> "emotions"
+        PixelCatPose.BREAD_MODE, PixelCatPose.PAW_WAVE, PixelCatPose.STRETCH, PixelCatPose.YAWN,
+        PixelCatPose.SLEEP, PixelCatPose.WAKE, PixelCatPose.HOP, PixelCatPose.ZOOMIES,
+        PixelCatPose.BLEP -> "interactions"
+        PixelCatPose.LISTEN, PixelCatPose.MUSIC_DANCE, PixelCatPose.TAIL_WAG -> "music"
+        PixelCatPose.ALERT, PixelCatPose.JUMP_PLAYER, PixelCatPose.WALKING -> "app"
+    }
+
+@Composable
+fun PixelCatSpeechBubble(
+    modifier: Modifier = Modifier,
+) {
+    val message = LocalPixelCatController.current?.speechText ?: return
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(14.dp),
+        color = MaterialTheme.colorScheme.surface,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        tonalElevation = 4.dp,
+        shadowElevation = 3.dp,
+    ) {
+        Text(
+            text = message,
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+            style = MaterialTheme.typography.labelMedium,
+            maxLines = 2,
+        )
+    }
 }
 
 /**
- * Draws exactly one 32px source cell from the 4x4 sprite sheet. BitmapPainter's
- * source rectangle avoids oversized child layouts and keeps the other frames
- * out of both drawing and hit testing. Nearest-neighbour sampling preserves
- * crisp pixel edges at the small on-screen sizes.
+ * Draws a single Neko pose. The character changes between supplied still poses
+ * rather than synthesizing continuous head turns or frame-by-frame motion.
+ * Pettable instances retain a 48dp hit target while keeping the visible sprite
+ * optically sized.
  */
 @Composable
 fun PixelCatSprite(
@@ -314,87 +530,65 @@ fun PixelCatSprite(
     val activeController = LocalPixelCatController.current
     val visiblePose = activeController?.pose ?: pose
     val catBitmap = LocalPixelCatBitmap.current
-    val framePainter = remember(catBitmap, visiblePose) {
-        catBitmap?.let {
-            BitmapPainter(
-                image = it,
-                srcOffset = IntOffset(visiblePose.column * SPRITE_FRAME_PX, visiblePose.row * SPRITE_FRAME_PX),
-                srcSize = IntSize(SPRITE_FRAME_PX, SPRITE_FRAME_PX),
+    val nekoAssets = LocalPixelCatBitmaps.current[visiblePose.assetGroup].orEmpty()
+    val nekoBitmap = nekoAssets.getOrNull((activeController?.assetVariant ?: 0) % nekoAssets.size.coerceAtLeast(1))
+    val framePainter = remember(catBitmap, nekoBitmap, visiblePose) {
+        when {
+            nekoBitmap != null -> BitmapPainter(
+                image = nekoBitmap,
+                filterQuality = FilterQuality.Medium,
+            )
+            catBitmap != null -> BitmapPainter(
+                image = catBitmap,
+                srcOffset = androidx.compose.ui.unit.IntOffset(
+                    visiblePose.column * SPRITE_FRAME_PX,
+                    visiblePose.row * SPRITE_FRAME_PX,
+                ),
+                srcSize = androidx.compose.ui.unit.IntSize(SPRITE_FRAME_PX, SPRITE_FRAME_PX),
                 filterQuality = FilterQuality.None,
             )
-        }
-    }
-    val jumpOffset by animateFloatAsState(
-        targetValue = when (visiblePose) {
-            PixelCatPose.JUMP_PLAYER -> -7f
-            PixelCatPose.HOP -> -3f
-            else -> 0f
-        },
-        animationSpec = tween(durationMillis = 180),
-        label = "pixelCatJumpOffset",
-    )
-    val jumpScale by animateFloatAsState(
-        targetValue = when (visiblePose) {
-            PixelCatPose.JUMP_PLAYER -> 1.10f
-            PixelCatPose.HOP -> 1.05f
-            else -> 1f
-        },
-        animationSpec = tween(durationMillis = 180),
-        label = "pixelCatJumpScale",
-    )
-    val danceRotation = remember { Animatable(0f) }
-    val walkCycle = remember { Animatable(0f) }
-    LaunchedEffect(visiblePose) {
-        danceRotation.snapTo(0f)
-        walkCycle.snapTo(0f)
-        when (visiblePose) {
-            PixelCatPose.MUSIC_DANCE, PixelCatPose.TAIL_WAG -> {
-                // A complete dance lasts for the controller's full 5.2s emote.
-                repeat(if (visiblePose == PixelCatPose.MUSIC_DANCE) 10 else 2) {
-                    danceRotation.animateTo(9f, tween(260))
-                    danceRotation.animateTo(-9f, tween(260))
-                }
-                danceRotation.animateTo(0f, tween(120))
-            }
-            PixelCatPose.WALKING -> walkCycle.animateTo(
-                targetValue = 1f,
-                animationSpec = tween(durationMillis = 2_600, easing = androidx.compose.animation.core.LinearEasing),
-            )
-            else -> Unit
+            else -> null
         }
     }
     Box(
         modifier = modifier
-            .offset(y = jumpOffset.dp)
-            .size(size)
-            .clipToBounds()
-            .graphicsLayer {
-                // Eight small alternating steps make the sideways travel read
-                // as a walk, rather than a sprite sliding across the seek bar.
-                val stride = sin(walkCycle.value * 16f * PI.toFloat())
-                val danceAmount = abs(danceRotation.value) / 9f
-                translationY = -((abs(stride) * 3.5f) + danceAmount * 2f).dp.toPx()
-                rotationZ = danceRotation.value + stride * 4.5f
-                scaleX = jumpScale * (1f + abs(stride) * 0.025f + danceAmount * 0.035f)
-                scaleY = jumpScale * (1f - abs(stride) * 0.035f - danceAmount * 0.025f)
-            }
+            .then(if (pettable) Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp) else Modifier.size(size))
             .then(
                 if (pettable && activeController != null) {
-                    Modifier.clickable { activeController.onPet() }
-                } else {
                     Modifier
-                },
+                        .semantics {
+                            onClick(label = "Pet Neko") {
+                                activeController.onPet()
+                                true
+                            }
+                            onLongClick(label = "Put Neko to sleep or wake it") {
+                                activeController.onNapToggle()
+                                true
+                            }
+                            role = Role.Button
+                        }
+                        .pointerInput(activeController) {
+                            detectTapGestures(
+                                onTap = { offset ->
+                                    activeController.onTouchAt((offset.x / this.size.width).coerceIn(0f, 1f))
+                                },
+                                onDoubleTap = { activeController.onDoublePet() },
+                                onLongPress = { activeController.onNapToggle() },
+                            )
+                        }
+                } else Modifier
             ),
+        contentAlignment = androidx.compose.ui.Alignment.Center,
     ) {
         if (framePainter != null) {
             Image(
                 painter = framePainter,
                 contentDescription = null,
-                contentScale = ContentScale.FillBounds,
-                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Fit,
+                modifier = Modifier.size(size),
             )
         }
     }
 }
 
-private const val SPRITE_FRAME_PX = 32
+private const val SPRITE_FRAME_PX = 64

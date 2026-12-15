@@ -109,7 +109,8 @@ import androidx.compose.material3.TextButton
 import com.music.audify.ui.components.rememberElasticRefreshState
 import com.music.audify.ui.components.LocalPixelCatCompanionEnabled
 import com.music.audify.ui.components.LocalPixelCatController
-import com.music.audify.ui.components.LocalPixelCatBitmap
+import com.music.audify.ui.components.PixelCatSpeechBubble
+import com.music.audify.ui.components.LocalPixelCatBitmaps
 import com.music.audify.ui.components.PixelCatController
 import com.music.audify.ui.components.PixelCatPose
 import com.music.audify.ui.components.PixelCatSprite
@@ -583,9 +584,103 @@ class MainActivity : AppCompatActivity() {
             val customThemePacks by AppSettings.customThemePacks.collectAsStateWithLifecycle()
             val themeBackgroundUri by AppSettings.themeBackgroundUri.collectAsStateWithLifecycle()
             val backgroundStyle by AppSettings.backgroundStyle.collectAsStateWithLifecycle()
-            val catCompanionPainter = remember {
-                BitmapFactory.decodeResource(resources, R.drawable.cat_companion_sheet)
-                    ?.asImageBitmap()
+            val nekoPoseBitmaps = remember {
+                listOf(
+                    "idle" to R.drawable.neko_pose_s02_pose_01,
+                    "idle" to R.drawable.neko_pose_s02_pose_02,
+                    "idle" to R.drawable.neko_pose_s02_pose_03,
+                    "idle" to R.drawable.neko_pose_s02_pose_04,
+                    "idle" to R.drawable.neko_pose_s02_pose_05,
+                    "idle" to R.drawable.neko_pose_s02_pose_06,
+                    "idle" to R.drawable.neko_pose_s03_pose_01,
+                    "idle" to R.drawable.neko_pose_s03_pose_02,
+                    "idle" to R.drawable.neko_pose_s03_pose_03,
+                    "idle" to R.drawable.neko_pose_s03_pose_04,
+                    "idle" to R.drawable.neko_pose_s03_pose_05,
+                    "idle" to R.drawable.neko_pose_s03_pose_06,
+                    "idle" to R.drawable.neko_pose_s04_pose_01,
+                    "idle" to R.drawable.neko_pose_s04_pose_02,
+                    "idle" to R.drawable.neko_pose_s04_pose_03,
+                    "idle" to R.drawable.neko_pose_s04_pose_04,
+                    "idle" to R.drawable.neko_pose_s04_pose_05,
+                    "idle" to R.drawable.neko_pose_s04_pose_06,
+                    "emotions" to R.drawable.neko_pose_s05_pose_01,
+                    "emotions" to R.drawable.neko_pose_s05_pose_02,
+                    "emotions" to R.drawable.neko_pose_s05_pose_03,
+                    "emotions" to R.drawable.neko_pose_s05_pose_04,
+                    "emotions" to R.drawable.neko_pose_s05_pose_05,
+                    "emotions" to R.drawable.neko_pose_s05_pose_06,
+                    "emotions" to R.drawable.neko_pose_s07_pose_01,
+                    "emotions" to R.drawable.neko_pose_s07_pose_02,
+                    "emotions" to R.drawable.neko_pose_s07_pose_03,
+                    "emotions" to R.drawable.neko_pose_s07_pose_04,
+                    "emotions" to R.drawable.neko_pose_s07_pose_05,
+                    "emotions" to R.drawable.neko_pose_s07_pose_06,
+                    "emotions" to R.drawable.neko_pose_s09_pose_01,
+                    "emotions" to R.drawable.neko_pose_s09_pose_02,
+                    "emotions" to R.drawable.neko_pose_s09_pose_03,
+                    "emotions" to R.drawable.neko_pose_s09_pose_04,
+                    "emotions" to R.drawable.neko_pose_s09_pose_05,
+                    "emotions" to R.drawable.neko_pose_s09_pose_06,
+                    "emotions" to R.drawable.neko_pose_s18_pose_01,
+                    "emotions" to R.drawable.neko_pose_s18_pose_02,
+                    "emotions" to R.drawable.neko_pose_s18_pose_03,
+                    "emotions" to R.drawable.neko_pose_s18_pose_04,
+                    "emotions" to R.drawable.neko_pose_s18_pose_05,
+                    "emotions" to R.drawable.neko_pose_s18_pose_06,
+                    "interactions" to R.drawable.neko_pose_s06_pose_01,
+                    "interactions" to R.drawable.neko_pose_s06_pose_02,
+                    "interactions" to R.drawable.neko_pose_s06_pose_03,
+                    "interactions" to R.drawable.neko_pose_s06_pose_04,
+                    "interactions" to R.drawable.neko_pose_s06_pose_05,
+                    "interactions" to R.drawable.neko_pose_s06_pose_06,
+                    "interactions" to R.drawable.neko_pose_s08_pose_01,
+                    "interactions" to R.drawable.neko_pose_s08_pose_02,
+                    "interactions" to R.drawable.neko_pose_s08_pose_03,
+                    "interactions" to R.drawable.neko_pose_s08_pose_04,
+                    "interactions" to R.drawable.neko_pose_s08_pose_05,
+                    "interactions" to R.drawable.neko_pose_s08_pose_06,
+                    "interactions" to R.drawable.neko_pose_s15_pose_01,
+                    "interactions" to R.drawable.neko_pose_s15_pose_02,
+                    "interactions" to R.drawable.neko_pose_s15_pose_03,
+                    "interactions" to R.drawable.neko_pose_s15_pose_04,
+                    "interactions" to R.drawable.neko_pose_s15_pose_05,
+                    "interactions" to R.drawable.neko_pose_s15_pose_06,
+                    "music" to R.drawable.neko_pose_s10_pose_01,
+                    "music" to R.drawable.neko_pose_s10_pose_02,
+                    "music" to R.drawable.neko_pose_s10_pose_03,
+                    "music" to R.drawable.neko_pose_s10_pose_04,
+                    "music" to R.drawable.neko_pose_s10_pose_05,
+                    "music" to R.drawable.neko_pose_s10_pose_06,
+                    "music" to R.drawable.neko_pose_s11_pose_01,
+                    "music" to R.drawable.neko_pose_s11_pose_02,
+                    "music" to R.drawable.neko_pose_s11_pose_03,
+                    "music" to R.drawable.neko_pose_s11_pose_04,
+                    "music" to R.drawable.neko_pose_s11_pose_05,
+                    "music" to R.drawable.neko_pose_s11_pose_06,
+                    "music" to R.drawable.neko_pose_s12_pose_01,
+                    "music" to R.drawable.neko_pose_s12_pose_02,
+                    "music" to R.drawable.neko_pose_s12_pose_03,
+                    "music" to R.drawable.neko_pose_s12_pose_04,
+                    "music" to R.drawable.neko_pose_s12_pose_05,
+                    "music" to R.drawable.neko_pose_s12_pose_06,
+                    "app" to R.drawable.neko_pose_s13_pose_01,
+                    "app" to R.drawable.neko_pose_s13_pose_02,
+                    "app" to R.drawable.neko_pose_s13_pose_03,
+                    "app" to R.drawable.neko_pose_s13_pose_04,
+                    "app" to R.drawable.neko_pose_s13_pose_05,
+                    "app" to R.drawable.neko_pose_s13_pose_06,
+                    "app" to R.drawable.neko_pose_s14_pose_01,
+                    "app" to R.drawable.neko_pose_s14_pose_02,
+                    "app" to R.drawable.neko_pose_s14_pose_03,
+                    "app" to R.drawable.neko_pose_s14_pose_04,
+                    "app" to R.drawable.neko_pose_s14_pose_05,
+                    "app" to R.drawable.neko_pose_s14_pose_06,
+                ).mapNotNull { (category, resourceId) ->
+                    BitmapFactory.decodeResource(resources, resourceId)
+                        ?.asImageBitmap()
+                        ?.let { category to it }
+                }.groupBy({ it.first }, { it.second })
             }
             val selectedThemePack = remember(selectedThemePackId, customThemePacks) {
                 ThemePacks.resolve(selectedThemePackId, customThemePacks)
@@ -640,7 +735,7 @@ class MainActivity : AppCompatActivity() {
                 val appBackdrop = rememberLayerBackdrop(onDraw = paintBackdrop)
                 CompositionLocalProvider(
                     LocalOverscrollFactory provides iosOverscrollFactory,
-                    LocalPixelCatBitmap provides catCompanionPainter,
+                    LocalPixelCatBitmaps provides nekoPoseBitmaps,
                     LocalLiquidGlassEnabled provides liquidGlassEnabled,
                     LocalSegmentedControlStyle provides AppSegmentedControlStyle,
                     LocalShareIcon provides SfIcons.Share,
@@ -868,6 +963,10 @@ private fun AudifyApp(
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     val catCompanionEnabled by AppSettings.catCompanionEnabled.collectAsStateWithLifecycle()
     val catController = remember { PixelCatController() }
+    LaunchedEffect(Unit) {
+        val localHour = java.time.LocalTime.now().hour
+        catController.setNightMode(localHour in 0..4)
+    }
     var showCatCompanionIntro by remember { mutableStateOf(false) }
     LaunchedEffect(catCompanionEnabled, onboardingVisible) {
         if (!catCompanionEnabled) {
@@ -882,6 +981,14 @@ private fun AudifyApp(
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
     LaunchedEffect(selectedTab) {
         catController.onActivity()
+        catController.onScreenChanged(
+            when (selectedTab) {
+                TAB_HOME -> "home"
+                TAB_EXPLORE -> "explore"
+                TAB_SEARCH -> "search"
+                else -> "library"
+            },
+        )
         if (selectedTab == TAB_EXPLORE || selectedTab == TAB_SEARCH) viewModel.onExploreShown()
     }
     var showNowPlaying by remember { mutableStateOf(false) }
@@ -1235,7 +1342,9 @@ private fun AudifyApp(
         }
     }
     val toggleLikeOf: (Song) -> Unit = { song ->
+        val becomingFavourite = likeStatusOf(song) != LikeStatus.LIKE
         if (song.localUri != null) OfflinePlaylists.toggleLike(song) else viewModel.toggleLike(song.videoId)
+        catController.onFavouriteToggled(becomingFavourite)
     }
     val pinnedToOriginal by OriginalVersion.pinned.collectAsStateWithLifecycle()
     val qualityUpgradesInFlight by NerdStats.racingLossless.collectAsStateWithLifecycle()
@@ -1326,6 +1435,17 @@ private fun AudifyApp(
     val player = rememberPlayerState(controller)
     LaunchedEffect(player.isPlaying) {
         catController.onPlaybackChanged(player.isPlaying)
+    }
+    var observedNekoTrackId by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(player.song?.videoId) {
+        val trackId = player.song?.videoId ?: return@LaunchedEffect
+        if (observedNekoTrackId != null && observedNekoTrackId != trackId) {
+            catController.onTrackChanged(player.song?.title)
+        }
+        observedNekoTrackId = trackId
+    }
+    LaunchedEffect(player.error) {
+        if (player.error != null) catController.onPlaybackError()
     }
     val panelArtUrl = com.music.audify.ui.components.rememberRemoteArtworkUrl(player.song)
     val panelArtColor = com.music.audify.ui.theme.rememberArtworkPanelColor(panelArtUrl)
@@ -1925,6 +2045,7 @@ private fun AudifyApp(
                 ).asQueueEntry(QueueTier.USER_QUEUE)
                 it.addMediaItem(at, queued.toMediaItem())
                 showQueueNotice(songAddedToQueueMessage)
+                catController.onQueueUpdated()
             }
         }
     }
@@ -1955,6 +2076,7 @@ private fun AudifyApp(
                 ).asQueueEntry(QueueTier.USER_QUEUE)
                 it.addMediaItem(at, queued.toMediaItem())
                 showQueueNotice(songWillPlayNextMessage)
+                catController.onQueueUpdated(playingNext = true)
             }
         }
     }
@@ -4517,11 +4639,14 @@ private fun AudifyApp(
                         )
                     }
                     if (catCompanionEnabled && !playerPanelOpen) {
+                        PixelCatSpeechBubble(
+                            modifier = Modifier.align(Alignment.TopCenter).offset(y = (-64).dp),
+                        )
                         PixelCatSprite(
                             pose = if (player.isPlaying) PixelCatPose.LISTEN else PixelCatPose.IDLE,
-                            size = 34.dp,
+                            size = 38.dp,
                             modifier = if (player.isPlaying) {
-                                Modifier.align(Alignment.TopCenter).offset(y = (-17).dp)
+                                Modifier.align(Alignment.TopCenter).offset(y = (-19).dp)
                             } else {
                                 Modifier.align(Alignment.BottomCenter).offset(y = (-17).dp)
                             },
@@ -5212,6 +5337,7 @@ private fun AudifyApp(
                                 Toast.makeText(context, failure.message ?: "Could not create playlist", Toast.LENGTH_LONG).show()
                             },
                             onCreated = { created ->
+                                catController.onPlaylistCreated(created.title)
                                 if (created.playlistId.startsWith("sp_local_")) {
                                     Toast.makeText(context, "Playlist saved on this device. Sign in to sync it to YouTube Music.", Toast.LENGTH_LONG).show()
                                 } else {
@@ -6234,10 +6360,10 @@ private fun PixelCatWelcomeDialog(onDismiss: () -> Unit) {
                 modifier = Modifier.fillMaxWidth().padding(24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Box(Modifier.fillMaxWidth().height(72.dp).clipToBounds()) {
+                Box(Modifier.fillMaxWidth().height(80.dp).clipToBounds()) {
                     PixelCatSprite(
                         pose = PixelCatPose.PAW_WAVE,
-                        size = 56.dp,
+                        size = 64.dp,
                         modifier = Modifier.align(Alignment.CenterEnd).graphicsLayer {
                             translationX = catSlide
                             alpha = 1f - (catSlide / 104f)

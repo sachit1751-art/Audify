@@ -126,6 +126,7 @@ import com.music.audify.ui.components.LocalPixelCatController
 import com.music.audify.ui.components.PixelCatPose
 import com.music.audify.ui.components.PixelCatSprite
 import com.music.audify.ui.components.PixelCatController
+import com.music.audify.ui.components.PixelCatSpeechBubble
 import com.music.audify.ui.graphics.fadingEdges
 import com.music.audify.ui.haptics.Haptic
 import com.music.audify.ui.haptics.rememberHaptics
@@ -290,19 +291,22 @@ internal fun PlayerScrubber(
             )
             if (catCompanionEnabled) {
                 CompositionLocalProvider(LocalPixelCatController provides catController) {
+                    PixelCatSpeechBubble(
+                        modifier = Modifier.align(Alignment.TopCenter).offset(y = (-58).dp),
+                    )
                     PixelCatSprite(
                         pose = PixelCatPose.LISTEN,
-                        size = 38.dp,
+                        size = 42.dp,
                         modifier = Modifier
                             .align(Alignment.TopStart)
                             // Read the Animatable during placement, not composition:
                             // each animation frame moves only this sprite, without
                             // recomposing or remeasuring the seek bar and its labels.
                             .offset {
-                                val catWidthPx = with(density) { 38.dp.roundToPx() }
+                                val catWidthPx = with(density) { 42.dp.roundToPx() }
                                 val x = (scrubberWidthPx * catProgressPosition.value).roundToInt() -
                                     catWidthPx / 2
-                                val y = with(density) { (-16).dp.roundToPx() }
+                                val y = with(density) { (-18).dp.roundToPx() }
                                 IntOffset(x, y)
                             },
                         pettable = true,

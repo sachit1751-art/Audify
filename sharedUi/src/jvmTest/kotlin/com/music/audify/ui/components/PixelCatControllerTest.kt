@@ -208,6 +208,53 @@ class PixelCatControllerTest {
     }
 
     @Test
+    fun doubleTapStartsAFullDanceAndReturnsToTheCurrentBasePose() {
+        var now = 1L
+        val cat = PixelCatController(clockMs = { now }, emoteRoll = { 0 })
+        cat.onPlaybackChanged(true)
+
+        cat.onDoublePet()
+        assertEquals(PixelCatPose.MUSIC_DANCE, cat.pose)
+        now += 5_199L
+        cat.tick()
+        assertEquals(PixelCatPose.MUSIC_DANCE, cat.pose)
+        now += 1L
+        cat.tick()
+        assertEquals(PixelCatPose.LISTEN, cat.pose)
+    }
+
+    @Test
+    fun longPressNapsTheCatAndNextTapWakesIt() {
+        var now = 1L
+        val cat = PixelCatController(clockMs = { now }, emoteRoll = { 0 })
+
+        cat.onNapToggle()
+        assertEquals(PixelCatPose.YAWN, cat.pose)
+        now += 1_400L
+        cat.tick()
+        assertEquals(PixelCatPose.SLEEP, cat.pose)
+
+        cat.onPet()
+        assertEquals(PixelCatPose.BLEP, cat.pose)
+        now += 1_200L
+        cat.tick()
+        assertEquals(PixelCatPose.IDLE, cat.pose)
+    }
+
+    @Test
+    fun longPressOnSleepingCatWakesIt() {
+        var now = 1L
+        val cat = PixelCatController(clockMs = { now }, emoteRoll = { 0 })
+        cat.onNapToggle()
+        now += 1_400L
+        cat.tick()
+        assertEquals(PixelCatPose.SLEEP, cat.pose)
+
+        cat.onNapToggle()
+        assertEquals(PixelCatPose.WAKE, cat.pose)
+    }
+
+    @Test
     fun progressBarCompanionWalksAndRestsAtDifferentPositions() {
         var now = 0L
         val cat = PixelCatController(
@@ -253,6 +300,101 @@ class PixelCatControllerTest {
         cat.tick()
         assertEquals(0.37f, cat.progressPosition)
         assertNotEquals(PixelCatPose.WALKING, cat.pose)
+    }
+
+    @Test
+    fun playbackAndTrackEventsProduceContextualReactions() {
+        var now = 1L
+        val cat = PixelCatController(clockMs = { now }, emoteRoll = { 0 })
+
+        cat.onPlaybackChanged(true)
+        assertEquals("Let's listen.", cat.speechText)
+        assertEquals(PixelCatPose.LISTEN, cat.pose)
+
+        now += 2_000L
+        cat.tick()
+        cat.onTrackChanged("Midnight City")
+        assertEquals(PixelCatPose.CURIOUS, cat.pose)
+        assertEquals("What's this one? Midnight City", cat.speechText)
+    }
+
+    @Test
+    fun directPetInteractionOutranksAmbientPlaybackReaction() {
+        var now = 1L
+        val cat = PixelCatController(clockMs = { now }, emoteRoll = { 0 })
+
+        cat.onDoublePet()
+        assertEquals("Dance break!", cat.speechText)
+        cat.onPlaybackChanged(true)
+
+        assertEquals(PixelCatPose.MUSIC_DANCE, cat.pose)
+        assertEquals("Dance break!", cat.speechText)
+    }
+
+    @Test
+    fun favouriteAndQueueEventsShowShortContextualMessages() {
+        var now = 1L
+        val cat = PixelCatController(clockMs = { now }, emoteRoll = { 0 })
+
+        cat.onFavouriteToggled(true)
+        assertEquals("Added to your favourites!", cat.speechText)
+        now += 2_300L
+        cat.tick()
+        cat.onQueueUpdated(playingNext = true)
+        assertEquals("Coming up next!", cat.speechText)
+        assertEquals(PixelCatPose.ALERT, cat.pose)
+    }
+
+    @Test
+    fun speechBubbleExpiresWithoutChangingPlaybackState() {
+        var now = 1L
+        val cat = PixelCatController(clockMs = { now }, emoteRoll = { 0 })
+        cat.onPlaybackChanged(true)
+
+        now += 1_900L
+        cat.tick()
+
+        assertEquals(null, cat.speechText)
+        assertEquals(PixelCatPose.LISTEN, cat.pose)
+    }
+
+    @Test
+    fun touchLooksTowardFingerThenPlaysPetEmote() {
+        var now = 1L
+        val cat = PixelCatController(clockMs = { now }, emoteRoll = { 0 })
+
+        cat.onTouchAt(0.9f)
+        assertEquals(PixelCatPose.LOOK_RIGHT, cat.pose)
+        assertEquals("Boop!", cat.speechText)
+
+        now += 450L
+        cat.tick()
+        assertEquals(PixelCatPose.BLEP, cat.pose)
+        assertEquals("That tickles!", cat.speechText)
+    }
+
+    @Test
+    fun playbackChangeUpdatesReturnPoseWithoutInterruptingPetEmote() {
+        var now = 1L
+        val cat = PixelCatController(clockMs = { now }, emoteRoll = { 0 })
+
+        cat.onDoublePet()
+        cat.onPlaybackChanged(true)
+        now += 5_300L
+        cat.tick()
+
+        assertEquals(PixelCatPose.LISTEN, cat.pose)
+    }
+
+    @Test
+    fun nighttimeModeUsesTheDedicatedSleepyPose() {
+        var now = 1L
+        val cat = PixelCatController(clockMs = { now }, emoteRoll = { 0 })
+
+        cat.setNightMode(true)
+
+        assertEquals(PixelCatPose.MIDNIGHT, cat.pose)
+        assertEquals("The stars are out. Shhh…", cat.speechText)
     }
 
     @Test
