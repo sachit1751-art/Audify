@@ -3074,6 +3074,7 @@ private fun AudifyApp(
                                     SmartPlaylistsScreen(
                                         contentPadding = listPadding,
                                         initialShowEditor = true,
+                                        onDismissScreen = { navigator.pop() },
                                     )
                                 } else if (pageRoute == AppRoute.Moods) {
                                     MoodGridPage(

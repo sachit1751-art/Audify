@@ -53,7 +53,7 @@ class CacheCleanupWorker(
     override suspend fun doWork(): Result {
         if (!AppSettings.automaticCacheCleanup.value) return Result.success()
         return try {
-            val ageMs = TimeUnit.DAYS.toMillis(30)
+            val ageMs = TimeUnit.DAYS.toMillis(AppSettings.automaticCacheCleanupAgeDays.value.toLong())
             if (ageMs <= 0L) return Result.success()
             // The canvas cache is opened during Application startup. AudioCache
             // is deliberately lazy; cleanup skips it until playback has opened it.

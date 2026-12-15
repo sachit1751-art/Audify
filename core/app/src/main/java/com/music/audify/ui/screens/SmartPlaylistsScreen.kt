@@ -141,6 +141,7 @@ fun rememberSmartPlaylistShelfItems(): List<ShelfItem> {
 fun SmartPlaylistsScreen(
     contentPadding: PaddingValues,
     onOpenPlaylist: (String) -> Unit = {},
+    onDismissScreen: () -> Unit = {},
     initialPlaylistId: String? = null,
     initialShowEditor: Boolean = false,
 ) {
@@ -198,24 +199,18 @@ fun SmartPlaylistsScreen(
             bottom = contentPadding.calculateBottomPadding() + 28.dp,
         ),
     ) {
-        item(key = "title") {
+        if (!initialShowEditor) item(key = "title") {
             SettingsPageTitle("Smart Playlists")
         }
-        item(key = "intro") {
+        if (!initialShowEditor) item(key = "intro") {
             Text(
                 "Playlists update as your library changes. Rules are stored on this device.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 4.dp),
             )
-            Text(
-                "AI suggestions are added only to playlists with Personalize enabled. Configure the provider in Settings → AI Hub.",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 4.dp),
-            )
         }
-        item(key = "actions") {
+        if (!initialShowEditor) item(key = "actions") {
             Row(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -236,7 +231,7 @@ fun SmartPlaylistsScreen(
                 }
             }
         }
-        item(key = "counts") {
+        if (!initialShowEditor) item(key = "counts") {
             Text(
                 "${definitions.size} playlists  \u00B7  ${candidates.size} tracks in library",
                 style = MaterialTheme.typography.labelSmall,
@@ -244,9 +239,9 @@ fun SmartPlaylistsScreen(
                 modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 2.dp),
             )
         }
-        if (loadingLibrary && definitions.isEmpty()) {
+        if (!initialShowEditor && loadingLibrary && definitions.isEmpty()) {
             settingsRowsSkeleton(rows = 3, keyPrefix = "skeleton:smart-playlist")
-        } else if (definitions.isEmpty()) {
+        } else if (!initialShowEditor && definitions.isEmpty()) {
             item(key = "empty") {
                 SettingsGroup(
                     header = "Your playlists",
@@ -266,7 +261,7 @@ fun SmartPlaylistsScreen(
                     )
                 }
             }
-        } else {
+        } else if (!initialShowEditor) {
             item(key = "list") {
                 Column(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
@@ -294,10 +289,14 @@ fun SmartPlaylistsScreen(
         SmartPlaylistEditorSheet(
             initial = editing,
             candidates = candidates,
-            onDismiss = { showEditor = false },
+            onDismiss = {
+                showEditor = false
+                if (initialShowEditor) onDismissScreen()
+            },
             onSave = { definition ->
                 SmartPlaylistStore.save(definition)
                 showEditor = false
+                if (initialShowEditor) onDismissScreen()
             },
         )
     }
@@ -487,11 +486,6 @@ private fun SmartPlaylistEditorSheet(
                         style = MaterialTheme.typography.titleLarge,
                         color = MaterialTheme.colorScheme.onBackground,
                     )
-                    Text(
-                        "Saved on this device \u00B7 updates as your library changes",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
                 }
             }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -521,58 +515,39 @@ private fun SmartPlaylistEditorSheet(
                         val current = draft()
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             PresetChip(
-                                preset = SmartPlaylistPreset.LIKED,
-                                selected = current.matchesPreset(SmartPlaylistPreset.LIKED),
-                                onClick = { applyPreset(SmartPlaylistPreset.LIKED) },
-                                modifier = Modifier.weight(1f),
-                            )
-                            PresetChip(
                                 preset = SmartPlaylistPreset.RECENT,
                                 selected = current.matchesPreset(SmartPlaylistPreset.RECENT),
                                 onClick = { applyPreset(SmartPlaylistPreset.RECENT) },
                                 modifier = Modifier.weight(1f),
                             )
-                        }
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             PresetChip(
                                 preset = SmartPlaylistPreset.REDISCOVER,
                                 selected = current.matchesPreset(SmartPlaylistPreset.REDISCOVER),
                                 onClick = { applyPreset(SmartPlaylistPreset.REDISCOVER) },
                                 modifier = Modifier.weight(1f),
                             )
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             PresetChip(
                                 preset = SmartPlaylistPreset.NEW,
                                 selected = current.matchesPreset(SmartPlaylistPreset.NEW),
                                 onClick = { applyPreset(SmartPlaylistPreset.NEW) },
                                 modifier = Modifier.weight(1f),
                             )
-                        }
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             PresetChip(
                                 preset = SmartPlaylistPreset.TOP,
                                 selected = current.matchesPreset(SmartPlaylistPreset.TOP),
                                 onClick = { applyPreset(SmartPlaylistPreset.TOP) },
                                 modifier = Modifier.weight(1f),
                             )
-                            PresetChip(
-                                preset = SmartPlaylistPreset.DAILY_MIX,
-                                selected = current.matchesPreset(SmartPlaylistPreset.DAILY_MIX),
-                                onClick = { applyPreset(SmartPlaylistPreset.DAILY_MIX) },
-                                modifier = Modifier.weight(1f),
-                            )
                         }
+                        PresetChip(
+                            preset = SmartPlaylistPreset.DAILY_MIX,
+                            selected = current.matchesPreset(SmartPlaylistPreset.DAILY_MIX),
+                            onClick = { applyPreset(SmartPlaylistPreset.DAILY_MIX) },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
                     }
-                }
-
-                SettingsGroup(
-                    header = "Discovery",
-                    footer = "Personalized playlists combine your listening patterns, liked tracks and similar music. When AI discovery is enabled in AI Hub, verified AI picks are included too.",
-                ) {
-                    SettingsSubRow(
-                        title = "Personalize this playlist",
-                        checked = personalized,
-                        onCheckedChange = { personalized = it; error = null },
-                    )
                 }
 
                 SettingsGroup(header = "Filters", footer = "Leave a number blank to ignore that rule.") {

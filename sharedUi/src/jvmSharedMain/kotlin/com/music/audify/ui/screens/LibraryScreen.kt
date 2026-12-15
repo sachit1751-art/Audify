@@ -259,6 +259,7 @@ fun LibraryScreen(
                             message = stringResource(Res.string.library_sign_in_description),
                             actionLabel = stringResource(Res.string.sign_in),
                             onAction = onSignIn,
+                            containerColor = Color.Transparent,
                         )
                     }
                 }
@@ -558,9 +559,17 @@ private fun SmartPlaylistShelf(
         onItemClick = onItemClick,
         onItemLongPress = onItemLongPress,
         onShowAll = onShowAll,
-        headerAction = {
-            TextButton(onClick = onCreate) { Text("Create") }
-        },
+        leadingCards = listOf(
+            { modifier ->
+                NewShelfCard(
+                    icon = AudifyIcons.StarFilled,
+                    label = "Create Smart Playlist",
+                    subtitle = "Build a local, rule-based mix",
+                    onClick = onCreate,
+                    modifier = modifier,
+                )
+            }
+        ),
     )
 }
 

@@ -48,7 +48,6 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -314,11 +313,11 @@ fun AddSongsDialog(
                 Spacer(Modifier.height(6.dp))
                 Box(Modifier.weight(1f).fillMaxWidth()) {
                     if (loading) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.align(Alignment.Center).size(28.dp),
-                            color = colors.secondaryLabel,
-                            strokeWidth = 2.5.dp,
-                        )
+                        Column(Modifier.fillMaxWidth()) {
+                            repeat(6) { index ->
+                                SongRowSkeleton(index = index)
+                            }
+                        }
                     } else {
                         LazyColumn(contentPadding = PaddingValues(bottom = 12.dp)) {
                             if (!searching && rows.isNotEmpty()) {

@@ -87,4 +87,26 @@ class StemStoreTest {
         assertEquals(1f, store.progress("s"), 0f)
         root.deleteRecursively()
     }
+
+    @Test fun growingStemReaderReportsOnlyFramesActuallyWrittenAndCanSeeAppends() {
+        val root = kotlin.io.path.createTempDirectory("stems-growing").toFile()
+        val store = StemStore(root, "stems-quick")
+        val total = 4_000
+        store.writeMeta("s", StemStore.Meta(48_000, total.toLong(), complete = false))
+        write(store.pcm("s"), 0, 1_000)
+        store.reader("s")!!.use { reader ->
+            val out = FloatArray(2_000 * 2)
+            assertEquals("only the frames already written are real", 1_000, reader.read(0, 2_000, out))
+            java.io.FileOutputStream(store.pcm("s"), true).use { output ->
+                for (frame in 1_000 until 2_000) for (ch in 0..1) {
+                    val sample = if (ch == 0) frame % 30_000 else -(frame % 30_000)
+                    output.write(sample and 0xff)
+                    output.write((sample shr 8) and 0xff)
+                }
+            }
+            assertEquals("the same reader sees newly appended frames", 2_000, reader.read(0, 2_000, out))
+            assertEquals(expected(1_999, 0), out[1_999 * 2], 1e-6f)
+        }
+        root.deleteRecursively()
+    }
 }

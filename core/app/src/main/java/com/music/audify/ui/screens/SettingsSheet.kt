@@ -402,7 +402,9 @@ fun SettingsScreen(
         if (singModelStep == 2) {
             when (singModelState) {
                 SingModelStore.State.Ready -> {
-                    AppSettings.setKaraokeMode(true)
+                    // Finishing model installation must never enable an audio
+                    // effect implicitly. The user can switch Sing on explicitly
+                    // after the model is ready.
                     singModelStep = 0
                 }
                 is SingModelStore.State.Failed -> singModelStep = 4
@@ -814,13 +816,8 @@ fun SettingsScreen(
             }
         }
     }
-    var showCreateThemeDialog by rememberSaveable { mutableStateOf(false) }
     var feedbackKind by rememberSaveable { mutableStateOf("bug") }
     var showFeedbackDialog by rememberSaveable { mutableStateOf(false) }
-    var newThemeName by rememberSaveable { mutableStateOf("") }
-    var newThemePrimary by rememberSaveable { mutableStateOf("#55C7F2") }
-    var newThemeSecondary by rememberSaveable { mutableStateOf("#80E0D0") }
-    var newThemeTertiary by rememberSaveable { mutableStateOf("#3478F6") }
     var showListenBrainzTokenDialog by remember { mutableStateOf(false) }
     var showLastfmLoginDialog by remember { mutableStateOf(false) }
     val scrobbleScope = rememberCoroutineScope()
@@ -1509,8 +1506,8 @@ fun SettingsScreen(
                     title = karaokeTitle,
                     subtitle = when {
                         singModelStep == 2 -> "Downloading AI model · ${((singModelState as? SingModelStore.State.Downloading)?.fraction?.times(100f)?.toInt() ?: 0)}%"
-                        karaokeMode -> "Remove vocals with on-device AI"
-                        singModelState is SingModelStore.State.Ready -> "AI model ready on this device"
+                        karaokeMode -> "Vocal reduction is on · Beta"
+                        singModelState is SingModelStore.State.Ready -> "Model ready · Switch on to use Sing"
                         else -> "Optional on-device AI vocal separation"
                     },
                     trailing = {
@@ -1707,14 +1704,6 @@ fun SettingsScreen(
                         }
                     }
                 }
-            }
-            row("Create custom theme", "custom palette", "theme pack", "colours") {
-                SettingsRow(
-                    icon = SfIcons.Draw,
-                    title = "Create custom theme",
-                    subtitle = "Choose three colours and save your palette",
-                    onClick = { showCreateThemeDialog = true },
-                )
             }
             val selectedCustomTheme = customThemePacks.firstOrNull { it.id == selectedThemePackId }
             if (selectedCustomTheme != null) {
@@ -3094,43 +3083,6 @@ fun SettingsScreen(
 
     if (showFeedbackDialog) FeedbackDialog(kind = feedbackKind, onDismiss = { showFeedbackDialog = false })
 
-    if (showCreateThemeDialog) {
-        AudifyAlertDialog(
-            onDismissRequest = { showCreateThemeDialog = false },
-            title = { Text("Create custom theme") },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(value = newThemeName, onValueChange = { newThemeName = it.take(32) }, label = { Text("Theme name") }, singleLine = true)
-                    OutlinedTextField(value = newThemePrimary, onValueChange = { newThemePrimary = it.uppercase() }, label = { Text("Primary colour (#RRGGBB)") }, singleLine = true)
-                    OutlinedTextField(value = newThemeSecondary, onValueChange = { newThemeSecondary = it.uppercase() }, label = { Text("Secondary colour (#RRGGBB)") }, singleLine = true)
-                    OutlinedTextField(value = newThemeTertiary, onValueChange = { newThemeTertiary = it.uppercase() }, label = { Text("Tertiary colour (#RRGGBB)") }, singleLine = true)
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    val valid = newThemeName.isNotBlank() && ThemePacks.isValidHex(newThemePrimary) && ThemePacks.isValidHex(newThemeSecondary) && ThemePacks.isValidHex(newThemeTertiary)
-                    if (valid) {
-                        AppSettings.saveCustomThemePack(
-                            ThemePack(
-                                id = "custom-${java.util.UUID.randomUUID()}",
-                                name = newThemeName.trim(),
-                                primaryHex = newThemePrimary,
-                                secondaryHex = newThemeSecondary,
-                                tertiaryHex = newThemeTertiary,
-                                surfaceStyle = ThemeSurfaceStyle.DEFAULT,
-                            ),
-                        )
-                        showCreateThemeDialog = false
-                        newThemeName = ""
-                    } else {
-                        Toast.makeText(context, "Enter a name and three valid #RRGGBB colours", Toast.LENGTH_LONG).show()
-                    }
-                }) { Text("Save theme") }
-            },
-            dismissButton = { TextButton(onClick = { showCreateThemeDialog = false }) { Text("Cancel") } },
-        )
-    }
-
     if (confirmSongShrink) {
         pendingSongLimitBytes?.let { pending ->
             IosConfirmDialog(
@@ -3850,11 +3802,11 @@ private fun StorageUsagePanel(
     var selectedClips by rememberSaveable { mutableStateOf(true) }
     var songSlider by remember(songLimitBytes) { mutableStateOf(if (songLimitBytes == AppSettings.UNLIMITED_CACHE_LIMIT_BYTES) 10752f else (songLimitBytes / (1024 * 1024)).toFloat()) }
     var clipSlider by remember(canvasLimitBytes) { mutableStateOf((canvasLimitBytes / (1024 * 1024)).toFloat()) }
-    var showCleanupOptions by rememberSaveable { mutableStateOf(false) }
+    var showCleanupAgePicker by rememberSaveable { mutableStateOf(false) }
+    val cleanupAgeDays by AppSettings.automaticCacheCleanupAgeDays.collectAsStateWithLifecycle()
     var statusMessage by remember { mutableStateOf<String?>(null) }
     var statusIsError by remember { mutableStateOf(false) }
     var operationInProgress by remember { mutableStateOf(false) }
-    var pendingClearCategory by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(Unit) {
         while (true) {
@@ -4102,26 +4054,54 @@ private fun StorageUsagePanel(
                     statusMessage = if (it) "Automatic cleanup enabled." else "Automatic cleanup disabled."
                 })
             }
-            Row(Modifier.fillMaxWidth().clickable { showCleanupOptions = !showCleanupOptions }.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().clickable { showCleanupAgePicker = true }.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("Clear temporary caches", fontWeight = FontWeight.SemiBold)
-                    Text("Clean items unused for 30 days", style = MaterialTheme.typography.bodySmall, color = muted)
+                    Text("Remove temporary files after", fontWeight = FontWeight.SemiBold)
+                    Text("$cleanupAgeDays days", style = MaterialTheme.typography.bodySmall, color = muted)
                 }
                 Icon(Icons.Rounded.ChevronRight, null, tint = muted)
             }
-            AnimatedVisibility(visible = showCleanupOptions, enter = fadeIn(tween(180)) + expandVertically(tween(220)), exit = fadeOut(tween(120)) + shrinkVertically(tween(180))) {
-                StorageActionButton(text = "Run cleanup now", onClick = {
+            if (showCleanupAgePicker) {
+                AudifyAlertDialog(
+                    onDismissRequest = { showCleanupAgePicker = false },
+                    title = { Text("Automatic cleanup") },
+                    text = {
+                        Column {
+                            listOf(1, 7, 14, 30).forEach { days ->
+                                Row(
+                                    Modifier.fillMaxWidth().clickable {
+                                        AppSettings.setAutomaticCacheCleanupAgeDays(days)
+                                        showCleanupAgePicker = false
+                                    }.padding(vertical = 9.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    androidx.compose.material3.RadioButton(
+                                        selected = cleanupAgeDays == days,
+                                        onClick = {
+                                            AppSettings.setAutomaticCacheCleanupAgeDays(days)
+                                            showCleanupAgePicker = false
+                                        },
+                                    )
+                                    Text(if (days == 1) "1 day" else "$days days")
+                                }
+                            }
+                        }
+                    },
+                    confirmButton = { TextButton(onClick = { showCleanupAgePicker = false }) { Text("Done") } },
+                )
+            }
+            StorageActionButton(text = "Run cleanup now", onClick = {
                 operationInProgress = true
                 scope.launch {
                     try {
                         CacheCleanupScheduler.runNow(context)
                         withContext(Dispatchers.IO) {
-                            CanvasCache.cleanupExpired(30L * 24 * 60 * 60 * 1000)
-                            com.music.audify.data.remote.RemoteArtworkStore.cleanupExpired(context, 30L * 24 * 60 * 60 * 1000)
+                            val expiryMs = cleanupAgeDays.toLong() * 24 * 60 * 60 * 1000
+                            CanvasCache.cleanupExpired(expiryMs)
+                            com.music.audify.data.remote.RemoteArtworkStore.cleanupExpired(context, expiryMs)
                         }
                         statusIsError = false
                         statusMessage = "Expired temporary media cleaned."
-                        showCleanupOptions = false
                     } catch (error: Exception) {
                         statusIsError = true
                         statusMessage = "Cleanup failed: ${error.localizedMessage ?: "operation failed"}"
@@ -4129,59 +4109,10 @@ private fun StorageUsagePanel(
                         operationInProgress = false
                     }
                 }
-                })
-            }
-            RowDivider()
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text("Clear song cache", fontWeight = FontWeight.SemiBold)
-                    Text("Remove cached audio only", style = MaterialTheme.typography.bodySmall, color = muted)
-                }
-                androidx.compose.material3.OutlinedButton(onClick = { pendingClearCategory = "songs" }, shape = RoundedCornerShape(10.dp), contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)) { Text("Clear") }
-            }
-            RowDivider()
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text("Clear artwork cache", fontWeight = FontWeight.SemiBold)
-                    Text("Remove cached images only", style = MaterialTheme.typography.bodySmall, color = muted)
-                }
-                androidx.compose.material3.OutlinedButton(onClick = { pendingClearCategory = "artwork" }, shape = RoundedCornerShape(10.dp), contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)) { Text("Clear") }
-            }
+            })
         }
     }
 
-    pendingClearCategory?.let { category ->
-        AudifyAlertDialog(
-            onDismissRequest = { pendingClearCategory = null },
-            title = { Text(if (category == "songs") "Clear song cache?" else "Clear artwork cache?") },
-            text = { Text(if (category == "songs") "Cached audio will be removed. Saved downloads are not affected." else "Cached artwork will be removed and fetched again when needed.") },
-            confirmButton = {
-                TextButton(onClick = {
-                    pendingClearCategory = null
-                    operationInProgress = true
-                    statusMessage = null
-                    scope.launch {
-                        try {
-                            if (category == "songs") AudioCache.clear()
-                            else withContext(Dispatchers.IO) {
-                                imageLoader.memoryCache?.clear()
-                                imageLoader.diskCache?.clear()
-                                java.io.File(context.cacheDir, "remote_art").deleteRecursively()
-                            }
-                            statusIsError = false
-                            statusMessage = if (category == "songs") "Song audio cache cleared." else "Artwork cache cleared."
-                        } catch (error: Exception) {
-                            statusIsError = true
-                            statusMessage = "Couldn’t clear cache: ${error.localizedMessage ?: "operation failed"}"
-                        } finally {
-                            operationInProgress = false
-                        }
-                    }
-                }) { Text("Clear") }
-            },
-            dismissButton = { TextButton(onClick = { pendingClearCategory = null }) { Text("Cancel") } },
-        )
-    }
 }
 
 /** A dedicated, playable grid for playlists hidden from the Home feed. */

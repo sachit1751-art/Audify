@@ -7,6 +7,7 @@ import com.music.audify.playback.audio.AudioBlock
 import com.music.audify.playback.audio.FloatAudioProcessor
 import kotlin.math.exp
 import kotlin.math.sqrt
+import java.util.concurrent.atomic.AtomicReference
 
 /**
  * Sing's processor: takes the song's separated vocals ([StemStore]) out of the music as it plays, as much as Sing's
@@ -44,6 +45,15 @@ class VocalStemProcessor(
         var retryIn = 0
         var short = false
         var buf = FloatArray(0)
+
+        /** Called on the audio thread after a completed stem replaces a partial or missing one. */
+        fun invalidate() {
+            reader?.close()
+            reader = null
+            readerFor = null
+            retryIn = 0
+            short = false
+        }
 
         /** [frames] of [id]'s vocals from song frame [at] into [buf]; how many are real (0 with none). */
         fun read(id: String, at: Long, frames: Int): Int {
@@ -114,6 +124,7 @@ class VocalStemProcessor(
     @Volatile private var polarity = 1f
     /** A seek, a new song or a change of key: the alignment is checked again at once rather than in [RECHECK_MS]. */
     @Volatile private var recheck = false
+    private val stemRefresh = AtomicReference<String?>(null)
 
     /** The offset the vocals are read at, and the song it was found for (null until they line up). */
     val alignment: Pair<String?, Long> get() = matchedFor to lag
@@ -123,6 +134,11 @@ class VocalStemProcessor(
     private val aligner = Thread({ alignLoop() }, "PrismSingAlign").apply { isDaemon = true; start() }
 
     val enabled: Boolean get() = sing.onNow
+
+    /** Requests a safe reader/alignment refresh; the audio thread performs the actual close. */
+    fun refreshStem(id: String) {
+        if (id.isNotBlank()) stemRefresh.set(id)
+    }
 
     override fun configure(sampleRate: Int, channelCount: Int) {
         rate = sampleRate
@@ -271,6 +287,17 @@ class VocalStemProcessor(
         val frames = block.frameCount
         if (frames <= 0 || channels <= 0 || block.channelCount != channels) return
         val id = songId
+        if (id != null && stemRefresh.compareAndSet(id, null)) {
+            full.invalidate()
+            quick.invalidate()
+            matchedFor = null
+            lag = 0L
+            polarity = 1f
+            fade = 0f
+            recheck = true
+            synchronized(ringLock) { ringFilled = 0; ringSong = null }
+            Log.i(TAG, "Refreshing completed Sing stem for $id")
+        }
         // Sing is off (or disabled for this song after OOM) and nothing is being taken out (or gliding out):
         // the audio goes straight through, untouched, and Sing holds 0 bytes while off (I75).
         val wantSing = sing.onNow && (id == null || oomForSong != id)

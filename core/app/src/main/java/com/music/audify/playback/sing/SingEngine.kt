@@ -42,6 +42,9 @@ class SingEngine(context: Context) : VocalStemProcessor.Source, AutoCloseable {
     @Volatile override var levelNow: Float = 0f
         private set
 
+    /** Notifies the playback processors when a complete stem replaces the quick pass. */
+    @Volatile var onStemReady: ((String) -> Unit)? = null
+
     private var work: Job? = null
     private var releaseJob: Job? = null
     private var environment: OrtEnvironment? = null
@@ -77,8 +80,9 @@ class SingEngine(context: Context) : VocalStemProcessor.Source, AutoCloseable {
         Log.i(TAG, "Prepare requested id=$mediaId enabled=$onNow video=$isMusicVideo uri=${uri?.scheme} complete=${store.complete(mediaId)}")
         if (!onNow || mediaId.isBlank() || isMusicVideo || uri == null) return
         if (store.complete(mediaId)) {
-            sharedMessage.value = null
+            sharedMessage.value = sharedMessage.value - mediaId
             sharedProgress.value = sharedProgress.value + (mediaId to 1f)
+            onStemReady?.invoke(mediaId)
             return
         }
         if (requestedId == mediaId && work?.isActive == true) return
@@ -86,13 +90,13 @@ class SingEngine(context: Context) : VocalStemProcessor.Source, AutoCloseable {
         work?.cancel()
         work = scope.launch {
             try {
-                sharedMessage.value = null
+                sharedMessage.value = sharedMessage.value - mediaId
                 separate(mediaId, uri)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Throwable) {
                 Log.w(TAG, "Vocal separation failed for $mediaId", error)
-                sharedMessage.value = error.message ?: "This track could not be prepared for vocal separation"
+                sharedMessage.value = sharedMessage.value + (mediaId to (error.message ?: "This track could not be prepared for vocal separation"))
                 sharedProgress.value = sharedProgress.value - mediaId
             }
         }
@@ -183,6 +187,7 @@ class SingEngine(context: Context) : VocalStemProcessor.Source, AutoCloseable {
             }
             store.quick?.delete(mediaId)
             Log.i(TAG, "Separation committed id=$mediaId method=${store.meta(mediaId)?.method} rate=${store.meta(mediaId)?.rate} frames=${store.meta(mediaId)?.totalFrames} bytes=${store.pcm(mediaId).length()}")
+            onStemReady?.invoke(mediaId)
             sharedProgress.value = sharedProgress.value + (mediaId to 1f)
             store.trim(256L * 1024L * 1024L, setOf(mediaId))
         } catch (error: Throwable) {
@@ -265,8 +270,8 @@ class SingEngine(context: Context) : VocalStemProcessor.Source, AutoCloseable {
     companion object {
         private const val TAG = "AudifySing"
         private val sharedProgress = MutableStateFlow<Map<String, Float>>(emptyMap())
-        private val sharedMessage = MutableStateFlow<String?>(null)
+        private val sharedMessage = MutableStateFlow<Map<String, String>>(emptyMap())
         val progress: StateFlow<Map<String, Float>> = sharedProgress.asStateFlow()
-        val message: StateFlow<String?> = sharedMessage.asStateFlow()
+        val message: StateFlow<Map<String, String>> = sharedMessage.asStateFlow()
     }
 }

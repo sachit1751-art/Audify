@@ -124,15 +124,22 @@ class StemStore(root: File, /** The folder (1.8.x: the quick way's stand-ins hav
             if (bytes.capacity() < need) bytes = ByteBuffer.allocate(need).order(ByteOrder.LITTLE_ENDIAN)
             bytes.clear(); bytes.limit(need)
             var pos = (a - fileStart) * BYTES_PER_FRAME
+            var readBytes = 0
             while (bytes.hasRemaining()) {
                 val r = c.read(bytes, pos)
                 if (r <= 0) break
                 pos += r
+                readBytes += r
             }
             bytes.flip()
             var i = ((a - start) * 2).toInt()
             while (bytes.remaining() >= 2) { out[i] = bytes.short / 32768f; i++ }
-            return n
+            // This file may still be growing (the quick pass is read live).
+            // Returning the requested frame count after a short FileChannel
+            // read made the processor believe unwritten frames were real and
+            // stop retrying that reader. Report only complete frames actually
+            // read so Stems retries until the rest of the stem is available.
+            return readBytes / BYTES_PER_FRAME.toInt()
         }
 
         override fun close() { runCatching { channel.close() }; runCatching { fromChannel?.close() } }

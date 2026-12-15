@@ -159,6 +159,81 @@ class VocalStemProcessorTest {
         }
     }
 
+    @Test fun completedFullStemRefreshesTheCurrentTrackWithoutAQueueChange() {
+        val root = kotlin.io.path.createTempDirectory("sing-live-upgrade").toFile()
+        val store = StemStore(root)
+        val source = Source(store).apply { enabled = true }
+        val processor = VocalStemProcessor(source)
+        val id = "track"
+        val rate = 8_000
+        val frames = rate * 8
+        val quick = requireNotNull(store.quick)
+        fun writeStem(target: StemStore) {
+            target.pcm(id).outputStream().buffered().use { output ->
+                for (frame in 0 until frames) {
+                    val sample = (sin(2.0 * PI * 440.0 * frame / rate) * 0.25 * 32767).toInt().toShort()
+                    output.write(sample.toInt() and 0xff)
+                    output.write((sample.toInt() shr 8) and 0xff)
+                    output.write(sample.toInt() and 0xff)
+                    output.write((sample.toInt() shr 8) and 0xff)
+                }
+            }
+            target.writeMeta(id, StemStore.Meta(rate, frames.toLong(), complete = true))
+        }
+        writeStem(quick)
+        try {
+            processor.configure(rate, 2)
+            processor.setTrack(id, 8_000_000L)
+            var frame = 0
+            repeat(40) {
+                val block = AudioBlock(2, 256)
+                block.reset(256)
+                for (i in 0 until 256) {
+                    val sample = (sin(2.0 * PI * 440.0 * (frame + i) / rate) * 0.25).toFloat()
+                    block.samples[i * 2] = sample
+                    block.samples[i * 2 + 1] = sample
+                }
+                processor.process(block)
+                frame += 256
+            }
+
+            // The full model finishes while this exact media item is still
+            // playing. The old quick reader is removed, as SingEngine does.
+            writeStem(store)
+            quick.delete(id)
+            processor.refreshStem(id)
+
+            repeat(80) {
+                val block = AudioBlock(2, 256)
+                block.reset(256)
+                for (i in 0 until 256) {
+                    val sample = (sin(2.0 * PI * 440.0 * (frame + i) / rate) * 0.25).toFloat()
+                    block.samples[i * 2] = sample
+                    block.samples[i * 2 + 1] = sample
+                }
+                processor.process(block)
+                frame += 256
+            }
+            val deadline = System.currentTimeMillis() + 5_000L
+            while (processor.alignment.first != id && System.currentTimeMillis() < deadline) Thread.sleep(50)
+            assertTrue("the current track must realign to the completed full stem", processor.alignment.first == id)
+
+            val block = AudioBlock(2, 2_048)
+            block.reset(2_048)
+            for (i in 0 until 2_048) {
+                val sample = (sin(2.0 * PI * 440.0 * (frame + i) / rate) * 0.25).toFloat()
+                block.samples[i * 2] = sample
+                block.samples[i * 2 + 1] = sample
+            }
+            processor.process(block)
+            val rms = kotlin.math.sqrt(block.samples.take(block.sampleCount).map { it * it }.average()).toFloat()
+            assertTrue("completed full stem should be applied without changing songs; RMS=$rms", rms < 0.125f)
+        } finally {
+            processor.close()
+            root.deleteRecursively()
+        }
+    }
+
     @Test fun nonPeriodicPolarityInvertedStemIsAlignedAndSubtracted() {
         val root = kotlin.io.path.createTempDirectory("sing-linear-correlation").toFile()
         val store = StemStore(root)

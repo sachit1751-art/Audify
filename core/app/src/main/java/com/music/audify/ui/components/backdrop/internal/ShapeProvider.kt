@@ -50,4 +50,14 @@ internal class ShapeProvider(val shapeBlock: () -> Shape) {
             return _outline!!
         }
     }
+
+    // Modifier elements keep a ShapeProvider as part of their equality check.
+    // Comparing the provider by identity made every recomposition look like a
+    // new backdrop shape and invalidated the cached RenderEffect layer. The
+    // remembered shape block is the provider's stable identity; its result is
+    // still evaluated at draw/layout time so dynamic shape implementations work.
+    override fun equals(other: Any?): Boolean =
+        this === other || (other is ShapeProvider && shapeBlock === other.shapeBlock)
+
+    override fun hashCode(): Int = System.identityHashCode(shapeBlock)
 }

@@ -353,7 +353,7 @@ fun SearchScreen(
                     }
                 }
                 results == null -> if (history.isEmpty()) {
-                    item { MessageState(stringResource(Res.string.search_empty)) }
+                    item { MessageState(stringResource(Res.string.search_empty), containerColor = Color.Transparent) }
                 } else {
                     recentSearches(
                         history = history,
@@ -373,6 +373,7 @@ fun SearchScreen(
                         actionLabel = stringResource(Res.string.retry).takeIf { results.retryable },
                         onAction = onSubmit.takeIf { results.retryable },
                         isError = true,
+                        containerColor = Color.Transparent,
                     )
                 }
                 results is UiState.Success -> {
@@ -582,6 +583,7 @@ private fun LazyListScope.librarySearchResults(
         } else item(key = "library:empty") {
             MessageState(
                 stringResource(if (addons) Res.string.search_addons_empty else Res.string.search_library_empty),
+                containerColor = Color.Transparent,
             )
         }
         UiState.Loading -> songListSkeleton(keyPrefix = "skeleton:search:library")
@@ -591,6 +593,7 @@ private fun LazyListScope.librarySearchResults(
                 actionLabel = stringResource(Res.string.retry).takeIf { addons && results.retryable },
                 onAction = onRetry.takeIf { addons && results.retryable },
                 isError = true,
+                containerColor = Color.Transparent,
             )
         }
         is UiState.Success -> if (results.data.isEmpty()) {
@@ -601,6 +604,7 @@ private fun LazyListScope.librarySearchResults(
                     } else {
                         stringResource(Res.string.search_library_no_results, query)
                     },
+                    containerColor = Color.Transparent,
                 )
             }
         } else {

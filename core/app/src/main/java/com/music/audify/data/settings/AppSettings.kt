@@ -435,7 +435,7 @@ enum class ThemeMode(val label: String) {
 
 /** Built-in app-wide backgrounds; a custom photo takes precedence. */
 enum class AppBackgroundStyle(val label: String) {
-    PLAIN("Plain"), OCEAN("Ocean"), MOVING_GRADIENT("Moving gradient")
+    PLAIN("Plain"), OCEAN("Ocean"), MOVING_GRADIENT("Gradient")
 }
 
 /**
@@ -1129,6 +1129,7 @@ object AppSettings {
 
     /** Automatically prune only temporary artwork and analysis-only cache entries. */
     val automaticCacheCleanup = MutableStateFlow(true)
+    val automaticCacheCleanupAgeDays = MutableStateFlow(30)
 
     /**
      * Whether Library's "On device" shelf carries the Cached songs folder —
@@ -1900,7 +1901,18 @@ object AppSettings {
         equalizerFocused.value = prefs.getBoolean(KEY_EQ_FOCUSED, false)
         equalizerBalance.value = prefs.getFloat(KEY_EQ_BALANCE, 0f).coerceIn(-1f, 1f)
         equalizerBands.value = readEqualizerBands()
-        karaokeMode.value = prefs.getBoolean(KEY_KARAOKE_MODE, false)
+        // Earlier Sing builds enabled playback as a side effect of downloading
+        // the model. Clear that legacy auto-enabled state once so installing
+        // the model no longer leaves the effect switched on after upgrading.
+        if (!prefs.getBoolean(KEY_SING_DEFAULT_OFF_MIGRATED, false)) {
+            karaokeMode.value = false
+            prefs.edit {
+                putBoolean(KEY_KARAOKE_MODE, false)
+                putBoolean(KEY_SING_DEFAULT_OFF_MIGRATED, true)
+            }
+        } else {
+            karaokeMode.value = prefs.getBoolean(KEY_KARAOKE_MODE, false)
+        }
         karaokeStrength.value = prefs.getFloat(KEY_KARAOKE_STRENGTH, 0.85f).coerceIn(0f, 1f)
         singPitchSemitones.value = prefs.getInt(KEY_SING_PITCH_SEMITONES, 0).coerceIn(-6, 6)
         equalizerPreset.value = EqualizerPreset.matching(equalizerBands.value)
@@ -2074,6 +2086,7 @@ object AppSettings {
         canvasCacheLimitBytes.value = prefs.getLong(KEY_CANVAS_CACHE_LIMIT, DEFAULT_CANVAS_CACHE_LIMIT_BYTES)
             .coerceIn(MIN_CANVAS_CACHE_LIMIT_BYTES, MAX_CANVAS_CACHE_LIMIT_BYTES)
         automaticCacheCleanup.value = prefs.getBoolean(KEY_AUTOMATIC_CACHE_CLEANUP, true)
+        automaticCacheCleanupAgeDays.value = prefs.getInt(KEY_AUTOMATIC_CACHE_CLEANUP_AGE_DAYS, 30).coerceIn(1, 30)
         showCacheFolder.value = prefs.getBoolean(KEY_SHOW_CACHE_FOLDER, false)
         lastfmEnabled.value = prefs.getBoolean(KEY_LASTFM_ENABLED, false)
         lastfmUsername.value = prefs.getString(KEY_LASTFM_USERNAME, "").orEmpty()
@@ -3213,6 +3226,12 @@ object AppSettings {
         prefs.edit { putBoolean(KEY_AUTOMATIC_CACHE_CLEANUP, value) }
     }
 
+    fun setAutomaticCacheCleanupAgeDays(value: Int) {
+        val days = value.coerceIn(1, 30)
+        automaticCacheCleanupAgeDays.value = days
+        prefs.edit { putInt(KEY_AUTOMATIC_CACHE_CLEANUP_AGE_DAYS, days) }
+    }
+
     fun setShowCacheFolder(value: Boolean) {
         showCacheFolder.value = value
         prefs.edit {putBoolean(KEY_SHOW_CACHE_FOLDER, value)}
@@ -3978,6 +3997,7 @@ object AppSettings {
     private const val MAX_SPATIAL_TRACKS = 5000
     private const val KEY_EQ_ENABLED = "equalizer_enabled"
     private const val KEY_KARAOKE_MODE = "karaoke_mode"
+    private const val KEY_SING_DEFAULT_OFF_MIGRATED = "sing_default_off_migrated"
     private const val KEY_KARAOKE_STRENGTH = "karaoke_strength"
     private const val KEY_SING_PITCH_SEMITONES = "sing_pitch_semitones"
     private const val KEY_EQ_MODE = "equalizer_mode"
@@ -4005,6 +4025,7 @@ object AppSettings {
     private const val KEY_CACHE_LIMIT = "audio_cache_limit_bytes"
     private const val KEY_CANVAS_CACHE_LIMIT = "canvas_cache_limit_bytes"
     private const val KEY_AUTOMATIC_CACHE_CLEANUP = "automatic_cache_cleanup"
+    private const val KEY_AUTOMATIC_CACHE_CLEANUP_AGE_DAYS = "automatic_cache_cleanup_age_days"
     private const val KEY_REDUCE_ANIMATION = "reduce_animation"
     private const val KEY_INCOGNITO_MODE = "incognito_mode"
     private const val KEY_COVER_SLIDE_ANIMATION = "cover_slide_animation"

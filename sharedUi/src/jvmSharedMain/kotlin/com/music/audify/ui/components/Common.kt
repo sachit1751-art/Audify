@@ -1464,6 +1464,7 @@ fun SignInBanner(
             Row(
                 Modifier
                     .clip(CircleShape)
+                    .background(Color.White)
                     .padding(start = 16.dp, end = 20.dp, top = 10.dp, bottom = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -1478,7 +1479,7 @@ fun SignInBanner(
                     style = MaterialTheme.typography.titleMedium,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.W700,
-                    color = Color.White,
+                    color = Color.Black,
                 )
             }
         }
@@ -1504,6 +1505,7 @@ fun MessageState(
     actionLabel: String? = null,
     onAction: (() -> Unit)? = null,
     isError: Boolean = false,
+    containerColor: Color = Color.Transparent,
 ) {
     Column(
         modifier = modifier
@@ -1516,7 +1518,7 @@ fun MessageState(
         Surface(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(18.dp),
-            color = MaterialTheme.colorScheme.surfaceVariant,
+            color = containerColor,
         ) {
             Column(
                 modifier = Modifier.padding(horizontal = 20.dp, vertical = 22.dp),

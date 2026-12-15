@@ -169,17 +169,8 @@ fun ReorderPlaylistPage(
         HorizontalDivider(thickness = 0.5.dp, color = palette.divider)
 
         when (entries) {
-            UiState.Loading -> Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(200.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                CircularProgressIndicator(
-                    strokeWidth = 2.5.dp,
-                    color = palette.onBackground,
-                    modifier = Modifier.size(26.dp),
-                )
+            UiState.Loading -> Column(Modifier.fillMaxWidth()) {
+                repeat(6) { index -> SongRowSkeleton(index = index) }
             }
 
             is UiState.Error -> MessageState(

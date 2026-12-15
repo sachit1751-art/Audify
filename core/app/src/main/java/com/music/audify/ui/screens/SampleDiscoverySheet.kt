@@ -6,7 +6,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -48,6 +50,7 @@ import com.music.audify.data.CreditKind
 import com.music.audify.data.SongInfo
 import com.music.audify.data.SongInfoRepository
 import com.music.audify.data.model.Song
+import com.music.audify.ui.components.ShimmerBox
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -146,16 +149,21 @@ internal fun SampleDiscoverySheet(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(vertical = 28.dp),
                 )
-                samples.isEmpty() && loading -> Row(
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 28.dp),
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically,
+                samples.isEmpty() && loading -> Column(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp)
+                    ShimmerBox(
+                        modifier = Modifier.fillMaxWidth().height(230.dp),
+                        shape = RoundedCornerShape(18.dp),
+                    )
+                    ShimmerBox(Modifier.fillMaxWidth(0.68f).height(18.dp))
+                    ShimmerBox(Modifier.fillMaxWidth(0.42f).height(13.dp))
                     Text(
                         text = stringResource(R.string.music_samples_scanning),
-                        modifier = Modifier.padding(start = 12.dp),
+                        modifier = Modifier.padding(top = 2.dp),
                         style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
                 samples.isEmpty() && scannedCount >= candidates.size -> Column(
@@ -179,7 +187,7 @@ internal fun SampleDiscoverySheet(
                     val pagerState = rememberPagerState(pageCount = { samples.size })
                     VerticalPager(
                         state = pagerState,
-                        modifier = Modifier.fillMaxWidth().height(500.dp),
+                        modifier = Modifier.fillMaxWidth().fillMaxHeight(0.58f).heightIn(min = 280.dp, max = 500.dp),
                         pageSpacing = 12.dp,
                     ) { page ->
                         val item = samples[page]

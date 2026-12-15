@@ -61,7 +61,6 @@ import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.RadioButtonUnchecked
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -237,13 +236,23 @@ fun PlaylistPickerSheet(
                     loading && playlists.isEmpty() -> Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(120.dp),
-                        contentAlignment = Alignment.Center,
+                            .padding(top = 4.dp),
                     ) {
-                        CircularProgressIndicator(
-                            strokeWidth = 2.5.dp,
-                            modifier = Modifier.size(26.dp),
-                        )
+                        Column {
+                            repeat(4) { index ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 10.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    ShimmerBox(Modifier.size(48.dp), RoundedCornerShape(8.dp))
+                                    Spacer(Modifier.width(14.dp))
+                                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                                        ShimmerBox(Modifier.fillMaxWidth(0.56f + (index % 2) * 0.12f).height(13.dp))
+                                        ShimmerBox(Modifier.fillMaxWidth(0.34f).height(10.dp))
+                                    }
+                                }
+                            }
+                        }
                     }
 
                     playlists.isEmpty() -> Text(

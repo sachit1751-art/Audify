@@ -416,7 +416,6 @@ private val SKELETON_BLOCKS = listOf(
 private val SKELETON_BAR = 26.dp
 private val SKELETON_LEADING = 15.dp
 private val SKELETON_BLOCK_GAP = 35.dp
-private const val SKELETON_PERIOD_MS = 1_400
 
 /** What a line reads at while the list is being scrolled by hand. */
 private const val BROWSING_ALPHA = 0.8f
@@ -1773,25 +1772,13 @@ private fun Modifier.lyricParticles(
  */
 @Composable
 private fun LyricsSkeleton(modifier: Modifier = Modifier) {
-    val sweep = rememberInfiniteTransition(label = "lyricsSkeleton").animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            tween(SKELETON_PERIOD_MS, easing = LinearEasing),
-        ),
-        label = "sweep",
-    )
-    BoxWithConstraints(
+    val placeholder = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.62f)
+    Column(
         // No gutter of its own: the list this stands in for bleeds out to the
         // panel's full width and puts the gutter back as content padding, so
         // the words land level with the panel's own edge and so does this.
         modifier.padding(top = 40.dp),
     ) {
-        // Every bar sweeps against the width of the column rather than its own,
-        // so one band crosses the whole page. Measured per bar, a short row
-        // lights end to end in the time a long one takes to get halfway, and
-        // the block reads as a row of separate things loading separately.
-        val column = maxWidth
         Column(verticalArrangement = Arrangement.spacedBy(SKELETON_BLOCK_GAP)) {
             SKELETON_BLOCKS.forEach { rows ->
                 Column(verticalArrangement = Arrangement.spacedBy(SKELETON_LEADING)) {
@@ -1801,25 +1788,7 @@ private fun LyricsSkeleton(modifier: Modifier = Modifier) {
                                 .fillMaxWidth(fraction)
                                 .height(SKELETON_BAR)
                                 .clip(RoundedCornerShape(4.dp))
-                                // Read in the draw block, not the body: a
-                                // pageful of these would otherwise recompose on
-                                // every frame, and all any of them needs per
-                                // frame is a fresh gradient.
-                                .drawWithCache {
-                                    val full = column.toPx()
-                                    val band = full * 0.45f
-                                    val startX = -band + sweep.value * (full + band * 2)
-                                    val brush = Brush.horizontalGradient(
-                                        colors = listOf(
-                                            Color.White.copy(alpha = 0.10f),
-                                            Color.White.copy(alpha = 0.26f),
-                                            Color.White.copy(alpha = 0.10f),
-                                        ),
-                                        startX = startX,
-                                        endX = startX + band,
-                                    )
-                                    onDrawBehind { drawRect(brush) }
-                                },
+                                .background(placeholder),
                         )
                     }
                 }

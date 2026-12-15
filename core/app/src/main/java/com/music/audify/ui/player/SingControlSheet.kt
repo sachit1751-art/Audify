@@ -39,18 +39,21 @@ internal fun SingControlSheet(song: Song, onDismiss: () -> Unit) {
     val store = remember(context) { SingModelStore.get(context) }
     val modelStates by store.states.collectAsStateWithLifecycle()
     val separationProgress by SingEngine.progress.collectAsStateWithLifecycle()
-    val separationMessage by SingEngine.message.collectAsStateWithLifecycle()
+    val separationMessages by SingEngine.message.collectAsStateWithLifecycle()
     val enabled by AppSettings.karaokeMode.collectAsStateWithLifecycle()
     val strength by AppSettings.karaokeStrength.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     val modelState = modelStates[SingModelStore.Model.SING_MODEL] ?: SingModelStore.State.Missing
     val trackProgress = separationProgress[song.videoId]
+    val trackError = separationMessages[song.videoId]
     var showSupport by remember { mutableStateOf(false) }
     var supportPromptSeen by remember(context) { mutableStateOf(hasShownSingSupportPrompt(context)) }
     var pendingDownload by remember { mutableStateOf(false) }
     val startDownload: () -> Unit = {
         scope.launch {
-            if (store.download(SingModelStore.Model.SING_MODEL)) AppSettings.setKaraokeMode(true)
+            // Installing the model is setup, not consent to alter playback.
+            // Sing remains off until the user explicitly enables its switch.
+            store.download(SingModelStore.Model.SING_MODEL)
         }
     }
     val requestSing = { download: Boolean ->
@@ -77,15 +80,15 @@ internal fun SingControlSheet(song: Song, onDismiss: () -> Unit) {
             }
 
             Text(
-                "Lower the original lead vocals and sing along with the instrumental. Sing separates vocals on your device; your audio stays on your phone.",
+                "It is still in beta, not fully accurate.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
 
             when (modelState) {
                 SingModelStore.State.Missing -> {
-                    Text("Download the optional 36 MB on-device model to enable Sing. Processing stays on this device.", style = MaterialTheme.typography.bodyMedium)
-                    Button(onClick = { requestSing(true) }, modifier = Modifier.fillMaxWidth()) { Text("Enable Sing (Beta)") }
+                    Text("Download the optional 36 MB model to make Sing available.", style = MaterialTheme.typography.bodyMedium)
+                    Button(onClick = { requestSing(true) }, modifier = Modifier.fillMaxWidth()) { Text("Download model") }
                 }
                 is SingModelStore.State.Downloading -> {
                     Text("Downloading and verifying AI model · ${(modelState.fraction * 100).toInt()}%", style = MaterialTheme.typography.bodyMedium)
@@ -105,8 +108,8 @@ internal fun SingControlSheet(song: Song, onDismiss: () -> Unit) {
                     Text("Track preparation", style = MaterialTheme.typography.titleSmall)
                     when {
                         song.isVideo -> Text("Switch to the audio version to use Sing.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        trackProgress == null && separationMessage != null -> Text(
-                            "Sing couldn't prepare this track: $separationMessage",
+                        trackError != null -> Text(
+                            "Sing couldn't prepare this track: $trackError",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.error,
                         )

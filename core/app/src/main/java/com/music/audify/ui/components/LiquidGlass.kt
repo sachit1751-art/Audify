@@ -23,10 +23,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.platform.LocalDensity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.audify.data.settings.AppSettings
 import com.music.audify.ui.components.backdrop.Backdrop
+import com.music.audify.ui.components.backdrop.BackdropEffectScope
 import com.music.audify.ui.components.backdrop.backdrops.LayerBackdrop
 import com.music.audify.ui.components.backdrop.drawBackdrop
 import com.music.audify.ui.components.backdrop.effects.blur
@@ -152,7 +154,8 @@ fun Modifier.lightweightLiquidGlass(
     } else {
         Color(0xFF121212)
     }
-    val shapeProvider = ShapeProvider { shape }
+    val shapeBlock = remember(shape) { { shape } }
+    val shapeProvider = remember(shapeBlock) { ShapeProvider(shapeBlock) }
     val custom by AppSettings.glassCustom.collectAsStateWithLifecycle()
     val highlightSpec = remember(custom.rim) { Highlight.Default.copy(alpha = custom.rim) }
 
@@ -237,6 +240,10 @@ fun Modifier.liquidGlass(
     val backdrop = LocalAppBackdrop.current
     val exportedBackdrop = LocalGlassExport.current
     val density = LocalDensity.current
+    // Keep the backdrop modifier's inputs stable across unrelated recompositions.
+    // Its draw node compares these lambdas by identity and otherwise invalidates
+    // the recorded layer even when the glass parameters themselves did not move.
+    val shapeBlock = remember(shape) { { shape } }
     val resolution = (clarity.resolutionScale * custom.quality).coerceIn(0.2f, 1f)
     val blurPx = with(density) { BLUR_RADIUS_DP.dp.toPx() } * resolution * clarity.blurScale * custom.blur
     val lensHeightPx = with(density) { (LENS_HEIGHT * LENS_MAX_DP).dp.toPx() } * resolution * custom.refractionWidth
@@ -260,29 +267,47 @@ fun Modifier.liquidGlass(
     } else {
         GLASS_EDGE_COLOR
     }
-
-    return drawBackdrop(
-        backdrop = backdrop,
-        shape = { shape },
-        effects = {
-            // Frosted: hanya saturasi ringan + blur, tanpa lensa (bagian terberat di GPU).
-            colorControls(saturation = (if (frosted) 1.15f else clarity.saturation) * custom.saturation)
-            blur(if (frosted) blurPx * 1.4f else blurPx)
-            if (!frosted && refract && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+    val effectsBlock = remember(
+        frosted, clarity.saturation, custom.saturation, blurPx, refract,
+        lensHeightPx, lensAmountPx, custom.depth, rainbowStrength,
+    ) {
+        val saturation = (if (frosted) 1.15f else clarity.saturation) * custom.saturation
+        val blurRadius = if (frosted) blurPx * 1.4f else blurPx
+        val useLens = !frosted && refract && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+        val depth = custom.depth
+        val chromatic = rainbowStrength > 0f
+        val lensHeight = lensHeightPx
+        val lensAmount = lensAmountPx
+        val block: BackdropEffectScope.() -> Unit = {
+            colorControls(saturation = saturation)
+            blur(blurRadius)
+            if (useLens) {
                 lens(
-                    refractionHeight = lensHeightPx,
-                    refractionAmount = lensAmountPx,
-                    depthEffect = custom.depth,
-                    chromaticAberration = rainbowStrength > 0f,
+                    refractionHeight = lensHeight,
+                    refractionAmount = lensAmount,
+                    depthEffect = depth,
+                    chromaticAberration = chromatic,
                     chromaticStrength = rainbowStrength,
                 )
             }
-        },
-        highlight = { highlightSpec },
-        shadow = { if (frosted && !isLightTheme) null else shadowSpec },
-        onDrawSurface = {
-            drawRect(color = surfaceTintColor, size = size)
-        },
+        }
+        block
+    }
+    val highlightBlock = remember(highlightSpec) { { highlightSpec } }
+    val shadowBlock = remember(frosted, isLightTheme, shadowSpec) {
+        { if (frosted && !isLightTheme) null else shadowSpec }
+    }
+    val surfaceBlock: DrawScope.() -> Unit = remember(surfaceTintColor) {
+        { drawRect(color = surfaceTintColor, size = size) }
+    }
+
+    return drawBackdrop(
+        backdrop = backdrop,
+        shape = shapeBlock,
+        effects = effectsBlock,
+        highlight = highlightBlock,
+        shadow = shadowBlock,
+        onDrawSurface = surfaceBlock,
         exportedBackdrop = exportedBackdrop,
         backdropScale = resolution,
     ).border(GLASS_EDGE_WIDTH, edgeColor, shape)

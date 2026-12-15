@@ -62,6 +62,20 @@ class AudifyApplication : Application(), SingletonImageLoader.Factory {
     @OptIn(UnstableApi::class)
     override fun onCreate() {
         super.onCreate()
+        // Resolve the persisted app theme before Android creates the launch
+        // window, so the platform splash uses Audify's theme rather than only
+        // the device's light/dark setting.
+        runCatching {
+            val mode = getSharedPreferences("audify_settings", MODE_PRIVATE)
+                .getString("theme_mode", "DARK")
+            AppCompatDelegate.setDefaultNightMode(
+                when (mode) {
+                    "LIGHT" -> AppCompatDelegate.MODE_NIGHT_NO
+                    "SYSTEM" -> AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
+                    else -> AppCompatDelegate.MODE_NIGHT_YES
+                },
+            )
+        }.onFailure { android.util.Log.w("Audify", "Could not resolve startup theme", it) }
         // A removed or duplicated launcher alias must not leave the user with
         // no icon (or several); normalise the effective package-manager state.
         runCatching { AppIcon.repairLauncherOnAppUpdate(this) }

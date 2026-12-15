@@ -75,7 +75,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -206,6 +205,7 @@ import com.music.audify.ui.components.DownloadedBadge
 import com.music.audify.ui.components.ExplicitSongTitle
 import com.music.audify.ui.components.LIBRARY_GRID_SPACING
 import com.music.audify.ui.components.MessageState
+import com.music.audify.ui.components.songListSkeleton
 import com.music.audify.ui.components.PAGE_GUTTER
 import com.music.audify.ui.components.NUMBERED_ROW_DIVIDER_INSET
 import com.music.audify.ui.components.RowMoreButton
@@ -974,17 +974,7 @@ fun DetailScreen(
             }
 
             if (page.isLoadingMore && (page.type == BrowseType.PLAYLIST || page.type == BrowseType.ALBUM)) {
-                item(key = "loading-more-tracks") {
-                    Box(
-                        modifier = Modifier.fillMaxWidth().padding(vertical = 22.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(22.dp),
-                            strokeWidth = 2.dp,
-                        )
-                    }
-                }
+                songListSkeleton(count = 3, keyPrefix = "loading-more-tracks", alpha = 0.72f)
             }
 
             // Info album di bawah daftar lagu: tahun, jumlah lagu, total durasi.

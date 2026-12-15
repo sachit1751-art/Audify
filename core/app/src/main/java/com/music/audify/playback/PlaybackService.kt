@@ -664,10 +664,20 @@ class PlaybackService : MediaLibraryService() {
      */
     private val loudnessA = LoudnessProcessor().apply { gainFor = ::loudnessGainFor }
     private val loudnessB = LoudnessProcessor().apply { gainFor = ::loudnessGainFor }
-    private val singEngineLazy = lazy { SingEngine(applicationContext) }
-    private val singEngine by singEngineLazy
-    private val vocalReductionA by lazy { VocalStemProcessor(singEngine) }
-    private val vocalReductionB by lazy { VocalStemProcessor(singEngine) }
+    private val singEngineLazy = lazy {
+        SingEngine(applicationContext).also { engine ->
+            engine.onStemReady = { mediaId ->
+                // A completed model stem replaces the quick pass while the
+                // same song may still be playing. Refresh both deck processors
+                // so the active deck does not wait for a track transition.
+                vocalReductionA.refreshStem(mediaId)
+                vocalReductionB.refreshStem(mediaId)
+            }
+        }
+    }
+    private val singEngine: SingEngine by singEngineLazy
+    private val vocalReductionA: VocalStemProcessor by lazy { VocalStemProcessor(singEngine) }
+    private val vocalReductionB: VocalStemProcessor by lazy { VocalStemProcessor(singEngine) }
     private var loudnessRetryJob: Job? = null
 
     /** The platform audio session currently advertised to system audio tools. */
