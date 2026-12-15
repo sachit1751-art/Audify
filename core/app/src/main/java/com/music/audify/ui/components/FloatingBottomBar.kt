@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -200,12 +201,15 @@ fun FloatingBottomBar(
     onTabDragProgress: (Float) -> Unit = {},
     onTabDragEnd: ((Float, Float) -> Int)? = null,
     onTabDragCancel: () -> Unit = {},
+    showCompanion: Boolean = true,
 ) {
     val pillShape = RoundedCornerShape(percent = 50)
     val container = MaterialTheme.colorScheme.surface
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     val useGlass = LocalLiquidGlassEnabled.current && isGlassSupported()
     val reduceAnimation by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
+    val catCompanionEnabled by AppSettings.catCompanionEnabled.collectAsStateWithLifecycle()
+    val catController = LocalPixelCatController.current
     val pillInset = if (useGlass) PILL_INSET else CLASSIC_PILL_INSET
     val tabVerticalPadding = if (useGlass) TAB_VERTICAL_PADDING else CLASSIC_TAB_VERTICAL_PADDING
     val tabIconLabelGap = if (useGlass) TAB_ICON_LABEL_GAP else CLASSIC_TAB_ICON_LABEL_GAP
@@ -274,9 +278,9 @@ fun FloatingBottomBar(
         lastHapticTab = selectedIndex
     }
 
-    Box(
+    Box(modifier = modifier) {
+      Box(
         modifier = Modifier
-            .then(modifier)
             .windowInsetsPadding(floatingBarInsets)
             .padding(horizontal = if (useGlass) NAV_BAR_GUTTER else BAR_GUTTER)
             .padding(bottom = if (useGlass) NAV_BAR_LIFT else CLASSIC_BAR_BOTTOM_PADDING)
@@ -296,7 +300,7 @@ fun FloatingBottomBar(
             )
             .border(GLASS_EDGE_WIDTH, GLASS_EDGE_COLOR, pillShape)
             .padding(horizontal = pillInset, vertical = pillInset),
-    ) {
+      ) {
         if (tabWidthPx > 0f) {
             Box(
                 modifier = Modifier
@@ -359,6 +363,7 @@ fun FloatingBottomBar(
                             dragOffset = 0f
                         },
                         onHorizontalDrag = { change, delta ->
+                            catController?.lookAt((change.position.x / size.width).coerceIn(0f, 1f))
                             velocityTracker.addPosition(change.uptimeMillis, change.position)
                             val step = currentTabStepPx
                             if (step <= 0f) return@detectHorizontalDragGestures
@@ -402,6 +407,15 @@ fun FloatingBottomBar(
                 )
             }
         }
+      }
+      if (showCompanion && catCompanionEnabled) {
+          PixelCatSprite(
+              pose = PixelCatPose.IDLE,
+              size = 34.dp,
+              modifier = Modifier.align(Alignment.TopCenter).offset(y = (-17).dp),
+              pettable = true,
+          )
+      }
     }
 }
 

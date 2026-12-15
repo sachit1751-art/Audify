@@ -903,6 +903,9 @@ object AppSettings {
     /** Replaces the Home logo and wordmark with a plain "Home" title. */
     val hideHomeBranding = MutableStateFlow(false)
 
+    /** Optional pixel-cat companion; enabled for new installs, and user-toggleable. */
+    val catCompanionEnabled = MutableStateFlow(true)
+
     /** Removes music videos from Home, plus any row left with nothing else in it. */
     val hideHomeVideos = MutableStateFlow(false)
 
@@ -1983,6 +1986,7 @@ object AppSettings {
         autoMusicOnly.value = prefs.getBoolean(KEY_AUTO_MUSIC_ONLY, true)
         hideHomeRecents.value = prefs.getBoolean(KEY_HIDE_HOME_RECENTS, false)
         hideHomeBranding.value = prefs.getBoolean(KEY_HIDE_HOME_BRANDING, false)
+        catCompanionEnabled.value = prefs.getBoolean(KEY_CAT_COMPANION_ENABLED, true)
         hideHomeVideos.value = prefs.getBoolean(KEY_HIDE_HOME_VIDEOS, false)
         hideHomeTopPicks.value = prefs.getBoolean(KEY_HIDE_HOME_TOP_PICKS, false)
         hideHomeMoods.value = prefs.getBoolean(KEY_HIDE_HOME_MOODS, false)
@@ -2669,6 +2673,17 @@ object AppSettings {
     fun setHideHomeBranding(value: Boolean) {
         hideHomeBranding.value = value
         prefs.edit {putBoolean(KEY_HIDE_HOME_BRANDING, value)}
+    }
+
+    fun setCatCompanionEnabled(value: Boolean) {
+        catCompanionEnabled.value = value
+        prefs.edit {putBoolean(KEY_CAT_COMPANION_ENABLED, value)}
+    }
+
+    fun consumeCatCompanionIntro(): Boolean {
+        if (prefs.getBoolean(KEY_CAT_COMPANION_INTRO_SHOWN, false)) return false
+        prefs.edit { putBoolean(KEY_CAT_COMPANION_INTRO_SHOWN, true) }
+        return true
     }
 
     fun setHideHomeVideos(value: Boolean) {
@@ -4047,6 +4062,8 @@ object AppSettings {
     private const val KEY_AUTO_MUSIC_ONLY = "auto_music_only"
     private const val KEY_HIDE_HOME_RECENTS = "hide_home_recents"
     private const val KEY_HIDE_HOME_BRANDING = "hide_home_branding"
+    private const val KEY_CAT_COMPANION_ENABLED = "cat_companion_enabled"
+    private const val KEY_CAT_COMPANION_INTRO_SHOWN = "cat_companion_intro_shown"
     private const val KEY_HIDE_HOME_VIDEOS = "hide_home_videos"
     private const val KEY_HIDE_HOME_TOP_PICKS = "hide_home_top_picks"
     private const val KEY_HIDE_HOME_MOODS = "hide_home_moods"

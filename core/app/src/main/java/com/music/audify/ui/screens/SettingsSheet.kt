@@ -477,6 +477,7 @@ fun SettingsScreen(
     val smartVersionAlignment by AppSettings.smartVersionAlignment.collectAsStateWithLifecycle()
     val autoMusicOnly by AppSettings.autoMusicOnly.collectAsStateWithLifecycle()
     val hideHomeBranding by AppSettings.hideHomeBranding.collectAsStateWithLifecycle()
+    val catCompanionEnabled by AppSettings.catCompanionEnabled.collectAsStateWithLifecycle()
     val hideHomeVideos by AppSettings.hideHomeVideos.collectAsStateWithLifecycle()
     val squareVideoCovers by AppSettings.squareVideoCovers.collectAsStateWithLifecycle()
     val stillVideoCovers by AppSettings.stillVideoCovers.collectAsStateWithLifecycle()
@@ -1638,6 +1639,20 @@ fun SettingsScreen(
         }
 
         if (shows(SettingsCategory.APPEARANCE)) SearchableSettingsGroup(search, header = stringResource(R.string.appearance)) {
+            row("Pixel Cat Companion", "cat", "companion", "pet", "mascot", "animation") {
+                SettingsRow(
+                    icon = Icons.Rounded.Animation,
+                    title = "Pixel Cat Companion",
+                    subtitle = "A little music-loving friend around your player and navigation bar",
+                    trailing = {
+                        IosSwitch(
+                            checked = catCompanionEnabled,
+                            onCheckedChange = AppSettings::setCatCompanionEnabled,
+                        )
+                    },
+                    onClick = { AppSettings.setCatCompanionEnabled(!catCompanionEnabled) },
+                )
+            }
             val themeTitle = stringResource(R.string.theme)
             row(themeTitle, "dark mode", "light mode") {
                 SettingsRow(icon = Icons.Rounded.Brightness4, title = themeTitle)
