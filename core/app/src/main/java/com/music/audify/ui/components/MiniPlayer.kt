@@ -83,6 +83,8 @@ import com.music.audify.ui.player.AndroidMusicVideo
 import com.music.audify.ui.player.MusicVideoEngine
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
+import androidx.compose.animation.core.animateDpAsState
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.materials.ExperimentalHazeMaterialsApi
 import dev.chrisbanes.haze.materials.HazeMaterials
@@ -485,15 +487,21 @@ fun MiniPlayer(
     pull: MiniPlayerPull? = null,
 ) {
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
+    val catCompanionEnabled by AppSettings.catCompanionEnabled.collectAsStateWithLifecycle()
+    val catController = LocalPixelCatController.current
+    val catLift by animateDpAsState(
+        targetValue = if (isPlaying) (-19).dp else (-13).dp,
+        label = "catMiniPlayerLift",
+    )
     val haptics = rememberHaptics()
     // percent rather than a dp figure, so the corner stays exactly half the
     // height if the row's contents ever change it — which is what keeps a pill
     // a pill instead of a rounded rectangle. Same idiom as [FloatingBottomBar]
     // directly below it, so the two shapes are the same family.
     val shape = RoundedCornerShape(percent = 50)
-    Box(
-        modifier = modifier
-            .padding(horizontal = BAR_GUTTER)
+    Box(modifier = modifier.padding(horizontal = BAR_GUTTER)) {
+      Box(
+        modifier = Modifier
             .playerDockPill(dock)
             // Ahead of the surface, so a pull lifts the whole of it, frost and all.
             .miniPlayerGestures(
@@ -526,8 +534,11 @@ fun MiniPlayer(
             // Deliberately silent: the whole bar is the target, so it catches
             // stray taps meant for the page behind it, and the sheet rising is
             // its own confirmation. The glyphs on it still buzz.
-            .clickable(onClick = onExpand),
-    ) {
+            .clickable(onClick = {
+                catController?.onActivity()
+                onExpand()
+            }),
+      ) {
         BoxWithConstraints(
             modifier = Modifier
                 .fillMaxWidth()
@@ -608,6 +619,7 @@ fun MiniPlayer(
                         slot = GLYPH_SLOT,
                         glyphSize = GLYPH_SIZE,
                         onClick = {
+                            catController?.onActivity()
                             haptics.play(if (isPlaying) Haptic.Pause else Haptic.Resume)
                             onPlayPause()
                         },
@@ -620,6 +632,7 @@ fun MiniPlayer(
                     enabled = !controlsLocked,
                     slot = GLYPH_SLOT,
                     onClick = {
+                        catController?.onActivity()
                         haptics.play(Haptic.SkipNext)
                         com.music.audify.ui.components.TrackFlow.hint(true)
                         onNext()
@@ -627,6 +640,15 @@ fun MiniPlayer(
                 )
             }
         }
+      }
+      if (catCompanionEnabled && isPlaying) {
+          PixelCatSprite(
+              pose = PixelCatPose.LISTEN,
+              size = 32.dp,
+              modifier = Modifier.align(Alignment.TopCenter).offset(y = catLift),
+              pettable = true,
+          )
+      }
     }
 }
 

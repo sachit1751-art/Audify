@@ -15,6 +15,7 @@ import android.util.Rational
 import android.view.KeyEvent
 import android.view.View
 import android.widget.Toast
+import android.graphics.BitmapFactory
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -64,6 +65,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -105,6 +107,12 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import com.music.audify.ui.components.rememberElasticRefreshState
+import com.music.audify.ui.components.LocalPixelCatCompanionEnabled
+import com.music.audify.ui.components.LocalPixelCatController
+import com.music.audify.ui.components.LocalPixelCatBitmap
+import com.music.audify.ui.components.PixelCatController
+import com.music.audify.ui.components.PixelCatPose
+import com.music.audify.ui.components.PixelCatSprite
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -124,6 +132,13 @@ import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.focus.FocusRequester
@@ -568,6 +583,10 @@ class MainActivity : AppCompatActivity() {
             val customThemePacks by AppSettings.customThemePacks.collectAsStateWithLifecycle()
             val themeBackgroundUri by AppSettings.themeBackgroundUri.collectAsStateWithLifecycle()
             val backgroundStyle by AppSettings.backgroundStyle.collectAsStateWithLifecycle()
+            val catCompanionPainter = remember {
+                BitmapFactory.decodeResource(resources, R.drawable.cat_companion_sheet)
+                    ?.asImageBitmap()
+            }
             val selectedThemePack = remember(selectedThemePackId, customThemePacks) {
                 ThemePacks.resolve(selectedThemePackId, customThemePacks)
             }
@@ -621,6 +640,7 @@ class MainActivity : AppCompatActivity() {
                 val appBackdrop = rememberLayerBackdrop(onDraw = paintBackdrop)
                 CompositionLocalProvider(
                     LocalOverscrollFactory provides iosOverscrollFactory,
+                    LocalPixelCatBitmap provides catCompanionPainter,
                     LocalLiquidGlassEnabled provides liquidGlassEnabled,
                     LocalSegmentedControlStyle provides AppSegmentedControlStyle,
                     LocalShareIcon provides SfIcons.Share,
@@ -846,16 +866,35 @@ private fun AudifyApp(
     val hazeState = remember { HazeState() }
     val glassActive = LocalLiquidGlassEnabled.current && isGlassSupported()
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
+    val catCompanionEnabled by AppSettings.catCompanionEnabled.collectAsStateWithLifecycle()
+    val catController = remember { PixelCatController() }
+    var showCatCompanionIntro by remember { mutableStateOf(false) }
+    LaunchedEffect(catCompanionEnabled, onboardingVisible) {
+        if (!catCompanionEnabled) {
+            showCatCompanionIntro = false
+        } else if (!onboardingVisible && AppSettings.consumeCatCompanionIntro()) {
+            showCatCompanionIntro = true
+        }
+    }
     val progressiveBlur by AppSettings.progressiveBlur.collectAsStateWithLifecycle()
     val glassSamplesBackdrop = glassActive && !reduceDynamicBlur
     val navBarScroll = rememberFloatingTabBarScrollConnection(expandThreshold = 250.dp)
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
     LaunchedEffect(selectedTab) {
+        catController.onActivity()
         if (selectedTab == TAB_EXPLORE || selectedTab == TAB_SEARCH) viewModel.onExploreShown()
     }
     var showNowPlaying by remember { mutableStateOf(false) }
     androidx.compose.runtime.SideEffect { VolumeHud.suppressed = showNowPlaying }
     val appForeground = com.music.audify.ui.rememberIsForeground()
+    LaunchedEffect(catController, appForeground, catCompanionEnabled) {
+        if (appForeground && catCompanionEnabled) {
+            while (true) {
+                delay(250)
+                catController.tick()
+            }
+        }
+    }
     val appMotion = appForeground && !showNowPlaying
     PlayingBarsAnimationHost(enabled = appMotion)
     val homeArtworkMotion = appMotion && selectedTab == TAB_HOME
@@ -872,6 +911,15 @@ private fun AudifyApp(
     playerSheetMotion.windowInfo = LocalWindowInfo.current
     val reducePlayerMotion by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
     val activeDock = playerDock.takeIf { !reducePlayerMotion }
+    // The regular dock-driven sheet does not toggle showNowPlaying. Track its
+    // actual open fraction so the companion enters the player and the home-bar
+    // sprite is hidden while the dedicated scrubber companion takes over.
+    val playerPanelOpen by remember(activeDock, showNowPlaying) {
+        derivedStateOf { showNowPlaying || (activeDock?.openFraction() ?: 0f) > 0f }
+    }
+    LaunchedEffect(playerPanelOpen) {
+        catController.onPlayerVisibilityChanged(playerPanelOpen)
+    }
     LaunchedEffect(activeDock) {
         try {
             androidx.compose.runtime.snapshotFlow { (activeDock?.openFraction() ?: 0f) > 0f }
@@ -1276,6 +1324,9 @@ private fun AudifyApp(
     }
     val controller = rememberMediaController()
     val player = rememberPlayerState(controller)
+    LaunchedEffect(player.isPlaying) {
+        catController.onPlaybackChanged(player.isPlaying)
+    }
     val panelArtUrl = com.music.audify.ui.components.rememberRemoteArtworkUrl(player.song)
     val panelArtColor = com.music.audify.ui.theme.rememberArtworkPanelColor(panelArtUrl)
         ?: androidx.compose.ui.graphics.Color(0xFF151517)
@@ -2713,7 +2764,35 @@ private fun AudifyApp(
     Box(
         Modifier
             .fillMaxSize()
-            .background(Color.Transparent),
+            .background(Color.Transparent)
+            // Observe touches without consuming them. Initial-pass observation
+            // lets the cat follow a swipe while child scroll/tab/player gestures
+            // keep their existing pointer ownership and behaviour.
+            .pointerInput(catCompanionEnabled, catController) {
+                if (catCompanionEnabled) {
+                    awaitEachGesture {
+                        val down = awaitFirstDown(
+                            requireUnconsumed = false,
+                            pass = PointerEventPass.Initial,
+                        )
+                        var lookingLeft = down.position.x < size.width / 2f
+                        catController.lookAt(down.position.x / size.width.coerceAtLeast(1).toFloat())
+                        var pointerDown = true
+                        while (pointerDown) {
+                            val event = awaitPointerEvent(PointerEventPass.Initial)
+                            val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                            val nowLookingLeft = change.position.x < size.width / 2f
+                            if (nowLookingLeft != lookingLeft) {
+                                lookingLeft = nowLookingLeft
+                                catController.lookAt(
+                                    change.position.x / size.width.coerceAtLeast(1).toFloat(),
+                                )
+                            }
+                            pointerDown = change.pressed
+                        }
+                    }
+                }
+            },
     ) {
         BackHandler(enabled = canGoBack, onBack = goBack)
         val replayDrawable = replay.summary?.isEmpty == false
@@ -4369,6 +4448,7 @@ private fun AudifyApp(
                 )
 
                 val onTabSelected: (Int) -> Unit = tabSelected@{ barIndex ->
+                    catController.onActivity()
                     if (showListenTogetherTab && barIndex == togetherTabIndex) {
                         navigator.clear()
                         viewModel.closeMoodGenre()
@@ -4390,43 +4470,64 @@ private fun AudifyApp(
                     searchFieldFocused = false
                 }
 
-                if (glassActive) Column(
+                CompositionLocalProvider(LocalPixelCatController provides catController) {
+                if (glassActive) Box(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         .widthIn(max = FLOATING_BAR_MAX_WIDTH)
-                        .fillMaxWidth()
-                        .onSizeChanged { floatingBarsHeight.intValue = it.height },
+                        .fillMaxWidth(),
                 ) {
-                    QueueActionNoticeHost(queueNotice)
-                    GlassNavBar(
-                        tabs = tabs,
-                        selectedIndex = selectedBarIndex,
-                        onTabSelected = onTabSelected,
-                        onTabDragStart = onTabDragStart,
-                        onTabDragProgress = onTabDragProgress,
-                        onTabDragEnd = onTabDragEnd,
-                        onTabDragCancel = onTabDragCancel,
-                        searchSeparate = false,
-                        scrollConnection = navBarScroll,
-                        song = player.song,
-                        isPlaying = player.isPlaying,
-                        isLoading = playPauseBusy,
-                        onPlayPause = {
-                            togglePlayPause()
-                        },
-                        onNext = { controller?.seekToNextMediaItem() },
-                        onPrevious = { controller?.seekToPrevious() },
-                        onExpand = if (reducePlayerMotion) {
-                            { showNowPlaying = true }
-                        } else {
-                            playerSheetMotion::open
-                        },
-                        controlsLocked = controlsLocked,
-                        onBlockedControl = showHostOnlyNotice,
-                        dock = activeDock,
-                        pull = playerSheetMotion.takeIf { !reducePlayerMotion },
-                        modifier = Modifier.fillMaxWidth(),
-                    )
+                    // Keep the original glass bar's measured layout untouched.
+                    // The companion is an overlay sibling, not a child that can
+                    // change the bar's height or intercept its drag surface.
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .onSizeChanged { floatingBarsHeight.intValue = it.height },
+                    ) {
+                        QueueActionNoticeHost(queueNotice)
+                        GlassNavBar(
+                            tabs = tabs,
+                            selectedIndex = selectedBarIndex,
+                            onTabSelected = onTabSelected,
+                            onTabDragStart = onTabDragStart,
+                            onTabDragProgress = onTabDragProgress,
+                            onTabDragEnd = onTabDragEnd,
+                            onTabDragCancel = onTabDragCancel,
+                            searchSeparate = false,
+                            scrollConnection = navBarScroll,
+                            song = player.song,
+                            isPlaying = player.isPlaying,
+                            isLoading = playPauseBusy,
+                            onPlayPause = {
+                                togglePlayPause()
+                            },
+                            onNext = { controller?.seekToNextMediaItem() },
+                            onPrevious = { controller?.seekToPrevious() },
+                            onExpand = if (reducePlayerMotion) {
+                                { showNowPlaying = true }
+                            } else {
+                                playerSheetMotion::open
+                            },
+                            controlsLocked = controlsLocked,
+                            onBlockedControl = showHostOnlyNotice,
+                            dock = activeDock,
+                            pull = playerSheetMotion.takeIf { !reducePlayerMotion },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                    if (catCompanionEnabled && !playerPanelOpen) {
+                        PixelCatSprite(
+                            pose = if (player.isPlaying) PixelCatPose.LISTEN else PixelCatPose.IDLE,
+                            size = 34.dp,
+                            modifier = if (player.isPlaying) {
+                                Modifier.align(Alignment.TopCenter).offset(y = (-17).dp)
+                            } else {
+                                Modifier.align(Alignment.BottomCenter).offset(y = (-17).dp)
+                            },
+                            pettable = true,
+                        )
+                    }
                 } else Column(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
@@ -4469,7 +4570,9 @@ private fun AudifyApp(
                         onTabDragProgress = onTabDragProgress,
                         onTabDragEnd = onTabDragEnd,
                         onTabDragCancel = onTabDragCancel,
+                        showCompanion = !player.isPlaying,
                     )
+                }
                 }
             }
         }
@@ -4968,7 +5071,11 @@ private fun AudifyApp(
                             else -> Modifier.snapshotBackdropSource(playerBackdrop)
                         },
                     ) {
-                        CompositionLocalProvider(LocalPlayerDock provides activeDock) {
+                        CompositionLocalProvider(
+                            LocalPlayerDock provides activeDock,
+                            LocalPixelCatCompanionEnabled provides catCompanionEnabled,
+                            LocalPixelCatController provides catController,
+                        ) {
                             nowPlaying(playerSong)
                         }
                     }
@@ -6099,6 +6206,59 @@ private fun AudifyApp(
             }
         }
         DrawRemainingDialogs()
+        if (showCatCompanionIntro) {
+            PixelCatWelcomeDialog(onDismiss = { showCatCompanionIntro = false })
+        }
+    }
+}
+
+@Composable
+private fun PixelCatWelcomeDialog(onDismiss: () -> Unit) {
+    var catEntered by remember { mutableStateOf(false) }
+    val catSlide by animateFloatAsState(
+        targetValue = if (catEntered) 0f else 104f,
+        animationSpec = tween(420),
+        label = "catIntroSlide",
+    )
+    LaunchedEffect(Unit) {
+        delay(120)
+        catEntered = true
+    }
+    Dialog(onDismissRequest = onDismiss) {
+        Surface(
+            shape = RoundedCornerShape(28.dp),
+            color = MaterialTheme.colorScheme.surface,
+            tonalElevation = 8.dp,
+        ) {
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Box(Modifier.fillMaxWidth().height(72.dp).clipToBounds()) {
+                    PixelCatSprite(
+                        pose = PixelCatPose.PAW_WAVE,
+                        size = 56.dp,
+                        modifier = Modifier.align(Alignment.CenterEnd).graphicsLayer {
+                            translationX = catSlide
+                            alpha = 1f - (catSlide / 104f)
+                        },
+                    )
+                }
+                Text(
+                    text = "Check your new friend!",
+                    style = MaterialTheme.typography.titleLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = "Your little music companion is ready to hang out while you listen.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(16.dp))
+                TextButton(onClick = onDismiss) { Text("Say hello") }
+            }
+        }
     }
 }
 

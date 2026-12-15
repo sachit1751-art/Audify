@@ -76,6 +76,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.State
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -120,6 +121,11 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.music.audify.ui.components.LINE_FADE
+import com.music.audify.ui.components.LocalPixelCatCompanionEnabled
+import com.music.audify.ui.components.LocalPixelCatController
+import com.music.audify.ui.components.PixelCatPose
+import com.music.audify.ui.components.PixelCatSprite
+import com.music.audify.ui.components.PixelCatController
 import com.music.audify.ui.graphics.fadingEdges
 import com.music.audify.ui.haptics.Haptic
 import com.music.audify.ui.haptics.rememberHaptics
@@ -231,17 +237,79 @@ internal fun PlayerScrubber(
     val reduceAnimation by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
     // One clock for the bar and the "Mixing" label, so they breathe on the same beat.
     val mixPulse = rememberMixPulse({ mixBlend.value }, enabled = !reduceAnimation)
+    val catCompanionEnabled = LocalPixelCatCompanionEnabled.current
+    // PlayerPanel may host its content in a separate sheet composition. Keep a
+    // local controller fallback so the scrubber never silently degrades into a
+    // static sprite if that host does not forward the app-level CompositionLocal.
+    val catController = LocalPixelCatController.current ?: remember { PixelCatController() }
+    // The player can be hosted in a sheet whose lifecycle owner is not the
+    // Activity's resumed owner. Keep its companion clock local to the visible
+    // scrubber as well, so progress-bar wandering never depends on the home
+    // screen ticker being active. Controller ticks are idempotent at this rate.
+    LaunchedEffect(catController, catCompanionEnabled) {
+        if (!catCompanionEnabled) return@LaunchedEffect
+        catController.onPlayerVisibilityChanged(true)
+        while (true) {
+            delay(250)
+            catController.tick()
+        }
+    }
     Column(Modifier.fillMaxWidth()) {
-        ThinSlider(
-            value = shown,
-            onValueChange = onScrub,
-            onValueChangeFinished = onScrubFinished,
-            loading = loading,
-            mixing = mixing,
-            mixPulse = mixPulse,
-            transitionWindow = transitionWindow,
-            replayHeatmap = replayHeatmap,
-        )
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val density = LocalDensity.current
+            val scrubberWidthPx = with(density) { maxWidth.roundToPx() }
+            val catProgressPosition = remember(catController) {
+                Animatable(catController.progressPosition)
+            }
+            LaunchedEffect(catController.pose) {
+                if (catController.pose == PixelCatPose.WALKING) {
+                    catProgressPosition.animateTo(
+                        targetValue = catController.progressPosition,
+                        animationSpec = tween(durationMillis = 2_600, easing = FastOutSlowInEasing),
+                    )
+                } else {
+                    // Interrupt at the exact rendered point (e.g. a scrub or a pet),
+                    // rather than snapping back to the previous destination.
+                    val renderedPosition = catProgressPosition.value
+                    catController.freezeProgressPosition(renderedPosition)
+                    catProgressPosition.snapTo(renderedPosition)
+                }
+            }
+            ThinSlider(
+                value = shown,
+                onValueChange = { value ->
+                    catController.lookAt(value)
+                    onScrub(value)
+                },
+                onValueChangeFinished = onScrubFinished,
+                loading = loading,
+                mixing = mixing,
+                mixPulse = mixPulse,
+                transitionWindow = transitionWindow,
+                replayHeatmap = replayHeatmap,
+            )
+            if (catCompanionEnabled) {
+                CompositionLocalProvider(LocalPixelCatController provides catController) {
+                    PixelCatSprite(
+                        pose = PixelCatPose.LISTEN,
+                        size = 38.dp,
+                        modifier = Modifier
+                            .align(Alignment.TopStart)
+                            // Read the Animatable during placement, not composition:
+                            // each animation frame moves only this sprite, without
+                            // recomposing or remeasuring the seek bar and its labels.
+                            .offset {
+                                val catWidthPx = with(density) { 38.dp.roundToPx() }
+                                val x = (scrubberWidthPx * catProgressPosition.value).roundToInt() -
+                                    catWidthPx / 2
+                                val y = with(density) { (-16).dp.roundToPx() }
+                                IntOffset(x, y)
+                            },
+                        pettable = true,
+                    )
+                }
+            }
+        }
         Box(
             modifier = Modifier
                 .fillMaxWidth()
