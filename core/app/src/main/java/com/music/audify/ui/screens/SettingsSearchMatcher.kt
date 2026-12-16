@@ -37,6 +37,15 @@ private val SETTINGS_SEARCH_SYNONYMS = mapOf(
     "icon" to listOf("launcher", "logo", "app appearance"),
     "colour" to listOf("color", "accent", "theme", "appearance"),
     "color" to listOf("colour", "accent", "theme", "appearance"),
+    "neko" to listOf("cat", "pixel cat", "companion", "pet", "mascot", "animation"),
+    "cat" to listOf("neko", "pixel cat", "companion", "pet", "mascot"),
+    "pet" to listOf("neko", "cat", "companion", "mascot"),
+    "companion" to listOf("neko", "cat", "pixel cat", "pet", "mascot"),
+    "equalizer" to listOf("audio", "sound", "effects", "frequency"),
+    "lyrics" to listOf("synchronisation", "sync", "timing", "offset"),
+    "cache" to listOf("storage", "offline", "performance", "temporary files"),
+    "widget" to listOf("home screen", "android widget", "quick access"),
+    "notification" to listOf("media controls", "playback", "lock screen"),
 )
 
 internal fun normalizeSettingsSearch(value: String): String = Normalizer

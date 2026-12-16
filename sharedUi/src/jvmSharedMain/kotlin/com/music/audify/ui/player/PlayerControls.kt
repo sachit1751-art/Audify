@@ -262,6 +262,12 @@ internal fun PlayerScrubber(
             val catProgressPosition = remember(catController) {
                 Animatable(catController.progressPosition)
             }
+            // Resolve the hit target at pointer-down time from the same animated
+            // position used for drawing, without making every animation frame
+            // recompose the whole scrubber.
+            val catHitPosition = remember(catProgressPosition, catCompanionEnabled) {
+                { catProgressPosition.value.takeIf { catCompanionEnabled } }
+            }
             LaunchedEffect(catController.pose) {
                 if (catController.pose == PixelCatPose.WALKING) {
                     catProgressPosition.animateTo(
@@ -288,6 +294,10 @@ internal fun PlayerScrubber(
                 mixPulse = mixPulse,
                 transitionWindow = transitionWindow,
                 replayHeatmap = replayHeatmap,
+                companionPosition = catHitPosition,
+                onCompanionTap = catController::onPet,
+                onCompanionDoubleTap = catController::onDoublePet,
+                onCompanionLongPress = catController::onNapToggle,
             )
             if (catCompanionEnabled) {
                 CompositionLocalProvider(LocalPixelCatController provides catController) {
@@ -303,10 +313,14 @@ internal fun PlayerScrubber(
                             // each animation frame moves only this sprite, without
                             // recomposing or remeasuring the seek bar and its labels.
                             .offset {
-                                val catWidthPx = with(density) { 42.dp.roundToPx() }
+                                // Position by the full 48dp interaction target, not
+                                // the 42dp artwork, so the touch region stays centred.
+                                val catWidthPx = with(density) { 48.dp.roundToPx() }
                                 val x = (scrubberWidthPx * catProgressPosition.value).roundToInt() -
                                     catWidthPx / 2
-                                val y = with(density) { (-18).dp.roundToPx() }
+                                // Keep the target inside ThinSlider's hit bounds so
+                                // taps are petting gestures and drags remain scrubs.
+                                val y = with(density) { (-4).dp.roundToPx() }
                                 IntOffset(x, y)
                             },
                         pettable = true,

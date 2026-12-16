@@ -8,10 +8,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.FilterQuality
@@ -478,7 +481,7 @@ fun PixelCatSpeechBubble(
 ) {
     val message = LocalPixelCatController.current?.speechText ?: return
     Surface(
-        modifier = modifier,
+        modifier = modifier.widthIn(max = 220.dp),
         shape = RoundedCornerShape(14.dp),
         color = MaterialTheme.colorScheme.surface,
         contentColor = MaterialTheme.colorScheme.onSurface,
@@ -489,7 +492,10 @@ fun PixelCatSpeechBubble(
             text = message,
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
             style = MaterialTheme.typography.labelMedium,
-            maxLines = 2,
+            textAlign = TextAlign.Center,
+            softWrap = true,
+            maxLines = 3,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }

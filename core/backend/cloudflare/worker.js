@@ -77,6 +77,17 @@ function feedbackStatus(issue) {
   return 'Open';
 }
 
+/** Keep GitHub credential failures distinct from transient upstream outages. */
+function feedbackUpstreamFailure(response, fail, action) {
+  if (response.status === 401 || response.status === 403) {
+    if (response.headers.get('x-ratelimit-remaining') === '0') {
+      return fail(503, 'feedback_rate_limited', 'GitHub is temporarily rate-limiting feedback. Please try again later.');
+    }
+    return fail(503, 'feedback_credentials_rejected', 'The feedback service credential was rejected or lacks access to the Audify repository. The service owner must refresh its GitHub access.');
+  }
+  return fail(502, 'feedback_upstream_rejected', `The issue tracker could not ${action}. Please try again later.`);
+}
+
 function inviteHtml({ code, origin, active, members = 0, title = '', artist = '' }) {
   const safe = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
   const deep = `audify://party/${encodeURIComponent(code)}?server=${encodeURIComponent(origin)}`;
@@ -652,7 +663,7 @@ export default {
       } catch {
         return fail(502, 'feedback_upstream_unavailable', 'Could not reach the issue tracker. Your report was not submitted.');
       }
-      if (!response.ok) return fail(502, 'feedback_upstream_rejected', 'The issue tracker could not accept this report. Please try again later.');
+      if (!response.ok) return feedbackUpstreamFailure(response, fail, 'accept this report');
       let created;
       try { created = await response.json(); } catch { return fail(502, 'feedback_upstream_invalid', 'The issue tracker returned an invalid response. Please try again later.'); }
       if (!Number.isInteger(created.number) || typeof created.html_url !== 'string' || !created.html_url.startsWith('https://github.com/')) {
@@ -682,7 +693,8 @@ export default {
         return fail(502, 'feedback_upstream_unavailable', 'Could not reach the issue tracker. Please try again.');
       }
       if (issueResponse.status === 404) return fail(404, 'feedback_not_found', 'This feedback issue could not be found.');
-      if (!issueResponse.ok || !commentsResponse.ok) return fail(502, 'feedback_upstream_rejected', 'The issue tracker could not load this conversation. Please try again.');
+      if (!issueResponse.ok) return feedbackUpstreamFailure(issueResponse, fail, 'load this conversation');
+      if (!commentsResponse.ok) return feedbackUpstreamFailure(commentsResponse, fail, 'load replies for this report');
       let issue, comments;
       try { issue = await issueResponse.json(); comments = await commentsResponse.json(); } catch {
         return fail(502, 'feedback_upstream_invalid', 'The issue tracker returned an invalid response.');

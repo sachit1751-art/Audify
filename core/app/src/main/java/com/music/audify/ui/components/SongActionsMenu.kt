@@ -47,6 +47,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -215,6 +216,12 @@ fun SongActionsMenu(
     var pickingSleepTimer by remember { mutableStateOf(false) }
     var pickingSpeed by remember { mutableStateOf(false) }
     var editingSkipSegments by remember(song.videoId) { mutableStateOf(false) }
+    var queueActionsExpanded by remember(song.videoId) { mutableStateOf(false) }
+    var trackDetailsExpanded by remember(song.videoId) { mutableStateOf(false) }
+    var playbackToolsExpanded by remember(song.videoId) { mutableStateOf(false) }
+    // The two player-specific music actions should be usable immediately;
+    // they are the reason many people open More in the first place.
+    var musicToolsExpanded by remember(song.videoId) { mutableStateOf(true) }
     // A menu has no pages to swap, so Song Info opens as a dialog.
     if (showingSongInfo) SongInfoDialog(song) { showingSongInfo = false }
     if (editingSkipSegments) SkipSegmentsDialog(
@@ -245,24 +252,23 @@ fun SongActionsMenu(
         val canRate = isOffline || signedIn
         val shareAction = onShare?.takeIf { !isOffline }
 
-        onOpenSing?.let {
-            if (startsGroup()) IosMenuSeparator()
-            ActionRow(
-                icon = SfIcons.Tune,
-                label = "Sing",
-                accent = palette.accent,
-                onClick = it,
-            )
-        }
-
-        onFindBestPart?.let {
-            if (startsGroup()) IosMenuSeparator()
-            ActionRow(
+        // Keep Sing and Find best part together at the top of the first view.
+        // The group starts expanded so neither action is hidden behind another tap.
+        if (onOpenSing != null || onFindBestPart != null) {
+            CollapsibleActionGroup(
+                title = "Music tools",
                 icon = SfIcons.MusicNote,
-                label = "Find best part",
-                accent = palette.accent,
-                onClick = it,
-            )
+                expanded = musicToolsExpanded,
+                onToggle = { musicToolsExpanded = !musicToolsExpanded },
+            ) {
+                onOpenSing?.let {
+                    ActionRow(SfIcons.Tune, "Sing", accent = palette.accent, onClick = it)
+                }
+                onFindBestPart?.let {
+                    ActionRow(SfIcons.MusicNote, "Find best part", accent = palette.accent, onClick = it)
+                }
+            }
+            IosMenuSeparator()
         }
 
         recommendationExplanation?.takeIf { song.queueTier == com.music.audify.data.model.QueueTier.AUTOPLAY }?.let { reason ->
@@ -373,161 +379,101 @@ fun SongActionsMenu(
             }
         }
 
-        // Where the track goes next, and what is kept of it. The file rows
-        // ride in this group rather than one of their own because for a
-        // device file they can all be absent, and a group may not be empty.
+        // Less-frequent actions are grouped behind compact disclosure rows.
+        // The player keeps its immediate actions above the fold; expanding a
+        // group reveals the original actions without changing their behaviour.
         if (startsGroup()) IosMenuSeparator()
-        ActionRow(
-            icon = SfIcons.Radio,
-            label = stringResource(R.string.start_radio),
-            accent = palette.accent,
-            onClick = onStartRadio,
-        )
-        if (showRadioIntentControl) {
-            val intentLabel = stringResource(
-                when (radioIntent) {
-                    RadioListeningIntent.OFF -> R.string.radio_intent_off
-                    RadioListeningIntent.FAMILIAR -> R.string.radio_intent_familiar
-                    RadioListeningIntent.DISCOVERY -> R.string.radio_intent_discovery
-                    RadioListeningIntent.SMART_SHUFFLE -> R.string.radio_intent_smart_shuffle
-                    RadioListeningIntent.ENERGETIC -> R.string.radio_intent_energetic
-                    RadioListeningIntent.CALM -> R.string.radio_intent_calm
-                },
-            )
-            val intentDescription = stringResource(
-                when (radioIntent) {
-                    RadioListeningIntent.OFF -> R.string.radio_intent_off_description
-                    RadioListeningIntent.FAMILIAR -> R.string.radio_intent_familiar_description
-                    RadioListeningIntent.DISCOVERY -> R.string.radio_intent_discovery_description
-                    RadioListeningIntent.SMART_SHUFFLE -> R.string.radio_intent_smart_shuffle_description
-                    RadioListeningIntent.ENERGETIC -> R.string.radio_intent_energetic_description
-                    RadioListeningIntent.CALM -> R.string.radio_intent_calm_description
-                },
-            )
-            ActionRow(
-                icon = SfIcons.Radio,
-                label = stringResource(R.string.radio_listening_intent, intentLabel),
-                accent = palette.accent,
-                description = intentDescription,
-                onClick = { RadioListeningIntentState.advance() },
-            )
-        }
-        ActionRow(
-            icon = SfIcons.PlayNext,
-            label = stringResource(R.string.play_next),
-            accent = palette.accent,
-            onClick = onPlayNext,
-        )
-        ActionRow(
-            icon = SfIcons.PlayLast,
-            label = stringResource(R.string.add_to_queue),
-            accent = palette.accent,
-            onClick = onAddToQueue,
-        )
-        DownloadRow(song, palette, isOffline, onDownload)
-        onRemoveFromCache?.let {
-            ActionRow(
-                icon = SfIcons.Trash,
-                label = stringResource(R.string.remove_from_cache),
-                accent = palette.accent,
-                onClick = it,
-            )
-        }
-        WebDavUploadRow(song, palette, isOffline, onUploadToWebDav)
-        onRemoveFromHistory?.let {
-            ActionRow(
-                icon = SfIcons.History,
-                label = stringResource(R.string.remove_from_history),
-                accent = palette.accent,
-                onClick = it,
-            )
+        CollapsibleActionGroup(
+            title = "Queue & downloads",
+            icon = SfIcons.PlaylistPlay,
+            expanded = queueActionsExpanded,
+            onToggle = { queueActionsExpanded = !queueActionsExpanded },
+        ) {
+            ActionRow(SfIcons.Radio, stringResource(R.string.start_radio), accent = palette.accent, onClick = onStartRadio)
+            if (showRadioIntentControl) {
+                val intentLabel = stringResource(
+                    when (radioIntent) {
+                        RadioListeningIntent.OFF -> R.string.radio_intent_off
+                        RadioListeningIntent.FAMILIAR -> R.string.radio_intent_familiar
+                        RadioListeningIntent.DISCOVERY -> R.string.radio_intent_discovery
+                        RadioListeningIntent.SMART_SHUFFLE -> R.string.radio_intent_smart_shuffle
+                        RadioListeningIntent.ENERGETIC -> R.string.radio_intent_energetic
+                        RadioListeningIntent.CALM -> R.string.radio_intent_calm
+                    },
+                )
+                val intentDescription = stringResource(
+                    when (radioIntent) {
+                        RadioListeningIntent.OFF -> R.string.radio_intent_off_description
+                        RadioListeningIntent.FAMILIAR -> R.string.radio_intent_familiar_description
+                        RadioListeningIntent.DISCOVERY -> R.string.radio_intent_discovery_description
+                        RadioListeningIntent.SMART_SHUFFLE -> R.string.radio_intent_smart_shuffle_description
+                        RadioListeningIntent.ENERGETIC -> R.string.radio_intent_energetic_description
+                        RadioListeningIntent.CALM -> R.string.radio_intent_calm_description
+                    },
+                )
+                ActionRow(
+                    SfIcons.Radio,
+                    stringResource(R.string.radio_listening_intent, intentLabel),
+                    accent = palette.accent,
+                    description = intentDescription,
+                    onClick = { RadioListeningIntentState.advance() },
+                )
+            }
+            ActionRow(SfIcons.PlayNext, stringResource(R.string.play_next), accent = palette.accent, onClick = onPlayNext)
+            ActionRow(SfIcons.PlayLast, stringResource(R.string.add_to_queue), accent = palette.accent, onClick = onAddToQueue)
+            DownloadRow(song, palette, isOffline, onDownload)
+            onRemoveFromCache?.let {
+                ActionRow(SfIcons.Trash, stringResource(R.string.remove_from_cache), accent = palette.accent, onClick = it)
+            }
+            WebDavUploadRow(song, palette, isOffline, onUploadToWebDav)
+            onRemoveFromHistory?.let {
+                ActionRow(SfIcons.History, stringResource(R.string.remove_from_history), accent = palette.accent, onClick = it)
+            }
         }
 
         if (startsGroup()) IosMenuSeparator()
-        // Names where each one leads under it, as a menu's "Go to" does.
-        when (val id = song.albumId) {
-            null -> if (resolvingLinks) {
-                LoadingActionRow(SfIcons.Album, stringResource(R.string.open_album), palette)
+        CollapsibleActionGroup(
+            title = "Info",
+            icon = SfIcons.Info,
+            expanded = trackDetailsExpanded,
+            onToggle = { trackDetailsExpanded = !trackDetailsExpanded },
+        ) {
+            when (val id = song.albumId) {
+                null -> if (resolvingLinks) LoadingActionRow(SfIcons.Album, stringResource(R.string.open_album), palette)
+                else -> ActionRow(SfIcons.Album, stringResource(R.string.open_album), accent = palette.accent, description = song.albumName) { onOpenAlbum(id) }
             }
-            else -> ActionRow(
-                SfIcons.Album,
-                stringResource(R.string.open_album),
-                accent = palette.accent,
-                description = song.albumName,
-            ) { onOpenAlbum(id) }
-        }
-        when (val id = song.artistId) {
-            null -> if (resolvingLinks) {
-                LoadingActionRow(SfIcons.Artist, stringResource(R.string.open_artist), palette)
+            when (val id = song.artistId) {
+                null -> if (resolvingLinks) LoadingActionRow(SfIcons.Artist, stringResource(R.string.open_artist), palette)
+                else -> ActionRow(SfIcons.Artist, stringResource(R.string.open_artist), accent = palette.accent, description = song.artist.takeIf { it.isNotBlank() }) { onOpenArtist(id) }
             }
-            else -> ActionRow(
-                SfIcons.Artist,
-                stringResource(R.string.open_artist),
-                accent = palette.accent,
-                description = song.artist.takeIf { it.isNotBlank() },
-            ) { onOpenArtist(id) }
-        }
-        ActionRow(SfIcons.Info, stringResource(R.string.song_info), accent = palette.accent) {
-            val openInfo = onShowSongInfo
-            if (openInfo != null) openInfo(song) else showingSongInfo = true
+            ActionRow(SfIcons.Info, stringResource(R.string.song_info), accent = palette.accent) {
+                val openInfo = onShowSongInfo
+                if (openInfo != null) openInfo(song) else showingSongInfo = true
+            }
         }
 
-        // The player's own: about the track playing right now rather than
-        // about the song as a thing in a library.
-        if (showSleepTimer || onLyricsOffset != null || onSkipSegments != null || onCopyLog != null || onToggleSpatialAudio != null) {
+        val hasPlaybackTools = showSleepTimer || onLyricsOffset != null || onSkipSegments != null || onCopyLog != null || onToggleSpatialAudio != null
+        if (hasPlaybackTools) {
             if (startsGroup()) IosMenuSeparator()
-            if (showSleepTimer) {
-                ActionRow(
-                    icon = SfIcons.Performance,
-                    label = stringResource(R.string.playback_speed_tempo),
-                    value = speedTempoStatus(),
-                    accent = palette.accent,
-                ) { pickingSpeed = true }
-            }
-            if (showSleepTimer) {
-                ActionRow(
-                    icon = SfIcons.SleepTimer,
-                    label = stringResource(R.string.sleep_timer),
-                    value = sleepTimerStatus(),
-                    accent = palette.accent,
-                ) { pickingSleepTimer = true }
-            }
-            if (showSleepTimer && song.videoId.isNotBlank()) {
-                val savedSkips = AppSettings.skipSegmentsFor(song.videoId)
-                ActionRow(
-                    icon = SfIcons.Sliders,
-                    label = "Skip sections",
-                    value = if (savedSkips.isEmpty()) "None" else "${savedSkips.size} saved",
-                    accent = palette.accent,
-                    onClick = { editingSkipSegments = true },
-                )
-            }
-            // Stays open after a tap: the label flips in place and the change
-            // is audible at once, so the two settings can be compared by ear.
-            onToggleSpatialAudio?.let {
-                ActionRow(
-                    icon = SfIcons.SurroundSound,
-                    label = stringResource(
-                        if (spatialAudioOn) R.string.spatial_audio_prefer_off else R.string.spatial_audio_prefer_on,
-                    ),
-                    accent = palette.accent,
-                    onClick = it,
-                )
-            }
-            // Local files and completed downloads use the same player lyric
-            // clock (including embedded synced lyrics), so they need this
-            // control just as much as streamed songs do.
-            onLyricsOffset?.let {
-                ActionRow(
-                    icon = SfIcons.Sliders,
-                    label = stringResource(R.string.lyrics_offset),
-                    accent = palette.accent,
-                    onClick = it,
-                )
-            }
-            // Last: the one row here nobody reaches for by accident.
-            onCopyLog?.let {
-                ActionRow(SfIcons.Bug, stringResource(R.string.copy_log), accent = palette.accent, onClick = it)
+            CollapsibleActionGroup(
+                title = "Playback",
+                icon = SfIcons.Performance,
+                expanded = playbackToolsExpanded,
+                onToggle = { playbackToolsExpanded = !playbackToolsExpanded },
+            ) {
+                if (showSleepTimer) {
+                    ActionRow(SfIcons.Performance, stringResource(R.string.playback_speed_tempo), value = speedTempoStatus(), accent = palette.accent) { pickingSpeed = true }
+                    ActionRow(SfIcons.SleepTimer, stringResource(R.string.sleep_timer), value = sleepTimerStatus(), accent = palette.accent) { pickingSleepTimer = true }
+                }
+                if (showSleepTimer && song.videoId.isNotBlank()) {
+                    val savedSkips = AppSettings.skipSegmentsFor(song.videoId)
+                    ActionRow(SfIcons.Sliders, "Skip sections", value = if (savedSkips.isEmpty()) "None" else "${savedSkips.size} saved", accent = palette.accent) { editingSkipSegments = true }
+                }
+                onToggleSpatialAudio?.let {
+                    ActionRow(SfIcons.SurroundSound, stringResource(if (spatialAudioOn) R.string.spatial_audio_prefer_off else R.string.spatial_audio_prefer_on), accent = palette.accent, onClick = it)
+                }
+                onLyricsOffset?.let { ActionRow(SfIcons.Sliders, stringResource(R.string.lyrics_offset), accent = palette.accent, onClick = it) }
+                onCopyLog?.let { ActionRow(SfIcons.Bug, stringResource(R.string.copy_log), accent = palette.accent, onClick = it) }
             }
         }
     }
@@ -1104,6 +1050,49 @@ private fun sleepTimerCountdown(): String? {
     return remaining?.let {
         val seconds = it / 1000
         "%d:%02d".format(Locale.ROOT, seconds / 60, seconds % 60)
+    }
+}
+
+/** A compact disclosure row for a related set of secondary player actions. */
+@Composable
+private fun CollapsibleActionGroup(
+    title: String,
+    icon: ImageVector,
+    expanded: Boolean,
+    onToggle: () -> Unit,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Column(Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(onClick = onToggle)
+                .padding(start = 22.dp, end = 20.dp, top = 13.dp, bottom = 13.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(18.dp),
+            )
+            Spacer(Modifier.width(12.dp))
+            Text(
+                text = title,
+                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.weight(1f),
+            )
+            Icon(
+                imageVector = SfIcons.ChevronRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier
+                    .size(18.dp)
+                    .graphicsLayer { rotationZ = if (expanded) 90f else 0f },
+            )
+        }
+        if (expanded) content()
     }
 }
 

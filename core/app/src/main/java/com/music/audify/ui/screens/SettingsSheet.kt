@@ -1639,16 +1639,27 @@ fun SettingsScreen(
         }
 
         if (shows(SettingsCategory.APPEARANCE)) SearchableSettingsGroup(search, header = stringResource(R.string.appearance)) {
-            row("Pixel Cat Companion", "cat", "companion", "pet", "mascot", "animation") {
+            row("Neko", "pixel cat", "cat", "companion", "pet", "mascot", "animation", "beta") {
                 SettingsRow(
                     icon = Icons.Rounded.Animation,
-                    title = "Pixel Cat Companion",
-                    subtitle = "A little music-loving friend around your player and navigation bar",
+                    title = "Neko",
+                    subtitle = "A music companion around your player and navigation bar",
                     trailing = {
-                        IosSwitch(
-                            checked = catCompanionEnabled,
-                            onCheckedChange = AppSettings::setCatCompanionEnabled,
-                        )
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Text(
+                                "BETA",
+                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                color = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .background(MaterialTheme.colorScheme.primaryContainer)
+                                    .padding(horizontal = 7.dp, vertical = 4.dp),
+                            )
+                            IosSwitch(
+                                checked = catCompanionEnabled,
+                                onCheckedChange = AppSettings::setCatCompanionEnabled,
+                            )
+                        }
                     },
                     onClick = { AppSettings.setCatCompanionEnabled(!catCompanionEnabled) },
                 )

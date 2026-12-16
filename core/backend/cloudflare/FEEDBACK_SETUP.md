@@ -14,6 +14,8 @@ The Android app submits bug reports and feature suggestions to `POST /api/feedba
 
 4. Deploy the Worker with `npx wrangler deploy`. The endpoint returns an explicit `503` until the secret is configured; it never silently discards a valid report.
 
+To rotate an expired or permission-limited credential, run `npx wrangler secret put GITHUB_ISSUES_TOKEN` again and replace the existing value, then deploy. The Worker reports GitHub `401`/`403` responses as `feedback_credentials_rejected` instead of hiding them inside a generic upstream error. Keep the credential in Cloudflare; never paste it into the app, a GitHub issue, or source control.
+
 ## Privacy and abuse controls
 
 - No app login, GitHub login, email address, account ID, or user ID is requested or forwarded.

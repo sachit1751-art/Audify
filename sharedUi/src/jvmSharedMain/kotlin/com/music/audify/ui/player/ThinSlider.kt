@@ -47,6 +47,7 @@ import androidx.compose.ui.unit.dp
 import com.music.audify.data.settings.MixBlend
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlin.math.abs
 import kotlin.math.PI
 import kotlin.math.cos
 
@@ -95,6 +96,11 @@ fun ThinSlider(
     transitionWindow: ClosedFloatingPointRange<Float>? = null,
     /** YouTube replay intensity, one normalized value per segment. */
     replayHeatmap: List<Float> = emptyList(),
+    /** Optional companion hit target, expressed as a fraction of the track width. */
+    companionPosition: () -> Float? = { null },
+    onCompanionTap: () -> Unit = {},
+    onCompanionDoubleTap: () -> Unit = {},
+    onCompanionLongPress: () -> Unit = {},
     idleHeight: Dp = 7.dp,
     activeHeight: Dp = 12.dp,
     activeColor: Color = Color.White.copy(alpha = 0.92f),
@@ -160,9 +166,62 @@ fun ThinSlider(
             // One gesture loop for both taps and drags. Two separate detectors
             // — a drag one plus a tap one — meant taps never landed: the drag
             // detector took the pointer and a tap has no drag to report.
-            .pointerInput(Unit) {
+            .pointerInput(companionPosition, onCompanionTap, onCompanionDoubleTap, onCompanionLongPress) {
+                var previousCompanionTapAt = 0L
+                var previousCompanionTapX = 0f
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
+                    val companionHit = companionPosition()?.let { fraction ->
+                        abs(down.position.x - size.width * fraction.coerceIn(0f, 1f)) <= 24.dp.toPx()
+                    } == true
+                    if (companionHit) {
+                        var moved = false
+                        var longPressed = false
+                        var cancelled = false
+                        while (true) {
+                            val event = awaitPointerEvent()
+                            val pointer = event.changes.firstOrNull { it.id == down.id } ?: break
+                            if (!pointer.pressed) {
+                                cancelled = pointer.isConsumed
+                                if (!moved && !longPressed && !cancelled) {
+                                    val elapsed = pointer.uptimeMillis - previousCompanionTapAt
+                                    val isDoubleTap = previousCompanionTapAt > 0L &&
+                                        elapsed in 1L..350L &&
+                                        abs(pointer.position.x - previousCompanionTapX) <= 32.dp.toPx()
+                                    if (isDoubleTap) {
+                                        previousCompanionTapAt = 0L
+                                        onCompanionDoubleTap()
+                                    } else {
+                                        previousCompanionTapAt = pointer.uptimeMillis
+                                        previousCompanionTapX = pointer.position.x
+                                        onCompanionTap()
+                                    }
+                                }
+                                pointer.consume()
+                                break
+                            }
+                            val dx = pointer.position.x - down.position.x
+                            val dy = pointer.position.y - down.position.y
+                            if (!moved && dx * dx + dy * dy > viewConfiguration.touchSlop * viewConfiguration.touchSlop) {
+                                moved = true
+                                dragging = true
+                                onValueChange((down.position.x / size.width).coerceIn(0f, 1f))
+                            }
+                            if (moved) {
+                                onValueChange((pointer.position.x / size.width).coerceIn(0f, 1f))
+                                pointer.consume()
+                            } else if (!longPressed && pointer.uptimeMillis - down.uptimeMillis >= viewConfiguration.longPressTimeoutMillis) {
+                                longPressed = true
+                                onCompanionLongPress()
+                                pointer.consume()
+                            }
+                        }
+                        if (moved) {
+                            dragging = false
+                            onValueChangeFinished?.invoke()
+                        }
+                        return@awaitEachGesture
+                    }
                     dragging = true
                     onValueChange((down.position.x / size.width).coerceIn(0f, 1f))
 

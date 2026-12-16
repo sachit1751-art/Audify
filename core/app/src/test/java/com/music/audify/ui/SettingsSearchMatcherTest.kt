@@ -32,4 +32,11 @@ class SettingsSearchMatcherTest {
         assertFalse(settingsSearchMatches("dark bluetooth", "Appearance", "Dark mode"))
         assertTrue(settingsSearchMatches("   ", "Any setting"))
     }
+
+    @Test
+    fun nekoAndCommonCompanionTermsFindTheRenamedSetting() {
+        assertTrue(settingsSearchMatches("neko", "Neko", "A music companion around your player", "cat", "beta"))
+        assertTrue(settingsSearchMatches("pixel cat", "Neko", "pixel cat", "A music companion around your player", "cat", "beta"))
+        assertTrue(settingsSearchMatches("pet", "Neko", "A music companion around your player", "cat", "beta"))
+    }
 }
