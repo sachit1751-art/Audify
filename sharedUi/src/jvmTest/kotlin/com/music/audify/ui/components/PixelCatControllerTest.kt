@@ -107,7 +107,7 @@ class PixelCatControllerTest {
         assertEquals(PixelCatPose.JUMP_PLAYER, cat.pose)
         now += 850L
         cat.tick()
-        assertEquals(PixelCatPose.SIT_PROGRESS, cat.pose)
+        assertEquals(PixelCatPose.MUSIC_DANCE, cat.pose)
 
         cat.onPlayerVisibilityChanged(false)
         assertEquals(PixelCatPose.HOP, cat.pose)
@@ -282,6 +282,28 @@ class PixelCatControllerTest {
 
         cat.onNapToggle()
         assertEquals(PixelCatPose.WAKE, cat.pose)
+    }
+
+    @Test
+    fun classicNekoNapGestureSynchronizesTheCompanionState() {
+        var now = 1L
+        val cat = PixelCatController(clockMs = { now }, emoteRoll = { 0 })
+        cat.onActivity()
+        now += 850L
+        cat.tick()
+
+        cat.onNapModeChanged(true)
+        assertEquals(PixelCatPose.YAWN, cat.pose)
+        assertEquals("Goodnight.", cat.speechText)
+        now += 1_400L
+        cat.tick()
+        assertEquals(PixelCatPose.SLEEP, cat.pose)
+
+        cat.onNapModeChanged(false)
+        assertEquals(PixelCatPose.WAKE, cat.pose)
+        now += 850L
+        cat.tick()
+        assertEquals(PixelCatPose.IDLE, cat.pose)
     }
 
     @Test

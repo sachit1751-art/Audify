@@ -1,6 +1,9 @@
 package com.music.audify.ui.components
 
 import androidx.compose.foundation.Image
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
@@ -33,6 +36,7 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.role
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /** App-owned preference exposed to shared player UI without coupling it to Android settings. */
 val LocalPixelCatCompanionEnabled = staticCompositionLocalOf { false }
@@ -289,6 +293,25 @@ class PixelCatController(
         pose = PixelCatPose.YAWN
     }
 
+    /** Synchronizes the classic ANeko gesture with the companion's semantic sleep state. */
+    fun onNapModeChanged(isSleeping: Boolean) {
+        if (isSleeping) {
+            if (sleepRequested && (pose == PixelCatPose.SLEEP || pose == PixelCatPose.YAWN)) return
+            val now = clockMs()
+            speechText = "Goodnight."
+            speechUntilMs = now + 1_800L
+            activePriority = 100
+            sleepRequested = true
+            lastActivityMs = now
+            scheduleNextBlink(now)
+            yawnStartedMs = now
+            transientPoseUntilMs = 0L
+            pose = PixelCatPose.YAWN
+        } else {
+            onActivity()
+        }
+    }
+
     /** Advances only state transitions. Frame timing is owned by the active animation sequence. */
     fun tick() {
         val now = clockMs()
@@ -377,7 +400,7 @@ class PixelCatController(
 
     private fun basePose(): PixelCatPose = when {
         sleepRequested -> PixelCatPose.SLEEP
-        playerOpen && playing -> PixelCatPose.SIT_PROGRESS
+        playerOpen && playing -> PixelCatPose.MUSIC_DANCE
         playing -> PixelCatPose.LISTEN
         else -> PixelCatPose.IDLE
     }
@@ -487,6 +510,18 @@ fun PixelCatSprite(
 ) {
     val activeController = LocalPixelCatController.current
     val visiblePose = activeController?.pose ?: pose
+    // Every semantic state change gets a short, consistent visual hand-off.
+    // The sprite remains present throughout; only alpha and scale are eased.
+    val poseAlpha = remember { Animatable(1f) }
+    val poseScale = remember { Animatable(1f) }
+    LaunchedEffect(visiblePose) {
+        poseAlpha.snapTo(0.72f)
+        poseScale.snapTo(0.955f)
+        kotlinx.coroutines.coroutineScope {
+            launch { poseAlpha.animateTo(1f, tween(190, easing = FastOutSlowInEasing)) }
+            launch { poseScale.animateTo(1f, tween(230, easing = FastOutSlowInEasing)) }
+        }
+    }
     val catBitmap = LocalPixelCatBitmap.current
     val animationLoader = LocalPixelCatAnimationLoader.current
     val animation by produceState<PixelCatFrameSequence?>(null, visiblePose, animationLoader) {
@@ -546,7 +581,11 @@ fun PixelCatSprite(
                 painter = framePainter,
                 contentDescription = null,
                 contentScale = ContentScale.Fit,
-                modifier = Modifier.size(size).graphicsLayer { scaleX = if (flipHorizontally) -1f else 1f },
+                modifier = Modifier.size(size).graphicsLayer {
+                    alpha = poseAlpha.value
+                    scaleX = poseScale.value * if (flipHorizontally) -1f else 1f
+                    scaleY = poseScale.value
+                },
             )
         }
     }
