@@ -105,6 +105,7 @@ import androidx.compose.material.icons.rounded.Draw
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.PlaylistPlay
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Pets
 import androidx.compose.material.icons.rounded.SignalCellularAlt
 import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.material.icons.rounded.SurroundSound
@@ -525,7 +526,7 @@ fun SettingsScreen(
     // exactly as if the field weren't there.
     // Saveable so a search survives a trip into one of the pages it found.
     var searchQuery by rememberSaveable { mutableStateOf("") }
-    var showHomeProviderPicker by remember { mutableStateOf(false) }
+    var homeProviderMenuExpanded by remember { mutableStateOf(false) }
     val homeProvider by AppSettings.homeProvider.collectAsStateWithLifecycle()
     // What the last export or import did, shown on the row that did it rather
     // than as a toast: a backup is the one action here whose outcome nobody can
@@ -917,20 +918,70 @@ fun SettingsScreen(
             )
 
             SearchableSettingsGroup(search, header = null) {
-                val catalogueTitle = "Spotify or YouTube Music"
-                row(catalogueTitle, "music catalogue", "spotify", "youtube", "home", "feed", "source") {
-                    SettingsRow(
-                        iconPainter = composePainterResource(
-                            if (homeProvider == HomeProvider.SPOTIFY) Res.drawable.spotify_logo
-                            else Res.drawable.youtube_music_logo,
-                        ),
-                        title = catalogueTitle,
-                        subtitle = homeProvider.let {
-                            if (it == HomeProvider.SPOTIFY) "Spotify · Home catalogue and feed"
-                            else "YouTube Music · Home catalogue and feed"
-                        },
-                        onClick = { showHomeProviderPicker = true },
-                    )
+                row("Home catalogue", "music catalogue", "spotify", "youtube", "home", "feed", "source") {
+                    Box(Modifier.fillMaxWidth()) {
+                        SettingsRow(
+                            iconPainter = composePainterResource(
+                                if (homeProvider == HomeProvider.SPOTIFY) Res.drawable.spotify_logo
+                                else Res.drawable.youtube_music_logo,
+                            ),
+                            title = "Home catalogue",
+                            subtitle = if (homeProvider == HomeProvider.SPOTIFY) {
+                                "Spotify · Home catalogue and feed"
+                            } else {
+                                "YouTube Music · Home catalogue and feed"
+                            },
+                            onClick = { homeProviderMenuExpanded = true },
+                        )
+                        DropdownMenu(
+                            expanded = homeProviderMenuExpanded,
+                            onDismissRequest = { homeProviderMenuExpanded = false },
+                            modifier = Modifier.width(260.dp),
+                        ) {
+                            DropdownMenuItem(
+                                text = { Text("YouTube Music") },
+                                leadingIcon = {
+                                    Image(
+                                        painter = composePainterResource(Res.drawable.youtube_music_logo),
+                                        contentDescription = null,
+                                        modifier = Modifier.size(22.dp),
+                                        contentScale = ContentScale.Fit,
+                                    )
+                                },
+                                trailingIcon = if (homeProvider == HomeProvider.YOUTUBE) {
+                                    { Icon(Icons.Rounded.Check, contentDescription = "Selected") }
+                                } else null,
+                                onClick = {
+                                    homeProviderMenuExpanded = false
+                                    if (homeProvider != HomeProvider.YOUTUBE) {
+                                        AppSettings.setHomeProvider(HomeProvider.YOUTUBE)
+                                        onHomeProviderChanged()
+                                    }
+                                },
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Spotify") },
+                                leadingIcon = {
+                                    Image(
+                                        painter = composePainterResource(Res.drawable.spotify_logo),
+                                        contentDescription = null,
+                                        modifier = Modifier.size(22.dp),
+                                        contentScale = ContentScale.Fit,
+                                    )
+                                },
+                                trailingIcon = if (homeProvider == HomeProvider.SPOTIFY) {
+                                    { Icon(Icons.Rounded.Check, contentDescription = "Selected") }
+                                } else null,
+                                onClick = {
+                                    homeProviderMenuExpanded = false
+                                    if (homeProvider != HomeProvider.SPOTIFY) {
+                                        AppSettings.setHomeProvider(HomeProvider.SPOTIFY)
+                                        onHomeProviderChanged()
+                                    }
+                                },
+                            )
+                        }
+                    }
                 }
                 val accountTitle = stringResource(R.string.account_integrations)
                 // What the row opens is the scrobbling screen, so the services it
@@ -1642,25 +1693,14 @@ fun SettingsScreen(
         if (shows(SettingsCategory.APPEARANCE)) SearchableSettingsGroup(search, header = stringResource(R.string.appearance)) {
             row("Neko", "pixel cat", "cat", "companion", "pet", "mascot", "animation", "beta") {
                 SettingsRow(
-                    icon = Icons.Rounded.Animation,
-                    title = "Neko",
+                    icon = Icons.Rounded.Pets,
+                    title = "Neko (Beta)",
                     subtitle = "A music companion around your player and navigation bar",
                     trailing = {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Text(
-                                "BETA",
-                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                color = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(6.dp))
-                                    .background(MaterialTheme.colorScheme.primaryContainer)
-                                    .padding(horizontal = 7.dp, vertical = 4.dp),
-                            )
-                            IosSwitch(
-                                checked = catCompanionEnabled,
-                                onCheckedChange = AppSettings::setCatCompanionEnabled,
-                            )
-                        }
+                        IosSwitch(
+                            checked = catCompanionEnabled,
+                            onCheckedChange = AppSettings::setCatCompanionEnabled,
+                        )
                     },
                     onClick = { AppSettings.setCatCompanionEnabled(!catCompanionEnabled) },
                 )
@@ -3013,102 +3053,6 @@ fun SettingsScreen(
                 )
             }
         }
-    }
-
-    if (showHomeProviderPicker) {
-        AudifyAlertDialog(
-            onDismissRequest = { showHomeProviderPicker = false },
-            title = {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("Home catalogue", style = MaterialTheme.typography.titleLarge)
-                    Text(
-                        "Choose which service supplies your Home screen.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    val selectedColor = MaterialTheme.colorScheme.primary
-                    val youtubeSelected = homeProvider == HomeProvider.YOUTUBE
-                    val spotifySelected = homeProvider == HomeProvider.SPOTIFY
-
-                    @Composable
-                    fun CatalogueOption(
-                        title: String,
-                        description: String,
-                        logo: androidx.compose.ui.graphics.painter.Painter,
-                        selected: Boolean,
-                        onClick: () -> Unit,
-                    ) {
-                        val borderColor by animateColorAsState(
-                            targetValue = if (selected) selectedColor else MaterialTheme.colorScheme.outlineVariant,
-                            animationSpec = tween(180),
-                            label = "catalogue-border",
-                        )
-                        Surface(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .border(BorderStroke(if (selected) 1.5.dp else 1.dp, borderColor), RoundedCornerShape(16.dp))
-                                .clickable(role = Role.RadioButton, onClick = onClick),
-                            shape = RoundedCornerShape(16.dp),
-                            color = if (selected) selectedColor.copy(alpha = 0.09f) else MaterialTheme.colorScheme.surfaceContainerLow,
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 13.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Image(
-                                    painter = logo,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(38.dp),
-                                    contentScale = ContentScale.Fit,
-                                )
-                                Spacer(Modifier.width(13.dp))
-                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                    Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                                    Text(description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                }
-                                if (selected) {
-                                    Icon(Icons.Rounded.Check, contentDescription = "Selected", tint = selectedColor)
-                                }
-                            }
-                        }
-                    }
-
-                    CatalogueOption(
-                        title = "YouTube Music",
-                        description = "YouTube Music's own Home and catalogue feed",
-                        logo = composePainterResource(Res.drawable.youtube_music_logo),
-                        selected = youtubeSelected,
-                        onClick = {
-                            showHomeProviderPicker = false
-                            if (!youtubeSelected) {
-                                AppSettings.setHomeProvider(HomeProvider.YOUTUBE)
-                                onHomeProviderChanged()
-                            }
-                        },
-                    )
-                    CatalogueOption(
-                        title = "Spotify",
-                        description = "Personalised Home and library require Spotify sign-in",
-                        logo = composePainterResource(Res.drawable.spotify_logo),
-                        selected = spotifySelected,
-                        onClick = {
-                            showHomeProviderPicker = false
-                            if (!spotifySelected) {
-                                AppSettings.setHomeProvider(HomeProvider.SPOTIFY)
-                                onHomeProviderChanged()
-                            }
-                        },
-                    )
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = { showHomeProviderPicker = false }) { Text("Done") }
-            },
-        )
     }
 
     if (showFeedbackDialog) FeedbackDialog(kind = feedbackKind, onDismiss = { showFeedbackDialog = false })

@@ -120,6 +120,9 @@ import com.music.audify.ui.components.PixelCatFrameSequence
 import com.music.audify.ui.components.PixelCatController
 import com.music.audify.ui.components.PixelCatPose
 import com.music.audify.ui.components.PixelCatSprite
+import com.music.audify.ui.components.GlassAlertDialog
+import com.music.audify.ui.components.AlertRule
+import com.music.audify.ui.components.AlertAction
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -155,7 +158,6 @@ import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import android.widget.ImageView
-import com.music.audify.neko.engine.ANekoSkinRuntime
 import com.music.audify.neko.engine.ANekoTouchRelay
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -6306,11 +6308,6 @@ private fun AudifyApp(
                 }
             }
         }
-        // The main player renders Neko on its progress bar. Keep the floating
-        // companion off that surface so the same controller is never drawn twice.
-        if (catCompanionEnabled && appForeground && !showNowPlaying) {
-            PixelCatFloatingOverlay(controller = catController)
-        }
         DrawRemainingDialogs()
         if (showCatCompanionIntro) {
             PixelCatWelcomeDialog(onDismiss = { showCatCompanionIntro = false })
@@ -6319,140 +6316,32 @@ private fun AudifyApp(
 }
 
 @Composable
-private fun PixelCatFloatingOverlay(controller: PixelCatController) {
-    val density = LocalDensity.current
-    var catPosition by remember { mutableStateOf(IntOffset.Zero) }
-
-    BoxWithConstraints(Modifier.fillMaxSize()) {
-        val viewportWidth = with(density) { maxWidth.roundToPx() }
-        val viewportHeight = with(density) { maxHeight.roundToPx() }
-        val bubbleWidth = with(density) { 220.dp.roundToPx() }
-        val spriteSize = with(density) { 80.toDp() }
-        val bubbleOffset = IntOffset(
-            catPosition.x.coerceIn(0, (viewportWidth - bubbleWidth).coerceAtLeast(0)),
-            (catPosition.y - with(density) { 52.dp.roundToPx() }).coerceAtLeast(0),
-        )
-        CompositionLocalProvider(LocalPixelCatController provides controller) {
-            ANekoClassicSprite(
-                onPet = controller::onPet,
-                onDoublePet = controller::onDoublePet,
-                onLongPress = controller::onNapModeChanged,
-                onBackgroundTouch = controller::lookAt,
-                onPositionChanged = { x, y -> catPosition = IntOffset(x, y) },
-                onDragStarted = controller::onDragStarted,
-                onDragMoved = controller::onDragMoved,
-                onDragEnded = controller::onDragEnded,
-                viewportWidth = viewportWidth,
-                viewportHeight = viewportHeight,
-                modifier = Modifier.offset { catPosition }.size(spriteSize),
-            )
-            Box(
-                Modifier.offset { bubbleOffset }
-                    .wrapContentSize(Alignment.TopStart, unbounded = true)
-                    .widthIn(max = 220.dp)
-            ) {
-                PixelCatSpeechBubble()
-            }
-        }
-    }
-}
-
-@Composable
-private fun ANekoClassicSprite(
-    onPet: () -> Unit,
-    onDoublePet: () -> Unit,
-    onLongPress: (Boolean) -> Unit,
-    onBackgroundTouch: (Float) -> Unit,
-    onPositionChanged: (Int, Int) -> Unit,
-    onDragStarted: () -> Unit,
-    onDragMoved: () -> Unit,
-    onDragEnded: () -> Unit,
-    viewportWidth: Int,
-    viewportHeight: Int,
-    modifier: Modifier = Modifier,
-) {
-    val context = LocalContext.current
-    val runtime = remember(context) { ANekoSkinRuntime.create(context) }
-    val currentOnPet by rememberUpdatedState(onPet)
-    val currentOnDoublePet by rememberUpdatedState(onDoublePet)
-    val currentOnLongPress by rememberUpdatedState(onLongPress)
-    val currentOnBackgroundTouch by rememberUpdatedState(onBackgroundTouch)
-    val currentOnPositionChanged by rememberUpdatedState(onPositionChanged)
-    val currentOnDragStarted by rememberUpdatedState(onDragStarted)
-    val currentOnDragMoved by rememberUpdatedState(onDragMoved)
-    val currentOnDragEnded by rememberUpdatedState(onDragEnded)
-    DisposableEffect(runtime) {
-        onDispose { runtime.detach() }
-    }
-    AndroidView(
-        modifier = modifier,
-        factory = { viewContext ->
-            android.widget.FrameLayout(viewContext).apply {
-                runtime.attach(
-                    this,
-                    onPet = { currentOnPet() },
-                    onDoublePet = { currentOnDoublePet() },
-                    onLongPress = { sleeping -> currentOnLongPress(sleeping) },
-                    onBackgroundTouch = { fraction -> currentOnBackgroundTouch(fraction) },
-                    onPositionChanged = { x, y -> currentOnPositionChanged(x, y) },
-                    onDragStarted = { currentOnDragStarted() },
-                    onDragMoved = { currentOnDragMoved() },
-                    onDragEnded = { currentOnDragEnded() },
-                    displayWidth = viewportWidth,
-                    displayHeight = viewportHeight,
-                )
-            }
-        },
-    )
-}
-
-@Composable
 private fun PixelCatWelcomeDialog(onDismiss: () -> Unit) {
-    var catEntered by remember { mutableStateOf(false) }
-    val catSlide by animateFloatAsState(
-        targetValue = if (catEntered) 0f else 104f,
-        animationSpec = tween(420),
-        label = "catIntroSlide",
-    )
-    LaunchedEffect(Unit) {
-        delay(120)
-        catEntered = true
-    }
-    Dialog(onDismissRequest = onDismiss) {
-        Surface(
-            shape = RoundedCornerShape(28.dp),
-            color = MaterialTheme.colorScheme.surface,
-            tonalElevation = 8.dp,
+    GlassAlertDialog(onDismiss = onDismiss) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Column(
-                modifier = Modifier.fillMaxWidth().padding(24.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Box(Modifier.fillMaxWidth().height(80.dp).clipToBounds()) {
-                    PixelCatSprite(
-                        pose = PixelCatPose.PAW_WAVE,
-                        size = 64.dp,
-                        modifier = Modifier.align(Alignment.CenterEnd).graphicsLayer {
-                            translationX = catSlide
-                            alpha = 1f - (catSlide / 104f)
-                        },
-                    )
-                }
-                Text(
-                    text = "Check your new friend!",
-                    style = MaterialTheme.typography.titleLarge,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    text = "Your little music companion is ready to hang out while you listen.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Spacer(Modifier.height(16.dp))
-                TextButton(onClick = onDismiss) { Text("Say hello") }
-            }
+            PixelCatSprite(
+                pose = PixelCatPose.PAW_WAVE,
+                size = 64.dp,
+            )
+            Spacer(Modifier.height(12.dp))
+            Text(
+                text = "Meet Neko (Beta)",
+                style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            Spacer(Modifier.height(6.dp))
+            Text(
+                text = "Your little music companion can hang out around the player and navigation bar. You can turn Neko off anytime in Appearance settings.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            )
         }
+        AlertRule()
+        AlertAction(label = "Got it", emphasised = true, onClick = onDismiss)
     }
 }
 

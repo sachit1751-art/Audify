@@ -12,7 +12,8 @@ import kotlin.random.Random
  * Randomizes discovery shelves and their tracks for one Home session without
  * disturbing chronological history. The caller supplies a fresh session seed;
  * repeated partial feed publications use that same seed so the ordering stays
- * stable while async shelves arrive, then changes on the next load or refresh.
+ * stable while async shelves arrive. The caller changes the seed only for an
+ * explicit refresh, never just because Home becomes visible again.
  */
 internal fun varyHomeFeed(shelves: List<HomeShelf>, sessionSeed: Long): List<HomeShelf> {
     val (history, discovery) = shelves.partition { shelf ->

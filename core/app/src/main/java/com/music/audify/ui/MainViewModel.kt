@@ -219,7 +219,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     // sufficient and keeps the first frame independent of storage latency.
     private val homeVariationSeed: Long = kotlin.random.Random.nextLong()
 
-    /** A fresh deterministic ordering seed for each Home load or refresh. */
+    /** Stable ordering for this ViewModel lifetime; only an explicit refresh varies the feed. */
     private var homeSessionSeed: Long = homeVariationSeed
 
     private val _homeLoadingMore = MutableStateFlow(false)
@@ -2275,9 +2275,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         val identity = listenerKey()
         val generation = homeLoadGeneration.incrementAndGet()
         homePagingGeneration.incrementAndGet()
-        homeSessionSeed = kotlin.random.Random.nextLong() xor homeVariationSeed
+        // Re-entering Home, retrying a request, or rebuilding the feed must not
+        // reshuffle shelves that were already shown. Keep the same seed and do
+        // not push previously visible tracks to the back on an automatic load.
+        homeSessionSeed = homeVariationSeed
         homePreviousSessionVideoIds.clear()
-        homePreviousSessionVideoIds.addAll(homeSeenVideoIds)
         homeSeenVideoIds.clear()
         homeSeenContinuationTokens.clear()
         val spotifyHome = AppSettings.homeProvider.value == com.music.audify.data.settings.HomeProvider.SPOTIFY

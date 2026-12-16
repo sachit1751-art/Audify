@@ -1987,6 +1987,9 @@ object AppSettings {
         hideHomeRecents.value = prefs.getBoolean(KEY_HIDE_HOME_RECENTS, false)
         hideHomeBranding.value = prefs.getBoolean(KEY_HIDE_HOME_BRANDING, false)
         catCompanionEnabled.value = prefs.getBoolean(KEY_CAT_COMPANION_ENABLED, true)
+        if (prefs.contains(KEY_CAT_COMPANION_ENABLED) && !prefs.contains(KEY_CAT_COMPANION_INTRO_SHOWN)) {
+            prefs.edit { putBoolean(KEY_CAT_COMPANION_INTRO_SHOWN, true) }
+        }
         hideHomeVideos.value = prefs.getBoolean(KEY_HIDE_HOME_VIDEOS, false)
         hideHomeTopPicks.value = prefs.getBoolean(KEY_HIDE_HOME_TOP_PICKS, false)
         hideHomeMoods.value = prefs.getBoolean(KEY_HIDE_HOME_MOODS, false)

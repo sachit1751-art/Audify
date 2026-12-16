@@ -12,7 +12,7 @@ GitHub Releases are the source of truth for publication status and downloadable 
 
 ## Unpublished work
 
-- **1.9.8** is the current source version (`versionCode` 52) on `main`. See the [1.9.8 release notes](release-notes/v1.9.8.md) for personalized Smart Playlists, multi-provider AI discovery, AI Hub stability, cache-first offline startup, Local Music and Downloads duplicate handling, AI Sing improvements, expanded haptics, snapping Speed Dial pages and its animated random-mix selector, selectable launcher icons, and progressive loading. Verify GitHub Releases before making claims about publication or downloadable assets.
+- **1.9.8** is the current source version (`versionCode` 52) on `main`. See the [1.9.8 release notes](release-notes/v1.9.8.md) for the Audify Discord community announcement. Verify GitHub Releases before making claims about publication or downloadable assets.
 - Earlier draft and unpublished versions are not public stable downloads. Verify the GitHub Releases page before making claims about draft status or downloadable assets.
 
 For older versions, see the [complete GitHub release history](https://github.com/sachit1751-art/Audify/releases).

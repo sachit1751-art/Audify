@@ -505,15 +505,12 @@ Project: AUDIFY
   <string name="show_listen_together_button_subtitle">Off, the player shows only the audio output button between lyrics and the queue</string>
   <string name="app_icon">App icon</string>
   <string name="app_icon_default">Default</string>
-  <string name="app_icon_previous" translatable="false">Classic</string>
 
   <string name="app_icon_liquid_glass">Liquid Glass</string>
   <string name="app_icon_frequency" translatable="false">Frequency</string>
   <string name="app_icon_festival" translatable="false">Festival</string>
   <string name="app_icon_winter" translatable="false">Winter</string>
-  <string name="app_icon_audify_retro" translatable="false">Audify Retro</string>
   <string name="app_icon_audio_poster" translatable="false">Audio Poster</string>
-  <string name="app_icon_christmas" translatable="false">Christmas</string>
   <string name="app_icon_glass_studio" translatable="false">Glass Studio</string>
   <string name="app_icon_liquid_gold" translatable="false">Liquid Gold</string>
   <string name="app_icon_prism_cube" translatable="false">Prism Cube</string>
