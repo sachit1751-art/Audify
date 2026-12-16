@@ -1,7 +1,6 @@
 package com.music.audify.ui.components
 
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
@@ -14,42 +13,50 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.painter.BitmapPainter
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.role
+import kotlinx.coroutines.delay
 
 /** App-owned preference exposed to shared player UI without coupling it to Android settings. */
 val LocalPixelCatCompanionEnabled = staticCompositionLocalOf { false }
 
 val LocalPixelCatController = staticCompositionLocalOf<PixelCatController?> { null }
 val LocalPixelCatBitmap = staticCompositionLocalOf<ImageBitmap?> { null }
-val LocalPixelCatBitmaps = staticCompositionLocalOf<Map<String, List<ImageBitmap>>> { emptyMap() }
+data class PixelCatFrameSequence(
+    val frames: List<ImageBitmap>,
+    val frameDurationMs: Long = 250L,
+    val repeat: Boolean = true,
+)
+
+val LocalPixelCatAnimationLoader = staticCompositionLocalOf<(suspend (PixelCatPose) -> PixelCatFrameSequence?)?> { null }
 
 /** Shared state for the one logical companion; renderers only read its current pose. */
 @Stable
 class PixelCatController(
     private val emoteRoll: () -> Int = { kotlin.random.Random.nextInt(100) },
-    private val positionRoll: () -> Float = { kotlin.random.Random.nextFloat() },
+    @Suppress("unused") private val positionRoll: () -> Float = { kotlin.random.Random.nextFloat() },
     private val clockMs: () -> Long = { System.nanoTime() / 1_000_000L },
 ) {
-    var pose by mutableStateOf(PixelCatPose.IDLE)
+    var pose by mutableStateOf(PixelCatPose.SLEEP)
         private set
     var speechText by mutableStateOf<String?>(null)
-        private set
-    var assetVariant by mutableStateOf(0)
         private set
 
     private var playing = false
@@ -58,24 +65,16 @@ class PixelCatController(
     private var transientPoseUntilMs = 0L
     private var poseAfterTransient = PixelCatPose.IDLE
     private var yawnStartedMs = 0L
-    private var lastTailWagMs = clockMs()
     private var nextBlinkMs = clockMs() + nextBlinkDelayMs()
-    private var nextProgressWalkMs = Long.MAX_VALUE
-    private var progressWalkUntilMs = 0L
     private var petCount = 0
-    private var napRequested = false
+    private var sleepRequested = true
     private var speechUntilMs = 0L
     private var activePriority = 0
-    private var nextRareEventMs = clockMs() + FIRST_RARE_EVENT_DELAY_MS
-    private var nightMode = false
     private var pendingPetPose: PixelCatPose? = null
     private var pendingPetAtMs = 0L
 
     fun setNightMode(isNight: Boolean) {
-        nightMode = isNight
-        if (isNight && !playing && !playerOpen && pose != PixelCatPose.SLEEP) {
-            react(PixelCatPose.MIDNIGHT, "The stars are out. Shhh…", 2_800L, priority = 35)
-        }
+        // Playback and direct interaction, not the clock, own the pet's state.
     }
 
     /** Priority: direct touch 100, critical feedback 90, celebration 80, playback 60, ambient 40. */
@@ -91,10 +90,9 @@ class PixelCatController(
             scheduleNextBlink(transientPoseUntilMs)
             return
         }
-        napRequested = false
+        sleepRequested = false
         lastActivityMs = now
         scheduleNextBlink(now + durationMs)
-        stopProgressWalk(now)
         speechText = message.take(72)
         speechUntilMs = now + durationMs
         activePriority = priority
@@ -102,6 +100,7 @@ class PixelCatController(
     }
 
     fun onTrackChanged(title: String?) {
+        if (!playing) return
         val cleanTitle = title?.trim()?.takeIf { it.isNotEmpty() }?.take(34)
         react(PixelCatPose.CURIOUS, cleanTitle?.let { "What's this one? $it" } ?: "A new track!", priority = 55)
     }
@@ -146,7 +145,7 @@ class PixelCatController(
     fun onTouchAt(horizontalFraction: Float) {
         val now = clockMs()
         val sidePose = if (horizontalFraction < 0.5f) PixelCatPose.LOOK_LEFT else PixelCatPose.LOOK_RIGHT
-        val emote = PET_EMOTES[petCount % PET_EMOTES.size]
+        val emote = PixelCatPose.BLEP
         petCount += 1
         pendingPetPose = emote
         pendingPetAtMs = now + LOOK_TOUCH_DURATION_MS
@@ -166,14 +165,10 @@ class PixelCatController(
         val now = clockMs()
         lastActivityMs = now
         scheduleNextBlink(now)
-        stopProgressWalk(now)
-        val wasNapping = napRequested || pose == PixelCatPose.SLEEP || pose == PixelCatPose.YAWN
-        napRequested = false
-        if (wasNapping) {
+        val wasNapping = sleepRequested || pose == PixelCatPose.SLEEP || pose == PixelCatPose.YAWN
+        sleepRequested = false
+        if (wasNapping || pose != PixelCatPose.WAKE) {
             startTransient(PixelCatPose.WAKE, WAKE_DURATION_MS, basePose(), now)
-        } else {
-            pose = basePose()
-            transientPoseUntilMs = 0L
         }
     }
 
@@ -182,34 +177,44 @@ class PixelCatController(
         playing = isPlaying
         val now = clockMs()
         lastActivityMs = now
-        napRequested = false
-        // A long idle period before playback must not trigger an immediate wag
-        // the instant the listener presses Play.
-        lastTailWagMs = now
+        val wasPlaying = !isPlaying
         scheduleNextBlink(now)
-        react(
-            if (isPlaying) PixelCatPose.LISTEN else PixelCatPose.IDLE,
-            if (isPlaying) "Let's listen." else "Taking a little break.",
-            durationMs = 1_900L,
-            priority = 60,
-        )
+        if (isPlaying) {
+            sleepRequested = false
+            if (transientPoseUntilMs > now && activePriority > 60) {
+                poseAfterTransient = basePose()
+                return
+            }
+            speechText = "Let's listen."
+            speechUntilMs = now + 1_900L
+            startTransient(PixelCatPose.LISTEN, 1_900L, basePose(), now, priority = 60)
+        } else if (wasPlaying) {
+            sleepRequested = true
+            speechText = "Taking a little break."
+            speechUntilMs = now + 1_900L
+            startTransient(PixelCatPose.YAWN, YAWN_DURATION_MS, PixelCatPose.SLEEP, now, priority = 60)
+        }
     }
 
     fun onPlayerVisibilityChanged(isOpen: Boolean) {
         if (playerOpen == isOpen) return
         playerOpen = isOpen
-        napRequested = false
+        if (playing) sleepRequested = false
         val now = clockMs()
         lastActivityMs = now
         scheduleNextBlink(now)
-        progressWalkUntilMs = 0L
-        nextProgressWalkMs = if (isOpen) now + FIRST_PROGRESS_WALK_DELAY_MS else Long.MAX_VALUE
-        startTransient(
-            pose = if (isOpen) PixelCatPose.JUMP_PLAYER else PixelCatPose.HOP,
-            durationMs = if (isOpen) PLAYER_ENTER_DURATION_MS else PLAYER_EXIT_DURATION_MS,
-            returnPose = basePose(),
-            now = now,
-        )
+        transientPoseUntilMs = 0L
+        if (playing) {
+            startTransient(
+                pose = if (isOpen) PixelCatPose.JUMP_PLAYER else PixelCatPose.HOP,
+                durationMs = if (isOpen) PLAYER_ENTER_DURATION_MS else PLAYER_EXIT_DURATION_MS,
+                returnPose = basePose(),
+                now = now,
+            )
+        } else {
+            sleepRequested = true
+            pose = PixelCatPose.SLEEP
+        }
     }
 
     /** Direction is relative to the companion's viewport, not screen coordinates. */
@@ -217,7 +222,6 @@ class PixelCatController(
         val now = clockMs()
         lastActivityMs = now
         scheduleNextBlink(now)
-        stopProgressWalk(now)
         startTransient(
             pose = if (horizontalFraction.coerceIn(0f, 1f) < 0.5f) {
                 PixelCatPose.LOOK_LEFT
@@ -233,29 +237,34 @@ class PixelCatController(
     /** Petting is intentionally bound only to the resting navigation-bar sprite. */
     fun onPet() {
         val now = clockMs()
-        napRequested = false
+        val wasSleeping = sleepRequested || pose == PixelCatPose.SLEEP
+        sleepRequested = false
         lastActivityMs = now
         scheduleNextBlink(now)
-        stopProgressWalk(now)
         // Every sprite-backed playful emote is reachable by tapping the cat;
         // the sequence avoids making the more expressive poses effectively hidden.
         val emote = PET_EMOTES[petCount % PET_EMOTES.size]
         petCount += 1
-        val duration = if (emote == PixelCatPose.MUSIC_DANCE) DANCE_DURATION_MS else PET_EMOTE_DURATION_MS
+        val duration = PET_EMOTE_DURATION_MS
         if (emote == PixelCatPose.MUSIC_DANCE) scheduleNextBlink(now + duration)
         speechText = listOf("Hehe!", "That tickles!", "Hey!", "More pets?")[petCount % 4]
         speechUntilMs = now + duration
         activePriority = 100
-        startTransient(emote, duration, basePose(), now)
+        if (wasSleeping) {
+            pendingPetPose = emote
+            pendingPetAtMs = now + WAKE_DURATION_MS
+            startTransient(PixelCatPose.WAKE, WAKE_DURATION_MS, basePose(), now)
+        } else {
+            startTransient(emote, duration, basePose(), now)
+        }
     }
 
     /** Double-tapping asks the companion to dance, independent of playback state. */
     fun onDoublePet() {
         val now = clockMs()
-        napRequested = false
+        sleepRequested = false
         lastActivityMs = now
         scheduleNextBlink(now + DANCE_DURATION_MS)
-        stopProgressWalk(now)
         speechText = "Dance break!"
         speechUntilMs = now + DANCE_DURATION_MS
         activePriority = 100
@@ -264,7 +273,7 @@ class PixelCatController(
 
     /** Long-press toggles a deliberate nap; any later interaction wakes the cat. */
     fun onNapToggle() {
-        if (napRequested || pose == PixelCatPose.SLEEP || pose == PixelCatPose.YAWN) {
+        if (sleepRequested || pose == PixelCatPose.SLEEP || pose == PixelCatPose.YAWN) {
             onActivity()
             return
         }
@@ -272,16 +281,15 @@ class PixelCatController(
         speechText = "Goodnight."
         speechUntilMs = now + 1_800L
         activePriority = 100
-        napRequested = true
+        sleepRequested = true
         lastActivityMs = now
         scheduleNextBlink(now)
-        stopProgressWalk(now)
         yawnStartedMs = now
         transientPoseUntilMs = 0L
         pose = PixelCatPose.YAWN
     }
 
-    /** Called at a low frequency by the app host; only state transitions invalidate UI. */
+    /** Advances only state transitions. Frame timing is owned by the active animation sequence. */
     fun tick() {
         val now = clockMs()
         if (speechUntilMs != 0L && now >= speechUntilMs) {
@@ -290,10 +298,10 @@ class PixelCatController(
             activePriority = 0
         }
         if (pendingPetPose != null && now >= pendingPetAtMs && transientPoseUntilMs <= now) {
-            val next = pendingPetPose!!
+            val next = pendingPetPose ?: return
             pendingPetPose = null
-            val duration = if (next == PixelCatPose.MUSIC_DANCE) DANCE_DURATION_MS else PET_EMOTE_DURATION_MS
-            speechText = listOf("Hehe!", "That tickles!", "Hey!", "More pets?")[petCount % 4]
+            val duration = PET_EMOTE_DURATION_MS
+            speechText = "That tickles!"
             speechUntilMs = now + duration
             startTransient(next, duration, basePose(), now, priority = 100)
         }
@@ -303,73 +311,25 @@ class PixelCatController(
         } else if (transientPoseUntilMs != 0L) {
             return
         }
-        if (napRequested) {
+        if (sleepRequested) {
             if (pose == PixelCatPose.YAWN && now - yawnStartedMs >= YAWN_DURATION_MS) {
                 pose = PixelCatPose.SLEEP
             }
             return
         }
-        if (playerOpen && (playing || now - lastActivityMs < IDLE_BEFORE_YAWN_MS)) {
-            if (progressWalkUntilMs != 0L) {
-                if (now >= progressWalkUntilMs) {
-                    progressWalkUntilMs = 0L
-                    pose = basePose()
-                    nextProgressWalkMs = now + nextProgressRestMs()
-                } else {
-                    pose = PixelCatPose.WALKING
-                    return
-                }
-            } else if (now >= nextProgressWalkMs) {
-                val next = (PROGRESS_POSITION_MIN + positionRoll().coerceIn(0f, 1f) *
-                    (PROGRESS_POSITION_MAX - PROGRESS_POSITION_MIN))
-                progressPosition = if (kotlin.math.abs(next - progressPosition) < MIN_PROGRESS_TRAVEL) {
-                    if (next >= 0.5f) PROGRESS_POSITION_MIN else PROGRESS_POSITION_MAX
-                } else next
-                progressWalkUntilMs = now + PROGRESS_WALK_DURATION_MS
-                pose = PixelCatPose.WALKING
-                return
-            }
-        }
         if (playing) {
-            if (now - lastTailWagMs >= TAIL_WAG_INTERVAL_MS && transientPoseUntilMs == 0L) {
-                lastTailWagMs = now
-                scheduleNextBlink(now)
-                startTransient(PixelCatPose.TAIL_WAG, TAIL_WAG_DURATION_MS, basePose(), now)
-            } else if (now >= nextBlinkMs) {
-                scheduleNextBlink(now)
-                startTransient(PixelCatPose.BLINK, BLINK_DURATION_MS, basePose(), now)
-            }
-            return
-        }
-        if (pose != PixelCatPose.SLEEP && now >= nextRareEventMs && transientPoseUntilMs == 0L &&
-            now - lastActivityMs >= IDLE_BEFORE_YAWN_MS
-        ) {
-            nextRareEventMs = now + RARE_EVENT_INTERVAL_MS
-            when (emoteRoll().coerceIn(0, 99)) {
-                in 0..1 -> react(PixelCatPose.ZOOMIES, "ZOOMIES!!", 2_200L, priority = 30)
-                in 2..4 -> react(PixelCatPose.LOVE, "♡ You make Neko happy ♡", 2_400L, priority = 30)
-                5 -> react(PixelCatPose.MAIN_CHARACTER, "Main character moment.", 2_600L, priority = 30)
-                else -> Unit
-            }
-            if (transientPoseUntilMs > now) return
-        }
-        if (now - lastActivityMs < IDLE_BEFORE_YAWN_MS) {
             if (now >= nextBlinkMs) {
                 scheduleNextBlink(now)
                 startTransient(PixelCatPose.BLINK, BLINK_DURATION_MS, basePose(), now)
             }
             return
         }
-        when (pose) {
-            PixelCatPose.SLEEP -> Unit
-            PixelCatPose.YAWN -> if (now - yawnStartedMs >= YAWN_DURATION_MS) {
-                pose = PixelCatPose.SLEEP
-            }
-            else -> {
-                pose = PixelCatPose.YAWN
-                yawnStartedMs = now
-                transientPoseUntilMs = 0L
-            }
+        if (pose == PixelCatPose.SLEEP) return
+        if (now - lastActivityMs >= IDLE_BEFORE_YAWN_MS) {
+            sleepRequested = true
+            yawnStartedMs = now
+            pose = PixelCatPose.YAWN
+            transientPoseUntilMs = 0L
         }
     }
 
@@ -378,43 +338,21 @@ class PixelCatController(
         const val YAWN_DURATION_MS = 1_400L
         const val WAKE_DURATION_MS = 850L
         const val LOOK_DURATION_MS = 700L
-        const val TAIL_WAG_INTERVAL_MS = 42_000L
-        const val TAIL_WAG_DURATION_MS = 900L
         const val PLAYER_ENTER_DURATION_MS = 650L
         const val PLAYER_EXIT_DURATION_MS = 550L
         const val PET_EMOTE_DURATION_MS = 1_200L
         const val DANCE_DURATION_MS = 5_200L
-        const val FIRST_PROGRESS_WALK_DELAY_MS = 2_800L
-        const val PROGRESS_WALK_DURATION_MS = 2_600L
-        const val PROGRESS_REST_MIN_MS = 8_000L
-        const val PROGRESS_REST_VARIANCE_MS = 7_000L
         const val PROGRESS_POSITION_MIN = 0.12f
         const val PROGRESS_POSITION_MAX = 0.88f
-        const val MIN_PROGRESS_TRAVEL = 0.22f
         const val BLINK_DURATION_MS = 180L
         const val BLINK_BASE_INTERVAL_MS = 5_000L
         const val BLINK_INTERVAL_VARIANCE_MS = 4_000L
         const val LOOK_TOUCH_DURATION_MS = 420L
-        const val FIRST_RARE_EVENT_DELAY_MS = 75_000L
-        const val RARE_EVENT_INTERVAL_MS = 90_000L
         val PET_EMOTES = listOf(
             PixelCatPose.BLEP,
             PixelCatPose.PAW_WAVE,
             PixelCatPose.SURPRISED,
-            PixelCatPose.BREAD_MODE,
-            PixelCatPose.STRETCH,
-            PixelCatPose.IMPATIENT,
-            PixelCatPose.SLEEPY,
-            PixelCatPose.MUSIC_DANCE,
         )
-    }
-
-    private fun nextProgressRestMs(): Long =
-        PROGRESS_REST_MIN_MS + (positionRoll().coerceIn(0f, 1f) * PROGRESS_REST_VARIANCE_MS).toLong()
-
-    private fun stopProgressWalk(now: Long) {
-        progressWalkUntilMs = 0L
-        if (playerOpen) nextProgressWalkMs = now + PROGRESS_REST_MIN_MS
     }
 
     private fun startTransient(
@@ -425,7 +363,6 @@ class PixelCatController(
         priority: Int = activePriority,
     ) {
         this.pose = pose
-        assetVariant = emoteRoll().coerceAtLeast(0)
         poseAfterTransient = returnPose
         transientPoseUntilMs = now + durationMs
         activePriority = priority
@@ -439,9 +376,29 @@ class PixelCatController(
         BLINK_BASE_INTERVAL_MS + (emoteRoll().coerceIn(0, 99) * BLINK_INTERVAL_VARIANCE_MS / 100)
 
     private fun basePose(): PixelCatPose = when {
-        playerOpen -> PixelCatPose.SIT_PROGRESS
+        sleepRequested -> PixelCatPose.SLEEP
+        playerOpen && playing -> PixelCatPose.SIT_PROGRESS
         playing -> PixelCatPose.LISTEN
         else -> PixelCatPose.IDLE
+    }
+
+    fun onDragStarted() {
+        val now = clockMs()
+        sleepRequested = false
+        pendingPetPose = null
+        transientPoseUntilMs = 0L
+        lastActivityMs = now
+        pose = PixelCatPose.WALKING
+    }
+
+    fun onDragMoved() {
+        if (pose != PixelCatPose.WALKING) pose = PixelCatPose.WALKING
+    }
+
+    fun onDragEnded() {
+        lastActivityMs = clockMs()
+        transientPoseUntilMs = 0L
+        pose = basePose()
     }
 
 }
@@ -526,12 +483,25 @@ fun PixelCatSprite(
     size: Dp = 34.dp,
     modifier: Modifier = Modifier,
     pettable: Boolean = false,
+    flipHorizontally: Boolean = false,
 ) {
     val activeController = LocalPixelCatController.current
     val visiblePose = activeController?.pose ?: pose
     val catBitmap = LocalPixelCatBitmap.current
-    val nekoAssets = LocalPixelCatBitmaps.current[visiblePose.assetGroup].orEmpty()
-    val nekoBitmap = nekoAssets.getOrNull((activeController?.assetVariant ?: 0) % nekoAssets.size.coerceAtLeast(1))
+    val animationLoader = LocalPixelCatAnimationLoader.current
+    val animation by produceState<PixelCatFrameSequence?>(null, visiblePose, animationLoader) {
+        value = animationLoader?.invoke(visiblePose)
+    }
+    var frameIndex by remember(visiblePose, animation) { mutableIntStateOf(0) }
+    LaunchedEffect(visiblePose, animation) {
+        val sequence = animation ?: return@LaunchedEffect
+        while (sequence.frames.size > 1 && (sequence.repeat || frameIndex < sequence.frames.lastIndex)) {
+            delay(sequence.frameDurationMs.coerceAtLeast(80L))
+            frameIndex = if (sequence.repeat) (frameIndex + 1) % sequence.frames.size
+            else (frameIndex + 1).coerceAtMost(sequence.frames.lastIndex)
+        }
+    }
+    val nekoBitmap = animation?.frames?.getOrNull(frameIndex)
     val framePainter = remember(catBitmap, nekoBitmap, visiblePose) {
         when {
             nekoBitmap != null -> BitmapPainter(
@@ -567,15 +537,6 @@ fun PixelCatSprite(
                             }
                             role = Role.Button
                         }
-                        .pointerInput(activeController) {
-                            detectTapGestures(
-                                onTap = { offset ->
-                                    activeController.onTouchAt((offset.x / this.size.width).coerceIn(0f, 1f))
-                                },
-                                onDoubleTap = { activeController.onDoublePet() },
-                                onLongPress = { activeController.onNapToggle() },
-                            )
-                        }
                 } else Modifier
             ),
         contentAlignment = androidx.compose.ui.Alignment.Center,
@@ -585,7 +546,7 @@ fun PixelCatSprite(
                 painter = framePainter,
                 contentDescription = null,
                 contentScale = ContentScale.Fit,
-                modifier = Modifier.size(size),
+                modifier = Modifier.size(size).graphicsLayer { scaleX = if (flipHorizontally) -1f else 1f },
             )
         }
     }

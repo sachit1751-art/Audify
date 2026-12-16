@@ -49,6 +49,7 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -74,6 +75,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -110,7 +112,8 @@ import com.music.audify.ui.components.rememberElasticRefreshState
 import com.music.audify.ui.components.LocalPixelCatCompanionEnabled
 import com.music.audify.ui.components.LocalPixelCatController
 import com.music.audify.ui.components.PixelCatSpeechBubble
-import com.music.audify.ui.components.LocalPixelCatBitmaps
+import com.music.audify.ui.components.LocalPixelCatAnimationLoader
+import com.music.audify.ui.components.PixelCatFrameSequence
 import com.music.audify.ui.components.PixelCatController
 import com.music.audify.ui.components.PixelCatPose
 import com.music.audify.ui.components.PixelCatSprite
@@ -149,6 +152,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalViewConfiguration
+import androidx.compose.ui.platform.ViewConfiguration
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
@@ -396,6 +401,7 @@ import com.music.audify.ui.components.AddSongsDialog
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.IntOffset
+import kotlin.math.roundToInt
 import com.music.audify.ui.player.PlayerPanel
 import com.music.audify.ui.player.SingControlSheet
 import androidx.compose.runtime.DisposableEffect
@@ -584,103 +590,61 @@ class MainActivity : AppCompatActivity() {
             val customThemePacks by AppSettings.customThemePacks.collectAsStateWithLifecycle()
             val themeBackgroundUri by AppSettings.themeBackgroundUri.collectAsStateWithLifecycle()
             val backgroundStyle by AppSettings.backgroundStyle.collectAsStateWithLifecycle()
-            val nekoPoseBitmaps = remember {
-                listOf(
-                    "idle" to R.drawable.neko_pose_s02_pose_01,
-                    "idle" to R.drawable.neko_pose_s02_pose_02,
-                    "idle" to R.drawable.neko_pose_s02_pose_03,
-                    "idle" to R.drawable.neko_pose_s02_pose_04,
-                    "idle" to R.drawable.neko_pose_s02_pose_05,
-                    "idle" to R.drawable.neko_pose_s02_pose_06,
-                    "idle" to R.drawable.neko_pose_s03_pose_01,
-                    "idle" to R.drawable.neko_pose_s03_pose_02,
-                    "idle" to R.drawable.neko_pose_s03_pose_03,
-                    "idle" to R.drawable.neko_pose_s03_pose_04,
-                    "idle" to R.drawable.neko_pose_s03_pose_05,
-                    "idle" to R.drawable.neko_pose_s03_pose_06,
-                    "idle" to R.drawable.neko_pose_s04_pose_01,
-                    "idle" to R.drawable.neko_pose_s04_pose_02,
-                    "idle" to R.drawable.neko_pose_s04_pose_03,
-                    "idle" to R.drawable.neko_pose_s04_pose_04,
-                    "idle" to R.drawable.neko_pose_s04_pose_05,
-                    "idle" to R.drawable.neko_pose_s04_pose_06,
-                    "emotions" to R.drawable.neko_pose_s05_pose_01,
-                    "emotions" to R.drawable.neko_pose_s05_pose_02,
-                    "emotions" to R.drawable.neko_pose_s05_pose_03,
-                    "emotions" to R.drawable.neko_pose_s05_pose_04,
-                    "emotions" to R.drawable.neko_pose_s05_pose_05,
-                    "emotions" to R.drawable.neko_pose_s05_pose_06,
-                    "emotions" to R.drawable.neko_pose_s07_pose_01,
-                    "emotions" to R.drawable.neko_pose_s07_pose_02,
-                    "emotions" to R.drawable.neko_pose_s07_pose_03,
-                    "emotions" to R.drawable.neko_pose_s07_pose_04,
-                    "emotions" to R.drawable.neko_pose_s07_pose_05,
-                    "emotions" to R.drawable.neko_pose_s07_pose_06,
-                    "emotions" to R.drawable.neko_pose_s09_pose_01,
-                    "emotions" to R.drawable.neko_pose_s09_pose_02,
-                    "emotions" to R.drawable.neko_pose_s09_pose_03,
-                    "emotions" to R.drawable.neko_pose_s09_pose_04,
-                    "emotions" to R.drawable.neko_pose_s09_pose_05,
-                    "emotions" to R.drawable.neko_pose_s09_pose_06,
-                    "emotions" to R.drawable.neko_pose_s18_pose_01,
-                    "emotions" to R.drawable.neko_pose_s18_pose_02,
-                    "emotions" to R.drawable.neko_pose_s18_pose_03,
-                    "emotions" to R.drawable.neko_pose_s18_pose_04,
-                    "emotions" to R.drawable.neko_pose_s18_pose_05,
-                    "emotions" to R.drawable.neko_pose_s18_pose_06,
-                    "interactions" to R.drawable.neko_pose_s06_pose_01,
-                    "interactions" to R.drawable.neko_pose_s06_pose_02,
-                    "interactions" to R.drawable.neko_pose_s06_pose_03,
-                    "interactions" to R.drawable.neko_pose_s06_pose_04,
-                    "interactions" to R.drawable.neko_pose_s06_pose_05,
-                    "interactions" to R.drawable.neko_pose_s06_pose_06,
-                    "interactions" to R.drawable.neko_pose_s08_pose_01,
-                    "interactions" to R.drawable.neko_pose_s08_pose_02,
-                    "interactions" to R.drawable.neko_pose_s08_pose_03,
-                    "interactions" to R.drawable.neko_pose_s08_pose_04,
-                    "interactions" to R.drawable.neko_pose_s08_pose_05,
-                    "interactions" to R.drawable.neko_pose_s08_pose_06,
-                    "interactions" to R.drawable.neko_pose_s15_pose_01,
-                    "interactions" to R.drawable.neko_pose_s15_pose_02,
-                    "interactions" to R.drawable.neko_pose_s15_pose_03,
-                    "interactions" to R.drawable.neko_pose_s15_pose_04,
-                    "interactions" to R.drawable.neko_pose_s15_pose_05,
-                    "interactions" to R.drawable.neko_pose_s15_pose_06,
-                    "music" to R.drawable.neko_pose_s10_pose_01,
-                    "music" to R.drawable.neko_pose_s10_pose_02,
-                    "music" to R.drawable.neko_pose_s10_pose_03,
-                    "music" to R.drawable.neko_pose_s10_pose_04,
-                    "music" to R.drawable.neko_pose_s10_pose_05,
-                    "music" to R.drawable.neko_pose_s10_pose_06,
-                    "music" to R.drawable.neko_pose_s11_pose_01,
-                    "music" to R.drawable.neko_pose_s11_pose_02,
-                    "music" to R.drawable.neko_pose_s11_pose_03,
-                    "music" to R.drawable.neko_pose_s11_pose_04,
-                    "music" to R.drawable.neko_pose_s11_pose_05,
-                    "music" to R.drawable.neko_pose_s11_pose_06,
-                    "music" to R.drawable.neko_pose_s12_pose_01,
-                    "music" to R.drawable.neko_pose_s12_pose_02,
-                    "music" to R.drawable.neko_pose_s12_pose_03,
-                    "music" to R.drawable.neko_pose_s12_pose_04,
-                    "music" to R.drawable.neko_pose_s12_pose_05,
-                    "music" to R.drawable.neko_pose_s12_pose_06,
-                    "app" to R.drawable.neko_pose_s13_pose_01,
-                    "app" to R.drawable.neko_pose_s13_pose_02,
-                    "app" to R.drawable.neko_pose_s13_pose_03,
-                    "app" to R.drawable.neko_pose_s13_pose_04,
-                    "app" to R.drawable.neko_pose_s13_pose_05,
-                    "app" to R.drawable.neko_pose_s13_pose_06,
-                    "app" to R.drawable.neko_pose_s14_pose_01,
-                    "app" to R.drawable.neko_pose_s14_pose_02,
-                    "app" to R.drawable.neko_pose_s14_pose_03,
-                    "app" to R.drawable.neko_pose_s14_pose_04,
-                    "app" to R.drawable.neko_pose_s14_pose_05,
-                    "app" to R.drawable.neko_pose_s14_pose_06,
-                ).mapNotNull { (category, resourceId) ->
-                    BitmapFactory.decodeResource(resources, resourceId)
-                        ?.asImageBitmap()
-                        ?.let { category to it }
-                }.groupBy({ it.first }, { it.second })
+            val nekoAnimationResources = remember {
+                mapOf(
+                    PixelCatPose.IDLE to listOf(R.drawable.neko_pose_s02_pose_01, R.drawable.neko_pose_s02_pose_02, R.drawable.neko_pose_s02_pose_03, R.drawable.neko_pose_s02_pose_04, R.drawable.neko_pose_s02_pose_05),
+                    PixelCatPose.BLINK to listOf(R.drawable.neko_blink),
+                    PixelCatPose.LOOK_LEFT to listOf(R.drawable.neko_look_left),
+                    PixelCatPose.LOOK_RIGHT to listOf(R.drawable.neko_look_right),
+                    PixelCatPose.BREAD_MODE to listOf(R.drawable.neko_bread_mode),
+                    PixelCatPose.SURPRISED to listOf(R.drawable.neko_surprised),
+                    PixelCatPose.LISTEN to listOf(R.drawable.neko_pose_s10_pose_01, R.drawable.neko_pose_s11_pose_01),
+                    PixelCatPose.PAW_WAVE to listOf(R.drawable.neko_paw_wave),
+                    PixelCatPose.STRETCH to listOf(R.drawable.neko_stretch),
+                    PixelCatPose.YAWN to listOf(R.drawable.neko_pose_s04_pose_03, R.drawable.neko_pose_s04_pose_04, R.drawable.neko_pose_s04_pose_05),
+                    PixelCatPose.SLEEP to listOf(R.drawable.neko_pose_s03_pose_01, R.drawable.neko_pose_s03_pose_02),
+                    PixelCatPose.IMPATIENT to listOf(R.drawable.neko_impatient),
+                    PixelCatPose.SLEEPY to listOf(R.drawable.neko_pose_s03_pose_03),
+                    PixelCatPose.ALERT to listOf(R.drawable.neko_alert),
+                    PixelCatPose.MUSIC_DANCE to listOf(R.drawable.neko_pose_s10_pose_02, R.drawable.neko_pose_s10_pose_03, R.drawable.neko_pose_s10_pose_04, R.drawable.neko_pose_s10_pose_05, R.drawable.neko_pose_s10_pose_06),
+                    PixelCatPose.BLEP to listOf(R.drawable.neko_blep),
+                    PixelCatPose.TAIL_WAG to listOf(R.drawable.neko_tail_wag),
+                    PixelCatPose.WAKE to listOf(R.drawable.neko_wake),
+                    PixelCatPose.JUMP_PLAYER to listOf(R.drawable.neko_jump_player),
+                    PixelCatPose.SIT_PROGRESS to listOf(R.drawable.neko_pose_s13_pose_04),
+                    PixelCatPose.HOP to listOf(R.drawable.neko_hop),
+                    PixelCatPose.WALKING to listOf(R.drawable.neko_pose_s04_pose_01, R.drawable.neko_pose_s04_pose_02),
+                    PixelCatPose.CURIOUS to listOf(R.drawable.neko_pose_s05_pose_03),
+                    PixelCatPose.LOOK_TOUCH to listOf(R.drawable.neko_look_left),
+                    PixelCatPose.ZOOMIES to listOf(R.drawable.neko_hop),
+                    PixelCatPose.LOVE to listOf(R.drawable.neko_pose_s06_pose_04),
+                    PixelCatPose.MIDNIGHT to listOf(R.drawable.neko_sleep),
+                    PixelCatPose.MAIN_CHARACTER to listOf(R.drawable.neko_idle),
+                )
+            }
+            val nekoBitmapCache = remember { android.util.LruCache<Int, androidx.compose.ui.graphics.ImageBitmap>(12) }
+            val nekoAnimationLoader: suspend (PixelCatPose) -> PixelCatFrameSequence? = { pose ->
+                val resourceIds = nekoAnimationResources[pose] ?: listOf(R.drawable.neko_idle)
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    val frames = resourceIds.mapNotNull { resourceId ->
+                        nekoBitmapCache.get(resourceId) ?: BitmapFactory.decodeResource(
+                            resources,
+                            resourceId,
+                            BitmapFactory.Options().apply { inSampleSize = 2 },
+                        )?.asImageBitmap()?.also { nekoBitmapCache.put(resourceId, it) }
+                    }
+                    PixelCatFrameSequence(
+                        frames = frames,
+                        frameDurationMs = when (pose) {
+                            PixelCatPose.IDLE, PixelCatPose.SLEEP, PixelCatPose.LISTEN -> 1_200L
+                            PixelCatPose.MUSIC_DANCE -> 260L
+                            PixelCatPose.YAWN -> 460L
+                            PixelCatPose.WALKING -> 320L
+                            else -> 250L
+                        },
+                        repeat = pose in setOf(PixelCatPose.IDLE, PixelCatPose.SLEEP, PixelCatPose.LISTEN, PixelCatPose.MUSIC_DANCE, PixelCatPose.WALKING),
+                    )
+                }
             }
             val selectedThemePack = remember(selectedThemePackId, customThemePacks) {
                 ThemePacks.resolve(selectedThemePackId, customThemePacks)
@@ -735,7 +699,7 @@ class MainActivity : AppCompatActivity() {
                 val appBackdrop = rememberLayerBackdrop(onDraw = paintBackdrop)
                 CompositionLocalProvider(
                     LocalOverscrollFactory provides iosOverscrollFactory,
-                    LocalPixelCatBitmaps provides nekoPoseBitmaps,
+                    LocalPixelCatAnimationLoader provides nekoAnimationLoader,
                     LocalLiquidGlassEnabled provides liquidGlassEnabled,
                     LocalSegmentedControlStyle provides AppSegmentedControlStyle,
                     LocalShareIcon provides SfIcons.Share,
@@ -997,7 +961,7 @@ private fun AudifyApp(
     LaunchedEffect(catController, appForeground, catCompanionEnabled) {
         if (appForeground && catCompanionEnabled) {
             while (true) {
-                delay(250)
+                delay(500)
                 catController.tick()
             }
         }
@@ -2887,34 +2851,6 @@ private fun AudifyApp(
         Modifier
             .fillMaxSize()
             .background(Color.Transparent)
-            // Observe touches without consuming them. Initial-pass observation
-            // lets the cat follow a swipe while child scroll/tab/player gestures
-            // keep their existing pointer ownership and behaviour.
-            .pointerInput(catCompanionEnabled, catController) {
-                if (catCompanionEnabled) {
-                    awaitEachGesture {
-                        val down = awaitFirstDown(
-                            requireUnconsumed = false,
-                            pass = PointerEventPass.Initial,
-                        )
-                        var lookingLeft = down.position.x < size.width / 2f
-                        catController.lookAt(down.position.x / size.width.coerceAtLeast(1).toFloat())
-                        var pointerDown = true
-                        while (pointerDown) {
-                            val event = awaitPointerEvent(PointerEventPass.Initial)
-                            val change = event.changes.firstOrNull { it.id == down.id } ?: break
-                            val nowLookingLeft = change.position.x < size.width / 2f
-                            if (nowLookingLeft != lookingLeft) {
-                                lookingLeft = nowLookingLeft
-                                catController.lookAt(
-                                    change.position.x / size.width.coerceAtLeast(1).toFloat(),
-                                )
-                            }
-                            pointerDown = change.pressed
-                        }
-                    }
-                }
-            },
     ) {
         BackHandler(enabled = canGoBack, onBack = goBack)
         val replayDrawable = replay.summary?.isEmpty == false
@@ -4638,21 +4574,6 @@ private fun AudifyApp(
                             modifier = Modifier.fillMaxWidth(),
                         )
                     }
-                    if (catCompanionEnabled && !playerPanelOpen) {
-                        PixelCatSpeechBubble(
-                            modifier = Modifier.align(Alignment.TopCenter).offset(y = (-64).dp),
-                        )
-                        PixelCatSprite(
-                            pose = if (player.isPlaying) PixelCatPose.LISTEN else PixelCatPose.IDLE,
-                            size = 38.dp,
-                            modifier = if (player.isPlaying) {
-                                Modifier.align(Alignment.TopCenter).offset(y = (-19).dp)
-                            } else {
-                                Modifier.align(Alignment.BottomCenter).offset(y = (-17).dp)
-                            },
-                            pettable = true,
-                        )
-                    }
                 } else Column(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
@@ -6331,9 +6252,89 @@ private fun AudifyApp(
                 }
             }
         }
+        if (catCompanionEnabled && appForeground) {
+            PixelCatFloatingOverlay(controller = catController)
+        }
         DrawRemainingDialogs()
         if (showCatCompanionIntro) {
             PixelCatWelcomeDialog(onDismiss = { showCatCompanionIntro = false })
+        }
+    }
+}
+
+@Composable
+private fun PixelCatFloatingOverlay(controller: PixelCatController) {
+    val density = LocalDensity.current
+    val systemViewConfiguration = LocalViewConfiguration.current
+    val dragViewConfiguration = remember(systemViewConfiguration) {
+        object : ViewConfiguration by systemViewConfiguration {
+            override val longPressTimeoutMillis: Long = 2_000L
+        }
+    }
+    var catPosition by remember { mutableStateOf<Offset?>(null) }
+    var facingLeft by remember { mutableStateOf(false) }
+
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val viewportWidth = with(density) { maxWidth.toPx() }
+        val viewportHeight = with(density) { maxHeight.toPx() }
+        val overlayWidth = with(density) { 132.dp.toPx() }
+        val overlayHeight = with(density) { 152.dp.toPx() }
+        val maxX = (viewportWidth - overlayWidth).coerceAtLeast(0f)
+        val maxY = (viewportHeight - overlayHeight).coerceAtLeast(0f)
+        LaunchedEffect(viewportWidth, viewportHeight) {
+            val current = catPosition
+            catPosition = if (current == null) {
+                Offset(maxX, (maxY - with(density) { 72.dp.toPx() }).coerceAtLeast(0f))
+            } else {
+                Offset(current.x.coerceIn(0f, maxX), current.y.coerceIn(0f, maxY))
+            }
+        }
+        val position = catPosition ?: Offset(maxX, (maxY - with(density) { 72.dp.toPx() }).coerceAtLeast(0f))
+
+        CompositionLocalProvider(
+            LocalViewConfiguration provides dragViewConfiguration,
+            LocalPixelCatController provides controller,
+        ) {
+            Column(
+                modifier = Modifier
+                    .offset { IntOffset(position.x.roundToInt(), position.y.roundToInt()) }
+                    .width(132.dp)
+                    .height(152.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = androidx.compose.foundation.layout.Arrangement.Bottom,
+            ) {
+                PixelCatSpeechBubble(modifier = Modifier.widthIn(max = 220.dp))
+                Box(
+                    modifier = Modifier
+                        .size(112.dp)
+                        .clickable { controller.onPet() }
+                        .pointerInput(controller, maxX, maxY) {
+                            detectDragGesturesAfterLongPress(
+                                onDragStart = { controller.onDragStarted() },
+                                onDragEnd = { controller.onDragEnded() },
+                                onDragCancel = { controller.onDragEnded() },
+                                onDrag = { change, dragAmount ->
+                                    change.consume()
+                                    val current = catPosition ?: position
+                                    catPosition = Offset(
+                                        (current.x + dragAmount.x).coerceIn(0f, maxX),
+                                        (current.y + dragAmount.y).coerceIn(0f, maxY),
+                                    )
+                                    if (dragAmount.x < -0.5f) facingLeft = true
+                                    if (dragAmount.x > 0.5f) facingLeft = false
+                                    controller.onDragMoved()
+                                },
+                            )
+                        },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    PixelCatSprite(
+                        size = 88.dp,
+                        pettable = true,
+                        flipHorizontally = facingLeft,
+                    )
+                }
+            }
         }
     }
 }
