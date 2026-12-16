@@ -4,9 +4,27 @@ import android.app.Activity
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.os.Build
+import com.music.audify.BuildConfig
 import com.discord.socialsdk.DiscordSocialSdkInit
 import java.lang.ref.WeakReference
+import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
+import java.security.MessageDigest
+import java.util.zip.ZipInputStream
 import kotlin.concurrent.thread
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+
+/** Optional Discord runtime state, surfaced in the Discord integration settings. */
+internal sealed interface DiscordComponentState {
+    data object NotDownloaded : DiscordComponentState
+    data object Downloading : DiscordComponentState
+    data object Ready : DiscordComponentState
+    data class Failed(val reason: String) : DiscordComponentState
+}
 
 /** Thin main-thread bridge to Discord Social SDK 1.10's Android RPC transport. */
 internal object DiscordSocialPresence {
@@ -14,6 +32,8 @@ internal object DiscordSocialPresence {
     private val mainHandler = Handler(Looper.getMainLooper())
     private val nativeLoadLock = Any()
     private val nativeReadyActions = mutableListOf<() -> Unit>()
+    private val _componentState = MutableStateFlow<DiscordComponentState>(DiscordComponentState.NotDownloaded)
+    val componentState: StateFlow<DiscordComponentState> = _componentState.asStateFlow()
     @Volatile private var nativeLibraryLoaded = false
     private var nativeLibraryLoading = false
     @Volatile private var currentActivity = WeakReference<Activity>(null)
@@ -144,9 +164,14 @@ internal object DiscordSocialPresence {
             nativeLibraryLoading = true
         }
         thread(name = "discord-native-load", priority = Thread.MIN_PRIORITY) {
-            val loaded = runCatching { System.loadLibrary("audify_discord") }
-                .onFailure { android.util.Log.w(TAG, "Discord native library load failed", it) }
-                .isSuccess
+            _componentState.value = DiscordComponentState.Downloading
+            val result = runCatching { downloadAndLoadNativeLibraries() }
+            result.onFailure { android.util.Log.w(TAG, "Discord component download/load failed", it) }
+            val loaded = result.isSuccess
+            _componentState.value = result.fold(
+                onSuccess = { DiscordComponentState.Ready },
+                onFailure = { DiscordComponentState.Failed(it.message ?: "Download failed") },
+            )
             mainHandler.post {
                 val actions = synchronized(nativeLoadLock) {
                     nativeLibraryLoading = false
@@ -158,6 +183,73 @@ internal object DiscordSocialPresence {
         }
     }
 
+    /** Fetch the ABI-matched Discord runtime only when Rich Presence is first used. */
+    private fun downloadAndLoadNativeLibraries() {
+        val abi = Build.SUPPORTED_ABIS.firstOrNull { it in SUPPORTED_ABIS }
+            ?: error("Discord Rich Presence is not available for this device architecture")
+        val version = BuildConfig.VERSION_NAME
+        val base = "https://github.com/$RELEASE_REPOSITORY/releases/download/v$version"
+        val asset = "AudifyDiscord-$version-$abi.zip"
+        val activity = currentActivity.get() ?: error("Open Audify before enabling Discord Rich Presence")
+        val directory = File(activity.applicationContext.filesDir, "optional/discord/$version/$abi")
+        directory.mkdirs()
+        val archive = File(directory, asset)
+        val checksumText = downloadText("$base/$asset.sha256")
+        val expectedHash = checksumText.trim().split(Regex("\\s+")).first().lowercase()
+        require(expectedHash.matches(Regex("[0-9a-f]{64}"))) { "Invalid Discord component checksum" }
+        if (!archive.isFile || sha256(archive) != expectedHash) {
+            val temporary = File(directory, "$asset.part")
+            try {
+                downloadFile("$base/$asset", temporary)
+                require(sha256(temporary) == expectedHash) { "Discord component failed its integrity check" }
+                if (archive.exists()) archive.delete()
+                check(temporary.renameTo(archive)) { "Could not save Discord component" }
+            } finally { temporary.delete() }
+        }
+        val sdk = File(directory, "libdiscord_partner_sdk.so")
+        val bridge = File(directory, "libaudify_discord.so")
+        if (!sdk.isFile || !bridge.isFile) {
+            ZipInputStream(archive.inputStream().buffered()).use { zip ->
+                while (true) {
+                    val entry = zip.nextEntry ?: break
+                    if (!entry.isDirectory && entry.name in setOf("libdiscord_partner_sdk.so", "libaudify_discord.so")) {
+                        File(directory, entry.name).outputStream().use { output -> zip.copyTo(output) }
+                    }
+                    zip.closeEntry()
+                }
+            }
+        }
+        require(sdk.isFile && bridge.isFile) { "Discord component archive is incomplete" }
+        System.load(sdk.absolutePath)
+        System.load(bridge.absolutePath)
+    }
+
+    private fun downloadText(url: String): String {
+        val connection = (URL(url).openConnection() as HttpURLConnection).apply {
+            connectTimeout = 15_000
+            readTimeout = 20_000
+            instanceFollowRedirects = true
+        }
+        return try {
+            require(connection.responseCode == HttpURLConnection.HTTP_OK) { "Discord component download failed (${connection.responseCode})" }
+            connection.inputStream.bufferedReader().use { it.readText() }
+        } finally { connection.disconnect() }
+    }
+
+    private fun downloadFile(url: String, destination: File) {
+        val connection = (URL(url).openConnection() as HttpURLConnection).apply {
+            connectTimeout = 15_000
+            readTimeout = 60_000
+            instanceFollowRedirects = true
+        }
+        try {
+            require(connection.responseCode == HttpURLConnection.HTTP_OK) { "Discord component download failed (${connection.responseCode})" }
+            connection.inputStream.use { input -> destination.outputStream().use { output -> input.copyTo(output) } }
+        } finally { connection.disconnect() }
+    }
+
+    private fun sha256(file: File): String = MessageDigest.getInstance("SHA-256").digest(file.readBytes())
+        .joinToString("") { "%02x".format(it) }
     private external fun nativeInitialize(applicationId: Long): Boolean
     private external fun nativeUpdate(
         details: String?,
@@ -184,4 +276,6 @@ internal object DiscordSocialPresence {
     private const val CALLBACK_INTERVAL_MS = 100L
     private const val CLEAR_CALLBACK_GRACE_MS = 2_000L
     private const val TAG = "AudifyDiscord"
+    private const val RELEASE_REPOSITORY = "sachit1751-art/Audify"
+    private val SUPPORTED_ABIS = setOf("arm64-v8a", "armeabi-v7a", "x86_64")
 }

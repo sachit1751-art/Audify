@@ -57,6 +57,8 @@ import coil3.compose.AsyncImage
 import com.music.audify.R
 import com.music.audify.data.NerdStats
 import com.music.audify.data.discord.DiscordRPC
+import com.music.audify.data.discord.DiscordSocialPresence
+import com.music.audify.data.discord.DiscordComponentState
 import com.music.audify.data.discord.discordAudioQualityLine
 import com.music.audify.data.model.CARD_ART_PX
 import com.music.audify.data.model.Song
@@ -106,6 +108,7 @@ fun DiscordScreen(
         runCatching { context.packageManager.getPackageInfo("com.discord", 0) }.isSuccess
     }
     val rpcEnabled by AppSettings.discordRpcEnabled.collectAsStateWithLifecycle()
+    val discordComponentState by DiscordSocialPresence.componentState.collectAsStateWithLifecycle()
     val useDetails by AppSettings.discordUseDetails.collectAsStateWithLifecycle()
     val showAudioQuality by AppSettings.discordShowAudioQuality.collectAsStateWithLifecycle()
     val showTrackTitle by AppSettings.discordShowTrackTitle.collectAsStateWithLifecycle()
@@ -203,6 +206,31 @@ fun DiscordScreen(
                     },
                     onCheckAgain = { installCheck++ },
                 )
+                SettingsGroup(
+                    header = "Optional Rich Presence Component",
+                    footer = when (val state = discordComponentState) {
+                        DiscordComponentState.NotDownloaded -> "Downloaded securely the first time Rich Presence is used."
+                        DiscordComponentState.Downloading -> "Downloading and verifying Discord support. Keep Audify open."
+                        DiscordComponentState.Ready -> "Discord support is installed and ready."
+                        is DiscordComponentState.Failed -> "Download failed: ${state.reason}. Audify will retry on the next playback update."
+                    },
+                ) {
+                    Text(
+                        text = when (discordComponentState) {
+                            DiscordComponentState.NotDownloaded -> "Not downloaded yet"
+                            DiscordComponentState.Downloading -> "Downloading Discord support"
+                            DiscordComponentState.Ready -> "Ready"
+                            is DiscordComponentState.Failed -> "Download failed"
+                        },
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = when (discordComponentState) {
+                            DiscordComponentState.Ready -> MaterialTheme.colorScheme.primary
+                            is DiscordComponentState.Failed -> MaterialTheme.colorScheme.error
+                            else -> MaterialTheme.colorScheme.onSurface
+                        },
+                    )
+                }
                 SettingsGroup(header = "Connection Status", footer = if (discordInstalled) "Audify uses Discord's local Social SDK. No Discord login token is stored by Audify." else "Install the official Discord app, then use Check Again. Rich Presence cannot be delivered while Discord is unavailable.") {
                     Text(
                         text = if (discordInstalled) "Discord app detected" else "Discord not detected",

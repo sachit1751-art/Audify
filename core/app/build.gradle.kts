@@ -231,6 +231,8 @@ android {
             // libraries at install time, preserving all native features while
             // reducing the APK's download size. Installed storage remains larger.
             useLegacyPackaging = true
+            // Discord Rich Presence native libraries are optional and loaded from verified release assets.
+            excludes += setOf("**/libdiscord_partner_sdk.so", "**/libaudify_discord.so")
         }
         resources {
             // SMBJ's BouncyCastle and jspecify both ship this descriptor.
@@ -600,7 +602,7 @@ abstract class BundleWearApk : DefaultTask() {
     }
 }
 
-if (providers.gradleProperty("audify.bundleWear").orNull != "false" && findProject(":wearos") != null) {
+if (providers.gradleProperty("audify.bundleWear").orNull == "true" && findProject(":wearos") != null) {
     androidComponents.onVariants { variant ->
         val flavor = variant.productFlavors.firstOrNull { it.first == "env" }?.second ?: return@onVariants
         val type = variant.buildType ?: return@onVariants

@@ -182,6 +182,7 @@ import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.vectorResource
 import org.jetbrains.compose.resources.painterResource as composePainterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.viewinterop.AndroidView
@@ -3228,7 +3229,12 @@ fun SettingsScreen(
             onStarOpened = {
                 markSingSupportPromptShown(context)
                 showSingSupportDialog = false
-                enableSingAfterSupport()
+                backupScope.launch {
+                    // Give the GitHub page time to open before starting the
+                    // optional model download behind the browser.
+                    kotlinx.coroutines.delay(2_500L)
+                    enableSingAfterSupport()
+                }
             },
         )
     }
@@ -3527,6 +3533,7 @@ private fun AboutSettingsContent(
     contentPadding: PaddingValues,
 ) {
     val context = LocalContext.current
+    val discordIcon = ImageVector.vectorResource(R.drawable.ic_discord)
     var feedbackKind by rememberSaveable { mutableStateOf("bug") }
     var showFeedbackDialog by rememberSaveable { mutableStateOf(false) }
 
@@ -3606,6 +3613,10 @@ private fun AboutSettingsContent(
             color = MaterialTheme.colorScheme.surfaceContainerLow,
         ) {
             Column {
+                AboutActionRow(discordIcon, "Join our Discord", "Meet other Audify listeners and talk with the dev.", MaterialTheme.colorScheme.primary) {
+                    context.openLink("https://discord.gg/PUQ7BFryK")
+                }
+                AboutActionDivider()
                 AboutActionRow(SfIcons.AutoAwesome, "Suggest a feature", "Have an idea for audio control or UI?", MaterialTheme.colorScheme.primary) {
                     feedbackKind = "feature"; showFeedbackDialog = true
                 }

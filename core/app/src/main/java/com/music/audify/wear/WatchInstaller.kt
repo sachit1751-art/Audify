@@ -3,7 +3,6 @@
 package com.music.audify.wear
 
 import androidx.core.net.toUri
-import androidx.core.net.toUri
 
 import android.content.Context
 import android.net.Uri
@@ -12,6 +11,7 @@ import android.net.nsd.NsdServiceInfo
 import android.os.Build
 import android.util.Log
 import com.google.android.gms.tasks.Tasks
+import com.music.audify.BuildConfig
 import com.google.android.gms.wearable.CapabilityClient
 import com.google.android.gms.wearable.ChannelClient
 import com.google.android.gms.wearable.DataMapItem
@@ -36,6 +36,9 @@ import org.bouncycastle.cert.jcajce.JcaX509CertificateConverter
 import org.bouncycastle.cert.jcajce.JcaX509v3CertificateBuilder
 import org.bouncycastle.operator.jcajce.JcaContentSignerBuilder
 import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
+import java.security.MessageDigest
 import java.math.BigInteger
 import java.security.KeyFactory
 import java.security.KeyPairGenerator
@@ -51,9 +54,8 @@ import com.music.audify.wear.WearProtocol as P
  * Settings → "Audify for Wear OS": which watches have Audify, whether it is
  * this phone's build, and putting it there without a computer.
  *
- * The phone APK carries the watch APK of the same flavor and signing key
- * (`assets/wear/`, see app/build.gradle.kts), so what it installs always pairs
- * with it and is always the matching version.
+ * The matching signed watch APK is downloaded from this Audify version's
+ * GitHub Release, SHA-256 verified, and cached in app-private storage.
  *
  *  - **Updates** go over the Wearable channel to the watch app already there,
  *    which hands them to its own package installer — see the watch's
@@ -67,8 +69,9 @@ import com.music.audify.wear.WearProtocol as P
 object WatchInstaller {
 
     private const val TAG = "AudifyWear"
-    private const val APK_ASSET = "wear/AudifyWear.apk"
-    private const val SHA_ASSET = "wear/AudifyWear.sha256"
+    private const val RELEASE_REPOSITORY = "sachit1751-art/Audify"
+    private val releaseTag get() = "v${BuildConfig.VERSION_NAME}"
+    private val releaseApkName get() = "AudifyWear-${BuildConfig.VERSION_NAME}.apk"
     private const val PAIRING_SERVICE = "_adb-tls-pairing._tcp"
     private const val CONNECT_SERVICE = "_adb-tls-connect._tcp"
 
@@ -85,15 +88,29 @@ object WatchInstaller {
     private val _pairing = MutableStateFlow<WatchPairingState>(WatchPairingState.Idle)
     val pairing: StateFlow<WatchPairingState> = _pairing.asStateFlow()
 
-    /** Whether this build carries a watch APK at all (a `-Paudify.bundleWear=false` build doesn't). */
-    fun available(context: Context): Boolean = bundledHash(context) != null
+    @Volatile private var cachedHash: String? = null
 
-    private var cachedHash: String? = null
+    /** Fetch the tiny checksum before trusting a version-matched watch APK. */
+    private fun bundledHash(): String? = cachedHash ?: runCatching {
+        val checksum = downloadText(releaseAssetUrl("$releaseApkName.sha256"))
+        checksum.trim().split(Regex("\\s+")).first().also {
+            require(it.matches(Regex("[0-9a-fA-F]{64}"))) { "Invalid Wear OS APK checksum" }
+        }
+    }.getOrNull()?.lowercase()?.also { cachedHash = it }
 
-    private fun bundledHash(context: Context): String? = cachedHash ?: runCatching {
-        context.assets.open(SHA_ASSET).bufferedReader().use { it.readText().trim() }
-    }.getOrNull()?.also { cachedHash = it }
+    private fun releaseAssetUrl(name: String) =
+        "https://github.com/$RELEASE_REPOSITORY/releases/download/$releaseTag/$name"
 
+    private fun downloadText(url: String): String {
+        val connection = URL(url).openConnection() as HttpURLConnection
+        connection.connectTimeout = 15_000
+        connection.readTimeout = 20_000
+        connection.instanceFollowRedirects = true
+        return try {
+            require(connection.responseCode == HttpURLConnection.HTTP_OK) { "Download failed (${connection.responseCode})" }
+            connection.inputStream.bufferedReader().use { it.readText() }
+        } finally { connection.disconnect() }
+    }
     // ---- What is on the watches ----
 
     fun refresh(context: Context) {
@@ -152,13 +169,14 @@ object WatchInstaller {
         // Just put there by this phone: a first answer can take a moment while
         // the new install settles, and "not installed" would be a lie meanwhile.
         if (answer == null && System.currentTimeMillis() - (installedAt[nodeId] ?: 0L) < SETTLE_MS) return
+        val currentReleaseHash = bundledHash()
         val status = when {
             // Only an answer proves the app is there. Play services goes on
             // listing a watch's capabilities for a while after the app is
             // uninstalled, and offering Update to an empty watch is a channel
             // with nobody at the other end — it just times out.
             answer == null -> WatchAppStatus.NOT_INSTALLED
-            answer.getString(P.KEY_APK_SHA256) == bundledHash(app) -> WatchAppStatus.UP_TO_DATE
+            currentReleaseHash != null && answer.getString(P.KEY_APK_SHA256) == currentReleaseHash -> WatchAppStatus.UP_TO_DATE
             else -> WatchAppStatus.UPDATE_AVAILABLE
         }
         _watches.update { list ->
@@ -228,18 +246,32 @@ object WatchInstaller {
             .onFailure { Log.w(TAG, "couldn't open the watch app: ${it.message}") }
     }
 
-    /** The bundled APK, as a file — sendFile and the ADB stream both want one. */
+    /** Downloads the matching signed watch APK once; updates and first installs share it. */
     private fun bundledApk(app: Context): File {
-        val target = File(app.cacheDir, "wear/AudifyWear.apk")
-        val hash = bundledHash(app)
-        val stamp = File(target.parentFile, "AudifyWear.sha256")
-        if (target.exists() && stamp.exists() && stamp.readText() == hash) return target
+        val target = File(app.filesDir, "wear/$releaseApkName")
+        val hash = bundledHash() ?: error("Wear OS download is unavailable. Check your connection or try again.")
+        if (target.isFile && sha256(target) == hash) return target
         target.parentFile?.mkdirs()
-        app.assets.open(APK_ASSET).use { input -> target.outputStream().use { input.copyTo(it) } }
-        stamp.writeText(hash.orEmpty())
-        return target
+        val temporary = File(target.parentFile, "$releaseApkName.part")
+        try {
+            val connection = (URL(releaseAssetUrl(releaseApkName)).openConnection() as HttpURLConnection).apply {
+                connectTimeout = 15_000
+                readTimeout = 60_000
+                instanceFollowRedirects = true
+            }
+            try {
+                require(connection.responseCode == HttpURLConnection.HTTP_OK) { "Wear OS download failed (${connection.responseCode})" }
+                connection.inputStream.use { input -> temporary.outputStream().use { output -> input.copyTo(output) } }
+            } finally { connection.disconnect() }
+            require(sha256(temporary) == hash) { "Wear OS APK failed its integrity check. Retry the download." }
+            if (target.exists()) target.delete()
+            check(temporary.renameTo(target)) { "Could not save the Wear OS download" }
+            return target
+        } finally { temporary.delete() }
     }
 
+    private fun sha256(file: File): String = MessageDigest.getInstance("SHA-256").digest(file.readBytes())
+        .joinToString("") { "%02x".format(it) }
     // ---- The first install, over Wireless debugging ----
 
     private var nsd: NsdManager? = null

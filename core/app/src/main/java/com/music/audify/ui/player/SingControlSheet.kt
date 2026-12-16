@@ -30,6 +30,7 @@ import com.music.audify.ui.components.IosSlider
 import com.music.audify.ui.components.IosSwitch
 import com.music.audify.playback.sing.SingEngine
 import com.music.audify.playback.sing.SingModelStore
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -144,7 +145,16 @@ internal fun SingControlSheet(song: Song, onDismiss: () -> Unit) {
                 markSingSupportPromptShown(context)
                 supportPromptSeen = true
                 showSupport = false
-                if (pendingDownload) startDownload() else AppSettings.setKaraokeMode(true)
+                if (pendingDownload) {
+                    scope.launch {
+                        // Let the browser become the foreground app before the
+                        // optional model download starts in the background.
+                        delay(2_500L)
+                        startDownload()
+                    }
+                } else {
+                    AppSettings.setKaraokeMode(true)
+                }
             },
         )
     }

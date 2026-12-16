@@ -187,6 +187,26 @@ jobs:
           copy_one platforms/wearos/build/outputs/apk/prod/release '*armeabi-v7a-release.apk' "AudifyWear-$VERSION_NAME""_armeabi-v7a.apk"
           copy_one platforms/wearos/build/outputs/apk/prod/release '*x86_64-release.apk' "AudifyWear-$VERSION_NAME""_x86_64.apk"
 
+          # Optional Wear OS package: a separate, signed release asset.
+          (cd dist && sha256sum "AudifyWear-$VERSION_NAME.apk" > "AudifyWear-$VERSION_NAME.apk.sha256")
+
+          # Discord Rich Presence native runtime, packaged separately per ABI.
+          for abi in armeabi-v7a arm64-v8a x86_64; do
+            bridge="$(find core/app/build/intermediates/cxx/RelWithDebInfo -path "*/obj/$abi/libaudify_discord.so" -type f -print -quit)"
+            test -s "$bridge"
+            mkdir -p "dist/discord-$abi"
+            unzip -p core/app/libs/discord-social-sdk/discord_partner_sdk.aar "jni/$abi/libdiscord_partner_sdk.so" > "dist/discord-$abi/libdiscord_partner_sdk.so"
+            cp "$bridge" "dist/discord-$abi/libaudify_discord.so"
+            archive="AudifyDiscord-$VERSION_NAME-$abi.zip"
+            (cd "dist/discord-$abi" && zip -q -j "$GITHUB_WORKSPACE/dist/$archive" libdiscord_partner_sdk.so libaudify_discord.so)
+            rm -rf "dist/discord-$abi"
+            (cd dist && sha256sum "$archive" > "$archive.sha256")
+            (cd dist && sha256sum -c "$archive.sha256")
+            unzip -Z1 "dist/$archive" | grep -Fx 'libdiscord_partner_sdk.so' >/dev/null
+            unzip -Z1 "dist/$archive" | grep -Fx 'libaudify_discord.so' >/dev/null
+          done
+          (cd dist && sha256sum -c "AudifyWear-$VERSION_NAME.apk.sha256")
+
           test "$(find dist -maxdepth 1 -type f -name '*.apk' | wc -l)" -eq 12
           printf '%s\n' \
             "Audify Phone — Universal, ARM64, ARMv7, x86_64" \
@@ -249,6 +269,10 @@ jobs:
             require_native_payload "dist/Audify-$VERSION_NAME""_$abi.apk" "$abi"
             require_native_payload "dist/AudifyTV-$VERSION_NAME""_$abi.apk" "$abi"
           done
+          if unzip -Z1 "dist/Audify-$VERSION_NAME.apk" | grep -E '^lib/[^/]+/lib(discord_partner_sdk|audify_discord)\.so$'; then
+            echo "::error::Optional Discord native libraries are still embedded in the phone APK."
+            exit 1
+          fi
           echo "All twelve APKs match the approved Audify signing certificate."
 
       - name: Report dry-run completion
@@ -260,7 +284,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: audify-release-apks
-          path: dist/*.apk
+          path: dist/*
           if-no-files-found: error
           retention-days: 7
 
@@ -317,7 +341,7 @@ jobs:
             gh release create "$TAG" --draft --title "Audify $VERSION_NAME" --notes-file "$NOTES_FILE"
           fi
 
-          gh release upload "$TAG" dist/*.apk
+          gh release upload "$TAG" dist/*
 
           (cd dist && sha256sum *.apk > SHA256SUMS.txt)
           gh release upload "$TAG" dist/SHA256SUMS.txt

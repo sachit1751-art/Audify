@@ -246,6 +246,7 @@ import com.music.audify.ui.components.SpotifyImportAlert
 import com.music.audify.ui.screens.AccountAndScrobblingScreen
 import com.music.audify.ui.screens.DiscordDialog
 import com.music.audify.ui.screens.DiscordDialogHost
+import com.music.audify.ui.screens.DiscordCommunityInviteDialog
 import com.music.audify.ui.screens.DiscordScreen
 import com.music.audify.ui.screens.EqualizerScreen
 import com.music.audify.ui.screens.HistoryScreen
@@ -1124,6 +1125,18 @@ private fun AudifyApp(
     var activeRadioSeed by remember { mutableStateOf<Pair<String, String>?>(null) }
 
     val onboardingComplete by AppSettings.onboardingComplete.collectAsStateWithLifecycle()
+    var showDiscordCommunityInvite by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(onboardingVisible) {
+        if (!onboardingVisible && OnboardingState.shouldShowDiscordInvite(context)) {
+            // Existing listeners see it promptly after updating. Fresh installs
+            // get some time to settle into the app after finishing setup.
+            delay(if (OnboardingState.isFreshInstall(context)) 45_000L else 1_200L)
+            if (OnboardingState.shouldShowDiscordInvite(context)) {
+                OnboardingState.markDiscordInviteShown(context)
+                showDiscordCommunityInvite = true
+            }
+        }
+    }
 
     val navigator = viewModel.navigator
     val detailStack by viewModel.detailStack.collectAsStateWithLifecycle()
@@ -5891,6 +5904,18 @@ private fun AudifyApp(
                         },
                     )
                 }
+            }
+
+            if (showDiscordCommunityInvite) {
+                DiscordCommunityInviteDialog(
+                    onDismiss = { showDiscordCommunityInvite = false },
+                    onJoin = {
+                        showDiscordCommunityInvite = false
+                        runCatching {
+                            context.startActivity(Intent(Intent.ACTION_VIEW, "https://discord.gg/PUQ7BFryK".toUri()))
+                        }
+                    },
+                )
             }
 
             if (showLyricsSources) {

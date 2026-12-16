@@ -23,6 +23,7 @@ object OnboardingState {
 
     private const val FILE = "audify_onboarding"
     private const val KEY_COMPLETED = "onboarding_completed"
+    private const val KEY_DISCORD_INVITE_SHOWN = "discord_community_invite_shown"
     private const val KEY_PICKS = "onboarding_artists"
     private const val PICK_FIELD = '\u001F'
     private const val PICK_ROW = '\n'
@@ -42,6 +43,26 @@ object OnboardingState {
         // Fail closed, like SupportDonations: a preference store that cannot be
         // read is not a reason to make somebody sit through setup again.
             .getOrDefault(true)
+
+    /** Package timestamps distinguish a fresh install from an in-place upgrade. */
+    fun isFreshInstall(context: Context): Boolean = runCatching {
+        val info = context.packageManager.getPackageInfo(context.packageName, 0)
+        isFreshPackageInstall(info.firstInstallTime, info.lastUpdateTime)
+    }.getOrDefault(false)
+
+    /** Upgrade users see the invite on their first updated launch; new users after setup. */
+    fun shouldShowDiscordInvite(context: Context): Boolean {
+        val onboarding = context.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+        if (onboarding.getBoolean(KEY_DISCORD_INVITE_SHOWN, false)) return false
+        return !isFreshInstall(context) || isCompleted(context)
+    }
+
+    fun markDiscordInviteShown(context: Context) {
+        runCatching {
+            context.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+                .edit().putBoolean(KEY_DISCORD_INVITE_SHOWN, true).apply()
+        }
+    }
 
     /**
      * Whether this launch should raise the flow.
