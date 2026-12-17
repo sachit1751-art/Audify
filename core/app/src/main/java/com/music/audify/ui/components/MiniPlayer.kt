@@ -487,12 +487,7 @@ fun MiniPlayer(
     pull: MiniPlayerPull? = null,
 ) {
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
-    val catCompanionEnabled by AppSettings.catCompanionEnabled.collectAsStateWithLifecycle()
     val catController = LocalPixelCatController.current
-    val catLift by animateDpAsState(
-        targetValue = if (isPlaying) (-19).dp else (-13).dp,
-        label = "catMiniPlayerLift",
-    )
     val haptics = rememberHaptics()
     // percent rather than a dp figure, so the corner stays exactly half the
     // height if the row's contents ever change it — which is what keeps a pill
@@ -640,14 +635,6 @@ fun MiniPlayer(
                 )
             }
         }
-      }
-      if (catCompanionEnabled && isPlaying) {
-          PixelCatSprite(
-              pose = PixelCatPose.LISTEN,
-              size = 36.dp,
-              modifier = Modifier.align(Alignment.TopCenter).offset(y = catLift),
-              pettable = true,
-          )
       }
     }
 }

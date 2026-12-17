@@ -50,10 +50,6 @@ class ANekoSkinRuntime private constructor(
     private var viewportHeight = 1
     private var spriteLeft = 0
     private var spriteTop = 0
-    private var lastPointerX = 0f
-    private var lastPointerY = 0f
-    private var followOffsetX = 1f
-    private var followOffsetY = 1f
     private var globalTouchStartedOnCat = false
     private var globalTouchCandidateOnCat = false
     private var backgroundGestureStarted = false
@@ -276,12 +272,6 @@ class ANekoSkinRuntime private constructor(
                     handler.postDelayed(globalLongPressRunnable, ViewConfiguration.getLongPressTimeout().toLong())
                 } else {
                     backgroundGestureStarted = false
-                    lastPointerX = x
-                    lastPointerY = y
-                    val catCenterX = spriteLeft + TOUCH_TARGET_SIZE_PX / 2f
-                    val catCenterY = spriteTop + TOUCH_TARGET_SIZE_PX / 2f
-                    followOffsetX = if (catCenterX <= x) -1f else 1f
-                    followOffsetY = if (catCenterY <= y) -1f else 1f
                     // Wait for the Compose final-pass result before following.
                     // A DOWN on a button, slider or text field must not move Neko.
                 }
@@ -319,12 +309,6 @@ class ANekoSkinRuntime private constructor(
                 if (update.positionChanged) updatePosition()
                 if (globalCatDragged) onDragMoved()
             } else {
-                val dx = x - lastPointerX
-                val dy = y - lastPointerY
-                if (kotlin.math.abs(dx) >= 2f) followOffsetX = if (dx > 0f) -1f else 1f
-                if (kotlin.math.abs(dy) >= 2f) followOffsetY = if (dy > 0f) -1f else 1f
-                lastPointerX = x
-                lastPointerY = y
                 // Compose reports consumed pointer gestures (sliders, buttons,
                 // text fields, scrolling) after dispatch. Never chase those.
                 if (!ANekoTouchRelay.isInteractionBlocked()) {
@@ -389,11 +373,21 @@ class ANekoSkinRuntime private constructor(
                         }
                     }
                 }
-                else if (backgroundGestureStarted) {
-                    // Do not continue travelling to a finger location after
-                    // the finger has lifted; the next touch becomes the target.
-                    state.stopFollowingAtCurrentPosition()
-                    travellingToRoamTarget = false
+                else if (!globalTouchCandidateOnCat && !ANekoTouchRelay.isInteractionBlocked()) {
+                    // A tap on empty app space is a destination too. Keep the
+                    // last finger position as the target after release, rather
+                    // than stopping short at the cat's current frame.
+                    if (!backgroundGestureStarted) {
+                        if (napMode) {
+                            napMode = false
+                            state.setQuietMode(false)
+                            playMotion("awake")
+                            onLongPress(false)
+                        }
+                        onBackgroundTouch((x / viewportWidth.toFloat()).coerceIn(0f, 1f))
+                    }
+                    moveTowardTouch(x, y)
+                    travellingToRoamTarget = true
                 }
                 globalTouchStartedOnCat = false
                 globalTouchCandidateOnCat = false
@@ -428,10 +422,10 @@ class ANekoSkinRuntime private constructor(
             onLongPress(false)
         }
         state.setSpeedFactor(1.75f)
-        state.setTargetPositionDirect(
-            (x + followOffsetX * (TOUCH_TARGET_SIZE_PX + FOLLOW_TOUCH_GAP_PX)),
-            (y + followOffsetY * (TOUCH_TARGET_SIZE_PX + FOLLOW_TOUCH_GAP_PX)),
-        )
+        // MotionState tracks the cat's centre, and x/y are the touch point in
+        // the same app-window coordinate space. Do not add a finger-avoidance
+        // offset: the requested behaviour is to move to the exact touched spot.
+        state.setTargetPositionDirect(x, y)
     }
 
     private fun onMotionFinished(drawable: MotionDrawable) {
@@ -556,7 +550,6 @@ class ANekoSkinRuntime private constructor(
         @Volatile private var attachedRuntime: ANekoSkinRuntime? = null
         private const val FRAME_INTERVAL_MS = 16L
         private const val MAX_FRAME_DELTA_MS = 50L
-        private const val FOLLOW_TOUCH_GAP_PX = 16f
         // ANeko's own AnimationService defaults to an 80-pixel ImageView, not 80dp.
         private const val SPRITE_VIEW_SIZE_PX = 80
         private const val TOUCH_TARGET_INSET_PX = 16
