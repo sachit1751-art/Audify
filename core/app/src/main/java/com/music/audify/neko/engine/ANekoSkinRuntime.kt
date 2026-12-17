@@ -23,8 +23,14 @@ object ANekoTouchRelay {
     fun unregister(callback: (Int, Float, Float) -> Unit) {
         if (listener === callback) listener = null
     }
-    fun dispatch(event: MotionEvent) {
-        listener?.invoke(event.actionMasked, event.rawX, event.rawY)
+    fun dispatch(action: Int, rawX: Float, rawY: Float) {
+        listener?.invoke(action, rawX, rawY)
+        // The Activity dispatches after Compose's Final pointer pass. Keep the
+        // blocked state available through ACTION_UP, then clear it for the next
+        // gesture even if this runtime was detached during the event.
+        if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+            interactionBlocked = false
+        }
     }
     fun isInteractionBlocked(): Boolean = interactionBlocked
 }
@@ -48,11 +54,18 @@ class ANekoSkinRuntime private constructor(
     private var onDragEnded: () -> Unit = {}
     private var viewportWidth = 1
     private var viewportHeight = 1
+    private var spriteViewSizePx = 80
+    private var touchTargetInsetPx = 16
+    private val touchTargetSizePx: Int
+        get() = spriteViewSizePx + touchTargetInsetPx * 2
     private var spriteLeft = 0
     private var spriteTop = 0
     private var globalTouchStartedOnCat = false
     private var globalTouchCandidateOnCat = false
     private var backgroundGestureStarted = false
+    private var backgroundGestureMoved = false
+    private var backgroundDownX = 0f
+    private var backgroundDownY = 0f
     private var globalCatDragged = false
     private var globalCatLongPressed = false
     private var globalCatDownX = 0f
@@ -121,8 +134,15 @@ class ANekoSkinRuntime private constructor(
         this.onDragStarted = onDragStarted
         this.onDragMoved = onDragMoved
         this.onDragEnded = onDragEnded
-        viewportWidth = displayWidth.coerceAtLeast(SPRITE_VIEW_SIZE_PX)
-        viewportHeight = displayHeight.coerceAtLeast(SPRITE_VIEW_SIZE_PX)
+        val density = container.resources.displayMetrics.density
+        // Match the player's 42dp Neko artwork instead of leaving the main-page
+        // companion at ANeko's original 80 physical-pixel footprint.
+        spriteViewSizePx = (42f * density).toInt().coerceAtLeast(1)
+        // Keep the native hit box aligned with the visible cat. A large
+        // transparent inset can sit over nearby Compose buttons and steal taps.
+        touchTargetInsetPx = 0
+        viewportWidth = displayWidth.coerceAtLeast(spriteViewSizePx)
+        viewportHeight = displayHeight.coerceAtLeast(spriteViewSizePx)
         ANekoTouchRelay.register(globalTouchListener)
         container.clipChildren = false
         container.clipToPadding = false
@@ -132,12 +152,12 @@ class ANekoSkinRuntime private constructor(
             scaleType = ImageView.ScaleType.FIT_CENTER
             contentDescription = "ANeko companion. Tap to pet, double-tap to dance, long-press to sleep or wake, or drag to move."
             isClickable = true
-            // Keep the visible sprite at its native 80px footprint while giving
-            // it a larger, reliable hit target that shields controls beneath it.
-            setPadding(TOUCH_TARGET_INSET_PX, TOUCH_TARGET_INSET_PX, TOUCH_TARGET_INSET_PX, TOUCH_TARGET_INSET_PX)
+            // Match the touch target to the visible 42dp sprite so controls
+            // immediately beside the cat remain easy to reach.
+            setPadding(touchTargetInsetPx, touchTargetInsetPx, touchTargetInsetPx, touchTargetInsetPx)
             setOnClickListener { this@ANekoSkinRuntime.onPet() }
             setOnLongClickListener { true }
-            layoutParams = FrameLayout.LayoutParams(TOUCH_TARGET_SIZE_PX, TOUCH_TARGET_SIZE_PX).apply {
+            layoutParams = FrameLayout.LayoutParams(touchTargetSizePx, touchTargetSizePx).apply {
                 gravity = Gravity.TOP or Gravity.START
             }
         }
@@ -181,8 +201,8 @@ class ANekoSkinRuntime private constructor(
         // physical display metrics also include system bars on many devices.
         viewportWidth = container.width
         viewportHeight = container.height
-        val half = SPRITE_VIEW_SIZE_PX / 2f
-        val halfY = SPRITE_VIEW_SIZE_PX / 2f
+        val half = spriteViewSizePx / 2f
+        val halfY = spriteViewSizePx / 2f
         val maxX = (viewportWidth - half).coerceAtLeast(half)
         val maxY = (viewportHeight - halfY).coerceAtLeast(halfY)
         state.setDisplaySize(viewportWidth, viewportHeight, halfSpriteWidth = half, halfSpriteHeight = halfY)
@@ -216,15 +236,15 @@ class ANekoSkinRuntime private constructor(
         val image = sprite ?: return
         val position = state.position()
         val drawable = state.currentDrawable()
-        val imageWidth = image.width.takeIf { it > 0 } ?: SPRITE_VIEW_SIZE_PX
-        val imageHeight = image.height.takeIf { it > 0 } ?: SPRITE_VIEW_SIZE_PX
+        val imageWidth = image.width.takeIf { it > 0 } ?: touchTargetSizePx
+        val imageHeight = image.height.takeIf { it > 0 } ?: touchTargetSizePx
         val maxX = (viewportWidth - imageWidth).coerceAtLeast(0)
         val maxY = (viewportHeight - imageHeight).coerceAtLeast(0)
         // MotionState.position() is already the drawable's top-left. The
         // ImageView is larger than the sprite by the transparent touch inset.
         // Subtract only that inset so the visible cat and hit target stay aligned.
-        val x = (position.x - TOUCH_TARGET_INSET_PX).coerceIn(0, maxX)
-        val y = (position.y - TOUCH_TARGET_INSET_PX).coerceIn(0, maxY)
+        val x = (position.x - touchTargetInsetPx).coerceIn(0, maxX)
+        val y = (position.y - touchTargetInsetPx).coerceIn(0, maxY)
         spriteLeft = x
         spriteTop = y
         // The sprite is a child of a full-screen FrameLayout. Updating only
@@ -245,8 +265,8 @@ class ANekoSkinRuntime private constructor(
         val y = rawY - hostLocation[1]
         when (action) {
             MotionEvent.ACTION_DOWN -> {
-                globalTouchCandidateOnCat = x >= spriteLeft && x <= spriteLeft + TOUCH_TARGET_SIZE_PX &&
-                    y >= spriteTop && y <= spriteTop + TOUCH_TARGET_SIZE_PX
+                globalTouchCandidateOnCat = x >= spriteLeft && x <= spriteLeft + touchTargetSizePx &&
+                    y >= spriteTop && y <= spriteTop + touchTargetSizePx
                 globalTouchStartedOnCat = false
                 if (globalTouchCandidateOnCat) {
                     globalCatDragged = false
@@ -259,6 +279,9 @@ class ANekoSkinRuntime private constructor(
                     handler.postDelayed(globalLongPressRunnable, holdToDragTimeoutMs)
                 } else {
                     backgroundGestureStarted = false
+                    backgroundGestureMoved = false
+                    backgroundDownX = rawX
+                    backgroundDownY = rawY
                     // Wait for the Compose final-pass result before following.
                     // A DOWN on a button, slider or text field must not move Neko.
                 }
@@ -296,9 +319,21 @@ class ANekoSkinRuntime private constructor(
                 if (update.positionChanged) updatePosition()
                 if (globalCatDragged) onDragMoved()
             } else {
+                // Some scrollables move through nested scrolling without marking
+                // the pointer change consumed. Treat movement beyond touch slop
+                // as a scroll/drag even in that case, so Neko never chases a swipe.
+                if (!backgroundGestureMoved && hypot(rawX - backgroundDownX, rawY - backgroundDownY) >=
+                    ViewConfiguration.get(container.context).scaledTouchSlop
+                ) {
+                    backgroundGestureMoved = true
+                    if (backgroundGestureStarted) {
+                        state.stopFollowingAtCurrentPosition()
+                        backgroundGestureStarted = false
+                    }
+                }
                 // Compose reports consumed pointer gestures (sliders, buttons,
                 // text fields, scrolling) after dispatch. Never chase those.
-                if (!ANekoTouchRelay.isInteractionBlocked()) {
+                if (!backgroundGestureMoved && !ANekoTouchRelay.isInteractionBlocked()) {
                     if (!backgroundGestureStarted) {
                         backgroundGestureStarted = true
                         if (napMode) {
@@ -360,7 +395,9 @@ class ANekoSkinRuntime private constructor(
                         }
                     }
                 }
-                else if (!globalTouchCandidateOnCat && !ANekoTouchRelay.isInteractionBlocked()) {
+                else if (!globalTouchCandidateOnCat && !backgroundGestureMoved &&
+                    !ANekoTouchRelay.isInteractionBlocked()
+                ) {
                     // A tap on empty app space is a destination too. Keep the
                     // last finger position as the target after release, rather
                     // than stopping short at the cat's current frame.
@@ -378,6 +415,7 @@ class ANekoSkinRuntime private constructor(
                 globalTouchStartedOnCat = false
                 globalTouchCandidateOnCat = false
                 backgroundGestureStarted = false
+                backgroundGestureMoved = false
                 ANekoTouchRelay.setInteractionBlocked(false)
             }
             MotionEvent.ACTION_CANCEL -> {
@@ -393,6 +431,7 @@ class ANekoSkinRuntime private constructor(
                 globalTouchStartedOnCat = false
                 globalTouchCandidateOnCat = false
                 backgroundGestureStarted = false
+                backgroundGestureMoved = false
                 ANekoTouchRelay.setInteractionBlocked(false)
             }
         }
@@ -533,11 +572,6 @@ class ANekoSkinRuntime private constructor(
         @Volatile private var attachedRuntime: ANekoSkinRuntime? = null
         private const val FRAME_INTERVAL_MS = 16L
         private const val MAX_FRAME_DELTA_MS = 50L
-        // ANeko's own AnimationService defaults to an 80-pixel ImageView, not 80dp.
-        private const val SPRITE_VIEW_SIZE_PX = 80
-        private const val TOUCH_TARGET_INSET_PX = 16
-        private const val TOUCH_TARGET_SIZE_PX = SPRITE_VIEW_SIZE_PX + TOUCH_TARGET_INSET_PX * 2
-
         private fun randomBetween(min: Float, max: Float): Float =
             if (max <= min) min else Random.nextFloat() * (max - min) + min
 

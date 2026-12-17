@@ -42,7 +42,7 @@ fun LyricsSidePanel(
     isPlaying: Boolean,
     position: PlaybackPosition,
     lyrics: List<LyricLine>?,
-    lyricsSource: LyricsSource?,
+    lyricsSourceName: String?,
     lyricsProviderStates: Map<LyricsSource, LyricsProviderState>,
     onSelectLyricsProvider: (LyricsSource) -> Unit,
     lyricsUnavailable: Boolean,
@@ -63,7 +63,7 @@ fun LyricsSidePanel(
     val lyricsTranslation = rememberLyricsTranslation(
         trackId = song.videoId,
         lyrics = lyrics,
-        lyricsSource = lyricsSource,
+        lyricsSourceName = lyricsSourceName,
         lyricsUnavailable = lyricsUnavailable,
         loadingText = lyricsLoadingText,
         haptics = haptics,
@@ -130,7 +130,7 @@ fun LyricsSidePanel(
         if (showLyricsProviders) {
             LyricsProviderSheet(
                 hazeState = haze,
-                currentSource = lyricsSource,
+                currentSourceName = lyricsSourceName,
                 states = lyricsProviderStates,
                 onSelect = onSelectLyricsProvider,
                 onDismiss = { showLyricsProviders = false },

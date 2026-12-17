@@ -3337,7 +3337,7 @@ internal class LyricsTranslationUi(
 internal fun rememberLyricsTranslation(
     trackId: String,
     lyrics: List<LyricLine>?,
-    lyricsSource: LyricsSource?,
+    lyricsSourceName: String?,
     lyricsUnavailable: Boolean,
     /** What the status line says while the lyrics are still being looked up. */
     loadingText: String,
@@ -3520,6 +3520,9 @@ internal fun rememberLyricsTranslation(
     // Worked out once for both layouts — the portrait player puts it over its
     // half-player, the landscape one under its lyric column — so the two can
     // never disagree about what it says.
+    val lyricsSourceLabel = lyricsSourceName?.let { sourceName ->
+        LyricsSource.entries.firstOrNull { it.name == sourceName }?.label
+    }
     val status = when {
         translationState is LyricsTranslationUiState.Loading ->
             stringResource(Res.string.translating_lyrics_to, translationLanguageName)
@@ -3533,7 +3536,7 @@ internal fun rememberLyricsTranslation(
             stringResource(Res.string.lyrics_already_in_language, translationLanguageName)
         romanizationState is LyricsTranslationUiState.SameLanguage ->
             stringResource(Res.string.lyrics_already_romanized)
-        lyricsSource != null -> stringResource(Res.string.lyrics_by, lyricsSource.label)
+        lyricsSourceLabel != null -> stringResource(Res.string.lyrics_by, lyricsSourceLabel)
         lyricsUnavailable -> stringResource(Res.string.no_lyrics_found)
         lyrics.isNullOrEmpty() -> loadingText
         else -> stringResource(Res.string.lyrics_saved_with_download)

@@ -107,7 +107,7 @@ class PixelCatControllerTest {
         assertEquals(PixelCatPose.JUMP_PLAYER, cat.pose)
         now += 850L
         cat.tick()
-        assertEquals(PixelCatPose.MUSIC_DANCE, cat.pose)
+        assertEquals(PixelCatPose.SIT_PROGRESS, cat.pose)
 
         cat.onPlayerVisibilityChanged(false)
         assertEquals(PixelCatPose.HOP, cat.pose)
@@ -117,7 +117,7 @@ class PixelCatControllerTest {
     }
 
     @Test
-    fun openingPausedPlayerKeepsCompanionAsleep() {
+    fun openingPausedPlayerKeepsNekoAwakeUntilThePlayerIdleTimerExpires() {
         var now = 0L
         val cat = PixelCatController { now }
 
@@ -125,12 +125,15 @@ class PixelCatControllerTest {
         cat.onPlayerVisibilityChanged(true)
         now += 850L
         cat.tick()
-        assertEquals(PixelCatPose.SLEEP, cat.pose)
+        assertEquals(PixelCatPose.SIT_PROGRESS, cat.pose)
 
-        now += 29_000L
+        now += 14_149L
         cat.tick()
-        assertEquals(PixelCatPose.SLEEP, cat.pose)
+        assertEquals(PixelCatPose.SIT_PROGRESS, cat.pose)
 
+        now += 1L
+        cat.tick()
+        assertEquals(PixelCatPose.YAWN, cat.pose)
         now += 1_400L
         cat.tick()
         assertEquals(PixelCatPose.SLEEP, cat.pose)
@@ -176,7 +179,7 @@ class PixelCatControllerTest {
 
         now += 850L
         cat.tick()
-        assertEquals(PixelCatPose.IDLE, cat.pose)
+        assertEquals(PixelCatPose.SIT_PROGRESS, cat.pose)
     }
 
     @Test
@@ -307,35 +310,220 @@ class PixelCatControllerTest {
     }
 
     @Test
-    fun pausedCompanionDoesNotWanderAcrossTheProgressBar() {
+    fun playerCompanionStartsAtTheMeasuredProgressBarRestPosition() {
         var now = 0L
-        val cat = PixelCatController(
-            clockMs = { now },
-            emoteRoll = { 99 },
-            positionRoll = { 0f },
-        )
+        val cat = PixelCatController(clockMs = { now }, emoteRoll = { 99 })
+        cat.setProgressRestPosition(0.5f, 0.76f)
         cat.onPlayerVisibilityChanged(true)
 
-        now = 2_800L
+        now = 850L
         cat.tick()
-        assertEquals(PixelCatPose.SLEEP, cat.pose)
-        assertEquals(0.5f, cat.progressPosition)
+        assertEquals(PixelCatPose.SIT_PROGRESS, cat.pose)
+        assertEquals(0.5f, cat.playerPositionX)
+        assertEquals(0.76f, cat.playerPositionY)
     }
 
     @Test
-    fun progressPositionChangesOnlyWhenExplicitlyFrozen() {
-        var now = 0L
-        val cat = PixelCatController(clockMs = { now }, positionRoll = { 0f })
+    fun playbackDoesNotMakeNekoMoveAndTheFullPlayerIdleTimerStillRuns() {
+        var now = 1L
+        val cat = PixelCatController(clockMs = { now }, emoteRoll = { 0 })
+        cat.onPlaybackChanged(true)
         cat.onPlayerVisibilityChanged(true)
-        now = 2_800L
+
+        now += 650L
+        cat.tick()
+        assertEquals(PixelCatPose.SIT_PROGRESS, cat.pose)
+
+        now += 14_349L
+        cat.tick()
+        assertEquals(PixelCatPose.SIT_PROGRESS, cat.pose)
+
+        now += 1L
+        cat.tick()
+        assertEquals(PixelCatPose.YAWN, cat.pose)
+    }
+
+    @Test
+    fun playerPageTouchMovesNekoInBothAxesAndResetsTheFifteenSecondNapTimer() {
+        var now = 1L
+        val cat = PixelCatController(clockMs = { now }, emoteRoll = { 0 })
+        cat.onPlaybackChanged(true)
+        cat.setProgressRestPosition(0.5f, 0.78f)
+        cat.onPlayerVisibilityChanged(true)
+        now += 650L
+        cat.tick()
+
+        cat.onPlayerTouchStarted()
+        cat.onPlayerTap(0.82f, 0.22f)
+        assertEquals(0.82f, cat.playerPositionX)
+        assertEquals(0.22f, cat.playerPositionY)
+        assertEquals(PixelCatPose.WALKING, cat.pose)
+        assertEquals(true, cat.isWalkingToTouchTarget)
+        cat.onPlayerWalkArrived()
+        assertEquals(PixelCatPose.SIT_PROGRESS, cat.pose)
+
+        now += 30_000L
+        cat.tick()
+        assertEquals(PixelCatPose.SIT_PROGRESS, cat.pose)
+        cat.onPlayerTouchEnded()
+
+        now += 14_999L
+        cat.tick()
+        assertEquals(PixelCatPose.SIT_PROGRESS, cat.pose)
+
+        now += 1L
+        cat.tick()
+        assertEquals(PixelCatPose.WALKING, cat.pose)
+        assertEquals(0.5f, cat.playerPositionX)
+        assertEquals(0.78f, cat.playerPositionY)
+        assertEquals(true, cat.isReturningToProgress)
+
+        cat.onProgressRestReached()
+        assertEquals(PixelCatPose.YAWN, cat.pose)
+        assertEquals(false, cat.isReturningToProgress)
+
+        now += 1_400L
+        cat.tick()
+        assertEquals(PixelCatPose.SLEEP, cat.pose)
+    }
+
+    @Test
+    fun touchingANappingPlayerCompanionWakesItAndRestartsTheIdleTimer() {
+        var now = 1L
+        val cat = PixelCatController(clockMs = { now }, emoteRoll = { 0 })
+        cat.onPlaybackChanged(true)
+        cat.onPlayerVisibilityChanged(true)
+
+        now += 15_000L
+        cat.tick()
+        assertEquals(PixelCatPose.YAWN, cat.pose)
+        now += 1_400L
         cat.tick()
         assertEquals(PixelCatPose.SLEEP, cat.pose)
 
-        cat.freezeProgressPosition(0.37f)
-        now += 2_600L
+        cat.onPlayerTouchStarted()
+        cat.onPlayerTap(0.24f, 0.62f)
+        assertEquals(PixelCatPose.WALKING, cat.pose)
+        assertEquals(0.24f, cat.playerPositionX)
+        assertEquals(0.62f, cat.playerPositionY)
+        assertEquals(true, cat.isWalkingToTouchTarget)
+        cat.onPlayerTouchEnded()
+        cat.onPlayerWalkArrived()
+        assertEquals(PixelCatPose.SIT_PROGRESS, cat.pose)
+
+        now += 14_999L
         cat.tick()
-        assertEquals(0.37f, cat.progressPosition)
-        assertEquals(PixelCatPose.SLEEP, cat.pose)
+        assertNotEquals(PixelCatPose.SLEEP, cat.pose)
+        now += 1L
+        cat.tick()
+        assertEquals(PixelCatPose.WALKING, cat.pose)
+    }
+
+    @Test
+    fun playbackChangesKeepTheirPopupMessagesWithoutMovingNekoOrResettingTheTimer() {
+        var now = 1L
+        val cat = PixelCatController(clockMs = { now }, emoteRoll = { 0 })
+        cat.onPlayerVisibilityChanged(true)
+        now += 650L
+        cat.tick()
+        assertEquals(PixelCatPose.SIT_PROGRESS, cat.pose)
+
+        cat.onPlaybackChanged(true)
+        assertEquals("Let's listen.", cat.speechText)
+        assertEquals(PixelCatPose.SIT_PROGRESS, cat.pose)
+        cat.onTrackChanged("Midnight City")
+        assertEquals("What's this one? Midnight City", cat.speechText)
+
+        now += 14_350L
+        cat.onPlaybackChanged(false)
+        assertEquals("Taking a little break.", cat.speechText)
+        assertEquals(PixelCatPose.SIT_PROGRESS, cat.pose)
+
+        now += 1L
+        cat.tick()
+        assertEquals(PixelCatPose.YAWN, cat.pose)
+    }
+
+    @Test
+    fun playerPressAndHoldDragMovesNekoDirectlyButATapCreatesAWalkingTarget() {
+        var now = 1L
+        val cat = PixelCatController(clockMs = { now }, emoteRoll = { 0 })
+        cat.onPlaybackChanged(true)
+        cat.onPlayerVisibilityChanged(true)
+        now += 650L
+        cat.tick()
+
+        cat.onPlayerTouchStarted()
+        cat.onPlayerTap(0.8f, 0.2f)
+        assertEquals(true, cat.isWalkingToTouchTarget)
+        cat.onPlayerWalkArrived()
+        cat.onPlayerTouchEnded()
+
+        now += 500L
+        cat.onPlayerTouchStarted()
+        cat.onPlayerDrag(0.3f, 0.7f)
+        assertEquals(0.3f, cat.playerPositionX)
+        assertEquals(0.7f, cat.playerPositionY)
+        assertEquals(false, cat.isWalkingToTouchTarget)
+        assertEquals(PixelCatPose.WALKING, cat.pose)
+        cat.onPlayerTouchEnded()
+        assertEquals(PixelCatPose.SIT_PROGRESS, cat.pose)
+    }
+
+    @Test
+    fun mainPageShowsOneOfTwentyRandomIdleChatMessagesWithoutChangingTheCatActivityClock() {
+        var now = 0L
+        val cat = PixelCatController(clockMs = { now }, emoteRoll = { 0 }, chatRoll = { 0 })
+        cat.onActivity()
+        now += 850L
+        cat.tick()
+
+        now = 25_000L
+        cat.tick()
+
+        assertEquals(20, PIXEL_CAT_IDLE_CHAT_MESSAGES.size)
+        assertEquals(PIXEL_CAT_IDLE_CHAT_MESSAGES.first(), cat.speechText)
+        assertEquals(PixelCatPose.IDLE, cat.pose)
+    }
+
+    @Test
+    fun playerTapTravelsToTheTappedPointButDraggingOnlyStartsWhenTouchBeginsOnNeko() {
+        val taps = mutableListOf<Pair<Float, Float>>()
+        val drags = mutableListOf<Pair<Float, Float>>()
+        var pets = 0
+        var touchEnds = 0
+        val tapCallback: (Float, Float) -> Unit = { x, y -> taps += x to y }
+
+        PixelCatTouchRelay.updatePlayerBounds(100f, 200f, 1_000f, 800f)
+        PixelCatTouchRelay.updateCatBounds(500f, 500f, 548f, 548f)
+        PixelCatTouchRelay.register(
+            onTap = tapCallback,
+            onDrag = { x, y -> drags += x to y },
+            onPet = { pets += 1 },
+            onDoublePet = { pets += 2 },
+            onTouchStarted = {},
+            onTouchEnded = { touchEnds += 1 },
+        )
+
+        PixelCatTouchRelay.dispatch(PixelCatPointerAction.DOWN, 200f, 400f, 8f)
+        assertEquals(0, taps.size)
+        PixelCatTouchRelay.dispatch(PixelCatPointerAction.UP, 200f, 400f, 8f)
+        assertEquals(0.1f to 0.25f, taps.single())
+        assertEquals(1, touchEnds)
+
+        PixelCatTouchRelay.dispatch(PixelCatPointerAction.DOWN, 524f, 524f, 8f)
+        PixelCatTouchRelay.dispatch(PixelCatPointerAction.MOVE, 560f, 560f, 8f)
+        PixelCatTouchRelay.dispatch(PixelCatPointerAction.UP, 560f, 560f, 8f)
+        assertEquals(0.46f to 0.45f, drags.single())
+        assertEquals(0, pets)
+
+        PixelCatTouchRelay.dispatch(PixelCatPointerAction.DOWN, 524f, 524f, 8f)
+        PixelCatTouchRelay.dispatch(PixelCatPointerAction.UP, 524f, 524f, 8f)
+        assertEquals(1, pets)
+        assertEquals(3, touchEnds)
+
+        PixelCatTouchRelay.unregister(tapCallback)
+        PixelCatTouchRelay.clearPlayerBounds()
     }
 
     @Test
@@ -395,18 +583,31 @@ class PixelCatControllerTest {
     }
 
     @Test
-    fun touchLooksTowardFingerThenPlaysPetEmote() {
+    fun mainPageTouchWakesAndLooksTowardFingerWithoutSpeakingUntilAnIdleChatIsDue() {
         var now = 1L
-        val cat = PixelCatController(clockMs = { now }, emoteRoll = { 0 })
+        val cat = PixelCatController(
+            clockMs = { now },
+            emoteRoll = { 0 },
+            chatRoll = { 0 },
+        )
 
         cat.onTouchAt(0.9f)
         assertEquals(PixelCatPose.LOOK_RIGHT, cat.pose)
-        assertEquals("Boop!", cat.speechText)
+        assertEquals(null, cat.speechText)
 
-        now += 450L
+        now += 420L
         cat.tick()
-        assertEquals(PixelCatPose.BLEP, cat.pose)
-        assertEquals("That tickles!", cat.speechText)
+        assertEquals(PixelCatPose.IDLE, cat.pose)
+        assertEquals(null, cat.speechText)
+
+        now += 14_579L
+        cat.tick()
+        assertEquals(null, cat.speechText)
+
+        now += 1L
+        cat.tick()
+        assertEquals(PIXEL_CAT_IDLE_CHAT_MESSAGES.first(), cat.speechText)
+        assertEquals(PixelCatPose.IDLE, cat.pose)
     }
 
     @Test

@@ -107,6 +107,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.drawscope.Stroke
 import kotlinx.coroutines.launch
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
@@ -121,12 +122,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.music.audify.ui.components.LINE_FADE
-import com.music.audify.ui.components.LocalPixelCatCompanionEnabled
-import com.music.audify.ui.components.LocalPixelCatController
-import com.music.audify.ui.components.PixelCatPose
-import com.music.audify.ui.components.PixelCatSprite
-import com.music.audify.ui.components.PixelCatController
-import com.music.audify.ui.components.PixelCatSpeechBubble
+import com.music.audify.ui.components.PixelCatTouchRelay
 import com.music.audify.ui.graphics.fadingEdges
 import com.music.audify.ui.haptics.Haptic
 import com.music.audify.ui.haptics.rememberHaptics
@@ -238,54 +234,18 @@ internal fun PlayerScrubber(
     val reduceAnimation by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
     // One clock for the bar and the "Mixing" label, so they breathe on the same beat.
     val mixPulse = rememberMixPulse({ mixBlend.value }, enabled = !reduceAnimation)
-    val catCompanionEnabled = LocalPixelCatCompanionEnabled.current
-    // PlayerPanel may host its content in a separate sheet composition. Keep a
-    // local controller fallback so the scrubber never silently degrades into a
-    // static sprite if that host does not forward the app-level CompositionLocal.
-    val catController = LocalPixelCatController.current ?: remember { PixelCatController() }
-    // The player can be hosted in a sheet whose lifecycle owner is not the
-    // Activity's resumed owner. Keep its companion clock local to the visible
-    // scrubber as well, so progress-bar wandering never depends on the home
-    // screen ticker being active. Controller ticks are idempotent at this rate.
-    LaunchedEffect(catController, catCompanionEnabled) {
-        if (!catCompanionEnabled) return@LaunchedEffect
-        catController.onPlayerVisibilityChanged(true)
-        while (true) {
-            delay(250)
-            catController.tick()
-        }
-    }
     Column(Modifier.fillMaxWidth()) {
-        BoxWithConstraints(Modifier.fillMaxWidth()) {
-            val density = LocalDensity.current
-            val scrubberWidthPx = with(density) { maxWidth.roundToPx() }
-            val catProgressPosition = remember(catController) {
-                Animatable(catController.progressPosition)
-            }
-            // Resolve the hit target at pointer-down time from the same animated
-            // position used for drawing, without making every animation frame
-            // recompose the whole scrubber.
-            val catHitPosition = remember(catProgressPosition, catCompanionEnabled) {
-                { catProgressPosition.value.takeIf { catCompanionEnabled } }
-            }
-            LaunchedEffect(catController.pose) {
-                if (catController.pose == PixelCatPose.WALKING) {
-                    catProgressPosition.animateTo(
-                        targetValue = catController.progressPosition,
-                        animationSpec = tween(durationMillis = 2_600, easing = FastOutSlowInEasing),
-                    )
-                } else {
-                    // Interrupt at the exact rendered point (e.g. a scrub or a pet),
-                    // rather than snapping back to the previous destination.
-                    val renderedPosition = catProgressPosition.value
-                    catController.freezeProgressPosition(renderedPosition)
-                    catProgressPosition.snapTo(renderedPosition)
-                }
-            }
+        BoxWithConstraints(
+            Modifier.fillMaxWidth().onGloballyPositioned { coordinates ->
+                val centerOnScreen = coordinates.localToScreen(
+                    Offset(coordinates.size.width / 2f, coordinates.size.height / 2f),
+                )
+                PixelCatTouchRelay.updateProgressAnchor(centerOnScreen.x, centerOnScreen.y)
+            },
+        ) {
             ThinSlider(
                 value = shown,
                 onValueChange = { value ->
-                    catController.lookAt(value)
                     onScrub(value)
                 },
                 onValueChangeFinished = onScrubFinished,
@@ -294,39 +254,7 @@ internal fun PlayerScrubber(
                 mixPulse = mixPulse,
                 transitionWindow = transitionWindow,
                 replayHeatmap = replayHeatmap,
-                companionPosition = catHitPosition,
-                onCompanionTap = catController::onPet,
-                onCompanionDoubleTap = catController::onDoublePet,
-                onCompanionLongPress = catController::onNapToggle,
             )
-            if (catCompanionEnabled) {
-                CompositionLocalProvider(LocalPixelCatController provides catController) {
-                    PixelCatSpeechBubble(
-                        modifier = Modifier.align(Alignment.TopCenter).offset(y = (-58).dp),
-                    )
-                    PixelCatSprite(
-                        pose = PixelCatPose.LISTEN,
-                        size = 42.dp,
-                        modifier = Modifier
-                            .align(Alignment.TopStart)
-                            // Read the Animatable during placement, not composition:
-                            // each animation frame moves only this sprite, without
-                            // recomposing or remeasuring the seek bar and its labels.
-                            .offset {
-                                // Position by the full 48dp interaction target, not
-                                // the 42dp artwork, so the touch region stays centred.
-                                val catWidthPx = with(density) { 48.dp.roundToPx() }
-                                val x = (scrubberWidthPx * catProgressPosition.value).roundToInt() -
-                                    catWidthPx / 2
-                                // Keep the target inside ThinSlider's hit bounds so
-                                // taps are petting gestures and drags remain scrubs.
-                                val y = with(density) { (-4).dp.roundToPx() }
-                                IntOffset(x, y)
-                            },
-                        pettable = true,
-                    )
-                }
-            }
         }
         Box(
             modifier = Modifier
@@ -1218,26 +1146,27 @@ private fun rememberOutputGlyph(): OutputGlyph {
     val cast by PlayerPlatform.host.castState.collectAsStateWithLifecycle()
     val watch by PlayerPlatform.host.watchOutput.collectAsStateWithLifecycle()
     val active = rememberAudioOutputs().firstOrNull { it.isActive }
+    val activeKind = active?.kind
     return when {
         cast.connectedName != null -> OutputGlyph(Icons.Rounded.CastConnected, PILL_OUTPUT_WIDE_SIZE)
         watch.active -> OutputGlyph(Icons.Rounded.Watch, PILL_OUTPUT_TALL_SIZE)
-        else -> when (active?.kind) {
-            // No active row is the phone too — the caption under the pill
-            // says "This phone" in the same case. Cast rather than a phone:
-            // on the phone itself the button's job is to send it elsewhere.
-            null, AudioOutputKind.PHONE -> OutputGlyph(vectorResource(Res.drawable.ic_output_airplay))
-            AudioOutputKind.BLUETOOTH -> when (active.form) {
-                BluetoothForm.BUDS -> OutputGlyph(vectorResource(Res.drawable.ic_output_buds))
-                BluetoothForm.SPEAKER -> OutputGlyph(vectorResource(Res.drawable.ic_output_speaker))
-                BluetoothForm.CAR -> OutputGlyph(Icons.Rounded.DirectionsCar)
-                // Headphones doubles as the neutral "some audio device" glyph:
-                // a device that won't say what it is gets that, not a guess.
-                BluetoothForm.HEADPHONES, BluetoothForm.UNKNOWN -> OutputGlyph(Icons.Rounded.Headphones)
-            }
-            AudioOutputKind.WIRED, AudioOutputKind.USB -> OutputGlyph(Icons.Rounded.Headphones)
-            AudioOutputKind.HDMI -> OutputGlyph(Icons.Rounded.Tv, PILL_OUTPUT_WIDE_SIZE)
-            AudioOutputKind.OTHER -> OutputGlyph(vectorResource(Res.drawable.ic_output_speaker))
+        // Audio routes can briefly disappear while Media3 switches items. Keep
+        // the nullable case separate from enum dispatch: no active route is the
+        // phone, not a reason to dereference a missing enum during recomposition.
+        activeKind == null || activeKind == AudioOutputKind.PHONE ->
+            OutputGlyph(vectorResource(Res.drawable.ic_output_airplay))
+        activeKind == AudioOutputKind.BLUETOOTH -> when {
+            active.form == BluetoothForm.BUDS -> OutputGlyph(vectorResource(Res.drawable.ic_output_buds))
+            active.form == BluetoothForm.SPEAKER -> OutputGlyph(vectorResource(Res.drawable.ic_output_speaker))
+            active.form == BluetoothForm.CAR -> OutputGlyph(Icons.Rounded.DirectionsCar)
+            // Headphones doubles as the neutral "some audio device" glyph:
+            // a device that won't say what it is gets that, not a guess.
+            else -> OutputGlyph(Icons.Rounded.Headphones)
         }
+        activeKind == AudioOutputKind.WIRED || activeKind == AudioOutputKind.USB ->
+            OutputGlyph(Icons.Rounded.Headphones)
+        activeKind == AudioOutputKind.HDMI -> OutputGlyph(Icons.Rounded.Tv, PILL_OUTPUT_WIDE_SIZE)
+        else -> OutputGlyph(vectorResource(Res.drawable.ic_output_speaker))
     }
 }
 

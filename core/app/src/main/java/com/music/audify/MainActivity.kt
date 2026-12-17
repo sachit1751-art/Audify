@@ -15,6 +15,7 @@ import android.util.Rational
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewGroup
 import android.widget.Toast
 import android.widget.FrameLayout
 import android.graphics.BitmapFactory
@@ -113,12 +114,14 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import com.music.audify.ui.components.rememberElasticRefreshState
-import com.music.audify.ui.components.LocalPixelCatCompanionEnabled
 import com.music.audify.ui.components.LocalPixelCatController
 import com.music.audify.ui.components.PixelCatSpeechBubble
 import com.music.audify.ui.components.LocalPixelCatAnimationLoader
 import com.music.audify.ui.components.PixelCatFrameSequence
 import com.music.audify.ui.components.PixelCatController
+import com.music.audify.ui.components.PixelCatTouchRelay
+import com.music.audify.ui.components.PixelCatPointerAction
+import com.music.audify.ui.components.PixelCatPlayerOverlay
 import com.music.audify.ui.components.PixelCatPose
 import com.music.audify.ui.components.PixelCatSprite
 import com.music.audify.ui.components.GlassAlertDialog
@@ -157,8 +160,6 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.viewinterop.AndroidView
-import android.widget.ImageView
 import com.music.audify.neko.engine.ANekoTouchRelay
 import com.music.audify.neko.engine.ANekoSkinRuntime
 import androidx.compose.ui.platform.LocalResources
@@ -415,6 +416,7 @@ import com.music.audify.ui.components.AddSongsDialog
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import kotlin.math.roundToInt
 import com.music.audify.ui.player.PlayerPanel
 import com.music.audify.ui.player.SingControlSheet
@@ -519,10 +521,30 @@ internal fun shouldSkipAfterDislike(
 class MainActivity : AppCompatActivity() {
 
     override fun dispatchTouchEvent(event: MotionEvent): Boolean {
-        // Observe without consuming: Neko follows the gesture while the app
-        // continues receiving the exact same touch event normally.
-        ANekoTouchRelay.dispatch(event)
-        return super.dispatchTouchEvent(event)
+        // Let Compose finish hit-testing and consuming this event before Neko
+        // decides whether it was an app-control gesture or an empty-page tap.
+        val action = event.actionMasked
+        val rawX = event.rawX
+        val rawY = event.rawY
+        val touchSlop = android.view.ViewConfiguration.get(this).scaledTouchSlop.toFloat()
+        when (action) {
+            MotionEvent.ACTION_DOWN -> PixelCatTouchRelay.dispatch(
+                PixelCatPointerAction.DOWN, rawX, rawY, touchSlop,
+            )
+            MotionEvent.ACTION_MOVE -> PixelCatTouchRelay.dispatch(
+                PixelCatPointerAction.MOVE, rawX, rawY, touchSlop,
+            )
+            MotionEvent.ACTION_UP -> PixelCatTouchRelay.dispatch(
+                PixelCatPointerAction.UP, rawX, rawY, touchSlop,
+            )
+            MotionEvent.ACTION_CANCEL -> PixelCatTouchRelay.dispatch(
+                PixelCatPointerAction.CANCEL, rawX, rawY, touchSlop,
+            )
+        }
+
+        val handled = super.dispatchTouchEvent(event)
+        ANekoTouchRelay.dispatch(action, rawX, rawY)
+        return handled
     }
     private var lastAppliedHighPerformance: Boolean? = null
     private var lastAppliedRefreshRate: Int? = null
@@ -651,7 +673,7 @@ class MainActivity : AppCompatActivity() {
                     PixelCatPose.TAIL_WAG to listOf("left1", "right1", "left2", "right2"),
                     PixelCatPose.WAKE to listOf("awake", "mati1", "mati2"),
                     PixelCatPose.JUMP_PLAYER to listOf("up1", "up2", "up1"),
-                    PixelCatPose.SIT_PROGRESS to listOf("mati1", "mati2", "mati1"),
+                    PixelCatPose.SIT_PROGRESS to listOf("mati1"),
                     PixelCatPose.HOP to listOf("up1", "up2", "up1"),
                     PixelCatPose.WALKING to listOf("left1", "left2", "right1", "right2"),
                     PixelCatPose.CURIOUS to listOf("left1", "right1", "left2", "right2"),
@@ -686,7 +708,7 @@ class MainActivity : AppCompatActivity() {
                             PixelCatPose.CURIOUS, PixelCatPose.LOVE -> 360L
                             else -> 250L
                         },
-                        repeat = pose in setOf(PixelCatPose.IDLE, PixelCatPose.SLEEP, PixelCatPose.LISTEN, PixelCatPose.SIT_PROGRESS, PixelCatPose.MUSIC_DANCE, PixelCatPose.WALKING, PixelCatPose.CURIOUS, PixelCatPose.ZOOMIES, PixelCatPose.LOVE),
+                        repeat = pose in setOf(PixelCatPose.IDLE, PixelCatPose.SLEEP, PixelCatPose.LISTEN, PixelCatPose.MUSIC_DANCE, PixelCatPose.WALKING, PixelCatPose.CURIOUS, PixelCatPose.ZOOMIES, PixelCatPose.LOVE),
                     )
                 }
             }
@@ -861,11 +883,22 @@ class MainActivity : AppCompatActivity() {
                                 .fillMaxSize()
                                 .pointerInput(Unit) {
                                     awaitPointerEventScope {
+                                        // Consumption is reported per pointer event, not per
+                                        // gesture. Keep a consumed press blocked until every
+                                        // pointer is released so ANeko cannot mistake the tail
+                                        // end of a button/scroll gesture for an empty-page tap.
+                                        // The Activity relay runs after this Final pass, including
+                                        // on ACTION_UP, so retain the decision until the next DOWN.
+                                        var blockedForGesture = false
                                         while (true) {
                                             val pointerEvent = awaitPointerEvent(PointerEventPass.Final)
-                                            val pressed = pointerEvent.changes.any { it.pressed }
                                             val consumed = pointerEvent.changes.any { it.isConsumed }
-                                            ANekoTouchRelay.setInteractionBlocked(pressed && consumed)
+                                            val startsNewGesture =
+                                                pointerEvent.changes.any { it.pressed && !it.previousPressed } &&
+                                                    pointerEvent.changes.none { it.previousPressed }
+                                            if (startsNewGesture) blockedForGesture = false
+                                            if (consumed) blockedForGesture = true
+                                            ANekoTouchRelay.setInteractionBlocked(blockedForGesture)
                                         }
                                     }
                                 }
@@ -2966,7 +2999,7 @@ private fun AudifyApp(
                 }
             },
             lyrics = lyrics,
-            lyricsSource = lyricsSource,
+            lyricsSourceName = lyricsSource?.name,
             lyricsProviderStates = lyricsProviderStates,
             onSelectLyricsProvider = viewModel::selectLyricsProvider,
             lyricsUnavailable = lyricsChecked && lyrics.isNullOrEmpty(),
@@ -5280,20 +5313,27 @@ private fun AudifyApp(
                     },
                 ) {
                     Box(
-                        when {
-                            reduceDynamicBlur -> Modifier
-                            playerLiveCanvas -> Modifier.layerBackdrop(livePlayerBackdrop)
-                            else -> Modifier.snapshotBackdropSource(playerBackdrop)
-                        },
+                        Modifier
+                            .fillMaxSize()
+                            .then(
+                                when {
+                                    reduceDynamicBlur -> Modifier
+                                    playerLiveCanvas -> Modifier.layerBackdrop(livePlayerBackdrop)
+                                    else -> Modifier.snapshotBackdropSource(playerBackdrop)
+                                },
+                            ),
                     ) {
                         CompositionLocalProvider(
                             LocalPlayerDock provides activeDock,
-                            // In the full player, Neko becomes the interactive scrubber
-                            // companion (with its speech bubble) instead of a roaming overlay.
-                            LocalPixelCatCompanionEnabled provides (catCompanionEnabled && playerPanelOpen),
                             LocalPixelCatController provides catController,
                         ) {
                             nowPlaying(playerSong)
+                        }
+                        if (catCompanionEnabled && playerPanelOpen && appForeground && !showCatCompanionIntro) {
+                            PixelCatPlayerOverlay(
+                                controller = catController,
+                                modifier = Modifier.fillMaxSize(),
+                            )
                         }
                     }
                 }
@@ -5372,31 +5412,8 @@ private fun AudifyApp(
         // Activity dispatch relay observes raw touch targets without consuming
         // app gestures; consumed Compose controls are excluded from chasing.
         if (catCompanionEnabled && appForeground && !showCatCompanionIntro && !playerPanelOpen) {
-            val nekoRuntime = remember(context) { ANekoSkinRuntime.create(context) }
-            DisposableEffect(nekoRuntime) {
-                onDispose { nekoRuntime.detach() }
-            }
-            AndroidView(
-                factory = { viewContext ->
-                    FrameLayout(viewContext).apply {
-                        setBackgroundColor(android.graphics.Color.TRANSPARENT)
-                        clipChildren = false
-                        clipToPadding = false
-                        nekoRuntime.attach(
-                            container = this,
-                            onPet = catController::onPet,
-                            onDoublePet = catController::onDoublePet,
-                            onLongPress = catController::onNapModeChanged,
-                            onBackgroundTouch = catController::onTouchAt,
-                            onPositionChanged = { _, _ -> },
-                            onDragStarted = catController::onDragStarted,
-                            onDragMoved = catController::onDragMoved,
-                            onDragEnded = catController::onDragEnded,
-                            displayWidth = resources.displayMetrics.widthPixels,
-                            displayHeight = resources.displayMetrics.heightPixels,
-                        )
-                    }
-                },
+            MainPagePixelCatOverlay(
+                controller = catController,
                 modifier = Modifier.fillMaxSize(),
             )
         }
@@ -7099,6 +7116,103 @@ private const val PLAYER_SCRIM_ALPHA = 0.32f
 
 @Composable
 private fun Isolated(content: @Composable () -> Unit) = content()
+
+/**
+ * Main-page ANeko host. Its frequently changing position is observed only by
+ * the speech bubble's placement lambda, never by the large AudifyApp screen.
+ */
+@Composable
+private fun MainPagePixelCatOverlay(
+    controller: PixelCatController,
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+    val composeView = LocalView.current
+    val nekoRuntime = remember(context) { ANekoSkinRuntime.create(context) }
+    var nekoPosition by remember(nekoRuntime) { mutableStateOf(IntOffset.Zero) }
+    var bubbleSize by remember(nekoRuntime) { mutableStateOf(IntSize.Zero) }
+
+    DisposableEffect(nekoRuntime, composeView, controller) {
+        // A full-size AndroidView inside Compose wins Compose's sibling
+        // hit-test even when its native FrameLayout returns false. Host Neko
+        // as a native sibling of the Compose view instead: Android can then
+        // fall through to Compose everywhere outside the small cat ImageView.
+        val contentRoot = composeView.rootView.findViewById<ViewGroup>(android.R.id.content)
+        var overlayHost: FrameLayout? = null
+        if (contentRoot != null) {
+            var composeHost: View = composeView
+            while (composeHost.parent is ViewGroup && composeHost.parent !== contentRoot) {
+                composeHost = composeHost.parent as View
+            }
+            if (composeHost.parent === contentRoot) {
+                val nativeOverlay = FrameLayout(context).apply {
+                    setBackgroundColor(android.graphics.Color.TRANSPARENT)
+                    clipChildren = false
+                    clipToPadding = false
+                    // Only the positioned cat child handles touch. The empty
+                    // full-window host must never become a click target.
+                    isClickable = false
+                    isFocusable = false
+                    isFocusableInTouchMode = false
+                    isLongClickable = false
+                    elevation = composeHost.elevation + 1f
+                }
+                contentRoot.addView(
+                    nativeOverlay,
+                    ViewGroup.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                    ),
+                )
+                overlayHost = nativeOverlay
+                nekoRuntime.attach(
+                    container = nativeOverlay,
+                    onPet = controller::onPet,
+                    onDoublePet = controller::onDoublePet,
+                    onLongPress = controller::onNapModeChanged,
+                    onBackgroundTouch = controller::onTouchAt,
+                    onPositionChanged = { x, y -> nekoPosition = IntOffset(x, y) },
+                    onDragStarted = controller::onDragStarted,
+                    onDragMoved = controller::onDragMoved,
+                    onDragEnded = controller::onDragEnded,
+                    displayWidth = contentRoot.resources.displayMetrics.widthPixels,
+                    displayHeight = contentRoot.resources.displayMetrics.heightPixels,
+                )
+            }
+        }
+        onDispose {
+            nekoRuntime.detach()
+            overlayHost?.let { host ->
+                (host.parent as? ViewGroup)?.removeView(host)
+            }
+        }
+    }
+
+    BoxWithConstraints(modifier) {
+        val density = LocalDensity.current
+        val pageWidthPx = with(density) { maxWidth.roundToPx() }
+        val spriteSizePx = with(density) { 42.dp.roundToPx() }
+        val bubbleGapPx = with(density) { 8.dp.roundToPx() }
+
+        CompositionLocalProvider(LocalPixelCatController provides controller) {
+            PixelCatSpeechBubble(
+                modifier = Modifier
+                    .onSizeChanged { bubbleSize = it }
+                    .offset {
+                        // Read both states during placement. Moving ANeko then
+                        // repositions only this bubble, without recomposing or
+                        // remeasuring the screen or the AndroidView host.
+                        val centerX = nekoPosition.x + spriteSizePx / 2
+                        val x = (centerX - bubbleSize.width / 2)
+                            .coerceIn(0, (pageWidthPx - bubbleSize.width).coerceAtLeast(0))
+                        val y = (nekoPosition.y - bubbleSize.height - bubbleGapPx)
+                            .coerceAtLeast(0)
+                        IntOffset(x, y)
+                    },
+            )
+        }
+    }
+}
 
 private const val SNAPSHOT_RELEASE_DELAY_MS = 400L
 

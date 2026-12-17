@@ -1017,7 +1017,11 @@ fun NowPlayingScreen(
      */
     onListenTogether: () -> Unit,
     lyrics: List<LyricLine>?,
-    lyricsSource: LyricsSource?,
+    // Nullable enums are deliberately passed across the Compose boundary as
+    // names. On a track change the ViewModel clears this value before lyrics
+    // resolve; keeping it as an enum here lets generated enum comparison call
+    // ordinal() on that intentional null during recomposition.
+    lyricsSourceName: String?,
     lyricsProviderStates: Map<LyricsSource, LyricsProviderState>,
     onSelectLyricsProvider: (LyricsSource) -> Unit,
     lyricsUnavailable: Boolean,
@@ -1362,7 +1366,7 @@ fun NowPlayingScreen(
     val lyricsTranslation = rememberLyricsTranslation(
         trackId = song.videoId,
         lyrics = lyrics,
-        lyricsSource = lyricsSource,
+        lyricsSourceName = lyricsSourceName,
         lyricsUnavailable = lyricsUnavailable,
         loadingText = lyricsLoadingText,
         haptics = haptics,
@@ -2116,7 +2120,7 @@ fun NowPlayingScreen(
         if (showLyricsProviders) {
             LyricsProviderSheet(
                 hazeState = playerHaze,
-                currentSource = lyricsSource,
+                currentSourceName = lyricsSourceName,
                 states = lyricsProviderStates,
                 onSelect = onSelectLyricsProvider,
                 onDismiss = { showLyricsProviders = false },

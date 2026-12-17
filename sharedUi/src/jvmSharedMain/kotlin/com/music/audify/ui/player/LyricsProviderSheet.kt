@@ -54,7 +54,7 @@ import dev.chrisbanes.haze.HazeState
 @Composable
 internal fun LyricsProviderSheet(
     hazeState: HazeState,
-    currentSource: LyricsSource?,
+    currentSourceName: String?,
     states: Map<LyricsSource, LyricsProviderState>,
     onSelect: (LyricsSource) -> Unit,
     onDismiss: () -> Unit,
@@ -62,9 +62,9 @@ internal fun LyricsProviderSheet(
 ) {
     val savedOrder by PlayerSettings.lyricsSourceOrder.collectAsStateWithLifecycle()
     val sources = remember(savedOrder) { LyricsSource.ordered(savedOrder) }
-    var requestedSource by remember { mutableStateOf<LyricsSource?>(null) }
-    LaunchedEffect(currentSource, requestedSource) {
-        if (requestedSource != null && currentSource == requestedSource) onDismiss()
+    var requestedSourceName by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(currentSourceName, requestedSourceName) {
+        if (requestedSourceName != null && currentSourceName == requestedSourceName) onDismiss()
     }
 
     PlayerDrawer(
@@ -81,10 +81,10 @@ internal fun LyricsProviderSheet(
                 LyricsProviderRow(
                     source = source,
                     state = states[source] ?: LyricsProviderState.NOT_FETCHED,
-                    current = source == currentSource,
+                    current = source.name == currentSourceName,
                     onClick = {
                         val wasFound = states[source] == LyricsProviderState.FOUND
-                        requestedSource = source
+                        requestedSourceName = source.name
                         onSelect(source)
                         if (wasFound) onDismiss()
                     },
