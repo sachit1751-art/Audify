@@ -55,6 +55,7 @@ class ANekoSkinRuntime private constructor(
     private var followOffsetX = 1f
     private var followOffsetY = 1f
     private var globalTouchStartedOnCat = false
+    private var globalTouchCandidateOnCat = false
     private var backgroundGestureStarted = false
     private var globalCatDragged = false
     private var globalCatLongPressed = false
@@ -67,7 +68,9 @@ class ANekoSkinRuntime private constructor(
     private var lastFrameAt = 0L
     private var travellingToRoamTarget = false
     private val globalLongPressRunnable = Runnable {
-        if (globalTouchStartedOnCat && !globalCatDragged && running) {
+        if (globalTouchCandidateOnCat && !globalCatDragged && running && !ANekoTouchRelay.isInteractionBlocked()) {
+            globalTouchStartedOnCat = true
+            globalTouchCandidateOnCat = false
             globalCatLongPressed = true
             napMode = !napMode
             state.setQuietMode(napMode)
@@ -172,6 +175,7 @@ class ANekoSkinRuntime private constructor(
         napMode = false
         handler.removeCallbacks(globalLongPressRunnable)
         globalTouchStartedOnCat = false
+        globalTouchCandidateOnCat = false
         globalCatDragged = false
         ANekoTouchRelay.unregister(globalTouchListener)
         handler.removeCallbacks(tick)
@@ -235,8 +239,11 @@ class ANekoSkinRuntime private constructor(
         val imageHeight = image.height.takeIf { it > 0 } ?: SPRITE_VIEW_SIZE_PX
         val maxX = (viewportWidth - imageWidth).coerceAtLeast(0)
         val maxY = (viewportHeight - imageHeight).coerceAtLeast(0)
-        val x = (position.x - imageWidth / 2f).toInt().coerceIn(0, maxX)
-        val y = (position.y - imageHeight / 2f).toInt().coerceIn(0, maxY)
+        // MotionState.position() is already the drawable's top-left. The
+        // ImageView is larger than the sprite by the transparent touch inset.
+        // Subtract only that inset so the visible cat and hit target stay aligned.
+        val x = (position.x - TOUCH_TARGET_INSET_PX).coerceIn(0, maxX)
+        val y = (position.y - TOUCH_TARGET_INSET_PX).coerceIn(0, maxY)
         spriteLeft = x
         spriteTop = y
         // The sprite is a child of a full-screen FrameLayout. Updating only
@@ -257,16 +264,14 @@ class ANekoSkinRuntime private constructor(
         val y = rawY - hostLocation[1]
         when (action) {
             MotionEvent.ACTION_DOWN -> {
-                globalTouchStartedOnCat = x >= spriteLeft && x <= spriteLeft + TOUCH_TARGET_SIZE_PX &&
+                globalTouchCandidateOnCat = x >= spriteLeft && x <= spriteLeft + TOUCH_TARGET_SIZE_PX &&
                     y >= spriteTop && y <= spriteTop + TOUCH_TARGET_SIZE_PX
-                if (globalTouchStartedOnCat) {
+                globalTouchStartedOnCat = false
+                if (globalTouchCandidateOnCat) {
                     globalCatDragged = false
                     globalCatLongPressed = false
                     globalCatDownX = rawX
                     globalCatDownY = rawY
-                    state.setQuietMode(true)
-                    if (state.beginDrag(rawX, rawY)) showCurrentState()
-                    onDragStarted()
                     handler.removeCallbacks(globalLongPressRunnable)
                     handler.postDelayed(globalLongPressRunnable, ViewConfiguration.getLongPressTimeout().toLong())
                 } else {
@@ -281,7 +286,27 @@ class ANekoSkinRuntime private constructor(
                     // A DOWN on a button, slider or text field must not move Neko.
                 }
             }
-            MotionEvent.ACTION_MOVE -> if (globalTouchStartedOnCat) {
+            MotionEvent.ACTION_MOVE -> if (globalTouchCandidateOnCat && !globalTouchStartedOnCat) {
+                if (ANekoTouchRelay.isInteractionBlocked()) {
+                    globalTouchCandidateOnCat = false
+                    handler.removeCallbacks(globalLongPressRunnable)
+                } else if (hypot(rawX - globalCatDownX, rawY - globalCatDownY) >=
+                    ViewConfiguration.get(container.context).scaledTouchSlop
+                ) {
+                    globalTouchStartedOnCat = true
+                    globalTouchCandidateOnCat = false
+                    globalCatDragged = true
+                    handler.removeCallbacks(globalLongPressRunnable)
+                    state.setQuietMode(true)
+                    if (state.beginDrag(globalCatDownX, globalCatDownY)) showCurrentState()
+                    onDragStarted()
+                    val touchSlop = ViewConfiguration.get(container.context).scaledTouchSlop.toFloat()
+                    val update = state.dragTo(rawX, rawY, (touchSlop / 2f).coerceAtLeast(2f), touchSlop)
+                    if (update.animationChanged) showCurrentState()
+                    if (update.positionChanged) updatePosition()
+                    onDragMoved()
+                }
+            } else if (globalTouchStartedOnCat) {
                 if (!globalCatDragged && hypot(rawX - globalCatDownX, rawY - globalCatDownY) >=
                     ViewConfiguration.get(container.context).scaledTouchSlop
                 ) {
@@ -317,6 +342,26 @@ class ANekoSkinRuntime private constructor(
                 }
             }
             MotionEvent.ACTION_UP -> {
+                if (globalTouchCandidateOnCat && !globalTouchStartedOnCat &&
+                    !ANekoTouchRelay.isInteractionBlocked() && !globalCatLongPressed
+                ) {
+                    val now = android.os.SystemClock.uptimeMillis()
+                    val doubleTapSlop = ViewConfiguration.get(container.context).scaledDoubleTapSlop.toFloat()
+                    val isDoubleTap = lastGlobalTapAt > 0L &&
+                        now - lastGlobalTapAt <= ViewConfiguration.getDoubleTapTimeout() &&
+                        hypot(rawX - lastGlobalTapX, rawY - lastGlobalTapY) <= doubleTapSlop
+                    playMotion("pet")
+                    onPet()
+                    if (isDoubleTap) {
+                        lastGlobalTapAt = 0L
+                        playMotion("dance")
+                        onDoublePet()
+                    } else {
+                        lastGlobalTapAt = now
+                        lastGlobalTapX = rawX
+                        lastGlobalTapY = rawY
+                    }
+                }
                 if (globalTouchStartedOnCat) {
                     handler.removeCallbacks(globalLongPressRunnable)
                     state.endDrag()
@@ -351,6 +396,7 @@ class ANekoSkinRuntime private constructor(
                     travellingToRoamTarget = false
                 }
                 globalTouchStartedOnCat = false
+                globalTouchCandidateOnCat = false
                 backgroundGestureStarted = false
                 ANekoTouchRelay.setInteractionBlocked(false)
             }
@@ -366,6 +412,7 @@ class ANekoSkinRuntime private constructor(
                     travellingToRoamTarget = false
                 }
                 globalTouchStartedOnCat = false
+                globalTouchCandidateOnCat = false
                 backgroundGestureStarted = false
                 ANekoTouchRelay.setInteractionBlocked(false)
             }

@@ -15,12 +15,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -40,6 +43,7 @@ import com.music.audify.data.playlist.AiPlaylistSettings
 import com.music.audify.data.playlist.AiProvider
 import com.music.audify.data.playlist.AiRequestStatus
 import com.music.audify.data.playlist.modelPresets
+import com.music.audify.ui.components.GlassAlertDialog
 import com.music.audify.ui.components.PillTextField
 import kotlinx.coroutines.launch
 
@@ -56,7 +60,6 @@ fun AiHubSettingsScreen(contentPadding: PaddingValues) {
     var endpoint by rememberSaveable { mutableStateOf(AiPlaylistSettings.endpoint.value) }
     var showProviderPicker by remember { mutableStateOf(false) }
     var showModelPicker by remember { mutableStateOf(false) }
-    var showHowItWorks by rememberSaveable { mutableStateOf(false) }
     var testing by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
@@ -89,6 +92,9 @@ fun AiHubSettingsScreen(contentPadding: PaddingValues) {
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
+                    Icon(Icons.Rounded.GraphicEq, contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.padding(end = 12.dp))
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                         Text("AI discovery", style = MaterialTheme.typography.bodyLarge)
                         Text(
@@ -101,29 +107,6 @@ fun AiHubSettingsScreen(contentPadding: PaddingValues) {
                         checked = enabled,
                         onCheckedChange = { AiPlaylistSettings.save(it, provider, apiKey, model, endpoint) },
                     )
-                }
-            }
-
-            SettingsGroup(header = "About") {
-                Row(
-                    modifier = Modifier.fillMaxWidth().clickable { showHowItWorks = !showHowItWorks }
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text("How it works", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-                    Text(if (showHowItWorks) "Less" else "Details", style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary)
-                }
-                if (showHowItWorks) {
-                    Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text("Audify shares a compact taste summary, not your full library.",
-                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text("Suggestions are checked against YouTube Music results and ranked with local picks.",
-                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text("Only Personalized Smart Playlists use this feature. Home, search and AutoPlay stay unchanged.",
-                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
                 }
             }
 
@@ -220,14 +203,12 @@ fun AiHubSettingsScreen(contentPadding: PaddingValues) {
     }
 
     if (showProviderPicker) {
-        AlertDialog(
-            onDismissRequest = { showProviderPicker = false },
-            title = { Text("Choose AI provider") },
-            text = {
-                Column(
-                    modifier = Modifier.fillMaxWidth().heightIn(max = 440.dp).verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
+        GlassAlertDialog(onDismiss = { showProviderPicker = false }) {
+                Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 16.dp)) {
+                    Text("Choose AI provider", style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface)
+                    Column(Modifier.fillMaxWidth().padding(top = 12.dp).heightIn(max = 440.dp).verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     AiProvider.entries.forEach { option ->
                         val description = when (option) {
                             AiProvider.OPENROUTER -> "One API key for models from multiple labs"
@@ -243,7 +224,7 @@ fun AiHubSettingsScreen(contentPadding: PaddingValues) {
                         }
                         Row(
                             modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
-                                .background(if (option == provider) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f))
+                                .background(if (option == provider) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f))
                                 .clickable {
                                     AiPlaylistSettings.selectProvider(option)
                                     apiKey = AiPlaylistSettings.keyFor(option)
@@ -253,6 +234,9 @@ fun AiHubSettingsScreen(contentPadding: PaddingValues) {
                                 }.padding(horizontal = 14.dp, vertical = 12.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
+                            Icon(Icons.Rounded.Settings, contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(end = 12.dp))
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                 Text(option.label, style = MaterialTheme.typography.titleSmall)
                                 Text(description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -261,28 +245,29 @@ fun AiHubSettingsScreen(contentPadding: PaddingValues) {
                         }
                     }
                 }
-            },
-            confirmButton = { TextButton(onClick = { showProviderPicker = false }) { Text("Close") } },
-        )
+                    TextButton(onClick = { showProviderPicker = false }, modifier = Modifier.align(Alignment.End)) { Text("Close") }
+                }
+        }
     }
 
     if (showModelPicker) {
-        AlertDialog(
-            onDismissRequest = { showModelPicker = false },
-            title = { Text("Choose ${provider.label} model") },
-            text = {
-                Column(
-                    modifier = Modifier.fillMaxWidth().heightIn(max = 360.dp).verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
+        GlassAlertDialog(onDismiss = { showModelPicker = false }) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 16.dp)) {
+                Text("Choose ${provider.label} model", style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface)
+                Column(Modifier.fillMaxWidth().padding(top = 12.dp).heightIn(max = 360.dp).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     provider.modelPresets().forEach { preset ->
                         Row(
                             modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
-                                .background(if (model == preset.id) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f))
+                                .background(if (model == preset.id) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f))
                                 .clickable { model = preset.id; showModelPicker = false }
                                 .padding(horizontal = 14.dp, vertical = 12.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
+                            Icon(Icons.Rounded.GraphicEq, contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(end = 12.dp))
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                 Text(preset.label, style = MaterialTheme.typography.titleSmall)
                                 Text(preset.description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -291,9 +276,9 @@ fun AiHubSettingsScreen(contentPadding: PaddingValues) {
                         }
                     }
                 }
-            },
-            confirmButton = { TextButton(onClick = { showModelPicker = false }) { Text("Close") } },
-        )
+                TextButton(onClick = { showModelPicker = false }, modifier = Modifier.align(Alignment.End)) { Text("Close") }
+            }
+        }
     }
 }
 
