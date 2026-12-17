@@ -59,6 +59,7 @@ class ANekoSkinRuntime private constructor(
     private var globalCatDownY = 0f
     private var globalCatDownLocalX = 0f
     private var globalCatDownLocalY = 0f
+    private val holdToDragTimeoutMs = 200L
     private var lastGlobalTapAt = 0L
     private var lastGlobalTapX = 0f
     private var lastGlobalTapY = 0f
@@ -67,11 +68,11 @@ class ANekoSkinRuntime private constructor(
         if (globalTouchCandidateOnCat && !globalCatDragged && running && !ANekoTouchRelay.isInteractionBlocked()) {
             globalTouchStartedOnCat = true
             globalTouchCandidateOnCat = false
-            globalCatLongPressed = true
-            napMode = !napMode
-            state.setQuietMode(napMode)
-            playMotion(if (napMode) "nap" else "awake")
-            onLongPress(napMode)
+            globalCatLongPressed = false
+            globalCatDragged = true
+            state.setQuietMode(true)
+            if (state.beginDrag(globalCatDownLocalX, globalCatDownLocalY, snapToPointer = true)) showCurrentState()
+            onDragStarted()
         }
     }
     private var napMode = false
@@ -255,7 +256,7 @@ class ANekoSkinRuntime private constructor(
                     globalCatDownLocalX = x
                     globalCatDownLocalY = y
                     handler.removeCallbacks(globalLongPressRunnable)
-                    handler.postDelayed(globalLongPressRunnable, ViewConfiguration.getLongPressTimeout().toLong())
+                    handler.postDelayed(globalLongPressRunnable, holdToDragTimeoutMs)
                 } else {
                     backgroundGestureStarted = false
                     // Wait for the Compose final-pass result before following.
@@ -428,7 +429,7 @@ class ANekoSkinRuntime private constructor(
         private val touchSlop = ViewConfiguration.get(image.context).scaledTouchSlop
         private val activationThreshold = (touchSlop / 2f).coerceAtLeast(2f)
         private val directionChangeThreshold = touchSlop.toFloat()
-        private val longPressTimeout = ViewConfiguration.getLongPressTimeout().toLong()
+        private val longPressTimeout = holdToDragTimeoutMs
         private val doubleTapTimeout = ViewConfiguration.getDoubleTapTimeout().toLong()
         private val doubleTapSlop = ViewConfiguration.get(image.context).scaledDoubleTapSlop.toFloat()
         private var downRawX = 0f
@@ -441,12 +442,10 @@ class ANekoSkinRuntime private constructor(
         private var longPressed = false
         private val longPressRunnable = Runnable {
             if (pointerDown && !dragged) {
-                longPressed = true
-                napMode = !napMode
-                state.setQuietMode(napMode)
-                playMotion(if (napMode) "nap" else "awake")
-                image.performLongClick()
-                onLongPress(napMode)
+                // A 200 ms hold commits the gesture to dragging. Keep tracking
+                // the pointer on subsequent MOVE events instead of treating
+                // the hold as a nap/long-click action.
+                dragged = true
             }
         }
 

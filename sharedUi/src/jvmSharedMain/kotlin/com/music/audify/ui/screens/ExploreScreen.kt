@@ -58,7 +58,6 @@ import com.music.audify.ui.components.EditorialShelfSkeleton
 import com.music.audify.ui.components.SectionHeaderSkeleton
 import com.music.audify.ui.components.ShelfSkeleton
 import com.music.audify.ui.components.ShimmerBox
-import com.music.audify.ui.components.SkeletonShimmerHost
 import com.music.audify.ui.components.SongRowSkeleton
 import com.music.audify.ui.components.feedSkeleton
 import com.music.audify.ui.components.instantPressClickable
@@ -331,22 +330,20 @@ internal fun LazyListScope.moodGenreGrid(
 
 @Composable
 private fun ExploreSkeletonRows(columns: Int) {
-    SkeletonShimmerHost(enabled = true) {
-        Column(Modifier.padding(horizontal = PAGE_GUTTER)) {
-            repeat(3) { rowIndex ->
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(MOOD_SPACING),
-                    modifier = Modifier.padding(bottom = MOOD_SPACING),
-                ) {
-                    repeat(columns) { columnIndex ->
-                        val wideCard = rowIndex == 0 && columnIndex == 0
-                        ShimmerBox(
-                            Modifier.weight(if (wideCard) 1.15f else 1f).aspectRatio(
-                                if (rowIndex == 2) 1.2f else MOOD_CARD_ASPECT,
-                            ),
-                            MOOD_CARD_SHAPE,
-                        )
-                    }
+    // Match the real MoodGenreCard grid exactly: equal columns, identical
+    // aspect ratios and the same gutters. The old first/last-row variations
+    // caused the whole grid to jump when the catalogue arrived.
+    Column(Modifier.padding(horizontal = PAGE_GUTTER)) {
+        repeat(3) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(MOOD_SPACING),
+                modifier = Modifier.padding(bottom = MOOD_SPACING),
+            ) {
+                repeat(columns) {
+                    ShimmerBox(
+                        Modifier.weight(1f).aspectRatio(MOOD_CARD_ASPECT),
+                        MOOD_CARD_SHAPE,
+                    )
                 }
             }
         }

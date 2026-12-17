@@ -17,7 +17,7 @@
 -->
 <lint>
     <issue id="TrustAllX509TrustManager">
-        <ignore path="**/bcpkix-jdk18on-1.86.jar" />
+        <ignore path="**/bcpkix-jdk18on-1.87.jar" />
         <ignore path="**/libadb-android-3.1.1/**/classes.jar" />
     </issue>
     <!--

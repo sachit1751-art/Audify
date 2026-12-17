@@ -462,7 +462,11 @@ internal fun PlaybackQualityLabel(
     val dataSaverEnabled by PlayerSettings.dataSaverEnabled.collectAsStateWithLifecycle()
     val metered by PlayerSettings.meteredConnection.collectAsStateWithLifecycle()
     val ceilingOverride by PlayerSettings.streamCeilingOverride.collectAsStateWithLifecycle()
-    val nerdStats by NerdStats.current.collectAsStateWithLifecycle()
+    val rawNerdStats by NerdStats.current.collectAsStateWithLifecycle()
+    // Decoder telemetry is global, but this composable can briefly recompose
+    // with the incoming Song before the renderer publishes its new format.
+    // Never let the previous track's FLAC/Atmos measurement decorate this one.
+    val nerdStats = rawNerdStats?.takeIf { it.mediaId == song.videoId }
     // Whether this playback session is even asking for a lossless stream — the
     // same computation SourceResolver.requestForNow() makes, mirrored here so
     // "Loading lossless" only appears when a lossless fetch is actually in
@@ -479,7 +483,8 @@ internal fun PlaybackQualityLabel(
     // should keep saying "loading" through that stretch rather than going
     // blank only to possibly say "loading" again a moment later.
     val racingLossless by NerdStats.racingLossless.collectAsStateWithLifecycle()
-    val dolbyAtmosActive by PlayerSettings.dolbyAtmosActive.collectAsStateWithLifecycle()
+    val dolbyAtmosActiveSetting by PlayerSettings.dolbyAtmosActive.collectAsStateWithLifecycle()
+    val dolbyAtmosActive = dolbyAtmosActiveSetting && nerdStats != null
     LosslessOrStats(
         isLoading = isLoading,
         dolbyAtmosActive = dolbyAtmosActive,
@@ -498,7 +503,8 @@ internal fun PlaybackQualityLabel(
 internal fun SleeveNerdStats(song: Song, modifier: Modifier = Modifier) {
     val showNerdStats by PlayerSettings.showNerdStats.collectAsStateWithLifecycle()
     if (!showNerdStats) return
-    val nerdStats by NerdStats.current.collectAsStateWithLifecycle()
+    val rawNerdStats by NerdStats.current.collectAsStateWithLifecycle()
+    val nerdStats = rawNerdStats?.takeIf { it.mediaId == song.videoId }
     val smartFadeOn by PlayerSettings.smartFadeEnabled.collectAsStateWithLifecycle()
     val smartAnalysis by PlayerSettings.smartAnalysis.collectAsStateWithLifecycle()
     val automixDetail by PlayerSettings.automixDetail.collectAsStateWithLifecycle()
@@ -599,48 +605,51 @@ internal fun TransportRow(
     onNext: () -> Unit,
     compact: Boolean = false,
 ) {
-    val playSize = if (compact) 58.dp else 78.dp
-    val playTouch = if (compact) 76.dp else 84.dp
-    val skipSize = if (compact) 44.dp else PLAYER_SKIP_ICON_SIZE
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        // SpaceAround, not SpaceEvenly: the outer margins take half a gap, so
-        // the three buttons spread a little further apart from each other.
-        horizontalArrangement = Arrangement.SpaceAround,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        TransportGlyph(
-            icon = Res.drawable.ic_player_previous,
-            contentDescription = stringResource(Res.string.widget_previous),
-            size = skipSize,
-            touchSize = PLAYER_SKIP_TOUCH_SIZE,
-            heightScale = PLAYER_SKIP_HEIGHT_SCALE,
-            onClick = onPrevious,
-            enabled = previousEnabled,
-            haptic = Haptic.SkipPrevious,
-            direction = -1,
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        // Mochy's transport proportions: equal circular hit targets, broad
+        // skip glyphs, and a play/pause glyph at 73% of the button diameter.
+        val buttonSize = (maxWidth * 0.21f).coerceIn(
+            if (compact) 58.dp else 64.dp,
+            if (compact) 76.dp else 96.dp,
         )
-        // Keep transport live while a source resolves or buffers. The player
-        // state owns the icon morph; a loading spinner must never take its slot.
-        TransportGlyph(
-            icon = if (isPlaying) Res.drawable.ic_player_pause else Res.drawable.ic_player_play,
-            contentDescription = stringResource(if (isPlaying) Res.string.pause else Res.string.play),
-            size = playSize,
-            touchSize = playTouch,
-            onClick = onPlayPause,
-            haptic = if (isPlaying) Haptic.Pause else Haptic.Resume,
-        )
-        TransportGlyph(
-            icon = Res.drawable.ic_player_next,
-            contentDescription = stringResource(Res.string.widget_next),
-            size = skipSize,
-            touchSize = PLAYER_SKIP_TOUCH_SIZE,
-            heightScale = PLAYER_SKIP_HEIGHT_SCALE,
-            onClick = onNext,
-            enabled = nextEnabled,
-            haptic = Haptic.SkipNext,
-            direction = 1,
-        )
+        val iconSize = buttonSize * 0.73f
+        val gap = (maxWidth * 0.09f).coerceIn(18.dp, 40.dp)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(gap, Alignment.CenterHorizontally),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            TransportGlyph(
+                icon = Res.drawable.ic_player_previous,
+                contentDescription = stringResource(Res.string.widget_previous),
+                size = iconSize * 2f,
+                touchSize = buttonSize,
+                onClick = onPrevious,
+                enabled = previousEnabled,
+                haptic = Haptic.SkipPrevious,
+                direction = -1,
+            )
+            // Keep transport live while a source resolves or buffers. The player
+            // state owns the icon morph; a loading spinner must never take its slot.
+            TransportGlyph(
+                icon = if (isPlaying) Res.drawable.ic_player_pause else Res.drawable.ic_player_play,
+                contentDescription = stringResource(if (isPlaying) Res.string.pause else Res.string.play),
+                size = iconSize,
+                touchSize = buttonSize,
+                onClick = onPlayPause,
+                haptic = if (isPlaying) Haptic.Pause else Haptic.Resume,
+            )
+            TransportGlyph(
+                icon = Res.drawable.ic_player_next,
+                contentDescription = stringResource(Res.string.widget_next),
+                size = iconSize * 2f,
+                touchSize = buttonSize,
+                onClick = onNext,
+                enabled = nextEnabled,
+                haptic = Haptic.SkipNext,
+                direction = 1,
+            )
+        }
     }
 }
 
@@ -947,8 +956,8 @@ private fun TransportGlyph(
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val pressScale = animateFloatAsState(
-        targetValue = if (pressed && enabled) 0.72f else 1f,
-        animationSpec = spring(dampingRatio = 0.45f, stiffness = Spring.StiffnessMedium),
+        targetValue = if (pressed && enabled) 0.86f else 1f,
+        animationSpec = spring(dampingRatio = 0.54f, stiffness = 720f),
         label = "transportPress",
     )
     // Soft disc under the finger while it is held.
@@ -1012,7 +1021,13 @@ private fun TransportGlyph(
                 contentDescription = contentDescription,
                 tint = Color.White.copy(alpha = alpha),
                 modifier = Modifier
-                    .size(size)
+                    .then(
+                        if (direction != 0) {
+                            Modifier.width(size).height(size * (64f / 100f))
+                        } else {
+                            Modifier.size(size)
+                        }
+                    )
                     .graphicsLayer {
                         val k = kick.value
                         translationX = k * 12.dp.toPx()
@@ -1981,10 +1996,10 @@ private fun LosslessOrStats(
             // [NerdStats.Snapshot.isHiRes].
             text = confirmedLosslessLabel(nerdStats),
             iconPainter = painterResource(Res.drawable.ic_lossless),
-            // Shimmer is reserved for the thing that was asked for and
-            // confirmed. It is what makes the badge read as an achievement
-            // rather than a label, which only one of these two is.
-            animated = true,
+            // Keep the confirmed format badge steady. The old perpetual
+            // shimmer made the quality indicator look unstable while the
+            // actual decoder format was already settled.
+            animated = false,
             modifier = modifier,
         )
         nerdStats?.isDolbyAtmos == true || dolbyAtmosActive -> LosslessLabel(
@@ -2067,11 +2082,15 @@ private fun LosslessLabel(
                 text = text,
                 style = MaterialTheme.typography.labelMedium.copy(
                     fontWeight = FontWeight.Medium,
-                    fontSize = (MaterialTheme.typography.labelMedium.fontSize.value + BADGE_SIZE_BUMP).sp,
+                    // This badge sits between two time labels in a narrow
+                    // player row. A slightly smaller fixed size is preferable
+                    // to ellipsizing the final word (notably "High quality").
+                    fontSize = 10.5.sp,
                 ),
                 color = LocalPlayerTint.current.copy(alpha = 0.45f),
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+                softWrap = false,
+                overflow = TextOverflow.Clip,
             )
         }
     }

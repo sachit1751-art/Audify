@@ -629,6 +629,29 @@ class SourcesTest {
     }
 
     @Test
+    fun `Monochrome is seeded off and existing installs must explicitly opt in`() {
+        assertFalse(SourceConfig(kind = SourceKind.MONOCHROME).enabled)
+        val previouslyEnabled = SourceConfig(kind = SourceKind.MONOCHROME, enabled = true)
+
+        val migrated = SourceRegistry.sourcesForInit(
+            listOf(previouslyEnabled),
+            forceJioSaavnOff = false,
+            forceMonochromeOff = true,
+        )
+        assertFalse(migrated.single { it.kind == SourceKind.MONOCHROME }.enabled)
+
+        val userEnabledAgain = migrated.map {
+            if (it.kind == SourceKind.MONOCHROME) it.copy(enabled = true) else it
+        }
+        val nextLaunch = SourceRegistry.sourcesForInit(
+            userEnabledAgain,
+            forceJioSaavnOff = false,
+            forceMonochromeOff = false,
+        )
+        assertTrue(nextLaunch.single { it.kind == SourceKind.MONOCHROME }.enabled)
+    }
+
+    @Test
     fun `disabled JioSaavn and addons are excluded from the source list used by downloads`() {
         val disabledJio = SourceConfig(kind = SourceKind.JIOSAAVN, enabled = false)
         val disabledAddon = SourceConfig(

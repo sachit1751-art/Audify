@@ -4780,7 +4780,7 @@ fun NowPlayingScreen(
                                             onOverflowChange = { titleOverflowing = it },
                                             modifier = Modifier.weight(1f).opensPage(shown.albumId, onOpenAlbum),
                                         )
-                                            PlayerFormatBadge(shown, Color.White.copy(alpha = 0.62f))
+                                        PlayerFormatBadge(shown)
                                         }
                                         ArtistCreditsMarquee(
                                             text = shown.artist,

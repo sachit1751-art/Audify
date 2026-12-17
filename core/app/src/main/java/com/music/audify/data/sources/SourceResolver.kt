@@ -112,6 +112,7 @@ object SourceResolver {
             trackId = trackId,
             target = targetIn(uri),
             pickedMix = uri.getQueryParameter(MIX_PARAM),
+            forceDisabledSource = uri.getQueryParameter("force") == "1",
         )
     }
 
@@ -198,6 +199,7 @@ object SourceResolver {
         trackId: String,
         target: TrackMatcher.Target,
         pickedMix: String? = null,
+        forceDisabledSource: Boolean = false,
     ): SourceStream? {
         val request = requestForNow()
         val active = SourceRegistry.activeForPlayback()
@@ -206,7 +208,26 @@ object SourceResolver {
         // reopen disabled JioSaavn/addon tracks already sitting in the queue.
         // Resolve the pin only from the enabled list so Off means off for both
         // newly matched tracks and source-backed rows queued earlier.
-        val pinned = active.firstOrNull { it.configId == configId }
+        val pinned = if (forceDisabledSource) {
+            SourceRegistry.instance(configId)
+        } else {
+            active.firstOrNull { it.configId == configId }
+        }
+
+        // A provider explicitly selected from the player's manual search or
+        // Change Provider sheet is a one-track override. It may use a disabled
+        // source without changing its saved toggle, and it must never silently
+        // substitute a different provider's rendition.
+        if (forceDisabledSource) {
+            val selected = pinned ?: return null
+            return attempt(selected) {
+                if (pickedMix != null && selected is AddonSource) {
+                    selected.stream(trackId, request, stereoOnly = pickedMix == MIX_STEREO)
+                } else {
+                    selected.stream(trackId, request)
+                }
+            }?.copy(sourceConfigId = selected.configId)
+        }
 
         // The upgrade path: with lossless asked for and the pinned source
         // unable to serve it, anything ranked above it that can is worth

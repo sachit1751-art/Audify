@@ -1,5 +1,13 @@
 package com.music.audify.ui.components
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import com.music.audify.ui.icons.BrokenHeart
 import com.music.audify.ui.icons.SfIcons
 import com.music.audify.ui.components.trackArtSize
@@ -47,6 +55,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -210,10 +219,15 @@ fun SongActionsMenu(
     showRadioIntentControl: Boolean = false,
     /** Factual reason for an AutoPlay row, derived from the ranking signal actually used. */
     recommendationExplanation: String? = null,
+    /** Opens the main player's provider-switch bottom sheet. */
+    onChangeProvider: (() -> Unit)? = null,
+    /** Opens the main player's provider-search bottom sheet. */
+    onSearchProvider: (() -> Unit)? = null,
 ) {
     var showingSongInfo by remember(song.videoId) { mutableStateOf(false) }
     var pickingSleepTimer by remember { mutableStateOf(false) }
     var pickingSpeed by remember { mutableStateOf(false) }
+    var moreGroupExpanded by remember(song.videoId) { mutableStateOf(false) }
     var editingSkipSegments by remember(song.videoId) { mutableStateOf(false) }
     // A menu has no pages to swap, so Song Info opens as a dialog.
     if (showingSongInfo) SongInfoDialog(song) { showingSongInfo = false }
@@ -474,8 +488,46 @@ fun SongActionsMenu(
 
         // The player's own: about the track playing right now rather than
         // about the song as a thing in a library.
-        if (showSleepTimer || onLyricsOffset != null || onSkipSegments != null || onCopyLog != null || onToggleSpatialAudio != null) {
+        if (showSleepTimer || onLyricsOffset != null || onSkipSegments != null || onCopyLog != null || onToggleSpatialAudio != null || onChangeProvider != null || onSearchProvider != null) {
             if (startsGroup()) IosMenuSeparator()
+            val moreChevronRotation by animateFloatAsState(
+                targetValue = if (moreGroupExpanded) 90f else 0f,
+                animationSpec = tween(durationMillis = 260),
+                label = "more-chevron-rotation",
+            )
+            ActionRow(
+                icon = SfIcons.Tune,
+                label = "More",
+                accent = palette.accent,
+                description = "Playback and track tools",
+                trailing = {
+                    Icon(
+                        imageVector = SfIcons.ChevronRight,
+                        contentDescription = if (moreGroupExpanded) "Collapse More" else "Expand More",
+                        tint = palette.onBackgroundVariant,
+                        modifier = Modifier.size(17.dp).rotate(moreChevronRotation),
+                    )
+                },
+                onClick = { moreGroupExpanded = !moreGroupExpanded },
+            )
+            AnimatedVisibility(
+                visible = moreGroupExpanded,
+                // The menu panel is bottom-anchored: expand upward from its
+                // lower edge to reveal the rows above it; collapse back down.
+                enter = expandVertically(
+                    expandFrom = Alignment.Bottom,
+                    animationSpec = androidx.compose.animation.core.tween(300),
+                ) + fadeIn(animationSpec = androidx.compose.animation.core.tween(180)),
+                exit = shrinkVertically(
+                    shrinkTowards = Alignment.Bottom,
+                    animationSpec = androidx.compose.animation.core.tween(260),
+                ) + fadeOut(animationSpec = androidx.compose.animation.core.tween(140)),
+            ) {
+            Column(
+                modifier = Modifier.animateContentSize(
+                    animationSpec = tween(durationMillis = 340),
+                ),
+            ) {
             if (showSleepTimer) {
                 ActionRow(
                     icon = SfIcons.Performance,
@@ -504,6 +556,24 @@ fun SongActionsMenu(
             }
             // Stays open after a tap: the label flips in place and the change
             // is audible at once, so the two settings can be compared by ear.
+            onChangeProvider?.let {
+                ActionRow(
+                    icon = SfIcons.MusicNote,
+                    label = "Change provider",
+                    accent = palette.accent,
+                    description = "Switch this track to another enabled source",
+                    onClick = it,
+                )
+            }
+            onSearchProvider?.let {
+                ActionRow(
+                    icon = SfIcons.Tune,
+                    label = "Search on provider",
+                    accent = palette.accent,
+                    description = "Find this or another track in a provider catalogue",
+                    onClick = it,
+                )
+            }
             onToggleSpatialAudio?.let {
                 ActionRow(
                     icon = SfIcons.SurroundSound,
@@ -529,11 +599,17 @@ fun SongActionsMenu(
             onCopyLog?.let {
                 ActionRow(SfIcons.Bug, stringResource(R.string.copy_log), accent = palette.accent, onClick = it)
             }
+            }
+            }
         }
     }
 
     CompositionLocalProvider(LocalActionRowStyle provides ActionRowStyle.Menu) {
-        Column(modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
+        Column(
+            modifier.fillMaxWidth()
+                .animateContentSize(animationSpec = tween(durationMillis = 340))
+                .verticalScroll(rememberScrollState()),
+        ) {
             // The player's menu has the sleep timer, and swaps its rows for
             // the picker in place.
             if (pickingSleepTimer) {
@@ -1128,6 +1204,7 @@ internal fun ActionRow(
     enabled: Boolean = true,
     /** A dimmer second line — only the popup draws it, as iOS menus do. */
     description: String? = null,
+    trailing: (@Composable () -> Unit)? = null,
     onClick: () -> Unit,
 ) {
     if (LocalActionRowStyle.current == ActionRowStyle.Menu) {
@@ -1140,6 +1217,7 @@ internal fun ActionRow(
             iconTint = tint,
             valueColor = accent,
             enabled = enabled,
+            trailing = trailing,
         )
         return
     }
@@ -1174,6 +1252,7 @@ internal fun ActionRow(
                 maxLines = 1,
             )
         }
+        trailing?.invoke()
     }
 }
 

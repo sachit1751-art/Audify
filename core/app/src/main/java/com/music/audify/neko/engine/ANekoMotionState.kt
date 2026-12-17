@@ -8,6 +8,7 @@ import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
+import kotlin.math.sqrt
 
 enum class ANekoBehaviour { Closer, Further, Whimsical }
 
@@ -65,8 +66,15 @@ class ANekoMotionState(private val onMotionFinished: (MotionDrawable) -> Unit = 
             val len = hypot(dx, dy)
 
             if (len <= params.proximityDistance) {
+                // Finish exactly on the requested point instead of leaving a
+                // small visible gap inside the skin's proximity radius.
+                val snapped = curX != targetX || curY != targetY
+                curX = targetX
+                curY = targetY
+                positionMoved = snapped
+                vx = 0f
+                vy = 0f
                 if (movingState) {
-                    vx = 0f; vy = 0f
                     speedFactor = 1.0f
                     changeState(params.initialState)
                 }
@@ -84,37 +92,46 @@ class ANekoMotionState(private val onMotionFinished: (MotionDrawable) -> Unit = 
             val interval = deltaSeconds.coerceIn(0.001f, 0.05f)
             val baseAcc = params.acceleration
             val baseMaxV = params.maxVelocity
-            val decelDist = params.decelerationDistance
-
             val acc = baseAcc * speedFactor
             val maxV = baseMaxV * speedFactor
 
-            if (len > 0) {
-                vx += (acc * interval * dx / len)
-                vy += (acc * interval * dy / len)
+            // Steer toward the latest target rather than continually adding
+            // acceleration in its direction. This removes stale sideways
+            // momentum when the user changes direction mid-chase. The square
+            // root braking curve gives a smooth, physically bounded arrival.
+            val brakingSpeed = sqrt((2f * acc * len).coerceAtLeast(0f))
+            val desiredSpeed = min(maxV, brakingSpeed)
+            val desiredVx = dx / len * desiredSpeed
+            val desiredVy = dy / len * desiredSpeed
+            val velocityDeltaX = desiredVx - vx
+            val velocityDeltaY = desiredVy - vy
+            val velocityDelta = hypot(velocityDeltaX, velocityDeltaY)
+            val maxVelocityDelta = acc * interval
+            if (velocityDelta > maxVelocityDelta && velocityDelta > 0f) {
+                val scale = maxVelocityDelta / velocityDelta
+                vx += velocityDeltaX * scale
+                vy += velocityDeltaY * scale
+            } else {
+                vx = desiredVx
+                vy = desiredVy
             }
 
-            val curSpeed = hypot(vx, vy)
-            val dynMax = maxV * min((len + 1.0f) / (decelDist + 1.0f), 1.0f)
-
-            if (curSpeed > dynMax) {
-                if (dynMax <= 0 && curSpeed > 0) {
-                    vx = 0f; vy = 0f
-                } else if (curSpeed > 0) {
-                    val ratio = dynMax / curSpeed
-                    vx *= ratio; vy *= ratio
-                }
-            }
-
-            curX += vx * interval
-            curY += vy * interval
-
-            // When hitting the effective bottom boundary, stop and enter idle
-            if (curY > effectiveDisplayHeight.toFloat()) {
-                curY = effectiveDisplayHeight.toFloat()
+            val stepX = vx * interval
+            val stepY = vy * interval
+            // Clamp the final frame to the target so a fast frame cannot
+            // overshoot and reverse direction on the following frame.
+            if (hypot(stepX, stepY) >= len) {
+                curX = targetX
+                curY = targetY
+                vx = 0f
                 vy = 0f
-                targetY = curY  // redirect so neko stops moving
+            } else {
+                curX += stepX
+                curY += stepY
             }
+
+            curX = curX.coerceIn(positionMarginX, (displayWidth - positionMarginX).coerceAtLeast(positionMarginX))
+            curY = curY.coerceIn(positionMarginY, (effectiveDisplayHeight - positionMarginY).coerceAtLeast(positionMarginY))
 
             positionMoved = true
 

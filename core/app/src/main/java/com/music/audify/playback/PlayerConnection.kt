@@ -195,12 +195,22 @@ fun MediaController.revertToOriginal() {
 }
 
 /**
- * Asks the service to smoothly transition the playing track to another version/rendition.
+ * Asks the service to smoothly transition the playing track to another provider rendition.
+ * [fromStart] is used for an explicitly selected search result; ordinary provider changes
+ * retain the current playhead, while a manually selected result starts at zero.
  */
-fun MediaController.swapToVersion(targetSong: Song) {
+fun MediaController.swapToVersion(
+    targetSong: Song,
+    fromStart: Boolean = false,
+    forceSource: Boolean = false,
+) {
     sendCustomCommand(
         SessionCommand(ACTION_SWAP_VERSION, Bundle.EMPTY),
-        bundleOf(EXTRA_SWAP_MEDIA_ITEM to targetSong.toSongBundle()),
+        bundleOf(
+            EXTRA_SWAP_MEDIA_ITEM to targetSong.toSongBundle(),
+            "fromStart" to fromStart,
+            "forceSource" to forceSource,
+        ),
     )
 }
 
@@ -776,7 +786,7 @@ private fun Song.pickedMixQuery(configId: String): String {
     return "&${SourceResolver.MIX_PARAM}=$mix"
 }
 
-fun Song.toMediaItem(): MediaItem {
+fun Song.toMediaItem(forceSource: Boolean = false): MediaItem {
     val sourceTrack = SourceRegistry.parseTrackKey(videoId)
     // A row from search or a playlist carries no file of its own, but the track
     // may still be on disk from a download — see [Downloads.saved].
@@ -812,7 +822,7 @@ fun Song.toMediaItem(): MediaItem {
         // [SourceResolver.resolve]. Read-ahead resolves tracks that aren't the
         // current item, so reaching back for the session's metadata isn't an
         // option either.
-        sourceTrack != null -> SourceRegistry.trackUri(sourceTrack.first, sourceTrack.second)
+        sourceTrack != null -> SourceRegistry.trackUri(sourceTrack.first, sourceTrack.second, forceSource)
             .let { "$it${matchQuery()}${pickedMixQuery(sourceTrack.first)}" }
         // A track the listener reverted by hand stays reverted — see
         // [OriginalVersion]. Applied here rather than at the one menu that
@@ -826,7 +836,7 @@ fun Song.toMediaItem(): MediaItem {
         // resolves it — see [SourceResolver.substituteForYouTube] — and that
         // match is made on them, which the loader thread has no other way to
         // reach.
-        else -> "audify://watch?v=$videoId${matchQuery()}"
+        else -> if (forceSource) directYouTubeUri() else "audify://watch?v=$videoId${matchQuery()}"
     }
     return MediaItem.Builder()
         .setMediaId(videoId)

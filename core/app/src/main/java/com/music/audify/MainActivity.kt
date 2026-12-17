@@ -16,6 +16,7 @@ import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
 import android.widget.Toast
+import android.widget.FrameLayout
 import android.graphics.BitmapFactory
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -159,6 +160,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import android.widget.ImageView
 import com.music.audify.neko.engine.ANekoTouchRelay
+import com.music.audify.neko.engine.ANekoSkinRuntime
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalDensity
@@ -167,6 +169,7 @@ import androidx.compose.ui.platform.ViewConfiguration
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -538,7 +541,12 @@ class MainActivity : AppCompatActivity() {
         // here as well races the system's own transition on some launchers.
         // Keep the explicit fallback only for Android 8–11.
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) return
-        if (MusicVideoEngine.shownVideoId.value == null || !MusicVideoEngine.hasActiveSurface.value) return
+        if (!isPictureInPictureEligible(
+                MusicVideoEngine.shownVideoId.value,
+                MusicVideoEngine.hasActiveSurface.value,
+                hasVisibleMusicVideoFrame(),
+            )
+        ) return
         runCatching { enterPictureInPictureMode(pictureInPictureParams()) }
     }
 
@@ -562,11 +570,25 @@ class MainActivity : AppCompatActivity() {
             }
             .apply {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                    setAutoEnterEnabled(MusicVideoEngine.shownVideoId.value != null)
+                    setAutoEnterEnabled(
+                        isPictureInPictureEligible(
+                            MusicVideoEngine.shownVideoId.value,
+                            MusicVideoEngine.hasActiveSurface.value,
+                            hasVisibleMusicVideoFrame(),
+                        ),
+                    )
                     setSeamlessResizeEnabled(true)
                 }
             }
             .build()
+    }
+
+    /** A claimed surface is not enough: it must still be attached and on screen. */
+    private fun hasVisibleMusicVideoFrame(): Boolean {
+        val frame = MusicVideoEngine.frameOn.value ?: return false
+        if (!frame.isAttachedToWindow) return false
+        val visibleRect = android.graphics.Rect()
+        return frame.getGlobalVisibleRect(visibleRect) && !visibleRect.isEmpty
     }
 
     private fun updatePictureInPictureAvailability(available: Boolean, aspect: Float) {
@@ -756,8 +778,80 @@ class MainActivity : AppCompatActivity() {
                     val pipVideoId by MusicVideoEngine.shownVideoId.collectAsStateWithLifecycle()
                     val pipAspect by MusicVideoEngine.aspect.collectAsStateWithLifecycle()
                     val pipSurfaceActive by MusicVideoEngine.hasActiveSurface.collectAsStateWithLifecycle()
+                    val pipFrame by MusicVideoEngine.frameOn.collectAsStateWithLifecycle()
                     SideEffect {
-                        updatePictureInPictureAvailability(pipVideoId != null && pipSurfaceActive, pipAspect)
+                        updatePictureInPictureAvailability(
+                            isPictureInPictureEligible(
+                                pipVideoId,
+                                pipSurfaceActive,
+                                hasVisibleMusicVideoFrame(),
+                            ),
+                            pipAspect,
+                        )
+                    }
+                    // Keep Android's enter/exit animation anchored to the
+                    // visible video as it moves in a scrolling player or
+                    // changes size. A one-time source rect goes stale after
+                    // those layout changes and produces a jarring PiP zoom.
+                    DisposableEffect(pipFrame) {
+                        val frame = pipFrame
+                        if (frame == null) {
+                            onDispose { }
+                        } else {
+                            val refreshSourceRect = {
+                                updatePictureInPictureAvailability(
+                                    isPictureInPictureEligible(
+                                        MusicVideoEngine.shownVideoId.value,
+                                        MusicVideoEngine.hasActiveSurface.value,
+                                        MusicVideoEngine.frameOn.value === frame &&
+                                            hasVisibleMusicVideoFrame(),
+                                    ),
+                                    MusicVideoEngine.aspect.value,
+                                )
+                            }
+                            val layoutListener = android.view.ViewTreeObserver.OnGlobalLayoutListener {
+                                refreshSourceRect()
+                            }
+                            val scrollListener = android.view.ViewTreeObserver.OnScrollChangedListener {
+                                refreshSourceRect()
+                            }
+                            var observedTree: android.view.ViewTreeObserver? = null
+                            fun removeListeners() {
+                                observedTree?.let { observer ->
+                                    if (observer.isAlive) {
+                                        observer.removeOnGlobalLayoutListener(layoutListener)
+                                        observer.removeOnScrollChangedListener(scrollListener)
+                                    }
+                                }
+                                observedTree = null
+                            }
+                            fun registerListeners() {
+                                removeListeners()
+                                val observer = frame.viewTreeObserver
+                                if (observer.isAlive) {
+                                    observer.addOnGlobalLayoutListener(layoutListener)
+                                    observer.addOnScrollChangedListener(scrollListener)
+                                    observedTree = observer
+                                }
+                                refreshSourceRect()
+                            }
+                            val attachListener = object : View.OnAttachStateChangeListener {
+                                override fun onViewAttachedToWindow(view: View) {
+                                    registerListeners()
+                                }
+
+                                override fun onViewDetachedFromWindow(view: View) {
+                                    removeListeners()
+                                    refreshSourceRect()
+                                }
+                            }
+                            frame.addOnAttachStateChangeListener(attachListener)
+                            if (frame.isAttachedToWindow) registerListeners()
+                            onDispose {
+                                frame.removeOnAttachStateChangeListener(attachListener)
+                                removeListeners()
+                            }
+                        }
                     }
                     BoxWithConstraints(Modifier.fillMaxSize()) {
                         val appWindowWidth = maxWidth
@@ -866,6 +960,13 @@ class MainActivity : AppCompatActivity() {
         MusicLink.consume(intent)
     }
 }
+
+/** PiP is offered only while a real music-video frame has an active surface. */
+internal fun isPictureInPictureEligible(
+    videoId: String?,
+    hasActiveSurface: Boolean,
+    hasRenderedFrame: Boolean,
+): Boolean = !videoId.isNullOrBlank() && hasActiveSurface && hasRenderedFrame
 
 /** Android PiP accepts a narrower range than every video aspect ratio. */
 internal fun pictureInPictureAspectRatio(aspect: Float): Float =
@@ -1075,6 +1176,7 @@ private fun AudifyApp(
     var showSpotifyLogin by remember { mutableStateOf(false) }
     var discordDialog by remember { mutableStateOf<DiscordDialog?>(null) }
     var songActions by remember { mutableStateOf<Song?>(null) }
+    var providerSheetMode by remember { mutableStateOf<com.music.audify.ui.components.ProviderSheetMode?>(null) }
     var songInfoTarget by remember { mutableStateOf<Song?>(null) }
     var songInfoBackdrop by remember {
         mutableStateOf<com.music.audify.ui.components.backdrop.Backdrop?>(null)
@@ -1448,7 +1550,7 @@ private fun AudifyApp(
     LaunchedEffect(player.song?.videoId) {
         val trackId = player.song?.videoId ?: return@LaunchedEffect
         if (observedNekoTrackId != null && observedNekoTrackId != trackId) {
-            catController.onTrackChanged(player.song?.title)
+            catController.onTrackChanged(player.song.title)
         }
         observedNekoTrackId = trackId
     }
@@ -4660,7 +4762,10 @@ private fun AudifyApp(
                         onTabDragProgress = onTabDragProgress,
                         onTabDragEnd = onTabDragEnd,
                         onTabDragCancel = onTabDragCancel,
-                        showCompanion = !player.isPlaying,
+                        // Neko is a persistent navigation companion, not a
+                        // paused-player decoration. Keep it visible while music plays.
+                        // The full-screen ANeko runtime below owns the companion sprite.
+                        showCompanion = false,
                     )
                 }
                 }
@@ -4971,6 +5076,18 @@ private fun AudifyApp(
                 },
                 resolvingLinks = if (fromPlayer) linksLoading else needsLinks && menuLinksLoading,
                 showSleepTimer = fromPlayer,
+                onChangeProvider = if (fromPlayer) {
+                    {
+                        songActions = null
+                        providerSheetMode = com.music.audify.ui.components.ProviderSheetMode.CHANGE
+                    }
+                } else null,
+                onSearchProvider = if (fromPlayer) {
+                    {
+                        songActions = null
+                        providerSheetMode = com.music.audify.ui.components.ProviderSheetMode.SEARCH
+                    }
+                } else null,
                 showRadioIntentControl = fromPlayer && !partyState.inParty,
                 recommendationExplanation = recommendationExplanation,
                 onShowSongInfo = { info ->
@@ -5152,6 +5269,14 @@ private fun AudifyApp(
                                 addSongsPrevFilter = null
                             },
                         )
+                        providerSheetMode?.let { mode ->
+                            com.music.audify.ui.components.ProviderActionsSheet(
+                                song = playerSong,
+                                controller = controller,
+                                mode = mode,
+                                onDismiss = { providerSheetMode = null },
+                            )
+                        }
                     },
                 ) {
                     Box(
@@ -5163,7 +5288,9 @@ private fun AudifyApp(
                     ) {
                         CompositionLocalProvider(
                             LocalPlayerDock provides activeDock,
-                            LocalPixelCatCompanionEnabled provides catCompanionEnabled,
+                            // In the full player, Neko becomes the interactive scrubber
+                            // companion (with its speech bubble) instead of a roaming overlay.
+                            LocalPixelCatCompanionEnabled provides (catCompanionEnabled && playerPanelOpen),
                             LocalPixelCatController provides catController,
                         ) {
                             nowPlaying(playerSong)
@@ -5240,6 +5367,39 @@ private fun AudifyApp(
             }
         }
         DrawTrackMenuOverlay()
+
+        // Run the original ANeko motion engine as a non-blocking overlay. The
+        // Activity dispatch relay observes raw touch targets without consuming
+        // app gestures; consumed Compose controls are excluded from chasing.
+        if (catCompanionEnabled && appForeground && !showCatCompanionIntro && !playerPanelOpen) {
+            val nekoRuntime = remember(context) { ANekoSkinRuntime.create(context) }
+            DisposableEffect(nekoRuntime) {
+                onDispose { nekoRuntime.detach() }
+            }
+            AndroidView(
+                factory = { viewContext ->
+                    FrameLayout(viewContext).apply {
+                        setBackgroundColor(android.graphics.Color.TRANSPARENT)
+                        clipChildren = false
+                        clipToPadding = false
+                        nekoRuntime.attach(
+                            container = this,
+                            onPet = catController::onPet,
+                            onDoublePet = catController::onDoublePet,
+                            onLongPress = catController::onNapModeChanged,
+                            onBackgroundTouch = catController::onTouchAt,
+                            onPositionChanged = { _, _ -> },
+                            onDragStarted = catController::onDragStarted,
+                            onDragMoved = catController::onDragMoved,
+                            onDragEnded = catController::onDragEnded,
+                            displayWidth = resources.displayMetrics.widthPixels,
+                            displayHeight = resources.displayMetrics.heightPixels,
+                        )
+                    }
+                },
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
 
         @Composable
         fun DrawRemainingDialogs() {
@@ -6319,29 +6479,72 @@ private fun AudifyApp(
 private fun PixelCatWelcomeDialog(onDismiss: () -> Unit) {
     GlassAlertDialog(onDismiss = onDismiss) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 20.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 22.dp, vertical = 22.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             PixelCatSprite(
                 pose = PixelCatPose.PAW_WAVE,
-                size = 64.dp,
+                size = 76.dp,
             )
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(14.dp))
             Text(
-                text = "Meet Neko (Beta)",
-                style = MaterialTheme.typography.titleLarge,
+                text = "Your little music companion",
+                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
                 color = MaterialTheme.colorScheme.onSurface,
             )
-            Spacer(Modifier.height(6.dp))
+            Spacer(Modifier.height(7.dp))
             Text(
-                text = "Your little music companion can hang out around the player and navigation bar. You can turn Neko off anytime in Appearance settings.",
+                text = "Neko wanders around Audify. In the main player, it joins the progress bar, reacts to playback and can be petted without covering your controls.",
                 style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            )
+            Spacer(Modifier.height(18.dp))
+            NekoInstructionRow("DRAG", "Pick Neko up and move it anywhere on the screen.")
+            Spacer(Modifier.height(12.dp))
+            NekoInstructionRow("TOUCH", "Tap to pet, double-tap for a little dance.")
+            Spacer(Modifier.height(12.dp))
+            NekoInstructionRow("SLEEP", "Press and hold to let Neko rest. Hold again to wake it.")
+            Spacer(Modifier.height(14.dp))
+            Text(
+                text = "You can switch Neko off anytime in Settings → Appearance.",
+                style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
             )
         }
         AlertRule()
-        AlertAction(label = "Got it", emphasised = true, onClick = onDismiss)
+        AlertAction(label = "Let's go", emphasised = true, onClick = onDismiss)
+    }
+}
+
+@Composable
+private fun NekoInstructionRow(label: String, description: String) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier
+                .width(66.dp)
+                .clip(RoundedCornerShape(10.dp))
+                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.10f))
+                .padding(vertical = 8.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                color = MaterialTheme.colorScheme.primary,
+            )
+        }
+        Spacer(Modifier.width(12.dp))
+        Text(
+            text = description,
+            modifier = Modifier.weight(1f),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 

@@ -13,6 +13,15 @@ class PictureInPictureAspectTest {
     }
 
     @Test
+    fun pictureInPictureRequiresAVisibleVideoAndAnActiveSurface() {
+        assertEquals(true, isPictureInPictureEligible("video-id", true, true))
+        assertEquals(false, isPictureInPictureEligible(null, true, true))
+        assertEquals(false, isPictureInPictureEligible("video-id", false, true))
+        assertEquals(false, isPictureInPictureEligible("video-id", true, false))
+        assertEquals(false, isPictureInPictureEligible("", true, true))
+    }
+
+    @Test
     fun invalidAspectFallsBackToLandscape() {
         assertEquals(16f / 9f, pictureInPictureAspectRatio(Float.NaN), 0.001f)
         assertEquals(16f / 9f, pictureInPictureAspectRatio(0f), 0.001f)

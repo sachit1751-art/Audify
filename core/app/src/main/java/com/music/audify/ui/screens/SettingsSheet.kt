@@ -1695,7 +1695,7 @@ fun SettingsScreen(
                 SettingsRow(
                     icon = Icons.Rounded.Pets,
                     title = "Neko (Beta)",
-                    subtitle = "A music companion around your player and navigation bar",
+                    subtitle = "A roaming companion that reacts to touch and playback",
                     trailing = {
                         IosSwitch(
                             checked = catCompanionEnabled,
@@ -4676,6 +4676,7 @@ internal fun SettingsRow(
     badge: String? = null,
     enabled: Boolean = true,
     iconPainter: Painter? = null,
+    iconPainterTile: Boolean = false,
     onClick: (() -> Unit)? = null,
     toggleableValue: Boolean? = null,
     trailing: (@Composable () -> Unit)? = null,
@@ -4710,12 +4711,28 @@ internal fun SettingsRow(
                 if (iconPainter != null) {
                     // Preserve official multi-colour provider artwork; vector
                     // settings glyphs continue to use the theme accent below.
-                    Image(
-                        painter = iconPainter,
-                        contentDescription = null,
-                        contentScale = ContentScale.Fit,
-                        modifier = Modifier.fillMaxWidth().height(ICON_SIZE),
-                    )
+                    if (iconPainterTile) {
+                        Box(
+                            modifier = Modifier.size(28.dp).clip(RoundedCornerShape(8.dp))
+                                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f))
+                                .padding(3.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Image(
+                                painter = iconPainter,
+                                contentDescription = null,
+                                contentScale = ContentScale.Fit,
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                        }
+                    } else {
+                        Image(
+                            painter = iconPainter,
+                            contentDescription = null,
+                            contentScale = ContentScale.Fit,
+                            modifier = Modifier.fillMaxWidth().height(ICON_SIZE),
+                        )
+                    }
                 } else if (icon != null) {
                     Icon(
                         imageVector = icon,

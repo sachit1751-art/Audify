@@ -4,7 +4,7 @@ Project: AUDIFY
 -->
 # Production release process
 
-**Last reviewed:** 2026-12-09
+**Last reviewed:** 2026-12-17
 **Workflow:** [Audify Release](../../.github/workflows/android.yml)
 **Latest published stable release:** [Audify 1.9.4](https://github.com/sachit1751-art/Audify/releases/tag/v1.9.4)
 
@@ -15,8 +15,8 @@ This document records the published release inventory and the checks required fo
 - Stable release: `1.9.4`
 - Tag: [`v1.9.4`](https://github.com/sachit1751-art/Audify/releases/tag/v1.9.4)
 - Publication state: **published** (2026-11-20)
-- Current source on `main`: `1.9.7` / versionCode `51`.
-- Current source publication state: **not published**. On 2026-12-09, all four production phone APKs (ARM64, ARMv7, x86_64 and universal) were rebuilt after the connectivity/cache work. Each reports package `com.music.audify`, version `1.9.7` / versionCode `51`, and passes APK Signature Scheme v2 verification with the same signing certificate. The current SHA-256 checksums are recorded in [`release-notes/v1.9.7.md`](../../release-notes/v1.9.7.md). The existing GitHub `v1.9.7` draft has all four replacement APK assets uploaded and its notes updated; it remains a draft and does not change the latest stable release. Physical-device connectivity QA is still outstanding.
+- Current source on `main`: `1.9.8` / versionCode `52`.
+- Current source publication state: **not confirmed as published**. On 2026-12-17, all four production phone APKs were rebuilt after the provider, Monochrome verification, More animation, and lossless badge follow-up fixes. Each reports package `com.music.audify`, version `1.9.8` / versionCode `52`, and passes APK Signature Scheme v2 verification with the configured production certificate (SHA-256 `4bde8155328a9a8659ce6b75d1a0df2e4811c0ccdc555a52ccb3df2a4be94e21`). The ARM64 APK was installed and Audify launched on the connected Realme RMX3950. Hands-on testing of the Monochrome challenge and provider-switch playback flows remains outstanding. Exact APK sizes and SHA-256 checksums are recorded in [`release-notes/v1.9.8.md`](../../release-notes/v1.9.8.md). A local production build is not a GitHub publication; verify the GitHub Release API before describing release or asset status.
 - Do not infer the current draft inventory from old snapshots; query GitHub Releases before describing any draft or asset as present.
 - Download page: <https://github.com/sachit1751-art/Audify/releases/tag/v1.9.4>
 

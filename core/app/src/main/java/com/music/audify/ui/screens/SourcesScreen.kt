@@ -9,6 +9,7 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import android.widget.Toast
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -101,6 +102,7 @@ import com.music.audify.data.sources.SourceConfig
 import com.music.audify.data.sources.SourceHealth
 import com.music.audify.data.sources.SourceKind
 import com.music.audify.data.sources.SourceRegistry
+import com.music.audify.data.sources.MonochromeSource
 import com.music.audify.ui.components.AddonEditorAlert
 import dev.chrisbanes.haze.HazeState
 import kotlinx.coroutines.Dispatchers
@@ -147,6 +149,7 @@ fun SourcesScreen(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val configs by SourceRegistry.configs.collectAsStateWithLifecycle()
     val wifiQuality by AppSettings.audioQualityWifi.collectAsStateWithLifecycle()
     val cellularQuality by AppSettings.audioQualityCellular.collectAsStateWithLifecycle()
@@ -283,6 +286,22 @@ fun SourcesScreen(
                             ({ enabled ->
                                 if (config.kind == SourceKind.JIOSAAVN && enabled && !config.enabled) {
                                     onConfirmJioSaavn()
+                                } else if (config.kind == SourceKind.MONOCHROME && enabled && !config.enabled) {
+                                    // Opt-in is also the explicit moment to run the provider's
+                                    // real Turnstile flow. Do not wait for a later search/playback
+                                    // request, which made the switch appear to do nothing.
+                                    SourceRegistry.setEnabled(config.id, true)
+                                    scope.launch {
+                                        val source = SourceRegistry.instance(config.id) as? MonochromeSource
+                                        val verified = runCatching { source?.prepareSession() == true }
+                                            .getOrDefault(false)
+                                        Toast.makeText(
+                                            context,
+                                            if (verified) "Monochrome verification completed."
+                                            else "Monochrome verification was not completed. Turn it off and on to retry.",
+                                            Toast.LENGTH_LONG,
+                                        ).show()
+                                    }
                                 } else {
                                     SourceRegistry.setEnabled(config.id, enabled)
                                 }

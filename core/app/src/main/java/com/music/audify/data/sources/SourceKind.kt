@@ -137,6 +137,16 @@ enum class SourceKind(
         rank = 2,
     ),
 
+    /** Built-in Monochrome catalogue; opt-in because its upstream runs a browser verification. */
+    MONOCHROME(
+        label = "Monochrome",
+        detail = "Optional lossless FLAC source. May require a one-time Cloudflare verification.",
+        labels = listOf("FLAC", "Lossless", "Hi-Res"),
+        needsServer = false,
+        canServeLossless = true,
+        rank = 3,
+    ),
+
     /**
      * The source the app was built on, listed here so it always has a fixed
      * place: second, behind the module source. It cannot be removed — see
@@ -150,7 +160,7 @@ enum class SourceKind(
         labels = listOf("Lossy", "Full catalogue", "Radio"),
         needsServer = false,
         canServeLossless = false,
-        rank = 3,
+        rank = 4,
     ),
     ;
 

@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -124,6 +125,7 @@ fun AiHubSettingsScreen(contentPadding: PaddingValues) {
                 Box(Modifier.fillMaxWidth()) {
                     SettingsRow(
                         iconPainter = provider.logoResource()?.let { painterResource(it) },
+                        iconPainterTile = true,
                         icon = if (provider == AiProvider.CUSTOM) Icons.Rounded.Code else null,
                         title = "Provider",
                         subtitle = "Select the service used for playlist suggestions",
@@ -149,6 +151,7 @@ fun AiHubSettingsScreen(contentPadding: PaddingValues) {
                         Box(Modifier.fillMaxWidth()) {
                             SettingsRow(
                                 iconPainter = provider.logoResource()?.let { painterResource(it) },
+                                iconPainterTile = true,
                                 icon = if (provider == AiProvider.CUSTOM) Icons.Rounded.Code else null,
                                 title = "Model",
                                 subtitle = "Choose a ready-to-use option",
@@ -309,10 +312,17 @@ private fun AiHubFieldLabel(label: String, icon: androidx.compose.ui.graphics.ve
 @Composable
 private fun AiProviderMark(provider: AiProvider, modifier: Modifier = Modifier) {
     val logo = provider.logoResource()
-    if (logo == null) {
-        Icon(Icons.Rounded.Code, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = modifier)
-    } else {
-        Image(painterResource(logo), contentDescription = "${provider.label} logo", contentScale = ContentScale.Fit, modifier = modifier)
+    Box(
+        modifier = modifier.size(30.dp).clip(RoundedCornerShape(8.dp))
+            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f))
+            .padding(3.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (logo == null) {
+            Icon(Icons.Rounded.Code, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(22.dp))
+        } else {
+            Image(painterResource(logo), contentDescription = "${provider.label} logo", contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())
+        }
     }
 }
 

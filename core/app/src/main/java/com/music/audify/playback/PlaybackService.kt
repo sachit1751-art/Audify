@@ -2317,6 +2317,7 @@ class PlaybackService : MediaLibraryService() {
     private fun smoothSwapCurrentTrackVersion(
         targetMediaItem: MediaItem,
         onSwapCommitted: (() -> Unit)? = null,
+        fromStart: Boolean = false,
     ) {
         val activePlayer = player ?: return
         val currentIndex = activePlayer.currentMediaItemIndex
@@ -2346,8 +2347,8 @@ class PlaybackService : MediaLibraryService() {
         // YouTube's own map for an officially paired cut, which needs nothing
         // fetched or measured — so it is used whether or not smart alignment
         // is on, and the measurement is skipped.
-        val officialMap = YtMusicRepository.versionTimeMap(sourceSong.videoId, targetSong.videoId)
-        val measureAlignment = officialMap == null && AppSettings.smartVersionAlignment.value
+        val officialMap = if (fromStart) null else YtMusicRepository.versionTimeMap(sourceSong.videoId, targetSong.videoId)
+        val measureAlignment = !fromStart && officialMap == null && AppSettings.smartVersionAlignment.value
         // The bar's sheen still covers the whole swap — standby buffering and
         // the fade — for a mapped cut. Switching back to the version a switch
         // came from has no resolve in front of it, so without this the only
@@ -2363,7 +2364,7 @@ class PlaybackService : MediaLibraryService() {
                 AppSettings.versionAlignmentInProgress.value = true
             }
             try {
-                val startPosition = activePlayer.currentPosition
+                val startPosition = if (fromStart) 0L else activePlayer.currentPosition
                 val alignmentOffsetMs = if (measureAlignment) {
                     prepareVersionAlignment(sourceSong, targetSong, startPosition)
                 } else {
@@ -2372,7 +2373,9 @@ class PlaybackService : MediaLibraryService() {
                 // Where a moment of the playing cut lands in the other one. A
                 // measured offset is one shift for the whole track; YouTube's
                 // map is per stretch, so a skit mid-video maps correctly too.
-                val alignedPosition: (Long) -> Long = if (officialMap != null) {
+                val alignedPosition: (Long) -> Long = if (fromStart) {
+                    { 0L }
+                } else if (officialMap != null) {
                     { pos -> officialMap.map(pos).coerceAtLeast(0L) }
                 } else {
                     { pos -> (pos + alignmentOffsetMs).coerceAtLeast(0L) }
@@ -9142,7 +9145,10 @@ class PlaybackService : MediaLibraryService() {
                         } else {
                             session.player.currentMediaItem?.mediaId?.let(MusicOnlyPlayback::letGo)
                         }
-                        smoothSwapCurrentTrackVersion(targetSong.toMediaItem())
+                        smoothSwapCurrentTrackVersion(
+                            targetSong.toMediaItem(forceSource = args.getBoolean("forceSource", false)),
+                            fromStart = args.getBoolean("fromStart", false),
+                        )
                     }
                 }
                 ACTION_QUEUE_DRAG -> {
