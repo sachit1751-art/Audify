@@ -1,2 +1,3 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
-<inset xmlns:android="http://schemas.android.com/apk/res/android" android:drawable="@mipmap/ic_launcher_audify_retro" android:inset="16%" />
+<!-- The artwork already has rounded corners; keep it full-bleed so the system icon mask clips the white outer corners. -->
+<inset xmlns:android="http://schemas.android.com/apk/res/android" android:drawable="@mipmap/ic_launcher_audify_retro" android:inset="0%" />

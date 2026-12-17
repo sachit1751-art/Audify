@@ -3,5 +3,7 @@
     <style name="Theme.Audify" parent="Theme.AppCompat.DayNight.NoActionBar">
         <item name="android:windowBackground">@color/audify_splash_background</item>
         <item name="android:windowSplashScreenBackground">@color/audify_splash_background</item>
+        <!-- Use the adaptive launcher art, not the rounded PNG app-icon fallback. -->
+        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_audify_retro</item>
     </style>
 </resources>
