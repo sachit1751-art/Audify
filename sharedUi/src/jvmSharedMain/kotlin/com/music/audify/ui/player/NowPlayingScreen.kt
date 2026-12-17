@@ -45,6 +45,7 @@ import androidx.compose.foundation.gestures.verticalDrag
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.PaddingValues
@@ -4758,6 +4759,11 @@ fun NowPlayingScreen(
                                     val bleed = bleedNow()
                                     val artistColor = LocalPlayerTint.current.copy(alpha = 0.55f)
                                     Column {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        ) {
                                         MarqueeText(
                                             text = shown.title,
                                             style = MaterialTheme.typography.titleLarge.copy(
@@ -4772,8 +4778,10 @@ fun NowPlayingScreen(
                                                 null
                                             },
                                             onOverflowChange = { titleOverflowing = it },
-                                            modifier = Modifier.opensPage(shown.albumId, onOpenAlbum),
+                                            modifier = Modifier.weight(1f).opensPage(shown.albumId, onOpenAlbum),
                                         )
+                                            PlayerFormatBadge(shown, Color.White.copy(alpha = 0.62f))
+                                        }
                                         ArtistCreditsMarquee(
                                             text = shown.artist,
                                             credits = remember(shown.artist, shown.artists, shown.artistId) {

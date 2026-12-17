@@ -263,14 +263,18 @@ class ANekoMotionState(private val onMotionFinished: (MotionDrawable) -> Unit = 
             }
         }
 
-        fun beginDrag(rawX: Float, rawY: Float): Boolean {
+        fun beginDrag(rawX: Float, rawY: Float, snapToPointer: Boolean = false): Boolean {
             if (!quietMode) return false
             dragging = true
             dragAnimationLocked = true
             dragStartRawX = rawX
             dragStartRawY = rawY
-            dragStartX = curX
-            dragStartY = curY
+            // Background relay coordinates are app-window local. For a cat
+            // drag, snap its centre to the pointer so the transparent hitbox
+            // does not leave a 40–56 px finger-to-cat offset. The native view
+            // listener keeps the legacy relative-drag behaviour.
+            dragStartX = if (snapToPointer) rawX else curX
+            dragStartY = if (snapToPointer) rawY else curY
             dragDirectionTracker.reset(rawX, rawY)
             vx = 0f
             vy = 0f

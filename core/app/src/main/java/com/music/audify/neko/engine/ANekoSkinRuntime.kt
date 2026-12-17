@@ -57,12 +57,12 @@ class ANekoSkinRuntime private constructor(
     private var globalCatLongPressed = false
     private var globalCatDownX = 0f
     private var globalCatDownY = 0f
+    private var globalCatDownLocalX = 0f
+    private var globalCatDownLocalY = 0f
     private var lastGlobalTapAt = 0L
     private var lastGlobalTapX = 0f
     private var lastGlobalTapY = 0f
-    private var nextRoamAt = 0L
     private var lastFrameAt = 0L
-    private var travellingToRoamTarget = false
     private val globalLongPressRunnable = Runnable {
         if (globalTouchCandidateOnCat && !globalCatDragged && running && !ANekoTouchRelay.isInteractionBlocked()) {
             globalTouchStartedOnCat = true
@@ -80,27 +80,11 @@ class ANekoSkinRuntime private constructor(
     private val tick = object : Runnable {
         override fun run() {
             if (!running) return
-            val now = android.os.SystemClock.uptimeMillis()
-            val elapsed = if (lastFrameAt == 0L) FRAME_INTERVAL_MS else now - lastFrameAt
-            lastFrameAt = now
+            val elapsed = if (lastFrameAt == 0L) FRAME_INTERVAL_MS else android.os.SystemClock.uptimeMillis() - lastFrameAt
+            lastFrameAt = android.os.SystemClock.uptimeMillis()
             state.updateState(elapsed.coerceIn(1L, MAX_FRAME_DELTA_MS).toFloat() / 1000f)
             if (state.isStateChanged()) showCurrentState()
             if (state.isPositionMoved()) updatePosition()
-            if (running && !napMode && !globalTouchStartedOnCat && !backgroundGestureStarted) {
-                if (travellingToRoamTarget && state.hasReachedTarget()) {
-                    travellingToRoamTarget = false
-                    // A short, variable idle pause feels deliberate without
-                    // making Neko appear stuck after reaching a destination.
-                    nextRoamAt = now + Random.nextLong(1_000L, 2_501L)
-                } else if (!travellingToRoamTarget && now >= nextRoamAt) {
-                    state.setTargetPosition(
-                        Random.nextFloat() * viewportWidth,
-                        Random.nextFloat() * state.effectiveDisplayHeight,
-                    )
-                    state.setSpeedFactor(1.2f)
-                    travellingToRoamTarget = true
-                }
-            }
             handler.postDelayed(this, FRAME_INTERVAL_MS)
         }
     }
@@ -201,12 +185,12 @@ class ANekoSkinRuntime private constructor(
         val maxX = (viewportWidth - half).coerceAtLeast(half)
         val maxY = (viewportHeight - halfY).coerceAtLeast(halfY)
         state.setDisplaySize(viewportWidth, viewportHeight, halfSpriteWidth = half, halfSpriteHeight = halfY)
-        state.setCurrentPosition(randomBetween(half, maxX), randomBetween(halfY, maxY))
-        state.setTargetPositionDirect(randomBetween(half, maxX), randomBetween(halfY, maxY))
-        nextRoamAt = 0L
+        val initialX = randomBetween(half, maxX)
+        val initialY = randomBetween(halfY, maxY)
+        state.setCurrentPosition(initialX, initialY)
+        state.setTargetPositionDirect(initialX, initialY)
         lastFrameAt = 0L
-        travellingToRoamTarget = true
-        state.setSpeedFactor(1.2f)
+        state.setSpeedFactor(1f)
         showCurrentState()
         updatePosition()
         running = true
@@ -268,6 +252,8 @@ class ANekoSkinRuntime private constructor(
                     globalCatLongPressed = false
                     globalCatDownX = rawX
                     globalCatDownY = rawY
+                    globalCatDownLocalX = x
+                    globalCatDownLocalY = y
                     handler.removeCallbacks(globalLongPressRunnable)
                     handler.postDelayed(globalLongPressRunnable, ViewConfiguration.getLongPressTimeout().toLong())
                 } else {
@@ -288,10 +274,10 @@ class ANekoSkinRuntime private constructor(
                     globalCatDragged = true
                     handler.removeCallbacks(globalLongPressRunnable)
                     state.setQuietMode(true)
-                    if (state.beginDrag(globalCatDownX, globalCatDownY)) showCurrentState()
+                    if (state.beginDrag(globalCatDownLocalX, globalCatDownLocalY, snapToPointer = true)) showCurrentState()
                     onDragStarted()
                     val touchSlop = ViewConfiguration.get(container.context).scaledTouchSlop.toFloat()
-                    val update = state.dragTo(rawX, rawY, (touchSlop / 2f).coerceAtLeast(2f), touchSlop)
+                    val update = state.dragTo(x, y, (touchSlop / 2f).coerceAtLeast(2f), touchSlop)
                     if (update.animationChanged) showCurrentState()
                     if (update.positionChanged) updatePosition()
                     onDragMoved()
@@ -304,7 +290,7 @@ class ANekoSkinRuntime private constructor(
                     handler.removeCallbacks(globalLongPressRunnable)
                 }
                 val touchSlop = ViewConfiguration.get(container.context).scaledTouchSlop.toFloat()
-                val update = state.dragTo(rawX, rawY, (touchSlop / 2f).coerceAtLeast(2f), touchSlop)
+                val update = state.dragTo(x, y, (touchSlop / 2f).coerceAtLeast(2f), touchSlop)
                 if (update.animationChanged) showCurrentState()
                 if (update.positionChanged) updatePosition()
                 if (globalCatDragged) onDragMoved()
@@ -387,7 +373,6 @@ class ANekoSkinRuntime private constructor(
                         onBackgroundTouch((x / viewportWidth.toFloat()).coerceIn(0f, 1f))
                     }
                     moveTowardTouch(x, y)
-                    travellingToRoamTarget = true
                 }
                 globalTouchStartedOnCat = false
                 globalTouchCandidateOnCat = false
@@ -403,7 +388,6 @@ class ANekoSkinRuntime private constructor(
                     if (globalCatDragged) onDragEnded()
                 } else if (backgroundGestureStarted) {
                     state.stopFollowingAtCurrentPosition()
-                    travellingToRoamTarget = false
                 }
                 globalTouchStartedOnCat = false
                 globalTouchCandidateOnCat = false
