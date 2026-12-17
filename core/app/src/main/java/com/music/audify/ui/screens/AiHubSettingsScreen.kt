@@ -56,6 +56,7 @@ fun AiHubSettingsScreen(contentPadding: PaddingValues) {
     var endpoint by rememberSaveable { mutableStateOf(AiPlaylistSettings.endpoint.value) }
     var showProviderPicker by remember { mutableStateOf(false) }
     var showModelPicker by remember { mutableStateOf(false) }
+    var showHowItWorks by rememberSaveable { mutableStateOf(false) }
     var testing by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
@@ -72,18 +73,15 @@ fun AiHubSettingsScreen(contentPadding: PaddingValues) {
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Column(
-                modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(5.dp),
+                modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
                 Text("AI Hub", style = MaterialTheme.typography.headlineMedium)
-                Text(
-                    "AI-assisted discovery for Personalized Smart Playlists. Audify sends a small taste summary to your selected provider; it does not upload your full library.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                Text("Personalized Smart Playlists", style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
 
             SettingsGroup(header = "Recommendation engine") {
@@ -106,20 +104,26 @@ fun AiHubSettingsScreen(contentPadding: PaddingValues) {
                 }
             }
 
-            SettingsGroup(
-                header = "How recommendations work",
-                footer = "AI discovery only affects Smart Playlists marked as Personalized. It does not change Home recommendations, search results or AutoPlay.",
-            ) {
-                Column(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+            SettingsGroup(header = "About") {
+                Row(
+                    modifier = Modifier.fillMaxWidth().clickable { showHowItWorks = !showHowItWorks }
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text("01  Audify builds a small taste profile from your most-played tracks and likes.",
-                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text("02  Your chosen AI provider suggests tracks based on those signals.",
-                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text("03  Audify searches YouTube Music and keeps only title-and-artist matches before ranking them with local picks.",
-                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("How it works", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                    Text(if (showHowItWorks) "Less" else "Details", style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary)
+                }
+                if (showHowItWorks) {
+                    Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text("Audify shares a compact taste summary, not your full library.",
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("Suggestions are checked against YouTube Music results and ranked with local picks.",
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("Only Personalized Smart Playlists use this feature. Home, search and AutoPlay stay unchanged.",
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                 }
             }
 
@@ -134,8 +138,8 @@ fun AiHubSettingsScreen(contentPadding: PaddingValues) {
                 }
 
                 Column(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(7.dp),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(5.dp),
                 ) {
                     AiHubFieldLabel("API key")
                     PillTextField(
@@ -188,7 +192,7 @@ fun AiHubSettingsScreen(contentPadding: PaddingValues) {
                 }
 
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {

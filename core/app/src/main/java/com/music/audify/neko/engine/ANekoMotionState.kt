@@ -9,7 +9,6 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
 
-private const val ANIMATION_INTERVAL_MS = 125L
 enum class ANekoBehaviour { Closer, Further, Whimsical }
 
 data class DragUpdate(val positionChanged: Boolean, val animationChanged: Boolean)
@@ -55,7 +54,7 @@ class ANekoMotionState(private val onMotionFinished: (MotionDrawable) -> Unit = 
             } else factor
         }
 
-        fun updateState() {
+        fun updateState(deltaSeconds: Float = 0.125f) {
             stateChanged = false
             positionMoved = false
 
@@ -80,7 +79,9 @@ class ANekoMotionState(private val onMotionFinished: (MotionDrawable) -> Unit = 
                 return
             }
 
-            val interval = ANIMATION_INTERVAL_MS / 1000f
+            // Use the real frame duration. The old fixed 125 ms step made the
+            // companion visibly jump every eighth of a second on modern screens.
+            val interval = deltaSeconds.coerceIn(0.001f, 0.05f)
             val baseAcc = params.acceleration
             val baseMaxV = params.maxVelocity
             val decelDist = params.decelerationDistance
@@ -335,9 +336,11 @@ class ANekoMotionState(private val onMotionFinished: (MotionDrawable) -> Unit = 
 
         fun isDragAnimationLocked(): Boolean = dragAnimationLocked
 
+        /** True when the roaming target has been reached within the skin's proximity radius. */
+        fun hasReachedTarget(): Boolean = hypot(targetX - curX, targetY - curY) <= params.proximityDistance
+
         fun setTargetPosition(x: Float, y: Float) {
-            // Giữ nguyên hành vi cũ (ICS_OR_LATER = true -> whimsical)
-            curBehaviourIdx = ANekoBehaviour.entries.size - 1
+            curBehaviourIdx = behaviour.ordinal
             when (ANekoBehaviour.entries[curBehaviourIdx]) {
                 ANekoBehaviour.Closer -> setTargetPositionDirect(x, y)
                 ANekoBehaviour.Further -> {
@@ -405,6 +408,11 @@ class ANekoMotionState(private val onMotionFinished: (MotionDrawable) -> Unit = 
         fun setTargetPositionDirect(x: Float, y: Float) {
             targetX = x.coerceIn(positionMarginX, (displayWidth - positionMarginX).coerceAtLeast(positionMarginX))
             targetY = y.coerceIn(positionMarginY, (effectiveDisplayHeight - positionMarginY).coerceAtLeast(positionMarginY))
+        }
+
+        /** Stop following immediately when the last active touch is released. */
+        fun stopFollowingAtCurrentPosition() {
+            stopAtCurrentPosition()
         }
 
         fun forceStop() {
