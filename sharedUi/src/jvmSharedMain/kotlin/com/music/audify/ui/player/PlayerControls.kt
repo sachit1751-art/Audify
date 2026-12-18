@@ -383,8 +383,6 @@ internal fun PlaybackQualityLabel(
     isLoading: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    val showNerdStats by PlayerSettings.showNerdStats.collectAsStateWithLifecycle()
-    if (!showNerdStats) return
     val wifiQuality by PlayerSettings.audioQualityWifi.collectAsStateWithLifecycle()
     val cellularQuality by PlayerSettings.audioQualityCellular.collectAsStateWithLifecycle()
     val dataSaverEnabled by PlayerSettings.dataSaverEnabled.collectAsStateWithLifecycle()
@@ -534,24 +532,25 @@ internal fun TransportRow(
     compact: Boolean = false,
 ) {
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        // Equal circular hit targets, with a more substantial play/pause mark
-        // so it holds its visual weight beside the intentionally broad skip glyphs.
-        val buttonSize = (maxWidth * 0.21f).coerceIn(
-            if (compact) 58.dp else 64.dp,
-            if (compact) 76.dp else 96.dp,
+        // Give the primary action a genuinely larger target, then distribute
+        // the three hit areas evenly across the row instead of crowding the sides.
+        val sideButtonSize = (maxWidth * 0.17f).coerceIn(54.dp, if (compact) 66.dp else 76.dp)
+        val playButtonSize = (maxWidth * 0.25f).coerceIn(
+            if (compact) 78.dp else 88.dp,
+            if (compact) 92.dp else 112.dp,
         )
-        val iconSize = buttonSize * 0.73f
-        val gap = (maxWidth * 0.09f).coerceIn(18.dp, 40.dp)
+        val sideIconSize = sideButtonSize * 1.35f
+        val playIconSize = playButtonSize * 0.88f
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(gap, Alignment.CenterHorizontally),
+            horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically,
         ) {
             TransportGlyph(
                 icon = Res.drawable.ic_player_previous,
                 contentDescription = stringResource(Res.string.widget_previous),
-                size = iconSize * 2f,
-                touchSize = buttonSize,
+                size = sideIconSize,
+                touchSize = sideButtonSize,
                 onClick = onPrevious,
                 enabled = previousEnabled,
                 haptic = Haptic.SkipPrevious,
@@ -562,20 +561,16 @@ internal fun TransportRow(
             TransportGlyph(
                 icon = if (isPlaying) Res.drawable.ic_player_pause else Res.drawable.ic_player_play,
                 contentDescription = stringResource(if (isPlaying) Res.string.pause else Res.string.play),
-                // The play/pause vectors have substantially more built-in
-                // whitespace than the skip artwork, so give the centre glyph
-                // a stronger scale without changing its touch target.
-                size = iconSize * 1.6f,
-
-                touchSize = buttonSize,
+                size = playIconSize,
+                touchSize = playButtonSize,
                 onClick = onPlayPause,
                 haptic = if (isPlaying) Haptic.Pause else Haptic.Resume,
             )
             TransportGlyph(
                 icon = Res.drawable.ic_player_next,
                 contentDescription = stringResource(Res.string.widget_next),
-                size = iconSize * 2f,
-                touchSize = buttonSize,
+                size = sideIconSize,
+                touchSize = sideButtonSize,
                 onClick = onNext,
                 enabled = nextEnabled,
                 haptic = Haptic.SkipNext,

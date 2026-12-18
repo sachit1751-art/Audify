@@ -12,7 +12,7 @@ GitHub Releases are the source of truth for publication status and downloadable 
 
 ## Unpublished work
 
-- **1.9.8** is the current source version (`versionCode` 52) on `main`. The release notes cover Smart Playlists and Quick Picks, Music Flow, AI Sing, the Neko companion, selectable launcher artwork, provider switching/search, Monochrome, and optional Wear OS/Discord components, alongside playback, startup, and interface fixes. The release workflow builds and verifies the phone, Android TV, and Wear OS APK variants, plus optional Discord runtime archives and SHA-256 checksums. See [1.9.8 release notes](release-notes/v1.9.8.md). Verify GitHub Releases before making claims about publication or downloadable assets.
+- **1.9.8** is the current source version (`versionCode` 52) on `main`. The release notes cover Smart Playlists and Quick Picks, Music Flow, AI Sing, the Neko companion (expanded dialogue, touch-follow behaviour, and adjustable movement speed), player control sizing, the main-player lossless badge, Song Info artwork tapping, selectable launcher artwork, provider switching/search, Monochrome, and optional Wear OS/Discord components. The release workflow builds and verifies the phone, Android TV, and Wear OS APK variants, plus optional Discord runtime archives and SHA-256 checksums. See [1.9.8 release notes](release-notes/v1.9.8.md). Verify GitHub Releases before making claims about publication or downloadable assets.
 - Earlier draft and unpublished versions are not public stable downloads. Verify the GitHub Releases page before making claims about draft status or downloadable assets.
 
 For older versions, see the [complete GitHub release history](https://github.com/sachit1751-art/Audify/releases).

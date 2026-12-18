@@ -3,6 +3,7 @@ package com.music.audify.ui.components
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
+import kotlin.test.assertTrue
 
 class PixelCatControllerTest {
     @Test
@@ -471,7 +472,7 @@ class PixelCatControllerTest {
     }
 
     @Test
-    fun mainPageShowsOneOfTwentyRandomIdleChatMessagesWithoutChangingTheCatActivityClock() {
+    fun mainPageShowsOneOfThirtyRandomIdleChatMessagesWithoutChangingTheCatActivityClock() {
         var now = 0L
         val cat = PixelCatController(clockMs = { now }, emoteRoll = { 0 }, chatRoll = { 0 })
         cat.onActivity()
@@ -481,7 +482,7 @@ class PixelCatControllerTest {
         now = 25_000L
         cat.tick()
 
-        assertEquals(20, PIXEL_CAT_IDLE_CHAT_MESSAGES.size)
+        assertEquals(30, PIXEL_CAT_IDLE_CHAT_MESSAGES.size)
         assertEquals(PIXEL_CAT_IDLE_CHAT_MESSAGES.first(), cat.speechText)
         assertEquals(PixelCatPose.IDLE, cat.pose)
     }
@@ -521,6 +522,39 @@ class PixelCatControllerTest {
         PixelCatTouchRelay.dispatch(PixelCatPointerAction.UP, 524f, 524f, 8f)
         assertEquals(1, pets)
         assertEquals(3, touchEnds)
+
+        PixelCatTouchRelay.unregister(tapCallback)
+        PixelCatTouchRelay.clearPlayerBounds()
+    }
+
+    @Test
+    fun playerCompanionFollowsBackgroundDragsButIgnoresConsumedControls() {
+        val taps = mutableListOf<Pair<Float, Float>>()
+        val drags = mutableListOf<Pair<Float, Float>>()
+        val tapCallback: (Float, Float) -> Unit = { x, y -> taps += x to y }
+        PixelCatTouchRelay.updatePlayerBounds(0f, 0f, 1_000f, 800f)
+        PixelCatTouchRelay.updateCatBounds(900f, 700f, 948f, 748f)
+        PixelCatTouchRelay.register(
+            onTap = tapCallback,
+            onDrag = { x, y -> drags += x to y },
+            onPet = {},
+            onDoublePet = {},
+            onTouchStarted = {},
+            onTouchEnded = {},
+        )
+
+        // A control consumes the press, so Neko must not start following it.
+        PixelCatTouchRelay.dispatch(PixelCatPointerAction.DOWN, 100f, 100f, 8f, interactionBlocked = true)
+        PixelCatTouchRelay.dispatch(PixelCatPointerAction.UP, 100f, 100f, 8f, interactionBlocked = true)
+        assertTrue(taps.isEmpty())
+        assertTrue(drags.isEmpty())
+
+        // An unconsumed background drag is tracked continuously, before release.
+        PixelCatTouchRelay.dispatch(PixelCatPointerAction.DOWN, 100f, 100f, 8f)
+        PixelCatTouchRelay.dispatch(PixelCatPointerAction.MOVE, 180f, 160f, 8f)
+        assertEquals(0.18f to 0.2f, drags.single())
+        PixelCatTouchRelay.dispatch(PixelCatPointerAction.UP, 180f, 160f, 8f)
+        assertTrue(taps.isEmpty())
 
         PixelCatTouchRelay.unregister(tapCallback)
         PixelCatTouchRelay.clearPlayerBounds()

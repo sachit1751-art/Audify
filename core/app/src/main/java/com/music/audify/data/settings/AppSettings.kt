@@ -906,6 +906,9 @@ object AppSettings {
     /** Optional pixel-cat companion; enabled for new installs, and user-toggleable. */
     val catCompanionEnabled = MutableStateFlow(true)
 
+    /** Multiplier for how quickly Neko travels toward touch targets. */
+    val catCompanionSpeed = MutableStateFlow(1f)
+
     /** Removes music videos from Home, plus any row left with nothing else in it. */
     val hideHomeVideos = MutableStateFlow(false)
 
@@ -1987,6 +1990,7 @@ object AppSettings {
         hideHomeRecents.value = prefs.getBoolean(KEY_HIDE_HOME_RECENTS, false)
         hideHomeBranding.value = prefs.getBoolean(KEY_HIDE_HOME_BRANDING, false)
         catCompanionEnabled.value = prefs.getBoolean(KEY_CAT_COMPANION_ENABLED, true)
+        catCompanionSpeed.value = prefs.getFloat(KEY_CAT_COMPANION_SPEED, 1f).coerceIn(0.5f, 2f)
         if (prefs.contains(KEY_CAT_COMPANION_ENABLED) && !prefs.contains(KEY_CAT_COMPANION_INTRO_SHOWN)) {
             prefs.edit { putBoolean(KEY_CAT_COMPANION_INTRO_SHOWN, true) }
         }
@@ -2681,6 +2685,12 @@ object AppSettings {
     fun setCatCompanionEnabled(value: Boolean) {
         catCompanionEnabled.value = value
         prefs.edit {putBoolean(KEY_CAT_COMPANION_ENABLED, value)}
+    }
+
+    fun setCatCompanionSpeed(value: Float) {
+        val normalized = value.coerceIn(0.5f, 2f)
+        catCompanionSpeed.value = normalized
+        prefs.edit { putFloat(KEY_CAT_COMPANION_SPEED, normalized) }
     }
 
     fun consumeCatCompanionIntro(): Boolean {
@@ -4066,6 +4076,7 @@ object AppSettings {
     private const val KEY_HIDE_HOME_RECENTS = "hide_home_recents"
     private const val KEY_HIDE_HOME_BRANDING = "hide_home_branding"
     private const val KEY_CAT_COMPANION_ENABLED = "cat_companion_enabled"
+    private const val KEY_CAT_COMPANION_SPEED = "cat_companion_speed"
     private const val KEY_CAT_COMPANION_INTRO_SHOWN = "cat_companion_intro_shown"
     private const val KEY_HIDE_HOME_VIDEOS = "hide_home_videos"
     private const val KEY_HIDE_HOME_TOP_PICKS = "hide_home_top_picks"

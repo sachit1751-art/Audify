@@ -1,6 +1,7 @@
 package com.music.audify.ui.components
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.animation.core.Animatable
@@ -46,6 +47,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
@@ -163,7 +166,13 @@ object PixelCatTouchRelay {
         catBottom = screenBottom
     }
 
-    fun dispatch(action: PixelCatPointerAction, screenX: Float, screenY: Float, touchSlopPx: Float) {
+    fun dispatch(
+        action: PixelCatPointerAction,
+        screenX: Float,
+        screenY: Float,
+        touchSlopPx: Float,
+        interactionBlocked: Boolean = false,
+    ) {
         val currentWidth = width
         val currentHeight = height
         when (action) {
@@ -172,8 +181,12 @@ object PixelCatTouchRelay {
                 val x = screenX - left
                 val y = screenY - top
                 if (x !in 0f..currentWidth || y !in 0f..currentHeight) return
+                val startedOnCat = screenX in catLeft..catRight && screenY in catTop..catBottom
+                // Buttons, sliders, text fields and scroll containers own their
+                // gestures. Neko only observes the empty player surface or itself.
+                if (interactionBlocked && !startedOnCat) return
                 pointerActive = true
-                pointerStartedOnCat = screenX in catLeft..catRight && screenY in catTop..catBottom
+                pointerStartedOnCat = startedOnCat
                 pointerDraggingCat = false
                 pointerMoved = false
                 downX = screenX
@@ -191,11 +204,17 @@ object PixelCatTouchRelay {
                     val x = ((screenX - left) / currentWidth).coerceIn(0f, 1f)
                     val y = ((screenY - top) / currentHeight).coerceIn(0f, 1f)
                     onDrag?.invoke(x, y)
+                } else if (!interactionBlocked && pointerMoved) {
+                    // Follow a finger continuously on the background, not only
+                    // after release. If Compose consumes the gesture, it is ignored.
+                    val x = ((screenX - left) / currentWidth).coerceIn(0f, 1f)
+                    val y = ((screenY - top) / currentHeight).coerceIn(0f, 1f)
+                    onDrag?.invoke(x, y)
                 }
             }
             PixelCatPointerAction.UP -> {
                 if (!pointerActive) return
-                if (!pointerMoved) {
+                if ((!interactionBlocked || pointerStartedOnCat) && !pointerMoved) {
                     if (pointerStartedOnCat) {
                         val now = System.nanoTime() / 1_000_000L
                         val isDoubleTap = lastCatTapAt > 0L &&
@@ -256,6 +275,16 @@ internal val PIXEL_CAT_IDLE_CHAT_MESSAGES = listOf(
     "I'm secretly the DJ around here.",
     "Remember to drink some water, human.",
     "Everything sounds better with a cat nearby.",
+    "I heard that skip. Bold choice.",
+    "Queue secured. I shall guard it.",
+    "This beat has excellent paw-tential.",
+    "Tiny paws, very important DJ duties.",
+    "I wonder what the next track will bring.",
+    "A good song can fix a quiet room.",
+    "I'm listening. Obviously.",
+    "Can we keep this one for a while?",
+    "Your queue is looking interesting...",
+    "I may have a tiny dance planned.",
 )
 
 data class PixelCatFrameSequence(
@@ -297,6 +326,10 @@ class PixelCatController(
     private var pendingPetPose: PixelCatPose? = null
     private var pendingPetAtMs = 0L
     private var waitingForProgressRest = false
+    private var playMessageIndex = 0
+    private var pauseMessageIndex = 0
+    private var trackMessageIndex = 0
+    private var queueMessageIndex = 0
 
     /** True while Neko is walking back to the progress bar to sleep. */
     var isReturningToProgress by mutableStateOf(false)
@@ -351,7 +384,10 @@ class PixelCatController(
     fun onTrackChanged(title: String?) {
         if (!playing) return
         val cleanTitle = title?.trim()?.takeIf { it.isNotEmpty() }?.take(34)
-        react(PixelCatPose.CURIOUS, cleanTitle?.let { "What's this one? $it" } ?: "A new track!", priority = 55)
+        val messages = listOf("Ooh, a new track!", "What's this one about?", "Fresh music! My ears are ready.", "New track, new mood!")
+        val message = cleanTitle?.let { "What's this one? $it" } ?: messages[trackMessageIndex % messages.size]
+        trackMessageIndex++
+        react(PixelCatPose.CURIOUS, message, priority = 55)
     }
 
     fun onFavouriteToggled(favourite: Boolean) {
@@ -364,9 +400,10 @@ class PixelCatController(
     }
 
     fun onQueueUpdated(playingNext: Boolean = false) {
+        val messages = listOf("Queue updated. I've got it!", "Ooh, what's coming up?", "Another one for the playlist!")
         react(
             PixelCatPose.ALERT,
-            if (playingNext) "Coming up next!" else "Added to your queue!",
+            if (playingNext) "Coming up next!" else messages[queueMessageIndex++ % messages.size],
             priority = 65,
         )
     }
@@ -537,7 +574,12 @@ class PixelCatController(
         if (playerOpen) {
             // Keep the bubble responses but leave the cat's position and
             // 15-second no-touch timer entirely under touch control.
-            speechText = if (isPlaying) "Let's listen." else "Taking a little break."
+            val messages = if (isPlaying) {
+                listOf("Let's listen.", "Ooh, music time!", "There it is. The good stuff.")
+            } else {
+                listOf("Taking a little break.", "Pause break. I'll stay here.", "Saving my dance moves for later.")
+            }
+            speechText = messages[if (isPlaying) playMessageIndex++ % messages.size else pauseMessageIndex++ % messages.size]
             speechUntilMs = now + 1_900L
             activePriority = 60
             return
@@ -552,12 +594,12 @@ class PixelCatController(
                 poseAfterTransient = basePose()
                 return
             }
-            speechText = "Let's listen."
+            speechText = listOf("Let's listen.", "Ooh, music time!", "There it is. The good stuff.")[playMessageIndex++ % 3]
             speechUntilMs = now + 1_900L
             startTransient(PixelCatPose.LISTEN, 1_900L, basePose(), now, priority = 60)
         } else if (wasPlaying) {
             sleepRequested = true
-            speechText = "Taking a little break."
+            speechText = listOf("Taking a little break.", "Pause break. I'll stay here.", "Saving my dance moves for later.")[pauseMessageIndex++ % 3]
             speechUntilMs = now + 1_900L
             startTransient(PixelCatPose.YAWN, YAWN_DURATION_MS, PixelCatPose.SLEEP, now, priority = 60)
         }
@@ -926,21 +968,26 @@ fun PixelCatSpeechBubble(
 ) {
     val message = LocalPixelCatController.current?.speechText ?: return
     Surface(
-        modifier = modifier.widthIn(max = 220.dp),
-        shape = RoundedCornerShape(14.dp),
-        color = MaterialTheme.colorScheme.surface,
+        modifier = modifier.widthIn(min = 88.dp, max = 224.dp),
+        shape = RoundedCornerShape(17.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
         contentColor = MaterialTheme.colorScheme.onSurface,
-        tonalElevation = 4.dp,
-        shadowElevation = 3.dp,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.72f)),
+        tonalElevation = 5.dp,
+        shadowElevation = 5.dp,
     ) {
         Text(
             text = message,
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-            style = MaterialTheme.typography.labelMedium,
-            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(horizontal = 13.dp, vertical = 10.dp),
+            style = MaterialTheme.typography.labelLarge.copy(
+                fontSize = 13.sp,
+                lineHeight = 17.sp,
+                fontWeight = FontWeight.Medium,
+            ),
+            textAlign = TextAlign.Start,
             softWrap = true,
-            maxLines = 3,
-            overflow = TextOverflow.Ellipsis,
+            maxLines = 4,
+            overflow = TextOverflow.Clip,
         )
     }
 }
@@ -949,6 +996,7 @@ fun PixelCatSpeechBubble(
 @Composable
 fun PixelCatPlayerOverlay(
     controller: PixelCatController,
+    movementSpeed: Float = 1f,
     modifier: Modifier = Modifier,
 ) {
     val tapListener = remember(controller) { { x: Float, y: Float -> controller.onPlayerTap(x, y) } }
@@ -1005,22 +1053,23 @@ fun PixelCatPlayerOverlay(
         val animatedY = remember(controller) { Animatable(controller.playerPositionY) }
         var bubbleSize by remember(controller) { mutableStateOf(IntSize.Zero) }
 
-        LaunchedEffect(
+    LaunchedEffect(
             controller.playerPositionX,
             controller.playerPositionY,
             controller.isReturningToProgress,
             controller.isWalkingToTouchTarget,
+        movementSpeed,
         ) {
             if (controller.isReturningToProgress || controller.isWalkingToTouchTarget) {
                 val distanceFraction = hypot(
                     (controller.playerPositionX - animatedX.value) * widthPx,
                     (controller.playerPositionY - animatedY.value) * heightPx,
                 ) / hypot(widthPx.toFloat(), heightPx.toFloat()).coerceAtLeast(1f)
-                val duration = if (controller.isReturningToProgress) {
+                val duration = (if (controller.isReturningToProgress) {
                     2_200
                 } else {
                     (650 + (distanceFraction * 850f).toInt()).coerceIn(650, 1_500)
-                }
+                } / movementSpeed.coerceIn(0.5f, 2f)).toInt()
                 kotlinx.coroutines.coroutineScope {
                     launch {
                         animatedX.animateTo(

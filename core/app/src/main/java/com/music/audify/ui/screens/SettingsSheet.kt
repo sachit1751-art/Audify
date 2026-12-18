@@ -479,6 +479,7 @@ fun SettingsScreen(
     val autoMusicOnly by AppSettings.autoMusicOnly.collectAsStateWithLifecycle()
     val hideHomeBranding by AppSettings.hideHomeBranding.collectAsStateWithLifecycle()
     val catCompanionEnabled by AppSettings.catCompanionEnabled.collectAsStateWithLifecycle()
+    val catCompanionSpeed by AppSettings.catCompanionSpeed.collectAsStateWithLifecycle()
     val hideHomeVideos by AppSettings.hideHomeVideos.collectAsStateWithLifecycle()
     val squareVideoCovers by AppSettings.squareVideoCovers.collectAsStateWithLifecycle()
     val stillVideoCovers by AppSettings.stillVideoCovers.collectAsStateWithLifecycle()
@@ -1684,18 +1685,50 @@ fun SettingsScreen(
 
         if (shows(SettingsCategory.APPEARANCE)) SearchableSettingsGroup(search, header = stringResource(R.string.appearance)) {
             row("Neko", "pixel cat", "cat", "companion", "pet", "mascot", "animation", "beta") {
-                SettingsRow(
-                    icon = Icons.Rounded.Pets,
-                    title = "Neko (Beta)",
-                    subtitle = "A roaming companion that reacts to touch and playback",
-                    trailing = {
-                        IosSwitch(
-                            checked = catCompanionEnabled,
-                            onCheckedChange = AppSettings::setCatCompanionEnabled,
-                        )
-                    },
-                    onClick = { AppSettings.setCatCompanionEnabled(!catCompanionEnabled) },
-                )
+                Column {
+                    SettingsRow(
+                        icon = Icons.Rounded.Pets,
+                        title = "Neko (Beta)",
+                        subtitle = "A roaming companion that reacts to touch and playback",
+                        trailing = {
+                            IosSwitch(
+                                checked = catCompanionEnabled,
+                                onCheckedChange = AppSettings::setCatCompanionEnabled,
+                            )
+                        },
+                        onClick = { AppSettings.setCatCompanionEnabled(!catCompanionEnabled) },
+                    )
+                    AnimatedVisibility(visible = catCompanionEnabled) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    text = "Movement speed",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                )
+                                Text(
+                                    text = "${(catCompanionSpeed * 100).toInt()}%",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            IosSlider(
+                                value = catCompanionSpeed,
+                                onValueChange = AppSettings::setCatCompanionSpeed,
+                                valueRange = 0.5f..2f,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        }
+                    }
+                }
             }
             val themeTitle = stringResource(R.string.theme)
             row(themeTitle, "dark mode", "light mode") {

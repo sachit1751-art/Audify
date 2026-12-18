@@ -4187,10 +4187,6 @@ fun NowPlayingScreen(
                                 // [PlayerArtwork.loaded] still flips the moment it does.
                                 modifier = Modifier
                                     .fillMaxSize()
-                                    .clickable(
-                                        enabled = p() < 0.01f && !queueOpen && !lyricsOpen,
-                                        onClick = onOpenSongInfo,
-                                    )
                                     // Cover baru meluncur masuk dari arah gerak (next
                                     // dari kanan, previous dari kiri) sambil mengendap
                                     // dari sedikit membesar ke ukuran normal.
@@ -4263,7 +4259,14 @@ fun NowPlayingScreen(
                                                 drawLayer(thumbLayer)
                                             }
                                         }
-                                    },
+                                    }
+                                    // Keep the tap target on the final artwork layer:
+                                    // the sleeve may be drawn from a captured Canvas
+                                    // frame instead of the AsyncImage's own content.
+                                    .clickable(
+                                        enabled = p() < 0.01f && !queueOpen && !lyricsOpen,
+                                        onClick = onOpenSongInfo,
+                                    ),
                             )
 
                             // Cover sebelumnya, selalu ter-mount (alpha 0 saat tidak
@@ -4790,7 +4793,6 @@ fun NowPlayingScreen(
                                             onOverflowChange = { titleOverflowing = it },
                                             modifier = Modifier.weight(1f).opensPage(shown.albumId, onOpenAlbum),
                                         )
-                                        PlayerFormatBadge(shown)
                                         }
                                         ArtistCreditsMarquee(
                                             text = shown.artist,

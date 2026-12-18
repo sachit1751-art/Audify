@@ -55,6 +55,7 @@ class ANekoSkinRuntime private constructor(
     private var viewportWidth = 1
     private var viewportHeight = 1
     private var spriteViewSizePx = 80
+    @Volatile private var movementSpeed = 1f
     private var touchTargetInsetPx = 16
     private val touchTargetSizePx: Int
         get() = spriteViewSizePx + touchTargetInsetPx * 2
@@ -90,6 +91,10 @@ class ANekoSkinRuntime private constructor(
     }
     private var napMode = false
     private val globalTouchListener: (Int, Float, Float) -> Unit = ::onGlobalTouch
+
+    fun setMovementSpeed(speed: Float) {
+        movementSpeed = speed.coerceIn(0.5f, 2f)
+    }
 
     private val tick = object : Runnable {
         override fun run() {
@@ -445,7 +450,7 @@ class ANekoSkinRuntime private constructor(
             playMotion("awake")
             onLongPress(false)
         }
-        state.setSpeedFactor(1.75f)
+        state.setSpeedFactor(1.75f * movementSpeed)
         // MotionState tracks the cat's centre, and x/y are the touch point in
         // the same app-window coordinate space. Do not add a finger-avoidance
         // offset: the requested behaviour is to move to the exact touched spot.

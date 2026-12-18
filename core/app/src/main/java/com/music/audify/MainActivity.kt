@@ -527,22 +527,24 @@ class MainActivity : AppCompatActivity() {
         val rawX = event.rawX
         val rawY = event.rawY
         val touchSlop = android.view.ViewConfiguration.get(this).scaledTouchSlop.toFloat()
+        val handled = super.dispatchTouchEvent(event)
+        // Compose's Final pass has now identified controls and scroll gestures.
+        // Relay only unconsumed background touches to the player companion.
+        val interactionBlocked = ANekoTouchRelay.isInteractionBlocked()
         when (action) {
             MotionEvent.ACTION_DOWN -> PixelCatTouchRelay.dispatch(
-                PixelCatPointerAction.DOWN, rawX, rawY, touchSlop,
+                PixelCatPointerAction.DOWN, rawX, rawY, touchSlop, interactionBlocked,
             )
             MotionEvent.ACTION_MOVE -> PixelCatTouchRelay.dispatch(
-                PixelCatPointerAction.MOVE, rawX, rawY, touchSlop,
+                PixelCatPointerAction.MOVE, rawX, rawY, touchSlop, interactionBlocked,
             )
             MotionEvent.ACTION_UP -> PixelCatTouchRelay.dispatch(
-                PixelCatPointerAction.UP, rawX, rawY, touchSlop,
+                PixelCatPointerAction.UP, rawX, rawY, touchSlop, interactionBlocked,
             )
             MotionEvent.ACTION_CANCEL -> PixelCatTouchRelay.dispatch(
-                PixelCatPointerAction.CANCEL, rawX, rawY, touchSlop,
+                PixelCatPointerAction.CANCEL, rawX, rawY, touchSlop, interactionBlocked,
             )
         }
-
-        val handled = super.dispatchTouchEvent(event)
         ANekoTouchRelay.dispatch(action, rawX, rawY)
         return handled
     }
@@ -1094,6 +1096,7 @@ private fun AudifyApp(
     val glassActive = LocalLiquidGlassEnabled.current && isGlassSupported()
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     val catCompanionEnabled by AppSettings.catCompanionEnabled.collectAsStateWithLifecycle()
+    val catCompanionSpeed by AppSettings.catCompanionSpeed.collectAsStateWithLifecycle()
     val catController = remember { PixelCatController() }
     LaunchedEffect(Unit) {
         val localHour = java.time.LocalTime.now().hour
@@ -5330,6 +5333,7 @@ private fun AudifyApp(
                         if (catCompanionEnabled && playerPanelOpen && appForeground && !showCatCompanionIntro) {
                             PixelCatPlayerOverlay(
                                 controller = catController,
+                                movementSpeed = catCompanionSpeed,
                                 modifier = Modifier.fillMaxSize(),
                             )
                         }
@@ -5412,6 +5416,7 @@ private fun AudifyApp(
         if (catCompanionEnabled && appForeground && !showCatCompanionIntro && !playerPanelOpen) {
             MainPagePixelCatOverlay(
                 controller = catController,
+                movementSpeed = catCompanionSpeed,
                 modifier = Modifier.fillMaxSize(),
             )
         }
@@ -7122,11 +7127,13 @@ private fun Isolated(content: @Composable () -> Unit) = content()
 @Composable
 private fun MainPagePixelCatOverlay(
     controller: PixelCatController,
+    movementSpeed: Float,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
     val composeView = LocalView.current
     val nekoRuntime = remember(context) { ANekoSkinRuntime.create(context) }
+    SideEffect { nekoRuntime.setMovementSpeed(movementSpeed) }
     var nekoPosition by remember(nekoRuntime) { mutableStateOf(IntOffset.Zero) }
     var bubbleSize by remember(nekoRuntime) { mutableStateOf(IntSize.Zero) }
 
