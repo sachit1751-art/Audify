@@ -510,7 +510,9 @@ Project: AUDIFY
   <string name="app_icon_frequency" translatable="false">Frequency</string>
   <string name="app_icon_festival" translatable="false">Festival</string>
   <string name="app_icon_winter" translatable="false">Winter</string>
+  <string name="app_icon_previous" translatable="false">Classic</string>
   <string name="app_icon_audio_poster" translatable="false">Audio Poster</string>
+  <string name="app_icon_christmas" translatable="false">Christmas</string>
   <string name="app_icon_glass_studio" translatable="false">Glass Studio</string>
   <string name="app_icon_liquid_gold" translatable="false">Liquid Gold</string>
   <string name="app_icon_prism_cube" translatable="false">Prism Cube</string>

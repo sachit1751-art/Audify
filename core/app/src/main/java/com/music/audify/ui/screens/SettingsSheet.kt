@@ -186,7 +186,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.vectorResource
 import org.jetbrains.compose.resources.painterResource as composePainterResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.viewinterop.AndroidView
 import com.music.audify.AppIcon
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.LinkAnnotation
@@ -2941,33 +2940,50 @@ fun SettingsScreen(
                                     shape = RoundedCornerShape(16.dp),
                                 )
                                 .clickable {
-                                    selectedIcon = option
-                                    AppIcon.apply(context, option)
+                                    runCatching {
+                                        AppIcon.apply(context.applicationContext, option)
+                                        AppIcon.current(context.applicationContext)
+                                    }.onSuccess { appliedIcon ->
+                                        selectedIcon = appliedIcon
+                                    }.onFailure { error ->
+                                        android.util.Log.e("Audify", "Could not change launcher icon to ${option.name}", error)
+                                        android.widget.Toast.makeText(
+                                            context,
+                                            "Couldn't change app icon. Please try again.",
+                                            android.widget.Toast.LENGTH_SHORT,
+                                        ).show()
+                                    }
                                 }
                                 .padding(vertical = 6.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
-                            // A glass foreground holds the finished icon in its own shape on the
-                            // central 72 of 108 dp: scaled 1.5Ã— it fills the tile as designed.
-                            // Only the default goes through an adaptive mask.
-                            val preview = option.previewRes
-                            if (preview == null) {
-                                AndroidView(
-                                    factory = { ctx ->
-                                        android.widget.ImageView(ctx).apply { setImageResource(option.iconRes) }
-                                    },
-                                    modifier = Modifier
-                                        .size(68.dp)
-                                        .clip(RoundedCornerShape(22.dp)),
-                                )
-                            } else {
+                            Box(
+                                modifier = Modifier
+                                    .size(68.dp)
+                                    .clip(RoundedCornerShape(22.dp))
+                                    .background(
+                                        when (option) {
+                                            AppIcon.LiquidGlass -> Brush.linearGradient(
+                                                listOf(Color(0xFF00D4FF), Color(0xFF168BFF), Color(0xFF245BDB)),
+                                            )
+                                            AppIcon.Previous -> Brush.linearGradient(
+                                                listOf(Color(0xFF1B253A), Color(0xFF1B253A)),
+                                            )
+                                            else -> Brush.linearGradient(
+                                                listOf(
+                                                    MaterialTheme.colorScheme.surfaceVariant,
+                                                    MaterialTheme.colorScheme.surfaceVariant,
+                                                ),
+                                            )
+                                        },
+                                    ),
+                                contentAlignment = Alignment.Center,
+                            ) {
                                 Image(
-                                    painter = painterResource(preview),
-                                    contentDescription = null,
+                                    painter = painterResource(option.previewRes),
+                                    contentDescription = stringResource(option.labelRes),
                                     contentScale = ContentScale.Fit,
-                                    modifier = Modifier
-                                        .size(68.dp)
-                                        .scale(1.5f),
+                                    modifier = Modifier.fillMaxSize(),
                                 )
                             }
                             Text(

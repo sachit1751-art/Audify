@@ -1,2 +1,2 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
-<inset xmlns:android="http://schemas.android.com/apk/res/android" android:drawable="@mipmap/ic_launcher_retro_molded" android:inset="16%" />
+<inset xmlns:android="http://schemas.android.com/apk/res/android" android:drawable="@drawable/launcher_art_retro_molded" android:inset="16%" />

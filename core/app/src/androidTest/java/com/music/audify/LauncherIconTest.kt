@@ -6,6 +6,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.music.audify.AppIcon
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -18,9 +19,10 @@ class LauncherIconTest {
 
         try {
             AppIcon.entries.forEach { option ->
-                val component = ComponentName(context, "${context.packageName}.${option.alias}")
+                val component = ComponentName(context.packageName, "${context.packageName}.${option.alias}")
                 val activity = manager.getActivityInfo(component, 0)
                 assertEquals("${option.name} must have a launcher icon", option.iconRes, activity.icon)
+                assertNotNull("${option.name} must have a visible settings preview", context.getDrawable(option.previewRes))
                 AppIcon.apply(context, option)
                 assertEquals("${option.name} selection must be readable", option, AppIcon.current(context))
                 assertEquals(
@@ -28,7 +30,7 @@ class LauncherIconTest {
                     1,
                     AppIcon.entries.count {
                         manager.getComponentEnabledSetting(
-                            ComponentName(context, "${context.packageName}.${it.alias}"),
+                            ComponentName(context.packageName, "${context.packageName}.${it.alias}"),
                         ) == PackageManager.COMPONENT_ENABLED_STATE_ENABLED
                     },
                 )
@@ -57,16 +59,23 @@ class LauncherIconTest {
             AppIcon.repairLauncher(context)
             assertEquals(AppIcon.Default, AppIcon.current(context))
 
-            AppIcon.apply(context, AppIcon.Ocean)
+            val selected = AppIcon.entries[1]
+            AppIcon.apply(context, selected)
             manager.setComponentEnabledSetting(
-                ComponentName(context, "${context.packageName}.${AppIcon.Sunset.alias}"),
+                ComponentName(context.packageName, "${context.packageName}.${AppIcon.entries.last().alias}"),
                 PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
                 PackageManager.DONT_KILL_APP,
             )
             AppIcon.repairLauncher(context)
 
-            assertEquals(1, components.count { manager.getActivityInfo(it, 0).enabled })
-            assertEquals(AppIcon.Ocean, AppIcon.current(context))
+            AppIcon.repairLauncher(context)
+            assertEquals(
+                1,
+                components.count {
+                    manager.getComponentEnabledSetting(it) == PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+                },
+            )
+            assertEquals(selected, AppIcon.current(context))
         } finally {
             AppIcon.apply(context, AppIcon.Default)
         }
