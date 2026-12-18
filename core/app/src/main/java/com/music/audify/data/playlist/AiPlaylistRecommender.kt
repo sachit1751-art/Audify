@@ -87,7 +87,10 @@ object AiPlaylistRecommender {
             return@withContext emptyList()
         }
         if (apiKey.isBlank()) {
-            AiPlaylistSettings.updateStatus(AiRequestStatus.MISSING_KEY, "Add an API key in Smart Playlists → AI Hub.")
+            AiPlaylistSettings.updateStatus(
+                AiRequestStatus.MISSING_KEY,
+                "AI provider setup is not available in this version. Local playlist recommendations are still active.",
+            )
             return@withContext emptyList()
         }
         if (model.isBlank()) {
