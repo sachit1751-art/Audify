@@ -319,7 +319,7 @@ jobs:
         run: |
           set -euo pipefail
           VERSION_NAME="${TAG#v}"
-          NOTES_FILE="docs/releases/RELEASE_NOTES_${VERSION_NAME}.md"
+          NOTES_FILE="release-notes/v${VERSION_NAME}.md"
           if [ ! -s "$NOTES_FILE" ]; then
             echo "::error::Missing versioned release notes: $NOTES_FILE"
             exit 1
