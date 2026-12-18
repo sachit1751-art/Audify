@@ -95,7 +95,7 @@ internal fun ProviderActionsSheet(
     }
     val currentSourceId = if (song.localUri != null) null else {
         SourceRegistry.parseTrackKey(song.videoId)?.first
-            ?: SourceRegistry.configs.value.firstOrNull { it.kind.name == "YOUTUBE" }?.id
+            ?: sourceConfigs.firstOrNull { it.kind.name == "YOUTUBE" }?.id
     }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
