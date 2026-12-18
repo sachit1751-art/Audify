@@ -704,7 +704,9 @@ class MainActivity : AppCompatActivity() {
                             PixelCatPose.LISTEN, PixelCatPose.SIT_PROGRESS -> 520L
                             PixelCatPose.MUSIC_DANCE, PixelCatPose.ZOOMIES -> 190L
                             PixelCatPose.YAWN, PixelCatPose.WAKE, PixelCatPose.JUMP_PLAYER -> 280L
-                            PixelCatPose.WALKING, PixelCatPose.HOP -> 150L
+                            // Match the companion's normal cadence instead of the
+                            // accelerated 150 ms player-only walk cycle.
+                            PixelCatPose.WALKING, PixelCatPose.HOP -> 250L
                             PixelCatPose.CURIOUS, PixelCatPose.LOVE -> 360L
                             else -> 250L
                         },
@@ -2911,6 +2913,11 @@ private fun AudifyApp(
                 songMenuAnchor = MenuAnchor.consume()
                 songActions = song
                 if (!AppSettings.reduceDynamicBlur.value && !playerLiveCanvas) playerBackdrop.capture()
+            },
+            onOpenSongInfo = {
+                songInfoBackdrop = if (playerLiveCanvas) livePlayerBackdrop else playerBackdrop
+                songInfoTarget = displayedSong
+                songActions = null
             },
             onOpenAlbum = { id ->
                 dismissPlayer()
@@ -5123,15 +5130,6 @@ private fun AudifyApp(
                 } else null,
                 showRadioIntentControl = fromPlayer && !partyState.inParty,
                 recommendationExplanation = recommendationExplanation,
-                onShowSongInfo = { info ->
-                    songInfoBackdrop = if (menuFromPlayer && playerRaised && songMenuOrigin == null) {
-                        if (playerLiveCanvas) livePlayerBackdrop else playerBackdrop
-                    } else {
-                        pageBackdrop
-                    }
-                    songInfoTarget = info
-                    songActions = null
-                },
                 onRollbackToOriginal = if (fromPlayer &&
                     song.hasYouTubeOriginal() &&
                     song.localUri == null &&

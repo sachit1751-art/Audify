@@ -997,6 +997,8 @@ fun NowPlayingScreen(
     onQueueDragActiveChange: (Boolean) -> Unit = {},
     onClearQueue: () -> Unit,
     onOpenMenu: () -> Unit,
+    /** Opens Song Info directly from the expanded artwork. */
+    onOpenSongInfo: () -> Unit = {},
     /** Opens the shared track actions menu for a track selected from the queue. */
     onOpenQueueSongMenu: (Song, androidx.compose.ui.geometry.Rect?) -> Unit = { _, _ -> },
     onOpenAlbum: (String) -> Unit,
@@ -4185,6 +4187,10 @@ fun NowPlayingScreen(
                                 // [PlayerArtwork.loaded] still flips the moment it does.
                                 modifier = Modifier
                                     .fillMaxSize()
+                                    .clickable(
+                                        enabled = p() < 0.01f && !queueOpen && !lyricsOpen,
+                                        onClick = onOpenSongInfo,
+                                    )
                                     // Cover baru meluncur masuk dari arah gerak (next
                                     // dari kanan, previous dari kiri) sambil mengendap
                                     // dari sedikit membesar ke ukuran normal.

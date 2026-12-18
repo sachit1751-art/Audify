@@ -534,8 +534,8 @@ internal fun TransportRow(
     compact: Boolean = false,
 ) {
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        // Mochy's transport proportions: equal circular hit targets, broad
-        // skip glyphs, and a play/pause glyph at 73% of the button diameter.
+        // Equal circular hit targets, with a more substantial play/pause mark
+        // so it holds its visual weight beside the intentionally broad skip glyphs.
         val buttonSize = (maxWidth * 0.21f).coerceIn(
             if (compact) 58.dp else 64.dp,
             if (compact) 76.dp else 96.dp,
@@ -566,6 +566,7 @@ internal fun TransportRow(
                 // whitespace than the skip artwork, so give the centre glyph
                 // a stronger scale without changing its touch target.
                 size = iconSize * 1.6f,
+
                 touchSize = buttonSize,
                 onClick = onPlayPause,
                 haptic = if (isPlaying) Haptic.Pause else Haptic.Resume,

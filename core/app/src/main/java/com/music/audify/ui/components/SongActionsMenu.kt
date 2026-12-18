@@ -208,11 +208,6 @@ fun SongActionsMenu(
      * as before — present when the id is there, absent when it never was.
      */
     resolvingLinks: Boolean = false,
-    /**
-     * Membuka Song Info di luar menu. Bila diisi, pemanggil menutup menu
-     * lalu menampilkan popup-nya sendiri; bila null, popup tampil di sini.
-     */
-    onShowSongInfo: ((Song) -> Unit)? = null,
     /** Keeps Add to playlist (and Remove) on the menu without an account, for playlists kept on this device. */
     canAddToPlaylist: Boolean = false,
     /** Offers explicit, session-scoped steering only for the active local player session. */
@@ -224,13 +219,10 @@ fun SongActionsMenu(
     /** Opens the main player's provider-search bottom sheet. */
     onSearchProvider: (() -> Unit)? = null,
 ) {
-    var showingSongInfo by remember(song.videoId) { mutableStateOf(false) }
     var pickingSleepTimer by remember { mutableStateOf(false) }
     var pickingSpeed by remember { mutableStateOf(false) }
     var moreGroupExpanded by remember(song.videoId) { mutableStateOf(false) }
     var editingSkipSegments by remember(song.videoId) { mutableStateOf(false) }
-    // A menu has no pages to swap, so Song Info opens as a dialog.
-    if (showingSongInfo) SongInfoDialog(song) { showingSongInfo = false }
     if (editingSkipSegments) SkipSegmentsDialog(
         trackId = song.videoId,
         trackTitle = song.title,
@@ -481,11 +473,6 @@ fun SongActionsMenu(
                 description = song.artist.takeIf { it.isNotBlank() },
             ) { onOpenArtist(id) }
         }
-        ActionRow(SfIcons.Info, stringResource(R.string.song_info), accent = palette.accent) {
-            val openInfo = onShowSongInfo
-            if (openInfo != null) openInfo(song) else showingSongInfo = true
-        }
-
         // The player's own: about the track playing right now rather than
         // about the song as a thing in a library.
         if (showSleepTimer || onLyricsOffset != null || onSkipSegments != null || onCopyLog != null || onToggleSpatialAudio != null || onChangeProvider != null || onSearchProvider != null) {

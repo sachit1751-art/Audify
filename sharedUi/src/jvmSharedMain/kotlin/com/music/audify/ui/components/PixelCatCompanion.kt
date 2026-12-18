@@ -999,7 +999,8 @@ fun PixelCatPlayerOverlay(
         val widthPx = with(density) { maxWidth.roundToPx() }
         val heightPx = with(density) { maxHeight.roundToPx() }
         val catSizePx = with(density) { 48.dp.roundToPx() }
-        val bubbleGapPx = with(density) { 104.dp.roundToPx() }
+        // Keep the speech bubble close to Neko, matching the global companion.
+        val bubbleGapPx = with(density) { 8.dp.roundToPx() }
         val animatedX = remember(controller) { Animatable(controller.playerPositionX) }
         val animatedY = remember(controller) { Animatable(controller.playerPositionY) }
         var bubbleSize by remember(controller) { mutableStateOf(IntSize.Zero) }
