@@ -1268,6 +1268,7 @@ private fun AudifyApp(
 
     val onboardingComplete by AppSettings.onboardingComplete.collectAsStateWithLifecycle()
     var showDiscordCommunityInvite by rememberSaveable { mutableStateOf(false) }
+    var showChristmasGreeting by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(onboardingVisible) {
         if (!onboardingVisible && OnboardingState.shouldShowDiscordInvite(context)) {
             // Existing listeners see it promptly after updating. Fresh installs
@@ -1277,6 +1278,29 @@ private fun AudifyApp(
                 OnboardingState.markDiscordInviteShown(context)
                 showDiscordCommunityInvite = true
             }
+        }
+    }
+    LaunchedEffect(appForeground, onboardingVisible) {
+        if (!appForeground || onboardingVisible) return@LaunchedEffect
+        val preferences = context.getSharedPreferences("seasonal_announcements", android.content.Context.MODE_PRIVATE)
+        while (true) {
+            val today = java.time.LocalDate.now()
+            val year = today.year
+            val dismissed = preferences.getBoolean("christmas_${year}_dismissed", false)
+            if (today.monthValue == 12 && today.dayOfMonth == 25) {
+                if (!dismissed) showChristmasGreeting = true
+                break
+            }
+            val nextChristmas = java.time.LocalDate.of(
+                if (today.monthValue < 12 || (today.monthValue == 12 && today.dayOfMonth < 25)) year else year + 1,
+                12,
+                25,
+            ).atStartOfDay(java.time.ZoneId.systemDefault())
+            val waitMillis = java.time.Duration.between(
+                java.time.ZonedDateTime.now(),
+                nextChristmas,
+            ).toMillis().coerceAtLeast(1L)
+            delay(waitMillis)
         }
     }
 
@@ -3268,6 +3292,8 @@ private fun AudifyApp(
                                     else -> false
                                 }
                                 val settingsPageSwap = initial.isSettingsDestination() && target.isSettingsDestination()
+                                val searchTabSwap = tabSwap &&
+                                    (initialTabIndex == TAB_SEARCH || targetTabIndex == TAB_SEARCH)
                                 fun AppDestination.isShowAll() =
                                     (this as? AppDestination.Route)?.entry?.route is AppRoute.LibraryShowAll
                                 val libraryShowAllSwap = (initial.isShowAll() && target == libraryTab) ||
@@ -3285,32 +3311,39 @@ private fun AudifyApp(
                                         else -> true
                                     }
                                     val direction = if (forward) 1 else -1
-                                    (fadeIn(tween(
-                                        MotionTokens.NAVIGATION_FADE_MS,
-                                        easing = MotionTokens.STANDARD_EASING,
-                                    )) + slideInHorizontally(
-                                        animationSpec = tween(
-                                            MotionTokens.NAVIGATION_TRANSITION_MS,
-                                            easing = MotionTokens.STANDARD_EASING,
-                                        ),
-                                    ) { direction * when {
-                                        tabSwap -> it
-                                        settingsPageSwap -> it / 12
-                                        else -> it / 28
-                                    } }) togetherWith
-                                        (fadeOut(tween(
+                                    if (searchTabSwap) {
+                                        // Search builds a heavier result/input tree than the other tabs.
+                                        // Avoid translating two full-width pages at once on entry/exit.
+                                        fadeIn(tween(110, easing = MotionTokens.STANDARD_EASING)) togetherWith
+                                            fadeOut(tween(90, easing = MotionTokens.STANDARD_EASING))
+                                    } else {
+                                        (fadeIn(tween(
                                             MotionTokens.NAVIGATION_FADE_MS,
                                             easing = MotionTokens.STANDARD_EASING,
-                                        )) + slideOutHorizontally(
+                                        )) + slideInHorizontally(
                                             animationSpec = tween(
                                                 MotionTokens.NAVIGATION_TRANSITION_MS,
                                                 easing = MotionTokens.STANDARD_EASING,
                                             ),
-                                    ) { -direction * when {
-                                        tabSwap -> it
-                                        settingsPageSwap -> it / 12
-                                        else -> it / 28
-                                    } })
+                                        ) { direction * when {
+                                            tabSwap -> it
+                                            settingsPageSwap -> it / 12
+                                            else -> it / 28
+                                        } }) togetherWith
+                                            (fadeOut(tween(
+                                                MotionTokens.NAVIGATION_FADE_MS,
+                                                easing = MotionTokens.STANDARD_EASING,
+                                            )) + slideOutHorizontally(
+                                                animationSpec = tween(
+                                                    MotionTokens.NAVIGATION_TRANSITION_MS,
+                                                    easing = MotionTokens.STANDARD_EASING,
+                                                ),
+                                        ) { -direction * when {
+                                            tabSwap -> it
+                                            settingsPageSwap -> it / 12
+                                            else -> it / 28
+                                        } })
+                                    }
                                 }
                             },
                             modifier = Modifier
@@ -6492,6 +6525,18 @@ private fun AudifyApp(
         if (showCatCompanionIntro) {
             PixelCatWelcomeDialog(onDismiss = { showCatCompanionIntro = false })
         }
+        if (showChristmasGreeting) {
+            ChristmasGreetingDialog(
+                onDismiss = {
+                    val year = java.time.LocalDate.now().year
+                    context.getSharedPreferences("seasonal_announcements", android.content.Context.MODE_PRIVATE)
+                        .edit()
+                        .putBoolean("christmas_${year}_dismissed", true)
+                        .apply()
+                    showChristmasGreeting = false
+                },
+            )
+        }
     }
 }
 
@@ -6535,6 +6580,44 @@ private fun PixelCatWelcomeDialog(onDismiss: () -> Unit) {
         }
         AlertRule()
         AlertAction(label = "Let's go", emphasised = true, onClick = onDismiss)
+    }
+}
+
+@Composable
+private fun ChristmasGreetingDialog(onDismiss: () -> Unit) {
+    GlassAlertDialog(onDismiss = onDismiss) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(
+                text = "✦  ❄  🎄  ❄  ✦",
+                style = MaterialTheme.typography.headlineMedium,
+                color = MaterialTheme.colorScheme.primary,
+            )
+            Text(
+                text = "Merry Christmas!",
+                style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+                color = MaterialTheme.colorScheme.onSurface,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            )
+            Spacer(Modifier.height(8.dp))
+            Text(
+                text = "Wishing you and your loved ones a Christmas full of warmth, laughter, and little moments worth remembering. We hope Santa has you safely on the nice list this year — and if not, there's always next Christmas.\n\nThank you for being part of Audify. Here's to more music, more memories, and a wonderful year ahead.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            )
+            Spacer(Modifier.height(14.dp))
+            Text(
+                text = "WITH LOVE FROM THE AUDIFY TEAM",
+                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            )
+        }
+        AlertRule()
+        AlertAction(label = "Enjoy the music", emphasised = true, onClick = onDismiss)
     }
 }
 
