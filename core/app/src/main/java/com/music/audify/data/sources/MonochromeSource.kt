@@ -4,6 +4,7 @@
 package com.music.audify.data.sources
 
 import android.content.Context
+import android.os.Build
 import androidx.core.content.edit
 import com.music.audify.auth.EncryptedPrefs
 import com.music.audify.data.Http
@@ -41,7 +42,8 @@ class MonochromeSource(
         EncryptedPrefs.open(appContext, "monochrome_source", "monochrome_source_plain")
     }
     private val json = Json { ignoreUnknownKeys = true }
-    private val userAgent = "Audify/${com.music.audify.BuildConfig.VERSION_NAME} (Android)"
+    // Match the client identity used by Mochy's Monochrome integration.
+    private val userAgent = "Mochy/10.3.1 (Android ${Build.VERSION.RELEASE})"
     private val rateLimitedUntil = ConcurrentHashMap<String, Long>()
 
     /** Runs Monochrome's own Turnstile check immediately after the user opts in. */
@@ -171,7 +173,9 @@ class MonochromeSource(
         val response = httpRequest(SESSION_URL, method = "POST", body = payload, jsonBody = true) ?: return null
         val result = response.use { r -> if (r.isSuccessful) r.body?.string() else null } ?: return null
         val root = runCatching { json.parseToJsonElement(result) as JsonObject }.getOrNull() ?: return null
-        val value = root.string("session").orEmpty()
+        // Never persist an empty/blank session. Doing so would cache an invalid
+        // credential until its expiry and prevent a fresh verification attempt.
+        val value = root.string("session")?.takeIf(String::isNotBlank) ?: return null
         val expiry = root.long("expires")?.takeIf { it > now } ?: now + NO_SESSION_SECONDS
         prefs.edit {
             putString(KEY_SESSION, value)

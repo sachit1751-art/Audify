@@ -107,6 +107,7 @@ import com.music.audify.ui.components.AddonEditorAlert
 import dev.chrisbanes.haze.HazeState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
 
@@ -293,12 +294,23 @@ fun SourcesScreen(
                                     SourceRegistry.setEnabled(config.id, true)
                                     scope.launch {
                                         val source = SourceRegistry.instance(config.id) as? MonochromeSource
-                                        val verified = runCatching { source?.prepareSession() == true }
-                                            .getOrDefault(false)
+                                        val verified = try {
+                                            source?.prepareSession() == true
+                                        } catch (cancelled: CancellationException) {
+                                            SourceRegistry.setEnabled(config.id, false)
+                                            throw cancelled
+                                        } catch (_: Exception) {
+                                            false
+                                        }
+                                        // A failed/cancelled check must not leave the
+                                        // source enabled: otherwise the next search or
+                                        // playback attempt immediately opens the same
+                                        // verification page again.
+                                        if (!verified) SourceRegistry.setEnabled(config.id, false)
                                         Toast.makeText(
                                             context,
                                             if (verified) "Monochrome verification completed."
-                                            else "Monochrome verification was not completed. Turn it off and on to retry.",
+                                            else "Monochrome verification failed. Monochrome has been turned off.",
                                             Toast.LENGTH_LONG,
                                         ).show()
                                     }
