@@ -36,6 +36,9 @@ sealed interface LinkRequest {
      * handed over. See [com.music.audify.data.LocalMediaRepository.songFromUri].
      */
     data class LocalFile(val uri: Uri) : LinkRequest
+
+    /** A music-service URL that needs cross-platform matching before it can be opened. */
+    data class CrossPlatform(val url: String) : LinkRequest
 }
 
 /**
@@ -76,11 +79,12 @@ object MusicLink {
             // Only the audio filter in the manifest takes these two schemes, so
             // either one is a file to play rather than a link to look up.
             Intent.ACTION_VIEW -> intent.data?.let { uri ->
-                if (uri.scheme == "content" || uri.scheme == "file") LinkRequest.LocalFile(uri) else parse(uri)
+                if (uri.scheme == "content" || uri.scheme == "file") LinkRequest.LocalFile(uri)
+                else parse(uri) ?: crossPlatform(uri)
             }
             Intent.ACTION_SEND -> intent.getStringExtra(Intent.EXTRA_TEXT)
                 ?.let(::firstUrl)
-                ?.let { parse(it.toUri()) }
+                ?.let { raw -> raw.toUri().let { uri -> parse(uri) ?: crossPlatform(uri) } }
             // The assistant's "play <something>". An empty query is the whole
             // point of the Resume case: "play music" names nothing, and the
             // useful answer is to carry on with what was already on.
@@ -171,7 +175,21 @@ object MusicLink {
      * and a newline before it, other apps wrap it in a sentence.
      */
     private fun firstUrl(text: String): String? =
-        URL_IN_TEXT.find(text)?.value
+        URL_IN_TEXT.find(text)?.value?.trimEnd('.', ',', ';', ')', ']', '}', '>', '"', '\'')
+
+    private fun crossPlatform(uri: Uri): LinkRequest.CrossPlatform? {
+        val host = uri.host?.lowercase()?.removePrefix("www.") ?: return null
+        val supported = listOf(
+            "spotify.com", "spotify.link", "music.apple.com", "itunes.apple.com", "apple.co", "deezer.com",
+            "tidal.com", "soundcloud.com", "amazon.com", "music.amazon.com",
+            "anghami.com", "napster.com", "yandex.com", "yandex.ru",
+            "audiomack.com", "audius.co", "boomplay.com", "pandora.com",
+        )
+        return if (supported.any { host == it || host.endsWith(".$it") } ||
+            host.startsWith("music.amazon.") || host == "on.soundcloud.com") {
+            LinkRequest.CrossPlatform(uri.toString())
+        } else null
+    }
 
     private val URL_IN_TEXT = Regex("""https?://\S+""")
 }

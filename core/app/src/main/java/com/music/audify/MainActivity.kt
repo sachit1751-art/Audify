@@ -280,6 +280,8 @@ import com.music.audify.data.spotify.SPOTIFY_PAGE_PREFIX
 import com.music.audify.playback.AudioCache
 import com.music.audify.playback.LinkRequest
 import com.music.audify.playback.MusicLink
+import com.music.audify.playback.SongLinkMatch
+import com.music.audify.playback.SongLinkResolver
 import com.music.audify.playback.OriginalVersion
 import com.music.audify.playback.PlayerDeepLink
 import com.music.audify.playback.QueueCoordinator
@@ -2406,6 +2408,7 @@ private fun AudifyApp(
     val addSongsToQueue: (List<Song>) -> Unit = { songs -> queueSongs(songs, false) }
     val playSongsNext: (List<Song>) -> Unit = { songs -> queueSongs(songs, true) }
 
+    var songLinkMatch by remember { mutableStateOf<SongLinkMatch?>(null) }
     val linkRequest by MusicLink.pending.collectAsStateWithLifecycle()
     LaunchedEffect(linkRequest, controller) {
         val request = linkRequest ?: return@LaunchedEffect
@@ -2461,8 +2464,28 @@ private fun AudifyApp(
                 )
                 showNowPlaying = true
             }
+            is LinkRequest.CrossPlatform -> {
+                songLinkMatch = null
+                val resolved = withContext(Dispatchers.IO) {
+                    SongLinkResolver.resolve(request.url)
+                }
+                resolved.onSuccess { match -> songLinkMatch = match }
+                    .onFailure { error ->
+                        Toast.makeText(
+                            context,
+                            error.message ?: "Couldn't find this track on other services.",
+                            Toast.LENGTH_LONG,
+                        ).show()
+                    }
+            }
         }
         MusicLink.handled()
+    }
+    songLinkMatch?.let { match ->
+        com.music.audify.ui.components.SongLinkResultsSheet(
+            match = match,
+            onDismiss = { songLinkMatch = null },
+        )
     }
 
     val onBrowseLongPress: (ShelfItem) -> Unit = { item ->
