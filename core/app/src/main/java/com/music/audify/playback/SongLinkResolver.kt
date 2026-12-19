@@ -8,6 +8,7 @@ import retrofit2.converter.gson.GsonConverterFactory
 import retrofit2.http.GET
 import retrofit2.http.Query
 import java.util.Locale
+import java.io.IOException
 import java.util.concurrent.TimeUnit
 
 /** A cross-platform match returned by Song.link for one incoming music URL. */
@@ -56,7 +57,21 @@ object SongLinkResolver {
     }
 
     suspend fun resolve(url: String): Result<SongLinkMatch> = runCatching {
-        require(url.startsWith("https://") || url.startsWith("http://")) { "This is not a valid music link." }
+        val source = runCatching { android.net.Uri.parse(url) }.getOrNull()
+            ?: error("This music link is invalid. Copy the link again and retry.")
+        val host = source.host?.lowercase()?.removePrefix("www.")
+            ?: error("This music link doesn't contain a valid website address.")
+        require(source.scheme in setOf("https", "http") &&
+            (host.endsWith("spotify.com") || host == "spotify.link" ||
+                host.endsWith("apple.com") || host == "apple.co" ||
+                host.endsWith("deezer.com") || host.endsWith("tidal.com") ||
+                host.endsWith("soundcloud.com") || host.endsWith("amazon.com") ||
+                host.endsWith("anghami.com") || host.endsWith("napster.com") ||
+                host.endsWith("yandex.ru") || host.endsWith("yandex.com") ||
+                host.endsWith("audiomack.com") || host.endsWith("audius.co") ||
+                host.endsWith("boomplay.com") || host.endsWith("pandora.com"))) {
+            "This music provider isn't supported yet."
+        }
         val response = api.resolve(url, apiKey(), Locale.getDefault().country.ifBlank { "US" })
         val body = response.body()
         check(response.isSuccessful && body != null) {
@@ -68,7 +83,7 @@ object SongLinkResolver {
             }
         }
 
-        val primaryId = body.get("entityUniqueId")?.asString.orEmpty()
+        val primaryId = body.get("entityUniqueId")?.takeIf { it.isJsonPrimitive }?.asString.orEmpty()
         val entities = body.getAsJsonObject("entitiesByUniqueId")
         val primary = entities?.getAsJsonObject(primaryId)
             ?: entities?.entrySet()?.firstOrNull()?.value?.asJsonObject
@@ -81,8 +96,9 @@ object SongLinkResolver {
             link?.takeIf { it.startsWith("https://") || it.startsWith("http://") }
                 ?.let { SongPlatformLink(platform, it, isMatched = true) }
         }
-        val title = primary.get("title")?.asString.orEmpty().ifBlank { "Unknown track" }
-        val artist = primary.get("artistName")?.asString.orEmpty()
+        val title = primary.get("title")?.takeIf { it.isJsonPrimitive }?.asString.orEmpty()
+            .ifBlank { "Unknown track" }
+        val artist = primary.get("artistName")?.takeIf { it.isJsonPrimitive }?.asString.orEmpty()
         val searchQuery = android.net.Uri.encode(listOf(title, artist).filter(String::isNotBlank).joinToString(" "))
 
         // Mirror Redomi's provider order and fallback behaviour: a missing
@@ -90,7 +106,10 @@ object SongLinkResolver {
         val redomiProviders = listOf(
             "youtubeMusic" to "https://music.youtube.com/search?q=",
             "youtube" to "https://www.youtube.com/results?search_query=",
-            "spotify" to "https://open.spotify.com/search/",
+            // Use Spotify's native URI for search fallbacks. Its HTTPS search
+            // page can be intercepted by the app but opened without the query
+            // on some Android builds; spotify:search keeps the query attached.
+            "spotify" to "spotify:search:",
             "deezer" to "https://www.deezer.com/search/",
             "tidal" to "https://listen.tidal.com/search?q=",
             "amazonMusic" to "https://music.amazon.com/search/",
@@ -99,6 +118,10 @@ object SongLinkResolver {
             "napster" to "https://napster.com/search?query=",
             "yandex" to "https://music.yandex.ru/search?text=",
             "anghami" to "https://play.anghami.com/search/",
+            "audiomack" to "https://audiomack.com/search?q=",
+            "audius" to "https://audius.co/search?query=",
+            "boomplay" to "https://www.boomplay.com/search/",
+            "pandora" to "https://www.pandora.com/search/",
         )
         val byPlatform = matchedLinks.associateBy { it.platform.lowercase() }
         val preferredLinks = redomiProviders.map { (platform, searchUrl) ->
@@ -115,11 +138,23 @@ object SongLinkResolver {
         SongLinkMatch(
             title = title,
             artist = artist,
-            artworkUrl = primary.get("thumbnailUrl")?.asString,
+        artworkUrl = primary.get("thumbnailUrl")?.takeIf { it.isJsonPrimitive }?.asString
+            ?.takeIf { it.startsWith("https://") || it.startsWith("http://") },
             links = links,
         )
     }.onFailure { error ->
         if (error is kotlinx.coroutines.CancellationException) throw error
+    }.recoverCatching { error ->
+        if (error is kotlinx.coroutines.CancellationException) throw error
+        val message = when (error) {
+            is IOException -> "Couldn't reach the music-link service. Check your connection and retry."
+            is com.google.gson.JsonParseException, is IllegalStateException ->
+                error.message?.takeIf { it.startsWith("The service") || it.startsWith("No matching") }
+                    ?: "The music-link service returned an unreadable response. Try again."
+            else -> error.message?.takeIf(String::isNotBlank)
+                ?: "Couldn't resolve this music link. Try again."
+        }
+        throw IllegalStateException(message, error)
     }
 
     private fun platformOrder(platform: String): Int = when (platform.lowercase()) {
@@ -134,7 +169,11 @@ object SongLinkResolver {
         "napster" -> 8
         "yandex" -> 9
         "anghami" -> 10
-        else -> 11
+        "audiomack" -> 11
+        "audius" -> 12
+        "boomplay" -> 13
+        "pandora" -> 14
+        else -> 15
     }
 
     // Redomi's public Song.link client key, reconstructed in the same way as

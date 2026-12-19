@@ -11,7 +11,7 @@ GitHub Releases are the source of truth for publication status and downloadable 
 
 ## Unpublished work
 
-- **1.9.9** adds Redomi-inspired cross-platform music-link resolution. Users can share supported service links to Audify, see matched links and provider-search fallbacks, then open or copy a destination. See [1.9.9 release notes](release-notes/v1.9.9.md). This is source work, not a published release; verify GitHub Releases before making claims about publication or downloadable assets.
+- **1.9.9** adds Redomi-inspired cross-platform music-link resolution, expanded provider search fallbacks and identities, Spotify native search handoff, provider artwork and a redesigned results sheet; it also fixes AI Sing's dual-deck preparation race. See [1.9.9 release notes](release-notes/v1.9.9.md). This is source work, not a published release; verify GitHub Releases before making claims about publication or downloadable assets.
 - Earlier draft and unpublished versions are not public stable downloads. Verify the GitHub Releases page before making claims about draft status or downloadable assets.
 
 For older versions, see the [complete GitHub release history](https://github.com/sachit1751-art/Audify/releases).

@@ -8,6 +8,7 @@ import ai.onnxruntime.OrtEnvironment
 import ai.onnxruntime.OrtSession
 import com.music.audify.playback.AudioCache
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -20,12 +21,15 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.io.BufferedOutputStream
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import java.util.concurrent.ConcurrentHashMap
 
 /** On-device Spleeter separation and the live stem source consumed by [VocalStemProcessor]. */
 class SingEngine(context: Context) : VocalStemProcessor.Source, AutoCloseable {
@@ -45,12 +49,18 @@ class SingEngine(context: Context) : VocalStemProcessor.Source, AutoCloseable {
     /** Notifies the playback processors when a complete stem replaces the quick pass. */
     @Volatile var onStemReady: ((String) -> Unit)? = null
 
-    private var work: Job? = null
+    // Playback has two decks. During a crossfade both decks call prepare(), so
+    // one global Job/requestedId cancels the outgoing track as soon as the
+    // incoming deck asks for its stem (and vice versa). Keep one job per media
+    // id, but serialize ONNX work to avoid loading/running two model pipelines
+    // concurrently on a mobile device.
+    private val workById = ConcurrentHashMap<String, Job>()
+    private val separationMutex = Mutex()
+    private val workLock = Any()
     private var releaseJob: Job? = null
     private var environment: OrtEnvironment? = null
     private var vocalsSession: OrtSession? = null
     private var accompanimentSession: OrtSession? = null
-    private var requestedId: String? = null
 
     fun setEnabled(enabled: Boolean) {
         Log.i(TAG, "Sing enabled=$enabled modelReady=${models.ready(SingModelStore.Model.SING_MODEL)}")
@@ -60,9 +70,10 @@ class SingEngine(context: Context) : VocalStemProcessor.Source, AutoCloseable {
             releaseJob?.cancel()
             releaseJob = null
         } else {
-            work?.cancel()
-            work = null
-            requestedId = null
+            synchronized(workLock) {
+                workById.values.forEach(Job::cancel)
+                workById.clear()
+            }
             releaseJob?.cancel()
             releaseJob = scope.launch {
                 delay(3 * 60_000L)
@@ -85,21 +96,41 @@ class SingEngine(context: Context) : VocalStemProcessor.Source, AutoCloseable {
             onStemReady?.invoke(mediaId)
             return
         }
-        if (requestedId == mediaId && work?.isActive == true) return
-        requestedId = mediaId
-        work?.cancel()
-        work = scope.launch {
+        if (workById[mediaId]?.isCompleted == false) return
+        lateinit var job: Job
+        job = scope.launch(start = CoroutineStart.LAZY) {
             try {
-                sharedMessage.value = sharedMessage.value - mediaId
-                separate(mediaId, uri)
+                separationMutex.withLock {
+                    // A queued deck may have been stopped while another track
+                    // was being separated. Do not start stale work after Sing
+                    // is disabled; a later prepare() can request it again.
+                    if (!onNow) return@withLock
+                    if (store.complete(mediaId)) {
+                        sharedMessage.value = sharedMessage.value - mediaId
+                        sharedProgress.value = sharedProgress.value + (mediaId to 1f)
+                        onStemReady?.invoke(mediaId)
+                        return@withLock
+                    }
+                    sharedMessage.value = sharedMessage.value - mediaId
+                    separate(mediaId, uri)
+                }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Throwable) {
                 Log.w(TAG, "Vocal separation failed for $mediaId", error)
                 sharedMessage.value = sharedMessage.value + (mediaId to (error.message ?: "This track could not be prepared for vocal separation"))
                 sharedProgress.value = sharedProgress.value - mediaId
+            } finally {
+                synchronized(workLock) {
+                    if (workById[mediaId] === job) workById.remove(mediaId)
+                }
             }
         }
+        synchronized(workLock) {
+            if (workById[mediaId]?.isCompleted == false) return
+            workById[mediaId] = job
+        }
+        job.start()
     }
 
     private suspend fun separate(mediaId: String, sourceUri: Uri) = withContext(Dispatchers.IO) {
@@ -262,7 +293,10 @@ class SingEngine(context: Context) : VocalStemProcessor.Source, AutoCloseable {
     private fun safe(id: String) = id.replace(Regex("[^A-Za-z0-9_-]"), "_")
 
     override fun close() {
-        work?.cancel()
+        synchronized(workLock) {
+            workById.values.forEach(Job::cancel)
+            workById.clear()
+        }
         scope.cancel()
         closeNetworks()
     }

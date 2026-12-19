@@ -62,3 +62,7 @@ is adapted from Prism's `BestPart.kt` and `BestParts.kt` implementation
 (<https://github.com/Yigder/Prism>). The adaptation uses Audify's existing
 Innertube client and synced-lyrics model; the surrounding player integration
 and heatmap cache are Audify-specific.
+
+## Redomi provider artwork
+
+The provider logo artwork under core/app/src/main/res/drawable-nodpi/ic_provider_*.webp was copied from [Redomi](https://github.com/acszo/Redomi), which is distributed under GNU GPL version 3. The applicable licence is included in this repository as LICENSE. Provider names and logos are trademarks of their respective owners.
