@@ -2469,7 +2469,12 @@ private fun AudifyApp(
                 val resolved = withContext(Dispatchers.IO) {
                     SongLinkResolver.resolve(request.url)
                 }
-                resolved.onSuccess { match -> songLinkMatch = match }
+                resolved.onSuccess { match ->
+                    com.music.audify.playback.SharedWithMeStore.add(
+                        context, match.title, match.artist, request.url,
+                    )
+                    songLinkMatch = match
+                }
                     .onFailure { error ->
                         Toast.makeText(
                             context,

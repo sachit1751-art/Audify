@@ -257,6 +257,7 @@ import com.music.audify.data.settings.ThemePacks
 import com.music.audify.data.settings.ThemeSurfaceStyle
 import com.music.audify.data.stats.Backup
 import com.music.audify.playback.AudioCache
+import com.music.audify.playback.SharedWithMeStore
 import com.music.audify.ui.player.fullBleedArtworkAvailable
 import androidx.compose.runtime.produceState
 import com.music.audify.data.canvas.CanvasCache
@@ -2911,6 +2912,9 @@ fun SettingsScreen(
         }
 
         if (shows(SettingsCategory.ADVANCED)) SearchableSettingsGroup(search, header = stringResource(R.string.advanced_options)) {
+            row("Shared with me", "shared", "links", "received", "opened") {
+                SharedWithMeSettingsSection(context)
+            }
             val hiddenHomePlaylists by AppSettings.hiddenHomePlaylists.collectAsStateWithLifecycle()
             row("Hidden playlists", "hidden", "restore", "home", "playlist") {
                 SettingsRow(
@@ -5056,6 +5060,49 @@ private fun ClassicSegmentedControl(
                     color = labelColor,
                     maxLines = 1,
                 )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SharedWithMeSettingsSection(context: Context) {
+    var expanded by remember { mutableStateOf(false) }
+    var entries by remember { mutableStateOf(SharedWithMeStore.getAll(context)) }
+    SettingsRow(
+        icon = SfIcons.History,
+        title = "Shared with me",
+        subtitle = if (entries.isEmpty()) "Tracks opened from shared music links appear here" else "${entries.size} received track${if (entries.size == 1) "" else "s"}",
+        value = if (entries.isEmpty()) null else if (expanded) "Hide" else "View",
+        onClick = {
+            entries = SharedWithMeStore.getAll(context)
+            expanded = !expanded
+        },
+    )
+    if (expanded) {
+        if (entries.isEmpty()) {
+            Text(
+                "Nothing shared yet",
+                modifier = Modifier.fillMaxWidth().padding(start = 56.dp, end = 16.dp, bottom = 14.dp),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        } else {
+            Column(modifier = Modifier.fillMaxWidth().padding(start = 56.dp, end = 16.dp, bottom = 12.dp)) {
+                entries.forEach { entry ->
+                    Column(modifier = Modifier.fillMaxWidth().padding(vertical = 7.dp)) {
+                        Text(entry.title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(
+                            listOf(entry.artist, java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT).format(java.util.Date(entry.openedAt)))
+                                .filter(String::isNotBlank).joinToString(" · "),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    if (entry != entries.last()) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
+                }
             }
         }
     }

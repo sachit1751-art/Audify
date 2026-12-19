@@ -99,46 +99,21 @@ object SongLinkResolver {
         val title = primary.get("title")?.takeIf { it.isJsonPrimitive }?.asString.orEmpty()
             .ifBlank { "Unknown track" }
         val artist = primary.get("artistName")?.takeIf { it.isJsonPrimitive }?.asString.orEmpty()
-        val searchQuery = android.net.Uri.encode(listOf(title, artist).filter(String::isNotBlank).joinToString(" "))
-
-        // Mirror Redomi's provider order and fallback behaviour: a missing
-        // catalogue match still gives the user a useful search destination.
-        val redomiProviders = listOf(
-            "youtubeMusic" to "https://music.youtube.com/search?q=",
-            "youtube" to "https://www.youtube.com/results?search_query=",
-            // Use Spotify's native URI for search fallbacks. Its HTTPS search
-            // page can be intercepted by the app but opened without the query
-            // on some Android builds; spotify:search keeps the query attached.
-            "spotify" to "spotify:search:",
-            "deezer" to "https://www.deezer.com/search/",
-            "tidal" to "https://listen.tidal.com/search?q=",
-            "amazonMusic" to "https://music.amazon.com/search/",
-            "appleMusic" to "https://music.apple.com/us/search?term=",
-            "soundcloud" to "https://soundcloud.com/search?q=",
-            "napster" to "https://napster.com/search?query=",
-            "yandex" to "https://music.yandex.ru/search?text=",
-            "anghami" to "https://play.anghami.com/search/",
-            "audiomack" to "https://audiomack.com/search?q=",
-            "audius" to "https://audius.co/search?query=",
-            "boomplay" to "https://www.boomplay.com/search/",
-            "pandora" to "https://www.pandora.com/search/",
+        // Only expose exact catalogue matches from established providers.
+        // Never fabricate search URLs for services that returned no match.
+        val supportedProviders = setOf(
+            "spotify", "applemusic", "itunes", "youtubemusic", "youtube",
+            "deezer", "tidal", "amazonmusic", "soundcloud",
         )
-        val byPlatform = matchedLinks.associateBy { it.platform.lowercase() }
-        val preferredLinks = redomiProviders.map { (platform, searchUrl) ->
-            byPlatform[platform.lowercase()] ?: SongPlatformLink(
-                platform = platform,
-                url = searchUrl + searchQuery,
-                isMatched = false,
-            )
-        }
-        val knownKeys = redomiProviders.map { it.first.lowercase() }.toSet()
-        val extraLinks = matchedLinks.filter { it.platform.lowercase() !in knownKeys }
-        val links = (preferredLinks + extraLinks).sortedBy { platformOrder(it.platform) }
+        val links = matchedLinks
+            .filter { it.platform.lowercase() in supportedProviders }
+            .distinctBy { it.platform.lowercase() }
+            .sortedBy { platformOrder(it.platform) }
         check(links.isNotEmpty()) { "No playable platform links were found." }
         SongLinkMatch(
             title = title,
             artist = artist,
-        artworkUrl = primary.get("thumbnailUrl")?.takeIf { it.isJsonPrimitive }?.asString
+            artworkUrl = primary.get("thumbnailUrl")?.takeIf { it.isJsonPrimitive }?.asString
             ?.takeIf { it.startsWith("https://") || it.startsWith("http://") },
             links = links,
         )
@@ -168,11 +143,6 @@ object SongLinkResolver {
         "soundcloud" -> 7
         "napster" -> 8
         "yandex" -> 9
-        "anghami" -> 10
-        "audiomack" -> 11
-        "audius" -> 12
-        "boomplay" -> 13
-        "pandora" -> 14
         else -> 15
     }
 
