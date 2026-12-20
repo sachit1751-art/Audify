@@ -7,7 +7,7 @@ Project: AUDIFY
   <img src="audify_banner.svg" alt="Audify — discover, listen and make music yours" width="100%">
 </p>
 
-<h1 align="center">Your music. Your space. Your way.</h1>
+<h1 align="center">Your music. Your way.</h1>
 
 <p align="center">
   An open-source music player for Android, Android TV, Wear OS and desktop.<br>
