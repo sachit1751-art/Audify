@@ -282,7 +282,7 @@ fun TvButton(
     }
     Row(
         modifier = modifier
-            .heightIn(min = 37.dp)
+            .heightIn(min = 44.dp)
             .tvLift(interaction, RoundedCornerShape(10.dp), focusedScale = 1.06f, elevation = 11.dp)
             .tvPlatter(
                 interaction,

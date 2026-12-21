@@ -463,15 +463,15 @@ private fun historyDayLabel(timestamp: Long): String {
 
 // Audire's Shazam recognition flow caps a single fingerprint at 12 seconds.
 // Longer captures can produce a valid JNI signature that Shazam does not match.
-private const val RECORD_SECONDS = 12
+internal const val RECORD_SECONDS = 12
 // Start asking Shazam as soon as its minimum supported 2-second fingerprint
 // is available. Keep collecting in the background and submit progressively
 // longer fingerprints only while earlier requests have not found a match.
-private val RECOGNITION_CHECKPOINTS = intArrayOf(2, 3, 5, 8, RECORD_SECONDS)
-private const val SAMPLE_RATE = 16_000
+internal val RECOGNITION_CHECKPOINTS = intArrayOf(2, 3, 5, 8, RECORD_SECONDS)
+internal const val SAMPLE_RATE = 16_000
 
 @SuppressLint("MissingPermission") // Permission is checked immediately before constructing AudioRecord.
-private suspend fun captureRecognitionAudio(
+internal suspend fun captureRecognitionAudio(
     context: Context,
     cancelled: AtomicBoolean,
     onRecorder: (AudioRecord?) -> Unit,

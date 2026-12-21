@@ -158,7 +158,7 @@ fun Modifier.tvLift(
             spotShadowColor = Color.Black
         }
         .border(
-            width = 3.dp,
+            width = 4.dp,
             color = focusColor.copy(alpha = focusRing),
             shape = shape,
         )

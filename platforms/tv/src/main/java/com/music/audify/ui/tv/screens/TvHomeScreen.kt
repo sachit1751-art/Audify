@@ -76,6 +76,7 @@ fun TvHomeScreen(
     modifier: Modifier = Modifier,
 ) {
     val homeState by viewModel.home.collectAsState()
+    val historyState by viewModel.history.collectAsState()
     val loadingMore by viewModel.homeLoadingMore.collectAsState()
     val savedLayout by AppSettings.homeLayout.collectAsState()
     val scope = rememberCoroutineScope()
@@ -88,6 +89,7 @@ fun TvHomeScreen(
         // These are independent provider requests. Do not make discovery wait
         // behind the saved-library request (or vice versa) on the Home shelf.
         coroutineScope {
+            launch { viewModel.loadHistory() }
             launch {
                 YtMusicRepository.libraryPodcastShows().onSuccess { savedPodcastShows = it }
             }
@@ -127,9 +129,31 @@ fun TvHomeScreen(
                 subtitle = "Saved shows and public YouTube Music podcasts",
                 items = podcastShelfItems,
             )
+            // A TV home should make it possible to resume listening without
+            // opening Library first. History is local to the signed-in profile
+            // and is loaded independently from the network home feed.
+            val recentlyPlayedShelf = (historyState as? UiState.Success)?.data
+                ?.take(12)
+                ?.map { song ->
+                    ShelfItem(
+                        title = song.title,
+                        subtitle = song.artist,
+                        thumbnailUrl = song.thumbnailUrl,
+                        videoId = song.videoId,
+                        browseId = null,
+                    )
+                }
+                ?.takeIf { it.isNotEmpty() }
+                ?.let { items ->
+                    HomeShelf(
+                        title = "Recently Played",
+                        subtitle = "Pick up where you left off",
+                        items = items,
+                    )
+                }
             val arrangedShelves = savedLayout.arrange(currentShelves, keyOf = { homeShelfKey(it.title) })
             TvShelfFeed(
-                shelves = listOf(podcastShelf) + arrangedShelves,
+                shelves = listOf(podcastShelf) + listOfNotNull(recentlyPlayedShelf) + arrangedShelves,
                 loadingMore = loadingMore,
                 onNearEnd = { viewModel.loadMoreHome() },
                 onPlaySong = { song ->
@@ -154,7 +178,7 @@ fun TvHomeScreen(
                     }
                 },
                 picksFirst = true,
-                picksFirstIndex = 1,
+                picksFirstIndex = if (recentlyPlayedShelf != null) 2 else 1,
                 modifier = modifier,
             )
     }

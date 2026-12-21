@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Icon
@@ -82,6 +83,7 @@ import com.music.audify.ui.tv.screens.TvHomeScreen
 import com.music.audify.ui.tv.screens.TvLibraryScreen
 import com.music.audify.ui.tv.screens.TvPodcastsScreen
 import com.music.audify.ui.tv.screens.TvSearchScreen
+import com.music.audify.ui.tv.screens.TvRecognizeScreen
 import com.music.audify.ui.tv.screens.TvSettingsScreen
 import com.music.audify.ui.tv.theme.TvGlass
 import com.music.audify.ui.tv.theme.LocalTvReduceMotion
@@ -96,6 +98,7 @@ enum class TvDestination(val label: String) {
     EXPLORE("Explore"),
     LIBRARY("Library"),
     SEARCH("Search"),
+    RECOGNIZE("Recognize"),
     SETTINGS("Settings"),
 }
 
@@ -482,6 +485,7 @@ private fun TvMainShell(
                                 onNavigateToDetail = openDetail,
                                 onNavigateToNowPlaying = openNowPlaying,
                             )
+                            TvDestination.RECOGNIZE -> TvRecognizeScreen(mediaController = mediaController)
                             TvDestination.SETTINGS -> TvSettingsScreen(
                                 viewModel = viewModel,
                                 onOpenAccount = onOpenAccount,
@@ -632,6 +636,13 @@ private fun TvTopBar(
                 selected = destination == TvDestination.SEARCH,
                 onClick = { onSelect(TvDestination.SEARCH) },
                 modifier = downToContent.then(if (destination == TvDestination.SEARCH) Modifier.focusRequester(tabFocus) else Modifier),
+            )
+            TvTabIcon(
+                icon = Icons.Rounded.Mic,
+                contentDescription = "Recognize music",
+                selected = destination == TvDestination.RECOGNIZE,
+                onClick = { onSelect(TvDestination.RECOGNIZE) },
+                modifier = downToContent.then(if (destination == TvDestination.RECOGNIZE) Modifier.focusRequester(tabFocus) else Modifier),
             )
             TvTabIcon(
                 icon = Icons.Rounded.Settings,

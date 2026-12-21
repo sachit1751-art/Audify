@@ -176,8 +176,8 @@ internal fun TvNowPlayingStage(
     val side = if (reduceMotion) if (showLyrics) 1f else 0f else animatedSide
 
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
-        val centredSize = (maxHeight * 0.62f).coerceAtMost(320.dp)
-        val sideSize = (maxHeight * 0.54f).coerceAtMost(272.dp)
+        val centredSize = (maxHeight * 0.62f).coerceAtMost(360.dp)
+        val sideSize = (maxHeight * 0.54f).coerceAtMost(300.dp)
         val sideStart = 51.dp
         val lift = 21.dp // sit a little above centre, clear of the transport
         val centredX = (maxWidth - centredSize) / 2
@@ -430,7 +430,9 @@ private fun TvTransportButton(
     onClick: () -> Unit,
     active: Boolean = false,
     enabled: Boolean = true,
-    size: androidx.compose.ui.unit.Dp = 37.dp,
+    // The player is viewed from across a room; keep focus targets comfortably
+    // large even on compact 720p devices.
+    size: androidx.compose.ui.unit.Dp = 44.dp,
     badge: String? = null,
 ) {
     val interaction = remember { MutableInteractionSource() }
@@ -497,7 +499,8 @@ private fun TvScrubber(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(18.dp)
+                // A larger focus/seek target is easier to land on with a D-pad.
+                .height(26.dp)
                 .focusRequester(focusRequester)
                 .onKeyEvent { event ->
                     if (event.type != KeyEventType.KeyDown) return@onKeyEvent false

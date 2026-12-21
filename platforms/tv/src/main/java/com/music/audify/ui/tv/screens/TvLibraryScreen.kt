@@ -18,6 +18,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -250,6 +252,25 @@ private fun TvLibrarySongs(
         contentPadding = PaddingValues(start = 16.dp, end = TvDimensions.SafeMarginHorizontal, top = 5.dp, bottom = 38.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
+        item(key = "libraryPlaybackActions") {
+            Row(
+                modifier = Modifier.padding(start = 8.dp, bottom = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                TvButton(
+                    text = "Play All",
+                    icon = Icons.Rounded.PlayArrow,
+                    isPrimary = true,
+                    onClick = { onPlay(songs, 0) },
+                )
+                TvButton(
+                    text = "Shuffle",
+                    icon = Icons.Rounded.Shuffle,
+                    onClick = { onPlay(songs.shuffled(), 0) },
+                )
+            }
+        }
         itemsIndexed(songs, key = { index, song -> "${song.videoId}#$index" }) { index, song ->
             TvSongRow(
                 song = song,
