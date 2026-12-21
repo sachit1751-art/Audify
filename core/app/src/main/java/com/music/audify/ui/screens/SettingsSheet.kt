@@ -2296,6 +2296,9 @@ fun SettingsScreen(
         }
 
         if (shows(SettingsCategory.PRIVACY_AND_DATA)) SearchableSettingsGroup(search, header = stringResource(R.string.settings_privacy_data)) {
+            row("Permission Manager", "permissions", "access", "microphone", "notifications", "bluetooth", "music library") {
+                PermissionManagerSettingsSection(context)
+            }
             val dataUsageTitle = stringResource(R.string.data_usage)
             row(dataUsageTitle, "network", "bytes", "mobile data", "wifi", "usage") {
                 SettingsRow(
@@ -5103,6 +5106,172 @@ private fun SharedWithMeSettingsSection(context: Context) {
                     }
                     if (entry != entries.last()) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
                 }
+            }
+        }
+    }
+}
+
+/** Requests the app's declared runtime permissions only after an explicit user action. */
+@Composable
+private fun PermissionManagerSettingsSection(context: Context) {
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    var refreshKey by remember { mutableIntStateOf(0) }
+
+    val requestedPermissions = remember {
+        buildList {
+            if (Build.VERSION.SDK_INT >= 33) {
+                add("Music and audio" to android.Manifest.permission.READ_MEDIA_AUDIO)
+                add("Notifications" to android.Manifest.permission.POST_NOTIFICATIONS)
+            } else {
+                add("Music and audio" to android.Manifest.permission.READ_EXTERNAL_STORAGE)
+                if (Build.VERSION.SDK_INT <= 28) {
+                    add("Save audio to shared storage" to android.Manifest.permission.WRITE_EXTERNAL_STORAGE)
+                }
+            }
+            add("Microphone · music recognition" to android.Manifest.permission.RECORD_AUDIO)
+            if (Build.VERSION.SDK_INT >= 31) {
+                add("Nearby Bluetooth devices" to android.Manifest.permission.BLUETOOTH_CONNECT)
+            }
+        }
+    }
+    val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions(),
+    ) { refreshKey++ }
+    val permissionStates = remember(refreshKey, requestedPermissions) {
+        requestedPermissions.map { (label, permission) ->
+            Triple(label, permission, androidx.core.content.ContextCompat.checkSelfPermission(context, permission) == android.content.pm.PackageManager.PERMISSION_GRANTED)
+        }
+    }
+    val grantedCount = permissionStates.count { it.third }
+    val installUnknownAppsAllowed = Build.VERSION.SDK_INT < 26 || context.packageManager.canRequestPackageInstalls()
+
+    SettingsRow(
+        icon = SfIcons.Tune,
+        title = "Permission Manager",
+        subtitle = "$grantedCount of ${permissionStates.size} runtime permissions granted · Review or request access",
+        value = if (expanded) "Hide" else "Manage",
+        onClick = { expanded = !expanded; refreshKey++ },
+    )
+    if (expanded) {
+        Column(Modifier.fillMaxWidth().padding(start = 56.dp, end = 16.dp, bottom = 14.dp)) {
+            permissionStates.forEach { (label, _, granted) ->
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(label, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                    Text(
+                        if (granted) "Granted" else "Not granted",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (granted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            Text(
+                "Microphone and Bluetooth access are optional features. Audify will still open and play music without them.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 6.dp, bottom = 8.dp),
+            )
+            TextButton(
+                onClick = {
+                    val missing = permissionStates.filterNot { it.third }.map { it.second }
+                    if (missing.isNotEmpty()) permissionLauncher.launch(missing.toTypedArray())
+                    else refreshKey++
+                },
+                enabled = permissionStates.any { !it.third },
+            ) { Text("Request missing permissions") }
+
+            if (Build.VERSION.SDK_INT >= 26) {
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Install unknown apps", style = MaterialTheme.typography.bodyMedium)
+                        Text(
+                            if (installUnknownAppsAllowed) "Allowed" else "Managed in Android settings",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    TextButton(onClick = {
+                        context.startActivity(
+                            Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES).apply {
+                                data = Uri.fromParts("package", context.packageName, null)
+                            },
+                        )
+                    }) { Text(if (installUnknownAppsAllowed) "Open settings" else "Review") }
+                }
+            }
+            TextButton(onClick = {
+                context.startActivity(
+                    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                        data = Uri.fromParts("package", context.packageName, null)
+                    },
+                )
+            }) { Text("Open all app permission settings") }
+
+            HorizontalDivider(
+                modifier = Modifier.padding(top = 6.dp),
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text("Picture-in-Picture", style = MaterialTheme.typography.bodyMedium)
+                    Text(
+                        "Supported by Audify · Controlled by Android system settings",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                TextButton(onClick = {
+                    val pipSettings = Intent("android.settings.PICTURE_IN_PICTURE_SETTINGS").apply {
+                        data = Uri.fromParts("package", context.packageName, null)
+                    }
+                    runCatching { context.startActivity(pipSettings) }.onFailure {
+                        context.startActivity(
+                            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                                data = Uri.fromParts("package", context.packageName, null)
+                            },
+                        )
+                    }
+                }) { Text("Open settings") }
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text("Cross-platform music links", style = MaterialTheme.typography.bodyMedium)
+                    Text(
+                        "No Android permission required · Audify can receive supported shared links",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                TextButton(onClick = {
+                    val linkSettings = if (Build.VERSION.SDK_INT >= 31) {
+                        Intent("android.settings.APP_OPEN_BY_DEFAULT_SETTINGS").apply {
+                            data = Uri.fromParts("package", context.packageName, null)
+                        }
+                    } else {
+                        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                            data = Uri.fromParts("package", context.packageName, null)
+                        }
+                    }
+                    runCatching { context.startActivity(linkSettings) }.onFailure {
+                        context.startActivity(
+                            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                                data = Uri.fromParts("package", context.packageName, null)
+                            },
+                        )
+                    }
+                }) { Text("Link settings") }
             }
         }
     }

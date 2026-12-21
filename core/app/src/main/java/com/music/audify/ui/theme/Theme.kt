@@ -1,4 +1,4 @@
-﻿package com.music.audify.ui.theme
+package com.music.audify.ui.theme
 
 import androidx.core.graphics.toColorInt
 import androidx.core.graphics.drawable.toDrawable
@@ -23,6 +23,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.graphics.Brush
@@ -187,7 +188,7 @@ private val AudifyTypography = Typography(
     bodyMedium = TextStyle(fontWeight = FontWeight.W400, fontSize = 14.sp, letterSpacing = 0.3.sp),
     labelMedium = TextStyle(fontWeight = FontWeight.W600, fontSize = 12.sp, letterSpacing = 0.25.sp),
     labelSmall = TextStyle(fontWeight = FontWeight.W600, fontSize = 11.sp, letterSpacing = 0.3.sp),
-).withFamily(SFProDisplay)
+)
 
 /**
  * SF Pro Display as the app first shipped it, before [SFProDisplay] moved every
@@ -213,7 +214,46 @@ private val LegacyTypography = Typography(
     bodyMedium = TextStyle(fontWeight = FontWeight.W400, fontSize = 14.sp),
     labelMedium = TextStyle(fontWeight = FontWeight.W600, fontSize = 12.sp),
     labelSmall = TextStyle(fontWeight = FontWeight.W600, fontSize = 11.sp),
-).withFamily(SFProDisplayLegacy)
+)
+
+/**
+ * Keep SF Pro as the primary face while explicitly chaining missing glyphs to
+ * Android's system sans-serif family. This matters for scripts and symbols not
+ * present in the bundled Latin-focused font files.
+ */
+private fun sfProWithSystemFallback(context: android.content.Context, legacy: Boolean): FontFamily {
+    val original = if (legacy) SFProDisplayLegacy else SFProDisplay
+    if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.Q) return original
+    return runCatching {
+        val fontIds = if (legacy) {
+            intArrayOf(
+                R.font.sf_pro_display_regular,
+                R.font.sf_pro_display_medium,
+                R.font.sf_pro_display_semibold,
+                R.font.sf_pro_display_bold,
+                R.font.sf_pro_display_heavy,
+            )
+        } else {
+            intArrayOf(
+                R.font.sf_pro_display_regular,
+                R.font.sf_pro_display_medium,
+                R.font.sf_pro_display_semibold,
+                R.font.sf_pro_display_bold,
+            )
+        }
+        val familyBuilder = android.graphics.fonts.FontFamily.Builder(
+            android.graphics.fonts.Font.Builder(context.resources, fontIds.first()).build(),
+        )
+        fontIds.drop(1).forEach { id ->
+            familyBuilder.addFont(android.graphics.fonts.Font.Builder(context.resources, id).build())
+        }
+        val typeface = android.graphics.Typeface.CustomFallbackBuilder(familyBuilder.build())
+            .setSystemFallback("sans-serif")
+            .setStyle(android.graphics.fonts.FontStyle(400, android.graphics.fonts.FontStyle.FONT_SLANT_UPRIGHT))
+            .build()
+        FontFamily(typeface)
+    }.getOrDefault(original)
+}
 
 /** Applies [family] to every style in the scale, so nothing is left on Roboto. */
 private fun Typography.withFamily(family: FontFamily) = Typography(
@@ -243,6 +283,9 @@ fun AudifyTheme(
     backgroundUri: String? = null,
     content: @Composable () -> Unit,
 ) {
+    val context = LocalContext.current
+    val sfProFallback = remember(context) { sfProWithSystemFallback(context, legacy = false) }
+    val sfProLegacyFallback = remember(context) { sfProWithSystemFallback(context, legacy = true) }
     val selectedThemePackId by AppSettings.selectedThemePackId.collectAsStateWithLifecycle()
     val customThemePacks by AppSettings.customThemePacks.collectAsStateWithLifecycle()
     val amoledDisplayColors by AppSettings.amoledDisplayColors.collectAsStateWithLifecycle()
@@ -407,10 +450,10 @@ fun AudifyTheme(
     MaterialTheme(
         colorScheme = scheme,
         typography = when (font) {
-            AppFont.DEFAULT -> AudifyTypography
+            AppFont.DEFAULT -> AudifyTypography.withFamily(sfProFallback)
             AppFont.SYSTEM -> Typography()
             AppFont.SERIF -> Typography().withFamily(FontFamily.Serif)
-            AppFont.LEGACY -> LegacyTypography
+            AppFont.LEGACY -> LegacyTypography.withFamily(sfProLegacyFallback)
         },
         shapes = AppleShapes,
     ) {
@@ -509,4 +552,4 @@ fun SystemBarIcons(dark: Boolean) {
         }
     }
 }
-
+555

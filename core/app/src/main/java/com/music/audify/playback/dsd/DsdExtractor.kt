@@ -300,12 +300,26 @@ class DsdExtractor : Extractor {
                 val length = b.int
                 require(length >= 0 && length <= size - 4) { "Invalid DFF text size." }
                 if (length <= 4096 && metadata.size < 256) {
-                    val text = ByteArray(length).also(b::get).toString(Charsets.US_ASCII).trimEnd('\u0000')
+                    val text = decodeDffText(ByteArray(length).also(b::get))
                     metadata.add(TextInformationFrame(if (id == "DIAR") "TPE1" else "TIT2", null, listOf(text)))
                 }
             }
             b.position(end + (size and 1).toInt())
         }
+    }
+
+    /**
+     * DSDIFF 1.5 specifies ASCII text bytes, but files in the wild sometimes
+     * store UTF-8 or Windows-1252 in DIAR/DITI. Decode valid UTF-8 first and
+     * retain legacy Western metadata as Windows-1252 instead of coercing every
+     * non-ASCII byte to `?` through US-ASCII.
+     */
+    internal fun decodeDffText(bytes: ByteArray): String {
+        val end = (bytes.indexOfLast { it.toInt() != 0 } + 1).coerceAtLeast(0)
+        val payload = bytes.copyOf(end)
+        if (payload.isEmpty()) return ""
+        return runCatching { payload.decodeToString(throwOnInvalidSequence = true) }
+            .getOrElse { String(payload, java.nio.charset.Charset.forName("windows-1252")) }
     }
 
     private fun startAudio() {
