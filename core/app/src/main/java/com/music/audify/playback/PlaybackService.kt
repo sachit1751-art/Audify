@@ -453,6 +453,40 @@ class PlaybackService : MediaLibraryService() {
     private val playlistsMutex = Mutex()
     private val PLAYLISTS_CACHE_TTL_MS = 60_000L
 
+    private var cachedAlbumCards: Pair<Long, List<ShelfItem>>? = null
+    private var cachedAlbumCookie: String? = null
+    private val albumsMutex = Mutex()
+    private val ALBUMS_CACHE_TTL_MS = 60_000L
+
+    private suspend fun cachedAlbumCards(): List<ShelfItem> = albumsMutex.withLock {
+        val cookie = com.music.audify.data.innertube.Innertube.cookie
+        if (cookie == null) {
+            cachedAlbumCards = null
+            cachedAlbumCookie = null
+            return emptyList()
+        }
+        if (cachedAlbumCookie != null && cachedAlbumCookie != cookie) cachedAlbumCards = null
+        cachedAlbumCards?.let { (at, cards) ->
+            if (SystemClock.elapsedRealtime() - at < ALBUMS_CACHE_TTL_MS && cards.isNotEmpty()) return cards
+        }
+        val cards = try {
+            withTimeoutOrNull(3_500L) { YtMusicRepository.libraryAlbums().getOrNull().orEmpty() }
+                ?: emptyList()
+        } catch (_: Exception) {
+            emptyList()
+        }
+        if (cards.isNotEmpty()) {
+            cachedAlbumCards = SystemClock.elapsedRealtime() to cards
+            cachedAlbumCookie = cookie
+        }
+        cards
+    }
+
+    private fun snapshotAlbumCards(): List<ShelfItem> {
+        val cookie = com.music.audify.data.innertube.Innertube.cookie
+        return if (cookie != null && cookie == cachedAlbumCookie) cachedAlbumCards?.second.orEmpty() else emptyList()
+    }
+
     private suspend fun fetchPlaylistCards(): List<ShelfItem> = try {
         withTimeoutOrNull(3_000L) {
             YtMusicRepository.libraryPlaylists().getOrNull()
@@ -9239,6 +9273,7 @@ class PlaybackService : MediaLibraryService() {
                 MEDIA_MORE_ID -> listOf(
                     createFolderItem(MEDIA_DOWNLOADS_ID, getString(R.string.downloads), folderType = MediaMetadata.FOLDER_TYPE_MIXED),
                     createFolderItem(MEDIA_LOCAL_MUSIC_ID, getString(R.string.local_music), folderType = MediaMetadata.FOLDER_TYPE_MIXED),
+                    createFolderItem(MEDIA_ALBUMS_ID, getString(R.string.albums), folderType = MediaMetadata.FOLDER_TYPE_ALBUMS, isGrid = true),
                 )
                 MEDIA_RECENTS_ID -> {
                     val snapshot = snapshotRecents()
@@ -9351,6 +9386,25 @@ class PlaybackService : MediaLibraryService() {
                         )
                     }
                 }
+                MEDIA_ALBUMS_ID -> {
+                    if (com.music.audify.data.innertube.Innertube.cookie == null) {
+                        listOf(createLoginPromptItem())
+                    } else {
+                        val snapshot = snapshotAlbumCards()
+                        val albums = if (snapshot.isNotEmpty()) {
+                            snapshot
+                        } else {
+                            cachedAlbumCards()
+                        }
+                        if (albums.isNotEmpty()) albums.map(::shelfToGridPlaylistItem) else listOf(
+                            createInfoItem(
+                                "msg:empty_albums",
+                                getString(R.string.auto_empty_playlists_title),
+                                getString(R.string.auto_empty_playlists_subtitle),
+                            ),
+                        )
+                    }
+                }
                 MEDIA_LOCAL_MUSIC_ID -> {
                     val local = LocalMediaRepository.getLocalMusic(this@PlaybackService)
                     local.forEach { songCache[it.videoId] = it }
@@ -9432,6 +9486,7 @@ class PlaybackService : MediaLibraryService() {
                 MEDIA_LIKED_ID -> createFolderItem(MEDIA_LIKED_ID, getString(R.string.auto_liked), folderType = MediaMetadata.FOLDER_TYPE_PLAYLISTS)
                 MEDIA_DOWNLOADS_ID -> createFolderItem(MEDIA_DOWNLOADS_ID, getString(R.string.downloads))
                 MEDIA_LOCAL_MUSIC_ID -> createFolderItem(MEDIA_LOCAL_MUSIC_ID, getString(R.string.local_music))
+                MEDIA_ALBUMS_ID -> createFolderItem(MEDIA_ALBUMS_ID, getString(R.string.albums), folderType = MediaMetadata.FOLDER_TYPE_ALBUMS, isGrid = true)
                 "msg:login_required" -> createLoginPromptItem()
                 else -> {
                     if (mediaId.startsWith("msg:")) {
@@ -9672,6 +9727,9 @@ class PlaybackService : MediaLibraryService() {
                         }
                         songs.forEach { songCache[it.videoId] = it }
                         resolved.addAll(songs.map { it.toMediaItem() })
+                    }
+                    id == MEDIA_ALBUMS_ID -> {
+                        resolved.addAll(cachedAlbumCards().map(::shelfToGridPlaylistItem))
                     }
                     id == MEDIA_LOCAL_MUSIC_ID -> {
                         val local = LocalMediaRepository.getLocalMusic(this@PlaybackService)
@@ -9918,6 +9976,7 @@ class PlaybackService : MediaLibraryService() {
         const val FOREIGN_CACHE_KEEP_AHEAD = 3
         const val MEDIA_DOWNLOADS_ID = "downloads"
         const val MEDIA_LOCAL_MUSIC_ID = "local_music"
+        const val MEDIA_ALBUMS_ID = "albums"
         const val MAX_AUTO_PAGE_SIZE = 50
         const val MAX_AUTO_SEARCH_QUERY_CHARS = 200
         const val MAX_AUTO_SEARCH_CACHE_ENTRIES = 20

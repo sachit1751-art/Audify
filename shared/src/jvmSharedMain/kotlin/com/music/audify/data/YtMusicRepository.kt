@@ -1238,6 +1238,9 @@ object YtMusicRepository {
     /** Saved and own playlists; also what the "add to playlist" picker lists. */
     private const val LIBRARY_PLAYLISTS = "FEmusic_liked_playlists"
 
+    /** Saved albums in the listener's YouTube Music library. */
+    private const val LIBRARY_ALBUMS = "FEmusic_liked_albums"
+
     /**
      * What the playlists shelf is called in a [LibraryPage].
      *
@@ -1319,6 +1322,11 @@ object YtMusicRepository {
      */
     suspend fun libraryPlaylists(): Result<List<ShelfItem>> = call("libraryPlaylists") {
         InnertubeParser.parseLibraryItems(Innertube.browse(LIBRARY_PLAYLISTS))
+    }
+
+    /** All saved albums in the listener's library, including every continuation page. */
+    suspend fun libraryAlbums(): Result<List<ShelfItem>> = call("libraryAlbums") {
+        libraryItemsPaged(LIBRARY_ALBUMS)
     }
 
     /** Creates a playlist, optionally seeded with [videoIds]; returns its id. */
