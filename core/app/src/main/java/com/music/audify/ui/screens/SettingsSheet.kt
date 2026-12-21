@@ -100,6 +100,8 @@ import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.LocalOffer
 import androidx.compose.material.icons.rounded.MusicOff
 import androidx.compose.material.icons.rounded.MotionPhotosOff
+import androidx.compose.material.icons.rounded.Mic
+import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Extension
 import androidx.compose.material.icons.rounded.Draw
 import androidx.compose.material.icons.rounded.Person
@@ -321,6 +323,8 @@ fun SettingsScreen(
     onOpenSection: (SettingsCategory) -> Unit = {},
     /** Opens the dedicated grid of playlists hidden from Home. */
     onOpenHiddenPlaylists: () -> Unit = {},
+    /** Opens the dedicated list of tracks received through shared links. */
+    onOpenSharedWithMe: () -> Unit = {},
     /** Opens a choice with more options than its row can show, as a page. */
     onOpenChoice: (SettingsChoiceKind) -> Unit = {},
     /** Opens the dialog that orders and hides Home's rows. */
@@ -2916,7 +2920,13 @@ fun SettingsScreen(
 
         if (shows(SettingsCategory.ADVANCED)) SearchableSettingsGroup(search, header = stringResource(R.string.advanced_options)) {
             row("Shared with me", "shared", "links", "received", "opened") {
-                SharedWithMeSettingsSection(context)
+                val sharedCount = remember { SharedWithMeStore.getAll(context).size }
+                SettingsRow(
+                    icon = SfIcons.History,
+                    title = "Shared with me",
+                    subtitle = if (sharedCount == 0) "Received tracks" else "$sharedCount shared track${if (sharedCount == 1) "" else "s"}",
+                    onClick = onOpenSharedWithMe,
+                )
             }
             val hiddenHomePlaylists by AppSettings.hiddenHomePlaylists.collectAsStateWithLifecycle()
             row("Hidden playlists", "hidden", "restore", "home", "playlist") {
@@ -5069,43 +5079,49 @@ private fun ClassicSegmentedControl(
 }
 
 @Composable
-private fun SharedWithMeSettingsSection(context: Context) {
-    var expanded by remember { mutableStateOf(false) }
+fun SharedWithMeScreen(contentPadding: PaddingValues) {
+    val context = LocalContext.current
     var entries by remember { mutableStateOf(SharedWithMeStore.getAll(context)) }
-    SettingsRow(
-        icon = SfIcons.History,
-        title = "Shared with me",
-        subtitle = if (entries.isEmpty()) "Tracks opened from shared music links appear here" else "${entries.size} received track${if (entries.size == 1) "" else "s"}",
-        value = if (entries.isEmpty()) null else if (expanded) "Hide" else "View",
-        onClick = {
-            entries = SharedWithMeStore.getAll(context)
-            expanded = !expanded
-        },
-    )
-    if (expanded) {
-        if (entries.isEmpty()) {
-            Text(
-                "Nothing shared yet",
-                modifier = Modifier.fillMaxWidth().padding(start = 56.dp, end = 16.dp, bottom = 14.dp),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+    LaunchedEffect(Unit) { entries = SharedWithMeStore.getAll(context) }
+
+    if (entries.isEmpty()) {
+        Column(
+            modifier = Modifier.fillMaxSize().padding(contentPadding).padding(horizontal = 20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            Icon(SfIcons.History, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(38.dp))
+            Spacer(Modifier.height(12.dp))
+            Text("Nothing shared yet", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+        }
+        return
+    }
+
+    androidx.compose.foundation.lazy.LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(
+            start = 16.dp,
+            end = 16.dp,
+            top = contentPadding.calculateTopPadding() + 8.dp,
+            bottom = contentPadding.calculateBottomPadding() + 16.dp,
+        ),
+    ) {
+        items(entries.size) { index ->
+            val entry = entries[index]
+            SettingsRow(
+                icon = SfIcons.MusicNote,
+                title = entry.title.ifBlank { "Unknown track" },
+                subtitle = listOf(
+                    entry.artist,
+                    java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT)
+                        .format(java.util.Date(entry.openedAt)),
+                ).filter(String::isNotBlank).joinToString(" · "),
             )
-        } else {
-            Column(modifier = Modifier.fillMaxWidth().padding(start = 56.dp, end = 16.dp, bottom = 12.dp)) {
-                entries.forEach { entry ->
-                    Column(modifier = Modifier.fillMaxWidth().padding(vertical = 7.dp)) {
-                        Text(entry.title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(
-                            listOf(entry.artist, java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT).format(java.util.Date(entry.openedAt)))
-                                .filter(String::isNotBlank).joinToString(" · "),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                    if (entry != entries.last()) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
-                }
+            if (index != entries.lastIndex) {
+                HorizontalDivider(
+                    modifier = Modifier.padding(start = 44.dp, end = 8.dp),
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
+                )
             }
         }
     }
@@ -5116,6 +5132,7 @@ private fun SharedWithMeSettingsSection(context: Context) {
 private fun PermissionManagerSettingsSection(context: Context) {
     var expanded by rememberSaveable { mutableStateOf(false) }
     var refreshKey by remember { mutableIntStateOf(0) }
+    var showPermissionConfirmation by remember { mutableStateOf(false) }
 
     val requestedPermissions = remember {
         buildList {
@@ -5146,90 +5163,82 @@ private fun PermissionManagerSettingsSection(context: Context) {
     val installUnknownAppsAllowed = Build.VERSION.SDK_INT < 26 || context.packageManager.canRequestPackageInstalls()
 
     SettingsRow(
-        icon = SfIcons.Tune,
+        icon = SfIcons.Lock,
         title = "Permission Manager",
-        subtitle = "$grantedCount of ${permissionStates.size} runtime permissions granted · Review or request access",
+        subtitle = "$grantedCount/${permissionStates.size} permissions granted",
         value = if (expanded) "Hide" else "Manage",
         onClick = { expanded = !expanded; refreshKey++ },
     )
     if (expanded) {
-        Column(Modifier.fillMaxWidth().padding(start = 56.dp, end = 16.dp, bottom = 14.dp)) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 16.dp, end = 16.dp, bottom = 12.dp)
+                .clip(RoundedCornerShape(16.dp))
+                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.28f))
+                .padding(horizontal = 10.dp, vertical = 8.dp),
+        ) {
+            Text(
+                "APP PERMISSIONS",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = 4.dp, bottom = 4.dp),
+            )
             permissionStates.forEach { (label, _, granted) ->
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 5.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+                val permissionIcon = when {
+                    label.startsWith("Music and audio") -> SfIcons.MusicNote
+                    label.startsWith("Notifications") -> Icons.Rounded.Notifications
+                    label.startsWith("Microphone") -> Icons.Rounded.Mic
+                    label.startsWith("Nearby Bluetooth") -> SfIcons.Bluetooth
+                    else -> SfIcons.Lock
+                }
+                PermissionManagerStatusRow(
+                    icon = permissionIcon,
+                    title = label.substringBefore(" ·"),
+                    status = if (granted) "Allowed" else "Not granted",
+                    granted = granted,
+                    optional = label.contains("optional", ignoreCase = true) ||
+                        label.startsWith("Microphone") || label.startsWith("Nearby Bluetooth"),
+                )
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 4.dp),
+                horizontalArrangement = Arrangement.End,
+            ) {
+                TextButton(
+                    onClick = { showPermissionConfirmation = true },
+                    enabled = permissionStates.any { !it.third },
                 ) {
-                    Text(label, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-                    Text(
-                        if (granted) "Granted" else "Not granted",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = if (granted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                    Text(if (permissionStates.any { !it.third }) "Request permissions" else "All permissions allowed")
                 }
             }
-            Text(
-                "Microphone and Bluetooth access are optional features. Audify will still open and play music without them.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 6.dp, bottom = 8.dp),
-            )
-            TextButton(
-                onClick = {
-                    val missing = permissionStates.filterNot { it.third }.map { it.second }
-                    if (missing.isNotEmpty()) permissionLauncher.launch(missing.toTypedArray())
-                    else refreshKey++
-                },
-                enabled = permissionStates.any { !it.third },
-            ) { Text("Request missing permissions") }
 
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
+            Text(
+                "SPECIAL ACCESS",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = 4.dp, top = 10.dp, bottom = 4.dp),
+            )
             if (Build.VERSION.SDK_INT >= 26) {
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(Modifier.weight(1f)) {
-                        Text("Install unknown apps", style = MaterialTheme.typography.bodyMedium)
-                        Text(
-                            if (installUnknownAppsAllowed) "Allowed" else "Managed in Android settings",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    TextButton(onClick = {
+                PermissionManagerActionRow(
+                    icon = Icons.Rounded.Apps,
+                    title = "Install unknown apps",
+                    status = if (installUnknownAppsAllowed) "Allowed" else "Off",
+                    onClick = {
                         context.startActivity(
                             Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES).apply {
                                 data = Uri.fromParts("package", context.packageName, null)
                             },
                         )
-                    }) { Text(if (installUnknownAppsAllowed) "Open settings" else "Review") }
-                }
-            }
-            TextButton(onClick = {
-                context.startActivity(
-                    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-                        data = Uri.fromParts("package", context.packageName, null)
                     },
                 )
-            }) { Text("Open all app permission settings") }
-
-            HorizontalDivider(
-                modifier = Modifier.padding(top = 6.dp),
-                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
-            )
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(Modifier.weight(1f)) {
-                    Text("Picture-in-Picture", style = MaterialTheme.typography.bodyMedium)
-                    Text(
-                        "Supported by Audify · Controlled by Android system settings",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                TextButton(onClick = {
+            }
+            PermissionManagerActionRow(
+                icon = Icons.Rounded.SmartDisplay,
+                title = "Picture-in-Picture",
+                onClick = {
                     val pipSettings = Intent("android.settings.PICTURE_IN_PICTURE_SETTINGS").apply {
                         data = Uri.fromParts("package", context.packageName, null)
                     }
@@ -5240,21 +5249,12 @@ private fun PermissionManagerSettingsSection(context: Context) {
                             },
                         )
                     }
-                }) { Text("Open settings") }
-            }
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(Modifier.weight(1f)) {
-                    Text("Cross-platform music links", style = MaterialTheme.typography.bodyMedium)
-                    Text(
-                        "No Android permission required · Audify can receive supported shared links",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                TextButton(onClick = {
+                },
+            )
+            PermissionManagerActionRow(
+                icon = SfIcons.Extension,
+                title = "Supported music links",
+                onClick = {
                     val linkSettings = if (Build.VERSION.SDK_INT >= 31) {
                         Intent("android.settings.APP_OPEN_BY_DEFAULT_SETTINGS").apply {
                             data = Uri.fromParts("package", context.packageName, null)
@@ -5271,9 +5271,89 @@ private fun PermissionManagerSettingsSection(context: Context) {
                             },
                         )
                     }
-                }) { Text("Link settings") }
-            }
+                },
+                actionLabel = "Link settings",
+            )
+            TextButton(
+                onClick = {
+                    context.startActivity(
+                        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                            data = Uri.fromParts("package", context.packageName, null)
+                        },
+                    )
+                },
+                modifier = Modifier.align(Alignment.End),
+            ) { Text("More app settings") }
         }
+    }
+
+    if (showPermissionConfirmation) {
+        GlassConfirmDialog(
+            title = "Continue to permission request?",
+            message = "Android will ask for the permissions that are not allowed. Optional access can be declined.",
+            confirmLabel = "Continue",
+            dismissLabel = "Cancel",
+            onConfirm = {
+                showPermissionConfirmation = false
+                val missing = permissionStates.filterNot { it.third }.map { it.second }
+                if (missing.isNotEmpty()) permissionLauncher.launch(missing.toTypedArray())
+            },
+            onDismiss = { showPermissionConfirmation = false },
+        )
+    }
+}
+
+@Composable
+private fun PermissionManagerStatusRow(
+    icon: ImageVector,
+    title: String,
+    status: String,
+    granted: Boolean,
+    optional: Boolean,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth().heightIn(min = 42.dp).padding(horizontal = 4.dp, vertical = 3.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
+        Text(title, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, maxLines = 1)
+        if (optional) {
+            Text("Optional", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Surface(
+            shape = RoundedCornerShape(50),
+            color = if (granted) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
+        ) {
+            Text(
+                status,
+                modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
+                style = MaterialTheme.typography.labelSmall,
+                color = if (granted) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
+private fun PermissionManagerActionRow(
+    icon: ImageVector,
+    title: String,
+    onClick: () -> Unit,
+    status: String? = null,
+    actionLabel: String = "Open",
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 4.dp, vertical = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(19.dp))
+        Text(title, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, maxLines = 1)
+        if (status != null) {
+            Text(status, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        TextButton(onClick = onClick) { Text(actionLabel) }
     }
 }
 

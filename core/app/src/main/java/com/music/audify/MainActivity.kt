@@ -3316,7 +3316,8 @@ private fun AudifyApp(
                                     is AppDestination.Route -> entry.route == AppRoute.Settings ||
                                         entry.route is AppRoute.SettingsSection ||
                                         entry.route is AppRoute.SettingsChoice ||
-                                        entry.route == AppRoute.HiddenPlaylists
+                                        entry.route == AppRoute.HiddenPlaylists ||
+                                        entry.route == AppRoute.SharedWithMe
                                     else -> false
                                 }
                                 val settingsPageSwap = initial.isSettingsDestination() && target.isSettingsDestination()
@@ -3620,6 +3621,8 @@ private fun AudifyApp(
                                                 )
                                             },
                                         )
+                                    } else if (pageRoute == AppRoute.SharedWithMe) {
+                                        com.music.audify.ui.screens.SharedWithMeScreen(contentPadding = listPadding)
                                     } else if (pageRoute is AppRoute.SettingsChoice) {
                                     SettingsChoicePage(
                                         choice = pageRoute.choice,
@@ -3633,6 +3636,7 @@ private fun AudifyApp(
                                         section = (pageRoute as? AppRoute.SettingsSection)?.category,
                                         onOpenSection = { navigator.push(AppRoute.SettingsSection(it)) },
                                         onOpenHiddenPlaylists = { navigator.push(AppRoute.HiddenPlaylists) },
+                                        onOpenSharedWithMe = { navigator.push(AppRoute.SharedWithMe) },
                                         onOpenChoice = { navigator.push(AppRoute.SettingsChoice(it)) },
                                         windowWidth = windowWidth,
                                         signedIn = signedIn,
@@ -4455,6 +4459,7 @@ private fun AudifyApp(
                         is AppRoute.SettingsSection -> stringResource(route.category.title)
                         is AppRoute.SettingsChoice -> stringResource(route.choice.title)
                         AppRoute.HiddenPlaylists -> "Hidden playlists"
+                        AppRoute.SharedWithMe -> "Shared with me"
                         AppRoute.EqualizerPresets -> stringResource(R.string.equalizer_preset)
                         AppRoute.Replay -> stringResource(R.string.replay)
                         is AppRoute.Podcasts -> "Podcasts"
@@ -4482,6 +4487,7 @@ private fun AudifyApp(
                             is AppRoute.SettingsChoice ->
                                 com.music.audify.ui.screens.settingsChoiceBarTitle(route.choice)
                             AppRoute.HiddenPlaylists -> "Hidden playlists"
+                            AppRoute.SharedWithMe -> "Shared with me"
                             AppRoute.AccountScrobbling -> stringResource(R.string.bar_title_account)
                             AppRoute.Discord -> stringResource(R.string.discord)
                             AppRoute.Equalizer -> stringResource(R.string.equalizer)

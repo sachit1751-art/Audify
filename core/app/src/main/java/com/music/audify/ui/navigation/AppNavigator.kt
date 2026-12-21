@@ -55,6 +55,9 @@ sealed interface AppRoute {
     /** Grid of playlists hidden from the Home feed. */
     data object HiddenPlaylists : AppRoute
 
+    /** Local history of tracks received through shared music links. */
+    data object SharedWithMe : AppRoute
+
     /** The Equalizer's list of preset curves. */
     data object EqualizerPresets : AppRoute
 }
