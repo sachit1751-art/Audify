@@ -18,7 +18,7 @@ Your way.</h1>
 <p align="center">
   <a href="https://github.com/sachit1751-art/Audify/issues"><img src="https://img.shields.io/github/issues/sachit1751-art/Audify?label=open%20issues" alt="Open GitHub issues"></a>
   <a href="https://github.com/sachit1751-art/Audify/blob/main/LICENSE"><img src="https://img.shields.io/github/license/sachit1751-art/Audify" alt="GPL-3.0 license"></a>
-  <a href="https://github.com/sachit1751-art/Audify/releases"><img src="https://img.shields.io/badge/downloads-28.9k-green" alt="GitHub downloads"></a>
+  <a href="https://github.com/sachit1751-art/Audify/releases"><img src="https://img.shields.io/badge/downloads-29.9k-green" alt="GitHub downloads"></a>
   <a href="https://discord.gg/PUQ7BFryK"><img src="https://img.shields.io/badge/Discord-Join%20the%20community-5865F2?logo=discord&logoColor=white" alt="Join the Audify Discord community"></a>
 </p>
 
