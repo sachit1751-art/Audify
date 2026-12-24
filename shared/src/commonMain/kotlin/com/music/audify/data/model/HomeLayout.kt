@@ -108,7 +108,9 @@ data class HomeLayout(val slots: List<HomeSlot> = emptyList()) {
     fun <T> arrange(items: List<T>, dropHidden: Boolean = true, keyOf: (T) -> String): List<T> {
         if (!isCustom) return items
         val position = HashMap<String, Int>()
-        slots.forEachIndexed { index, slot -> position.putIfAbsent(slot.key, index) }
+        slots.forEachIndexed { index, slot ->
+            if (slot.key !in position) position[slot.key] = index
+        }
         val known = items.filter { keyOf(it) in position }.sortedWith(
             compareBy<T>({ !isPinned(keyOf(it)) }, { position.getValue(keyOf(it)) }),
         )

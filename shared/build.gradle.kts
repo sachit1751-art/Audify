@@ -25,6 +25,11 @@ kotlin {
         }
     }
 
+    // Apple targets compile the platform-neutral domain layer in commonMain.
+    // Android/JVM-only provider implementations remain in jvmSharedMain.
+    iosArm64()
+    iosSimulatorArm64()
+
     // Android and desktop are both JVM, but the default hierarchy gives them no source set in
     // common.
     applyDefaultHierarchyTemplate()

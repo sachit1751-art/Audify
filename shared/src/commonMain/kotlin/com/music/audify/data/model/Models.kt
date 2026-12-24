@@ -1,5 +1,7 @@
 package com.music.audify.data.model
 
+import kotlin.concurrent.Volatile
+
 /** Tier of an item in the playback queue. */
 enum class QueueTier {
     /** Explicitly queued by user ("Play Next", "Add to Queue", or preserved user queue). */

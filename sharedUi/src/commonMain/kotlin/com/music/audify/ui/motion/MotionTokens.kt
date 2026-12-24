@@ -6,7 +6,7 @@ import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 
-/** Shared motion values for the Android/JVM Compose surfaces. Keep replacements behavior-neutral. */
+/** Shared motion values for every Compose target. Keep replacements behavior-neutral. */
 object MotionTokens {
     const val CONTROL_STATE_MS = 160
     const val PRESS_FEEDBACK_MS = 105

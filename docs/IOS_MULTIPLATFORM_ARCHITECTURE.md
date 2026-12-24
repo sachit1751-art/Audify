@@ -60,7 +60,7 @@ The precise Xcode project layout and framework-export configuration must be prov
 | `:shared` | Portable product/domain logic. Grow `commonMain` deliberately; add Apple source sets for Apple implementations. |
 | `:sharedUi` | Shared Compose UI. Move only genuinely portable UI into `commonMain`; isolate platform-dependent rendering and interactions. |
 | `:app` / `core/app` | Existing Android application, Android playback/service integration, permissions, and device APIs. |
-| `platforms/ios` (planned) | iOS application host, Xcode project, Swift/Objective-C interop, Apple lifecycle, permissions, audio session, and system UI integration. |
+| `iosApp/` | Initial SwiftUI iOS application host, Xcode project, and Swift/Objective-C interop. Apple lifecycle, permissions, audio session, and system UI adapters are added as their capabilities are implemented. |
 | `core/native` | Existing native components. Evaluate each library for Apple toolchain support, ABI/build requirements, runtime suitability, and licensing before reuse. |
 | `desktop/` | Desktop product. It is not the iOS app and is not the source of the iOS UI architecture. |
 
@@ -99,7 +99,7 @@ CP2 must compare viable Apple playback approaches and record an audio-engine dec
 - Podcast playback, local files, downloads, and remote sources.
 - Audio focus/session lifecycle, route changes, and failure recovery.
 
-Candidate APIs and engines include AVFoundation, AVAudioEngine/Audio Units, and any existing portable native components that pass review. No candidate is approved merely because it can play one remote audio URL. The chosen implementation must be tested against the parity requirements.
+The CP2 architecture decision is recorded in [iOS playback engine decision](IOS_PLAYBACK_ENGINE_DECISION.md): use an AVFoundation-first hybrid, with AVPlayer/AVQueuePlayer for supported assets and AVAudioEngine/Audio Units for PCM processing and advanced transitions. This is an architecture direction, not evidence that the full provider/format matrix or feature parity has been proven.
 
 Do not claim bit-perfect output, a particular codec, spatial behavior, or a transition capability unless the iOS implementation can verify it. Hardware- and OS-dependent availability must be reported accurately, and any user-visible limitation requires approval.
 
@@ -236,12 +236,14 @@ The branch may be considered ready for merge only when all of the following are 
 
 ### CP2 — Multiplatform technical proof
 
-- Add the initial iOS targets and application host.
-- Prove that the shared Kotlin and Compose framework builds for iOS device and simulator.
-- Establish pinned macOS/Xcode CI.
-- Move a small, representative set of pure domain logic and a representative Compose UI component into Apple-compatible source sets.
-- Prove that Android still builds and tests.
-- Record the native playback-engine decision before beginning the full playback port.
+- Add the initial iOS device/simulator targets and a SwiftUI host that embeds the shared Compose controller.
+- Move the pure `QueueWindow` playback state machine and its regression suite from JVM-only source sets into `commonMain` / `commonTest`; make the existing shared server clock and model helpers genuinely multiplatform-safe.
+- Move the shared motion-token UI foundation into `commonMain` and render a small Compose proof screen from the iOS host.
+- Establish pinned macOS 26 / Xcode 26.4.1 CI, including device/simulator framework builds, simulator tests, and host-app build.
+- Run Android unit tests and build the Android debug app in a separate CI job.
+- Record the AVFoundation-first playback architecture direction before beginning the full playback port.
+
+**CP2 status:** implementation in progress on `platform/ios`. The Windows checkout can validate Gradle configuration and Android/JVM behavior; Apple compilation and simulator execution are delegated to the pinned macOS workflow.
 
 No application feature is considered ported by CP0.
 

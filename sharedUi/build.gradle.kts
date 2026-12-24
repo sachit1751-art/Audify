@@ -38,6 +38,19 @@ kotlin {
         }
     }
 
+    iosArm64 {
+        binaries.framework {
+            baseName = "SharedUi"
+            isStatic = true
+        }
+    }
+    iosSimulatorArm64 {
+        binaries.framework {
+            baseName = "SharedUi"
+            isStatic = true
+        }
+    }
+
     applyDefaultHierarchyTemplate()
 
     compilerOptions {
@@ -45,20 +58,16 @@ kotlin {
     }
 
     sourceSets {
-        // Both targets are JVMs, so the UI is written once against the JDK here
-        // rather than in commonMain.
         val jvmSharedMain = create("jvmSharedMain") {
             dependsOn(commonMain.get())
-            dependencies {
-                // The domain models and data APIs live in :shared's JVM-shared
-                // source set, not its common source set.
-                api(project(":shared"))
-            }
         }
         androidMain.get().dependsOn(jvmSharedMain)
         jvmMain.get().dependsOn(jvmSharedMain)
 
         commonMain.dependencies {
+            // Only the portable domain API is exposed to Apple targets. JVM provider
+            // implementations stay isolated in jvmSharedMain.
+            api(project(":shared"))
             api("org.jetbrains.compose.runtime:runtime:$cmp")
             api("org.jetbrains.compose.foundation:foundation:$cmp")
             api("org.jetbrains.compose.animation:animation:$cmp")

@@ -1,5 +1,8 @@
 package com.music.audify.data.listentogether
 
+import kotlin.concurrent.atomics.AtomicReference
+import kotlin.concurrent.atomics.ExperimentalAtomicApi
+import kotlin.time.TimeSource
 
 /**
  * This device's offset from the party server's clock.
@@ -33,62 +36,65 @@ package com.music.audify.data.listentogether
  * else's. `elapsedRealtime` is monotonic since boot and counts through deep
  * sleep, which is exactly the timeline a playhead should be measured against.
  */
+@OptIn(ExperimentalAtomicApi::class)
 class ServerClock(
     /**
      * This device's monotonic milliseconds. Injected because the right source differs per platform:
-     * Android wants `SystemClock.elapsedRealtime`, which counts through deep sleep, and a desktop
-     * has `System.nanoTime`. Both are monotonic, which is the whole requirement — see the note on
-     * the wall clock above.
+     * Android injects `SystemClock.elapsedRealtime`, which counts through deep sleep. The common
+     * default uses Kotlin's monotonic time source for platforms without a more suitable clock.
      */
-    private val localNowMs: () -> Long = { System.nanoTime() / 1_000_000L },
+    private val localNowMs: () -> Long = { MONOTONIC_ORIGIN.elapsedNow().inWholeMilliseconds },
 ) {
 
     private data class Sample(val offsetMs: Long, val roundTripMs: Long, val takenAtMs: Long)
 
-    private val samples = ArrayDeque<Sample>()
+    private data class Snapshot(
+        val samples: List<Sample> = emptyList(),
+        val offsetMs: Long? = null,
+        val roundTripMs: Long = 0,
+    )
 
-    @Volatile
-    var offsetMs: Long? = null
-        private set
+    private val snapshot = AtomicReference(Snapshot())
 
-    @Volatile
-    var roundTripMs: Long = 0
-        private set
+    val offsetMs: Long? get() = snapshot.load().offsetMs
+
+    val roundTripMs: Long get() = snapshot.load().roundTripMs
 
     /** True once at least one round trip has completed. */
     val synced: Boolean get() = offsetMs != null
 
-    @Synchronized
+    @OptIn(ExperimentalAtomicApi::class)
     fun record(sentAtLocalMs: Long, serverMs: Long, receivedAtLocalMs: Long) {
         val roundTrip = (receivedAtLocalMs - sentAtLocalMs).coerceAtLeast(0)
         val midpoint = sentAtLocalMs + roundTrip / 2
-        samples.addLast(Sample(serverMs - midpoint, roundTrip, receivedAtLocalMs))
-        while (samples.size > WINDOW) samples.removeFirst()
+        val sample = Sample(serverMs - midpoint, roundTrip, receivedAtLocalMs)
+        while (true) {
+            val previous = snapshot.load()
+            val samples = (previous.samples + sample).takeLast(WINDOW)
 
-        // Stale samples are dropped before choosing, or one lucky round trip
-        // early in a session would pin the offset for the whole of it — and
-        // clocks do drift, on a phone by milliseconds per minute.
-        val cutoff = receivedAtLocalMs - SAMPLE_TTL_MS
-        val usable = samples.filter { it.takenAtMs >= cutoff }.ifEmpty { samples.toList() }
-        val best = usable.minBy { it.roundTripMs }
-        offsetMs = best.offsetMs
-        roundTripMs = best.roundTripMs
+            // Stale samples are dropped before choosing, or one lucky round trip
+            // early in a session would pin the offset for the whole of it — and
+            // clocks do drift, on a phone by milliseconds per minute.
+            val cutoff = receivedAtLocalMs - SAMPLE_TTL_MS
+            val usable = samples.filter { it.takenAtMs >= cutoff }.ifEmpty { samples }
+            val best = usable.minBy { it.roundTripMs }
+            val next = Snapshot(samples, best.offsetMs, best.roundTripMs)
+            if (snapshot.compareAndSet(previous, next)) return
+        }
     }
 
     /** The server's clock, read from here. Null until the first pong lands. */
     fun serverNowMs(): Long? = offsetMs?.let { localNowMs() + it }
 
-    @Synchronized
     fun reset() {
-        samples.clear()
-        offsetMs = null
-        roundTripMs = 0
+        snapshot.store(Snapshot())
     }
 
     /** This device's monotonic reading, for stamping a ping on its way out. */
     fun nowMs(): Long = localNowMs()
 
     companion object {
+        private val MONOTONIC_ORIGIN = TimeSource.Monotonic.markNow()
         private const val WINDOW = 12
         private const val SAMPLE_TTL_MS = 120_000L
     }
