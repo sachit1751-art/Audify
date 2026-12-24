@@ -94,6 +94,7 @@ jobs:
           -project iosApp/iosApp.xcodeproj
           -scheme AudifyIOS
           -sdk iphonesimulator
+          -arch arm64
           -destination 'generic/platform=iOS Simulator'
           -derivedDataPath "$RUNNER_TEMP/AudifyDerivedData"
           CODE_SIGNING_ALLOWED=NO
