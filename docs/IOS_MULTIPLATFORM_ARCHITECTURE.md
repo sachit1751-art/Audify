@@ -186,7 +186,7 @@ This is the agreed project workflow. CP0 does not change repository-wide branch 
 
 ## 10. Feature-parity contract
 
-The Android feature inventory and the machine-readable feature registry planned for CP1 will be the source of truth for parity tracking.
+The [machine-readable Android/iOS feature registry](../ios-parity/features.yml) and its [workflow/validation guide](../ios-parity/README.md) are the source of truth for parity tracking. CP1 establishes stable feature IDs, Android evidence, Apple scope, parity states, and a pull-request impact check.
 
 Each feature must account for more than a screen existing. Its contract must include, where applicable:
 
@@ -230,9 +230,9 @@ The branch may be considered ready for merge only when all of the following are 
 
 ### CP1 — Feature registry
 
-- Convert the Android feature inventory into a machine-readable registry.
-- Assign stable IDs, ownership, platform requirements, and acceptance criteria.
-- Reconcile documentation against implementation and mark uncertain/provider-dependent behavior clearly.
+- Completed on `platform/ios`: `ios-parity/features.yml` contains 159 stable feature IDs across 15 categories, with Android evidence, platform scope, and parity state.
+- Added the registry guide, integrity validator, 10 regression tests, and a GitHub Actions check requiring feature IDs and an iOS action for product-code pull requests.
+- Recorded not-current roadmap items and separate Apple Watch/Apple TV targets without counting them as existing iPhone capabilities.
 
 ### CP2 — Multiplatform technical proof
 

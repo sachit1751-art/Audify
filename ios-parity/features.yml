@@ -1,0 +1,1692 @@
+registry_version: 1
+product: Audify
+purpose: Machine-readable Android-to-iOS parity contract for one Audify product with platform-specific implementations.
+created_at: '2026-12-24'
+primary_parity_target: Android phone application
+android_reference:
+  branch: main
+  commit: 2c0012a68e0660960fbea9011a0917d343e0f240
+  commit_date: '2026-12-22T06:06:11Z'
+  inventory_snapshot_commit: c415731c0e28d8b4138135058f41f84201f58324
+  reconciled_delta:
+  - commit: d8b08d154672fd619d1f8d0aea66fa7e747f1898
+    change: Android Auto saved-albums browsing.
+  - commit: 2c0012a68e0660960fbea9011a0917d343e0f240
+    change: README download-count badge only.
+  release_context: Published stable release v1.9.8; v1.9.8.1 was draft; v1.9.9 notes were unpublished. Registry follows approved main,
+    not only published releases.
+scope_rules:
+- Every current Android-phone capability is required on iOS. Internal implementation may differ; user-visible capability and behavior
+  must match.
+- Android TV and Wear OS are separate targets; not part of iPhone-app parity. Apple TV and Apple Watch require separate product-scope
+  decisions.
+- Android system integrations require the closest supported Apple equivalent. Unavailable OS surfaces require a documented, approved
+  exception.
+- Feature/update parity is not cloud synchronization of personal data between devices. Cloud data sync is not current and needs a separate
+  product decision.
+allowed_parity_statuses:
+- not_started
+- in_progress
+- parity_passed
+- blocked_platform
+- blocked_provider
+- android_changed_ios_update_required
+- not_in_scope_separate_target
+- not_current_android_feature
+acceptance_contract:
+- Implement the complete Android contract, entry points, supported operations and user-visible states.
+- Match defaults, options, persistence, ordering, state transitions, and recovery/error behavior wherever applicable.
+- Test portable rules on both targets and Apple-specific behavior on iOS; use a physical iPhone for device-dependent behavior.
+- No reduced capability, placeholder, or silent substitution. Record and obtain approval for platform/provider exceptions before parity
+  sign-off.
+sync_policy:
+- Every Android product change must identify affected feature IDs before it is merged.
+- Update the Android contract, source evidence, defaults, settings, provider limits and relevant tests when behavior changes.
+- If iOS needs follow-up, set parity_status to android_changed_ios_update_required and track the iOS task.
+- Do not set parity_passed without automated evidence, platform verification and physical-device validation where applicable.
+features:
+  CORE-001:
+    category: App foundation, onboarding, navigation and identity
+    title: First-run onboarding
+    contract: 'First-run onboarding: welcome/brand introduction, profile name, optional Google sign-in, music setup, completion state
+      and ability to replay onboarding. Preserve existing-user completion and preferences.'
+    android_maturity: source_backed
+    android_status: Code-backed; exact current flow/device presentation should be checked at parity freeze.
+    android_evidence: '`ui/onboarding/`, `MainActivity.kt`, `SettingsSheet.kt` (`Replay onboarding`), Plan 078.'
+    ios_scope: required
+    parity_status: not_started
+  CORE-002:
+    category: App foundation, onboarding, navigation and identity
+    title: Main phone navigation
+    contract: 'Main phone navigation: Home, Explore, Library and Settings; Search is reachable from Home; Listen Together can be exposed
+      as a configurable destination/tab/button.'
+    android_maturity: source_backed
+    android_status: Code-backed.
+    android_evidence: '`BottomTabRouting.kt`, `MainActivity.kt`, `ui/navigation/AppNavigator.kt`, `AppSettings`.'
+    ios_scope: required
+    parity_status: not_started
+  CORE-003:
+    category: App foundation, onboarding, navigation and identity
+    title: Route and back-stack behaviour
+    contract: 'Route and back-stack behaviour: search/detail pages, Settings subpages, downloads, history, Replay, recognition, Spotify,
+      Podcasts, Sources, Equalizer, Smart Playlists, Moods, Listen Together, Shared with me and hidden playlists.'
+    android_maturity: source_backed
+    android_status: Code-backed.
+    android_evidence: '`ui/navigation/AppNavigator.kt`.'
+    ios_scope: required
+    parity_status: not_started
+  CORE-004:
+    category: App foundation, onboarding, navigation and identity
+    title: Account/session management
+    contract: 'Account/session management: Google sign-in, YouTube Music session sign-in, Spotify authorization/session, profile display
+      name/photo override and account-scoped catalogue state.'
+    android_maturity: source_backed_external_dependency
+    android_status: Code-backed; provider login availability is external.
+    android_evidence: '`auth/AccountSessions.kt`, `AuthStore.kt`, `YtMusicLoginScreen.kt`, `SpotifyLoginScreen.kt`, `data/spotify/`.'
+    ios_scope: required_with_external_dependency_handling
+    parity_status: not_started
+  CORE-005:
+    category: App foundation, onboarding, navigation and identity
+    title: Search across supported catalogue entities, query history, request de-duplication/latest-request protection, clear retry/error/empty
+      states and opening the selected result
+    contract: Search across supported catalogue entities, query history, request de-duplication/latest-request protection, clear retry/error/empty
+      states and opening the selected result.
+    android_maturity: source_backed
+    android_status: Code-backed.
+    android_evidence: '`MainViewModel.kt`, `SearchScreen.kt`, `SearchPipelineState.kt`, `SearchFailureClassifier.kt`, `SearchHistory.kt`.'
+    ios_scope: required
+    parity_status: not_started
+  CORE-006:
+    category: App foundation, onboarding, navigation and identity
+    title: Music detail navigation for track/song, artist, album, playlist and related shelves; preserve return-stack identity and duplicate
+      queue/track identity
+    contract: Music detail navigation for track/song, artist, album, playlist and related shelves; preserve return-stack identity and
+      duplicate queue/track identity.
+    android_maturity: source_backed
+    android_status: Code-backed.
+    android_evidence: '`MainViewModel.kt`, `ui/navigation/AppNavigator.kt`, shared `screens/`, player/queue models.'
+    ios_scope: required
+    parity_status: not_started
+  CORE-007:
+    category: App foundation, onboarding, navigation and identity
+    title: External links and deep links
+    contract: 'External links and deep links: supported incoming music links, party invite links, track/player links and opening/copying
+      confirmed destinations.'
+    android_maturity: source_backed_external_dependency
+    android_status: Core link handling is code-backed; provider coverage is version-dependent.
+    android_evidence: '`MusicLink.kt`, `SongLinkResolver.kt`, `JamInviteLink.kt`, `SharedWithMeStore.kt`, 1.9.8.1/1.9.9 notes.'
+    ios_scope: required_with_external_dependency_handling
+    parity_status: not_started
+  CORE-008:
+    category: App foundation, onboarding, navigation and identity
+    title: In-app app-update checks, release information/download state and optional pre-release/beta update preferences
+    contract: In-app app-update checks, release information/download state and optional pre-release/beta update preferences.
+    android_maturity: source_backed_external_dependency
+    android_status: Code-backed; actual update channel and release state are external.
+    android_evidence: '`AppUpdateChecker.kt`, `AppUpdateScheduler.kt`, `SoftwareUpdateSettingsContent.kt`.'
+    ios_scope: required_with_external_dependency_handling
+    parity_status: not_started
+  CORE-009:
+    category: App foundation, onboarding, navigation and identity
+    title: App language selection and localized UI strings
+    contract: App language selection and localized UI strings.
+    android_maturity: source_backed
+    android_status: Code-backed.
+    android_evidence: '`AppLanguageDialog.kt`, shared Compose resources and Android string resources.'
+    ios_scope: required
+    parity_status: not_started
+  CORE-010:
+    category: App foundation, onboarding, navigation and identity
+    title: App identity surfaces
+    contract: 'App identity surfaces: launcher icon selection, app branding, profile and About/support/report/request-feature routes.'
+    android_maturity: source_backed
+    android_status: Code-backed in source; test every icon/theme variant.
+    android_evidence: '`AppIcon.kt`, `SettingsSheet.kt`, `AboutSettingsContent`, feedback screens.'
+    ios_scope: required
+    parity_status: not_started
+  DISC-001:
+    category: Home, Explore and music discovery
+    title: Home feed with music shelves/cards and progressive loading so completed sections can appear without waiting for every provider
+      section
+    contract: Home feed with music shelves/cards and progressive loading so completed sections can appear without waiting for every
+      provider section.
+    android_maturity: source_backed_external_dependency
+    android_status: Documented baseline; provider response time remains external.
+    android_evidence: '`HomeScreen.kt`, `HomeFeedRecommendations.kt`, `FeedRefresh.kt`, `PlaybackService.kt`.'
+    ios_scope: required_with_external_dependency_handling
+    parity_status: not_started
+  DISC-002:
+    category: Home, Explore and music discovery
+    title: Quick Picks / shuffle-style discovery and fallback behaviour when the preferred feed is unavailable
+    contract: Quick Picks / shuffle-style discovery and fallback behaviour when the preferred feed is unavailable.
+    android_maturity: source_backed
+    android_status: Code-backed in current source/release notes.
+    android_evidence: '`QuickPickStackShelf.kt`, `QuickPicksFallback.kt`, `PlaybackService.kt`.'
+    ios_scope: required
+    parity_status: not_started
+  DISC-003:
+    category: Home, Explore and music discovery
+    title: Explore screen and catalogue browsing for songs, albums, artists and playlists
+    contract: Explore screen and catalogue browsing for songs, albums, artists and playlists.
+    android_maturity: documented_source_backed
+    android_status: Documented baseline/code-backed.
+    android_evidence: '`ExploreScreen.kt`, `MainViewModel.kt`, `Innertube` repository.'
+    ios_scope: required
+    parity_status: not_started
+  DISC-004:
+    category: Home, Explore and music discovery
+    title: Mood and activity discovery, including mood grid and opening a mood shelf
+    contract: Mood and activity discovery, including mood grid and opening a mood shelf.
+    android_maturity: source_backed
+    android_status: Code-backed.
+    android_evidence: '`Moods` route, `MoodGenre`, `HomeScreen.kt`, `ExploreScreen.kt`.'
+    ios_scope: required
+    parity_status: not_started
+  DISC-005:
+    category: Home, Explore and music discovery
+    title: Time-aware discovery shelf informed by on-device listening-hour patterns
+    contract: Time-aware discovery shelf informed by on-device listening-hour patterns.
+    android_maturity: documented_source_backed
+    android_status: Documented baseline/code-backed; local signal behaviour must be retained.
+    android_evidence: '`TimeAwareDiscovery.kt`, `selectTimeAwareHourBlock`, `selectTimeAwareDiscoveryShelf`.'
+    ios_scope: required
+    parity_status: not_started
+  DISC-006:
+    category: Home, Explore and music discovery
+    title: Recently played/recents and other Home feed shelves, with hide/show preferences and preserved feed state
+    contract: Recently played/recents and other Home feed shelves, with hide/show preferences and preserved feed state.
+    android_maturity: documented_source_backed
+    android_status: Documented baseline/code-backed.
+    android_evidence: '`HomeScreen.kt`, `PlaybackService.kt`, `AppSettings`.'
+    ios_scope: required
+    parity_status: not_started
+  DISC-007:
+    category: Home, Explore and music discovery
+    title: Top Picks / recommendations and listening-context ranking such as Speed Dial
+    contract: Top Picks / recommendations and listening-context ranking such as Speed Dial.
+    android_maturity: source_backed
+    android_status: Code-backed; ranking is not a promise of identical results across accounts/devices.
+    android_evidence: '`TopPicksShelf.kt`, `TopPicks.kt`, `SpeedDialRanking.kt`.'
+    ios_scope: required
+    parity_status: not_started
+  DISC-008:
+    category: Home, Explore and music discovery
+    title: Album/artist/playlist detail shelves, “Show all” pages, artist credits, related content and artwork transitions
+    contract: Album/artist/playlist detail shelves, “Show all” pages, artist credits, related content and artwork transitions.
+    android_maturity: source_backed
+    android_status: Code-backed.
+    android_evidence: '`DetailScreen.kt`, `ArtistCredits.kt`, `LibraryShowAll` / `ArtistShelf` routes.'
+    ios_scope: required
+    parity_status: not_started
+  DISC-009:
+    category: Home, Explore and music discovery
+    title: Spotify Home/catalogue surfaces and Spotify-specific catalogue cards when a Spotify session is active
+    contract: Spotify Home/catalogue surfaces and Spotify-specific catalogue cards when a Spotify session is active.
+    android_maturity: source_backed_external_dependency
+    android_status: Documented baseline; API/session dependent.
+    android_evidence: '`SpotifyHomeFeed.kt`, `SpotifyHomeSource.kt`, `SpotifyBrowseCards.kt`, `SpotifyPages.kt`.'
+    ios_scope: required_with_external_dependency_handling
+    parity_status: not_started
+  DISC-010:
+    category: Home, Explore and music discovery
+    title: Spotify account playlists surfaced in Library when Spotify is selected, with Spotify catalogue/library browsing
+    contract: Spotify account playlists surfaced in Library when Spotify is selected, with Spotify catalogue/library browsing.
+    android_maturity: source_backed_external_dependency
+    android_status: Documented baseline; API/session dependent.
+    android_evidence: '`SpotifyLibrary.kt`, `SpotifyLibraryScreen.kt`, `SpotifyLoginScreen.kt`.'
+    ios_scope: required_with_external_dependency_handling
+    parity_status: not_started
+  DISC-011:
+    category: Home, Explore and music discovery
+    title: Spotify Canvas and other supported animated artwork/Canvas sources, including cache, cellular-use preference, auto-hide and
+      prioritization controls
+    contract: Spotify Canvas and other supported animated artwork/Canvas sources, including cache, cellular-use preference, auto-hide
+      and prioritization controls.
+    android_maturity: source_backed_external_dependency
+    android_status: Code-backed; source/catalogue matches are external.
+    android_evidence: '`data/canvas/`, `CanvasArtworkPlayer.kt`, `AnimatedCanvas` settings.'
+    ios_scope: required_with_external_dependency_handling
+    parity_status: not_started
+  DISC-012:
+    category: Home, Explore and music discovery
+    title: Artist signatures/artist artwork enhancements and configurable signature API endpoint
+    contract: Artist signatures/artist artwork enhancements and configurable signature API endpoint.
+    android_maturity: source_backed_external_dependency
+    android_status: Code-backed; endpoint/content availability is external.
+    android_evidence: '`ArtistSignatures.kt`, `AppleArtistArt.kt`, Settings artist-signature controls.'
+    ios_scope: required_with_external_dependency_handling
+    parity_status: not_started
+  DISC-013:
+    category: Home, Explore and music discovery
+    title: Content filtering and feed personalization
+    contract: 'Content filtering and feed personalization: hide explicit items, hide selected Home sections, choose Home/Library layouts,
+      and tune video/music presentation.'
+    android_maturity: source_backed
+    android_status: Code-backed.
+    android_evidence: '`AppSettings.kt`, `SettingsSheet.kt`, `HomeScreen.kt`, `LibraryScreen.kt`.'
+    ios_scope: required
+    parity_status: not_started
+  DISC-014:
+    category: Home, Explore and music discovery
+    title: Quick Picks, Home mood/time-aware shelves, hidden playlists and feed layout must keep their ordering, refresh and persistence
+      semantics
+    contract: Quick Picks, Home mood/time-aware shelves, hidden playlists and feed layout must keep their ordering, refresh and persistence
+      semantics.
+    android_maturity: source_backed
+    android_status: Code-backed, but exact defaults need parity snapshot tests.
+    android_evidence: '`HomeScreen.kt`, `HomeLayout.kt`, `HiddenPlaylistsScreen`, `AppSettings`.'
+    ios_scope: required
+    parity_status: not_started
+  SRC-001:
+    category: Catalogue sources, local library and remote libraries
+    title: YouTube Music as the primary full-catalogue source
+    contract: 'YouTube Music as the primary full-catalogue source: search, browse, stream resolution, radio/related-track behaviour
+      and source identity.'
+    android_maturity: source_backed_external_dependency
+    android_status: Documented baseline/code-backed; dependent on upstream service behaviour.
+    android_evidence: '`YouTubeSource.kt`, `YtMusicRepository.kt`, `Innertube.kt`, `StreamResolver.kt`.'
+    ios_scope: required_with_external_dependency_handling
+    parity_status: not_started
+  SRC-002:
+    category: Catalogue sources, local library and remote libraries
+    title: User-configured Addon servers
+    contract: 'User-configured Addon servers: add/edit/remove, enable/disable, health probe, order/reorder, search/stream responses
+      and declared format/quality capabilities.'
+    android_maturity: source_backed_external_dependency
+    android_status: Code-backed; endpoint/operator reliability is external.
+    android_evidence: '`AddonSource.kt`, `AddonClient.kt`, `AddonModels.kt`, `SourceRegistry.kt`, `SourcesScreen.kt`.'
+    ios_scope: required_with_external_dependency_handling
+    parity_status: not_started
+  SRC-003:
+    category: Catalogue sources, local library and remote libraries
+    title: Monochrome optional FLAC/lossless source with its normal verification/challenge flow and opt-in state. Do not bypass verification
+    contract: Monochrome optional FLAC/lossless source with its normal verification/challenge flow and opt-in state. Do not bypass verification.
+    android_maturity: documented_source_backed
+    android_status: Documented baseline/code-backed; upstream challenge may change.
+    android_evidence: '`MonochromeSource.kt`, `MonochromeCheckActivity.kt`, `SourceKind.kt`, release 1.9.8 notes.'
+    ios_scope: required
+    parity_status: not_started
+  SRC-004:
+    category: Catalogue sources, local library and remote libraries
+    title: Optional JioSaavn source, with its documented quality ceiling and matching caveat
+    contract: Optional JioSaavn source, with its documented quality ceiling and matching caveat.
+    android_maturity: source_backed_external_dependency
+    android_status: Code-backed; external catalogue and matching quality vary.
+    android_evidence: '`JioSaavnSource.kt`, `JioSaavnService.kt`, `SourceKind.kt`.'
+    ios_scope: required_with_external_dependency_handling
+    parity_status: not_started
+  SRC-005:
+    category: Catalogue sources, local library and remote libraries
+    title: Legacy module/custom-module configurations retained only for compatibility where applicable. Do not treat Tidal/Qobuz/Apple
+      Music module examples as guaranteed built-in providers
+    contract: Legacy module/custom-module configurations retained only for compatibility where applicable. Do not treat Tidal/Qobuz/Apple
+      Music module examples as guaranteed built-in providers.
+    android_maturity: partial_or_verification_pending
+    android_status: Legacy/partial. Current add-source flow is centered on Addon servers.
+    android_evidence: '`SourceKind.kt`, `ModuleSource.kt`, `SourceRegistry.kt`.'
+    ios_scope: current_subset_then_follow_android_completion
+    parity_status: not_started
+    precondition: Preserve the legacy compatibility boundary; do not claim Tidal/Qobuz/Apple Music built-in streaming from legacy module
+      descriptions.
+  SRC-006:
+    category: Catalogue sources, local library and remote libraries
+    title: Local audio library browsing and playback; folder selection/scoped folder access; audio-file discovery, local artwork/metadata
+      and local playback state
+    contract: Local audio library browsing and playback; folder selection/scoped folder access; audio-file discovery, local artwork/metadata
+      and local playback state.
+    android_maturity: documented_source_backed
+    android_status: Documented baseline/code-backed.
+    android_evidence: '`LocalMediaRepository.kt`, `LocalLibraryState.kt`, `LocalFolder.kt`, `LocalArtFetcher.kt`.'
+    ios_scope: required
+    parity_status: not_started
+  SRC-007:
+    category: Catalogue sources, local library and remote libraries
+    title: Local library organisation
+    contract: 'Local library organisation: sort order, list/grid presentation, local groups, non-music filtering and library navigation.'
+    android_maturity: source_backed
+    android_status: Code-backed.
+    android_evidence: '`LocalGroups.kt`, `LocalLibraryStore.kt`, `AppSettings.kt`, `LibraryScreen.kt`.'
+    ios_scope: required
+    parity_status: not_started
+  SRC-008:
+    category: Catalogue sources, local library and remote libraries
+    title: SMB remote library connection and browsing, credentials/configuration, remote media/artwork and playback data source
+    contract: SMB remote library connection and browsing, credentials/configuration, remote media/artwork and playback data source.
+    android_maturity: source_backed_external_dependency
+    android_status: Code-backed; network/server compatibility dependent.
+    android_evidence: '`SmbClient.kt`, `SmbConfig.kt`, `SmbRepository.kt`, `SmbDataSource.kt`.'
+    ios_scope: required_with_external_dependency_handling
+    parity_status: not_started
+  SRC-009:
+    category: Catalogue sources, local library and remote libraries
+    title: WebDAV remote library access, credentials/configuration, browsing and supported upload flows
+    contract: WebDAV remote library access, credentials/configuration, browsing and supported upload flows.
+    android_maturity: source_backed
+    android_status: Code-backed; server compatibility and upload behaviour require device/provider validation.
+    android_evidence: '`WebDavClient.kt`, `WebDavRepository.kt`, `WebDavUploads.kt`, `WebDavUploadNotifications.kt`.'
+    ios_scope: required
+    parity_status: not_started
+  SRC-010:
+    category: Catalogue sources, local library and remote libraries
+    title: Source selector, source-health/probing, per-source playback/download policies, exact source selection and fallback/quality-upgrade
+      handling
+    contract: Source selector, source-health/probing, per-source playback/download policies, exact source selection and fallback/quality-upgrade
+      handling.
+    android_maturity: source_backed
+    android_status: Code-backed; the selected recording must not be silently changed.
+    android_evidence: '`SourceRegistry.kt`, `SourceResolver.kt`, `StreamSourceHealth`, `PlaybackFallback.kt`, `QualityUpgrade.kt`.'
+    ios_scope: required
+    parity_status: not_started
+  SRC-011:
+    category: Catalogue sources, local library and remote libraries
+    title: Spotify is an account/catalogue integration, not one of the fixed native stream-source kinds in `SourceKind`. Do not assume
+      Spotify Connect/stream playback or Spotify history reporting without separate evidence
+    contract: Spotify is an account/catalogue integration, not one of the fixed native stream-source kinds in `SourceKind`. Do not assume
+      Spotify Connect/stream playback or Spotify history reporting without separate evidence.
+    android_maturity: boundary_requires_confirmation
+    android_status: Important boundary. Spotify features are account/API-dependent.
+    android_evidence: '`SpotifyHomeSource.kt`, `SpotifyLibrary.kt`, `SourceKind.kt`, `docs/features/spotify-play-reporting.md`.'
+    ios_scope: preserve_product_boundary
+    parity_status: not_started
+    precondition: Spotify is an account/catalogue integration, not a confirmed native streaming source or play-reporting path.
+  SRC-012:
+    category: Catalogue sources, local library and remote libraries
+    title: Other service names appearing in Canvas, link matching or legacy module descriptions (Apple Music, Tidal, Qobuz, Deezer,
+      Amazon Music, SoundCloud, etc.) must be classified by actual function
+    contract: 'Other service names appearing in Canvas, link matching or legacy module descriptions (Apple Music, Tidal, Qobuz, Deezer,
+      Amazon Music, SoundCloud, etc.) must be classified by actual function: Canvas, external link destination, or user Addon—not assumed
+      native playback sources.'
+    android_maturity: partial_or_verification_pending
+    android_status: Boundary/verification required.
+    android_evidence: '`data/canvas/`, `SongLinkResolver.kt`, `SourceKind.kt`.'
+    ios_scope: current_subset_then_follow_android_completion
+    parity_status: not_started
+    precondition: Classify each service by actual function (Canvas, link destination, legacy module or user Addon); do not assume native
+      playback.
+  LIB-001:
+    category: Playlists, library management and offline listening
+    title: Create, edit, rename, reorder and manage supported playlists; add/remove tracks and preserve ordering/repeated occurrences
+    contract: Create, edit, rename, reorder and manage supported playlists; add/remove tracks and preserve ordering/repeated occurrences.
+    android_maturity: documented_source_backed
+    android_status: Documented baseline/code-backed.
+    android_evidence: '`PlaylistCreation.kt`, playlist repository/data files, `ReorderPlaylistPage.kt`.'
+    ios_scope: required
+    parity_status: not_started
+  LIB-002:
+    category: Playlists, library management and offline listening
+    title: Liked/saved tracks and Spotify account playlist/library surfaces where the active provider supports them
+    contract: Liked/saved tracks and Spotify account playlist/library surfaces where the active provider supports them.
+    android_maturity: documented_source_backed
+    android_status: Documented baseline for supported library surfaces; cross-provider write/sync must be separately verified.
+    android_evidence: '`SpotifyLibrary.kt`, `LocalPlaylistStore.kt`, playback like state.'
+    ios_scope: required
+    parity_status: not_started
+  LIB-003:
+    category: Playlists, library management and offline listening
+    title: Smart Playlists with rule-based generation, presets, automatic refresh, local persistence and optional YouTube Music sync
+    contract: Smart Playlists with rule-based generation, presets, automatic refresh, local persistence and optional YouTube Music sync.
+    android_maturity: source_backed
+    android_status: Marked implemented in v1.9.0; current code is present.
+    android_evidence: '`SmartPlaylistEngine.kt`, `SmartPlaylistRepository.kt`, `SmartPlaylistPresets.kt`, `SmartPlaylistRefreshWorker.kt`,
+      `SmartPlaylistsScreen.kt`.'
+    ios_scope: required
+    parity_status: not_started
+  LIB-004:
+    category: Playlists, library management and offline listening
+    title: Offline downloads with per-track metadata, storage budget, quality selection, progress/session/failure handling and file
+      tagging
+    contract: Offline downloads with per-track metadata, storage budget, quality selection, progress/session/failure handling and file
+      tagging.
+    android_maturity: documented_source_backed
+    android_status: Documented baseline/code-backed.
+    android_evidence: '`DownloadService.kt`, `Downloads.kt`, `DownloadStore.kt`, `StorageBudget.kt`, `MediaTagger.kt`.'
+    ios_scope: required
+    parity_status: not_started
+  LIB-005:
+    category: Playlists, library management and offline listening
+    title: Download quality selection, Wi-Fi-only policy, export-compatible downloads, download-folder selection and default-folder
+      handling
+    contract: Download quality selection, Wi-Fi-only policy, export-compatible downloads, download-folder selection and default-folder
+      handling.
+    android_maturity: source_backed
+    android_status: Code-backed.
+    android_evidence: '`SettingsSheet.kt` Downloads category, `AppSettings.kt`, `DownloadService.kt`.'
+    ios_scope: required
+    parity_status: not_started
+  LIB-006:
+    category: Playlists, library management and offline listening
+    title: Auto-download liked songs and sync downloaded playlists/smart playlists where configured
+    contract: Auto-download liked songs and sync downloaded playlists/smart playlists where configured.
+    android_maturity: source_backed
+    android_status: Code-backed settings/worker paths; end-to-end account/provider results need validation.
+    android_evidence: '`AppSettings.kt`, `PlaylistSync.kt`, `SmartPlaylistRefreshWorker.kt`.'
+    ios_scope: required
+    parity_status: not_started
+  LIB-007:
+    category: Playlists, library management and offline listening
+    title: Offline playlist state and playback from downloaded/local content
+    contract: Offline playlist state and playback from downloaded/local content.
+    android_maturity: source_backed
+    android_status: Code-backed.
+    android_evidence: '`OfflinePlaylists.kt`, `Downloads.kt`, `PlaybackService.kt`.'
+    ios_scope: required
+    parity_status: not_started
+  LIB-008:
+    category: Playlists, library management and offline listening
+    title: Import playlists from Spotify CSV/TSV exports and the newer format-neutral pipeline for M3U/M3U8 and versioned Audify JSON.
+      Preserve order/duplicates; preview ambiguous/unmatched rows; require explicit commit/merge
+    contract: Import playlists from Spotify CSV/TSV exports and the newer format-neutral pipeline for M3U/M3U8 and versioned Audify
+      JSON. Preserve order/duplicates; preview ambiguous/unmatched rows; require explicit commit/merge.
+    android_maturity: partial_or_verification_pending
+    android_status: '**Partial / in progress.** Plan 03 says parser, matcher, preview/review and rollback are implemented and JVM/app
+      tests pass; Android SAF/document-provider and end-to-end device verification remain outstanding.'
+    android_evidence: '`SpotifyPlaylistFileParser.kt`, `PlaylistFileImporter.kt`, `PlaylistImportMatcher.kt`, `SpotifyImportAlert.kt`,
+      `docs/PLAYLIST_IMPORT_FORMAT.md`, Plan 03.'
+    ios_scope: current_subset_then_follow_android_completion
+    parity_status: not_started
+    precondition: Android CSV/TSV import is in the current baseline; M3U/M3U8 and Audify JSON support remains in progress until SAF
+      and end-to-end device validation completes.
+  LIB-009:
+    category: Playlists, library management and offline listening
+    title: Export statistics CSV and supported app/library data. CSV statistics are monthly per-track aggregates, not a complete event-by-event
+      listening log
+    contract: Export statistics CSV and supported app/library data. CSV statistics are monthly per-track aggregates, not a complete
+      event-by-event listening log.
+    android_maturity: partial_or_verification_pending
+    android_status: Partial by design; avoid promising full listening-history export.
+    android_evidence: '`ListeningSummaryCsv.kt`, Settings Backup/Export, `docs/PRODUCT.md`.'
+    ios_scope: current_subset_then_follow_android_completion
+    parity_status: not_started
+  LIB-010:
+    category: Playlists, library management and offline listening
+    title: Hidden playlists and restore/unhide flow for playlists hidden from Home
+    contract: Hidden playlists and restore/unhide flow for playlists hidden from Home.
+    android_maturity: source_backed
+    android_status: Code-backed.
+    android_evidence: '`HiddenPlaylistsScreen.kt`, `HiddenPlaylists` route, `AppSettings`.'
+    ios_scope: required
+    parity_status: not_started
+  LIB-011:
+    category: Playlists, library management and offline listening
+    title: Download/cache cleanup, configurable storage ceilings, automatic cache cleanup and cache-folder visibility
+    contract: Download/cache cleanup, configurable storage ceilings, automatic cache cleanup and cache-folder visibility.
+    android_maturity: source_backed
+    android_status: Code-backed.
+    android_evidence: '`CacheCleanupScheduler.kt`, `CacheExpiryPolicy.kt`, `AudioCache.kt`, Settings Storage category.'
+    ios_scope: required
+    parity_status: not_started
+  LIB-012:
+    category: Playlists, library management and offline listening
+    title: Playlist backup/import/export and local backup/restore
+    contract: Playlist backup/import/export and local backup/restore.
+    android_maturity: source_backed
+    android_status: Export/import controls and `AutomaticBackup` code exist, but the product brief and Plan 081 do not certify a complete
+      scheduled backup with verified restore.
+    android_evidence: '**Partial / audit exact contract before parity claim.** `Backup.kt`, `AutomaticBackup.kt`, `SettingsSheet.kt`,
+      Plan 081.'
+    ios_scope: required
+    parity_status: not_started
+    precondition: Port only verified backup/export/import behavior. Scheduled verified backup/restore remains unconfirmed.
+  PLAY-001:
+    category: Playback engine, queue and listening behaviour
+    title: Background audio playback with a persistent playback service/session, notification/system controls, lifecycle/interruption
+      handling and playback restoration
+    contract: Background audio playback with a persistent playback service/session, notification/system controls, lifecycle/interruption
+      handling and playback restoration.
+    android_maturity: documented_source_backed
+    android_status: Documented baseline/code-backed.
+    android_evidence: '`PlaybackService.kt`, `PlayerConnection.kt`, Media3 session implementation.'
+    ios_scope: required
+    parity_status: not_started
+  PLAY-002:
+    category: Playback engine, queue and listening behaviour
+    title: Play/pause, previous/next, seek, like/favourite, queue actions and supported external transport controls
+    contract: Play/pause, previous/next, seek, like/favourite, queue actions and supported external transport controls.
+    android_maturity: source_backed
+    android_status: Code-backed.
+    android_evidence: '`PlaybackService.kt`, `PlayerControls.kt`, `MediaWidgetActions.kt`.'
+    ios_scope: required
+    parity_status: not_started
+  PLAY-003:
+    category: Playback engine, queue and listening behaviour
+    title: Queue view, add/remove, reorder, shuffle, repeat, queue identity for duplicate tracks, skip-history markers and “Earlier”
+      boundary
+    contract: Queue view, add/remove, reorder, shuffle, repeat, queue identity for duplicate tracks, skip-history markers and “Earlier”
+      boundary.
+    android_maturity: source_backed
+    android_status: Code-backed; Plan 071 tracks further queue identity/interaction work.
+    android_evidence: '`QueueCoordinator.kt`, `QueueHistory.kt`, `QueueShuffle.kt`, `BoundedQueueEdits.kt`, `PlayerQueue.kt`.'
+    ios_scope: required
+    parity_status: not_started
+  PLAY-004:
+    category: Playback engine, queue and listening behaviour
+    title: Queue snapshot persistence and restoration after app/process recreation; bounded queue/context continuation where used
+    contract: Queue snapshot persistence and restoration after app/process recreation; bounded queue/context continuation where used.
+    android_maturity: source_backed
+    android_status: Code-backed.
+    android_evidence: '`BoundedContextPersistence.kt`, `BoundedQueuePlanner.kt`, `PlaybackService.kt`, `QueueTimeline.kt`.'
+    ios_scope: required
+    parity_status: not_started
+  PLAY-005:
+    category: Playback engine, queue and listening behaviour
+    title: Autoplay/continuous suggestions when the queue is empty or eligible; distinguish this from the separate proposed Smart Music
+      Radio feature
+    contract: Autoplay/continuous suggestions when the queue is empty or eligible; distinguish this from the separate proposed Smart
+      Music Radio feature.
+    android_maturity: source_backed
+    android_status: Current autoplay code-backed; Smart Music Radio is still a proposal.
+    android_evidence: '`Autoplay.kt`, `PlaybackService.kt`, Plan 079.'
+    ios_scope: required
+    parity_status: not_started
+  PLAY-006:
+    category: Playback engine, queue and listening behaviour
+    title: Gapless playback
+    contract: Gapless playback.
+    android_maturity: documented_source_backed
+    android_status: Documented baseline; gapless transitions need audio-device testing.
+    android_evidence: '`PlaybackService.kt`, Media3 player/deck handling.'
+    ios_scope: required
+    parity_status: not_started
+  PLAY-007:
+    category: Playback engine, queue and listening behaviour
+    title: Configurable crossfade duration, crossfade-on-skip, smart fade and transition DSP
+    contract: Configurable crossfade duration, crossfade-on-skip, smart fade and transition DSP.
+    android_maturity: source_backed_external_dependency
+    android_status: Documented baseline/code-backed; audible quality is device/audio-route dependent.
+    android_evidence: '`CrossfadeController.kt`, `TransitionFilterProcessor.kt`, `PlaybackService.kt`.'
+    ios_scope: required_with_external_dependency_handling
+    parity_status: not_started
+  PLAY-008:
+    category: Playback engine, queue and listening behaviour
+    title: Automix (Beta)
+    contract: 'Automix (Beta): track analysis, compatible transition planning, performance mode, transition waveform/analysis and model
+      handling.'
+    android_maturity: partial_or_verification_pending
+    android_status: '**Beta / device verification required.**'
+    android_evidence: '`AutomixModels.kt`, `TrackAnalyzer.kt`, `TransitionPlanner.kt`, `AutomixModelService.kt`, v1.9.8 notes.'
+    ios_scope: current_subset_then_follow_android_completion
+    parity_status: not_started
+  PLAY-009:
+    category: Playback engine, queue and listening behaviour
+    title: Playback speed, playback rate/pitch and tempo controls, with reset behaviour
+    contract: Playback speed, playback rate/pitch and tempo controls, with reset behaviour.
+    android_maturity: source_backed
+    android_status: Code-backed. Retain distinctions between speed, rate and tempo.
+    android_evidence: '`AppSettings.kt`, `PlaybackService.kt`, `PlayerControls.kt`.'
+    ios_scope: required
+    parity_status: not_started
+  PLAY-010:
+    category: Playback engine, queue and listening behaviour
+    title: Skip silence
+    contract: Skip silence.
+    android_maturity: source_backed
+    android_status: Code-backed.
+    android_evidence: '`AppSettings.kt`, silence-skipping renderers in `PlaybackService.kt`.'
+    ios_scope: required
+    parity_status: not_started
+  PLAY-011:
+    category: Playback engine, queue and listening behaviour
+    title: User-defined per-track skip segments and playback start/end windows
+    contract: User-defined per-track skip segments and playback start/end windows.
+    android_maturity: source_backed
+    android_status: Code-backed.
+    android_evidence: '`SkipSegment.kt`, `PlaybackWindow` settings, `PlayerSettings`/player controls.'
+    ios_scope: required
+    parity_status: not_started
+  PLAY-012:
+    category: Playback engine, queue and listening behaviour
+    title: Sleep timer and scheduled playback stop
+    contract: Sleep timer and scheduled playback stop.
+    android_maturity: source_backed
+    android_status: Code-backed.
+    android_evidence: '`SleepTimer.kt`, `PlaybackService.kt`, `SettingsSheet.kt`.'
+    ios_scope: required
+    parity_status: not_started
+  PLAY-013:
+    category: Playback engine, queue and listening behaviour
+    title: Optional pause-on-mute and resume-on-Bluetooth reconnect. Defaults are disabled; preserve exact default and event semantics
+    contract: Optional pause-on-mute and resume-on-Bluetooth reconnect. Defaults are disabled; preserve exact default and event semantics.
+    android_maturity: source_backed_external_dependency
+    android_status: Code-backed; user preference/OS event dependent.
+    android_evidence: '`AppSettings.kt`, `PlaybackService.kt`, `BluetoothAudioTracker.kt`.'
+    ios_scope: required_with_external_dependency_handling
+    parity_status: not_started
+  PLAY-014:
+    category: Playback engine, queue and listening behaviour
+    title: Music-only playback
+    contract: 'Music-only playback: prefer/convert supported music-video entries to audio when configured.'
+    android_maturity: source_backed
+    android_status: Code-backed.
+    android_evidence: '`MusicOnlyPlayback.kt`, `PlaybackService.kt`, Content settings.'
+    ios_scope: required
+    parity_status: not_started
+  PLAY-015:
+    category: Playback engine, queue and listening behaviour
+    title: Change provider for the same recording; search a selected provider; explicit source choice; match/position-preserving switch
+      where confidence is sufficient
+    contract: Change provider for the same recording; search a selected provider; explicit source choice; match/position-preserving
+      switch where confidence is sufficient.
+    android_maturity: source_backed_external_dependency
+    android_status: Documented in v1.9.8; match quality/provider access is external.
+    android_evidence: '`QualityUpgrade.kt`, `SongLinkResolver.kt`, `PlaybackService.kt`, v1.9.8 notes.'
+    ios_scope: required_with_external_dependency_handling
+    parity_status: not_started
+  PLAY-016:
+    category: Playback engine, queue and listening behaviour
+    title: Quality upgrade/stream replacement, caching, prefetch/read-ahead, retry and recovery while protecting current playback position
+      and track identity
+    contract: Quality upgrade/stream replacement, caching, prefetch/read-ahead, retry and recovery while protecting current playback
+      position and track identity.
+    android_maturity: source_backed
+    android_status: Code-backed; source/network limitations remain.
+    android_evidence: '`QualityUpgrade.kt`, `PlaybackFallback.kt`, `PlaybackRecoveryPolicy.kt`, `AudioCache.kt`, `PlaybackService.kt`.'
+    ios_scope: required
+    parity_status: not_started
+  PLAY-017:
+    category: Playback engine, queue and listening behaviour
+    title: Video/music-video playback and in-app video presentation
+    contract: Video/music-video playback and in-app video presentation.
+    android_maturity: source_backed_external_dependency
+    android_status: Code-backed; source/format/device capability dependent.
+    android_evidence: '`MusicVideoPlayer.kt`, `MusicVideoLayout.kt`, `MusicVideoEngine` in `MainActivity.kt`.'
+    ios_scope: required_with_external_dependency_handling
+    parity_status: not_started
+  PLAY-018:
+    category: Playback engine, queue and listening behaviour
+    title: Android Picture-in-Picture for supported music video, with lifecycle and control restoration
+    contract: Android Picture-in-Picture for supported music video, with lifecycle and control restoration.
+    android_maturity: source_backed
+    android_status: Android-specific implementation/acceptance; provider and OS restrictions apply.
+    android_evidence: '`MainActivity.kt`, `MusicVideoPlayer.kt`, `docs/features/video-picture-in-picture.md`.'
+    ios_scope: required
+    parity_status: not_started
+  PLAY-019:
+    category: Playback engine, queue and listening behaviour
+    title: Queue/playback deep links and external session integration, including Android Auto browse/playback through Media3
+    contract: Queue/playback deep links and external session integration, including Android Auto browse/playback through Media3.
+    android_maturity: source_backed
+    android_status: Android Auto integration is documented as added in v1.9.0; real-car validation was still called out.
+    android_evidence: '`PlaybackService.kt` (`MediaLibraryService`, car buttons), Plan 077.'
+    ios_scope: required
+    parity_status: not_started
+  PLAY-020:
+    category: Playback engine, queue and listening behaviour
+    title: Playback source, codec, sample rate, bit depth, bitrate and output information surfaced through audio diagnostics/Nerd Stats
+    contract: Playback source, codec, sample rate, bit depth, bitrate and output information surfaced through audio diagnostics/Nerd
+      Stats.
+    android_maturity: source_backed
+    android_status: Code-backed; displayed data must stay truthful about measured vs inferred values.
+    android_evidence: '`AudioPipelineDialog.kt`, `NerdStats.kt`, `PlaybackService.kt`.'
+    ios_scope: required
+    parity_status: not_started
+  AUDIO-001:
+    category: Audio processing, output routing and high-fidelity playback
+    title: Equalizer enable/disable, band controls, presets, mode/focus/balance and persistent settings
+    contract: Equalizer enable/disable, band controls, presets, mode/focus/balance and persistent settings.
+    android_maturity: source_backed
+    android_status: Code-backed.
+    android_evidence: '`EqualizerProcessor.kt`, `EqualizerCurve.kt`, `EqualizerPreset.kt`, `EqualizerScreen.kt`.'
+    ios_scope: required
+    parity_status: not_started
+  AUDIO-002:
+    category: Audio processing, output routing and high-fidelity playback
+    title: Loudness normalization and loudness behaviour by output class (including optional speaker-specific handling)
+    contract: Loudness normalization and loudness behaviour by output class (including optional speaker-specific handling).
+    android_maturity: documented_source_backed
+    android_status: Documented baseline/code-backed.
+    android_evidence: '`LoudnessProcessor.kt`, `PlaybackService.kt`, Settings Playback.'
+    ios_scope: required
+    parity_status: not_started
+  AUDIO-003:
+    category: Audio processing, output routing and high-fidelity playback
+    title: Spatial audio and Dolby Atmos-related controls/processing where supported
+    contract: Spatial audio and Dolby Atmos-related controls/processing where supported.
+    android_maturity: source_backed
+    android_status: Code-backed; actual effect availability depends on Android device/audio session.
+    android_evidence: '`SpatialAudioProcessor.kt`, `AudioEffectSessionPolicy.kt`, `TvSpatialAudioEngine.kt`.'
+    ios_scope: required
+    parity_status: not_started
+  AUDIO-004:
+    category: Audio processing, output routing and high-fidelity playback
+    title: Karaoke/vocal-reduction controls separate from AI Sing
+    contract: 'Karaoke/vocal-reduction controls separate from AI Sing: enable state, strength and related processing path.'
+    android_maturity: source_backed
+    android_status: Code-backed.
+    android_evidence: '`AppSettings.kt`, `PlaybackService.kt` (`applyKaraokeMode`), `VocalStemProcessor.kt`.'
+    ios_scope: required
+    parity_status: not_started
+  AUDIO-005:
+    category: Audio processing, output routing and high-fidelity playback
+    title: Lossless/hi-res source and format handling, source-quality badges and format-aware output path
+    contract: Lossless/hi-res source and format handling, source-quality badges and format-aware output path.
+    android_maturity: source_backed
+    android_status: Code-backed; actual lossless source/track availability depends on provider/accessory.
+    android_evidence: '`StreamFormat.kt`, `DeviceCodecs.kt`, `SourceQualityBadge.kt`, `LosslessOutput.kt`.'
+    ios_scope: required
+    parity_status: not_started
+  AUDIO-006:
+    category: Audio processing, output routing and high-fidelity playback
+    title: Output PCM mode/precision selection and output-format negotiation (sample rate, channels, bit depth/encoding)
+    contract: Output PCM mode/precision selection and output-format negotiation (sample rate, channels, bit depth/encoding).
+    android_maturity: source_backed_external_dependency
+    android_status: Code-backed; hardware support dependent.
+    android_evidence: '`OutputPcmMode`, `OutputNegotiator.kt`, `PrecisionAudioSink.kt`, `PcmEncoding.kt`.'
+    ios_scope: required_with_external_dependency_handling
+    parity_status: not_started
+  AUDIO-007:
+    category: Audio processing, output routing and high-fidelity playback
+    title: USB DAC preference, device detection and route selection, DAC volume, fixed-volume allowance and limited-DAC conversion preferences
+    contract: USB DAC preference, device detection and route selection, DAC volume, fixed-volume allowance and limited-DAC conversion
+      preferences.
+    android_maturity: source_backed
+    android_status: Code-backed; requires compatible connected hardware.
+    android_evidence: '`UsbDirectManager.kt`, `UsbDirectTransport.kt`, `DacVolume.kt`, `SettingsSheet.kt`.'
+    ios_scope: required
+    parity_status: not_started
+  AUDIO-008:
+    category: Audio processing, output routing and high-fidelity playback
+    title: Bit-perfect output modes, exclusive/mixer transport and bypass status for effects that cannot run in a bit-perfect path
+    contract: Bit-perfect output modes, exclusive/mixer transport and bypass status for effects that cannot run in a bit-perfect path.
+    android_maturity: source_backed_external_dependency
+    android_status: Code-backed; device/Android API/hardware dependent.
+    android_evidence: '`BitPerfectAudioSink.kt`, `BitPerfectOutput.kt`, `BitPerfectTransport.kt`, `ExclusiveTransport.kt`, `MixerTransport.kt`.'
+    ios_scope: required_with_external_dependency_handling
+    parity_status: not_started
+  AUDIO-009:
+    category: Audio processing, output routing and high-fidelity playback
+    title: DSD decoding/format support and DSD-to-output path where supported
+    contract: DSD decoding/format support and DSD-to-output path where supported.
+    android_maturity: source_backed
+    android_status: Code-backed; test actual files and route combinations.
+    android_evidence: '`DsdDecoders.kt`, `DsdExtractor.kt`, `DsdFormat.kt`.'
+    ios_scope: required
+    parity_status: not_started
+  AUDIO-010:
+    category: Audio processing, output routing and high-fidelity playback
+    title: Bluetooth route/codec tracking and route-change behaviour
+    contract: Bluetooth route/codec tracking and route-change behaviour.
+    android_maturity: source_backed_external_dependency
+    android_status: Code-backed; OS/device codec support dependent.
+    android_evidence: '`BluetoothAudioTracker.kt`, `AudioRouting.kt`, `AudioOutputPolicy.kt`.'
+    ios_scope: required_with_external_dependency_handling
+    parity_status: not_started
+  AUDIO-011:
+    category: Audio processing, output routing and high-fidelity playback
+    title: Output selection/status for phone speaker, wired/USB/Bluetooth and supported remote routes; clear unsupported/permission
+      states
+    contract: Output selection/status for phone speaker, wired/USB/Bluetooth and supported remote routes; clear unsupported/permission
+      states.
+    android_maturity: source_backed
+    android_status: Code-backed; route availability is device-specific.
+    android_evidence: '`AudioOutput.kt`, `AudioOutputSheet.kt`, `AudioOutputStatus.kt`, `AudioRouting.kt`.'
+    ios_scope: required
+    parity_status: not_started
+  AUDIO-012:
+    category: Audio processing, output routing and high-fidelity playback
+    title: Google Cast/remote-speaker playback where supported, with receiver state and stream resolution
+    contract: Google Cast/remote-speaker playback where supported, with receiver state and stream resolution.
+    android_maturity: source_backed_external_dependency
+    android_status: Code-backed; Cast device/network dependent.
+    android_evidence: '`CastController.kt`, `CastPlayback.kt`, `RemoteSpeaker.kt`.'
+    ios_scope: required_with_external_dependency_handling
+    parity_status: not_started
+  AUDIO-013:
+    category: Audio processing, output routing and high-fidelity playback
+    title: Real-time audio visualisation/level analysis and playback activity indicators; analysis must be based on the actual audio
+      path, not a decorative timer
+    contract: Real-time audio visualisation/level analysis and playback activity indicators; analysis must be based on the actual audio
+      path, not a decorative timer.
+    android_maturity: source_backed
+    android_status: Code-backed components exist; match the actual rendered modes and sampling behaviour on device.
+    android_evidence: '`AudioSpectrumAnalyzer.kt`, `AudioSpectrumWorker.kt`, `DirectAudioProbe.kt`, `PlayingBarsAnimation.kt`.'
+    ios_scope: required
+    parity_status: not_started
+  AUDIO-014:
+    category: Audio processing, output routing and high-fidelity playback
+    title: Audio pipeline diagnostics and actual-output status, plus correct indication when an effect is bypassed by bit-perfect output
+    contract: Audio pipeline diagnostics and actual-output status, plus correct indication when an effect is bypassed by bit-perfect
+      output.
+    android_maturity: source_backed
+    android_status: Code-backed.
+    android_evidence: '`AudioPipelineDialog.kt`, `AudioOutputStatus.kt`, bit-perfect settings.'
+    ios_scope: required
+    parity_status: not_started
+  LYR-001:
+    category: Lyrics, artwork and player presentation
+    title: Synchronized line-level lyrics and precise seek/navigation to lyric lines
+    contract: Synchronized line-level lyrics and precise seek/navigation to lyric lines.
+    android_maturity: documented_source_backed
+    android_status: Documented baseline/code-backed; provider timing quality varies.
+    android_evidence: '`LyricsRepository.kt`, `SyncedLyricsPanel.kt`, `LyricClock.kt`.'
+    ios_scope: required
+    parity_status: not_started
+  LYR-002:
+    category: Lyrics, artwork and player presentation
+    title: Word-level/syllable-level timing, syllable-sync prioritization and enhanced LRC/TTML parsing
+    contract: Word-level/syllable-level timing, syllable-sync prioritization and enhanced LRC/TTML parsing.
+    android_maturity: documented_source_backed
+    android_status: Documented baseline/code-backed; not every provider/track has this data.
+    android_evidence: '`EnhancedLrc.kt`, `TtmlLyrics.kt`, `SyllableRuns.kt`, `LyricAlignments.kt`.'
+    ios_scope: required
+    parity_status: not_started
+  LYR-003:
+    category: Lyrics, artwork and player presentation
+    title: Multiple lyric providers, configurable enable/order, fallback and source selection
+    contract: Multiple lyric providers, configurable enable/order, fallback and source selection.
+    android_maturity: source_backed_external_dependency
+    android_status: Code-backed; provider catalogue/region availability external.
+    android_evidence: '`LyricsSource.kt`, `LyricsRepository.kt`, `LyricsSourcesDialog.kt`, `LyricsProviderSheet.kt`.'
+    ios_scope: required_with_external_dependency_handling
+    parity_status: not_started
+  LYR-004:
+    category: Lyrics, artwork and player presentation
+    title: Supported lyrics providers include YouTube, Musixmatch, Genius, KuGou, LrcLib, LrcRed, LyricsPlus, Bini, Megalobiz, SimpMusic,
+      PaxSenix and embedded lyrics, with exact provider support determined by current code/configuration
+    contract: Supported lyrics providers include YouTube, Musixmatch, Genius, KuGou, LrcLib, LrcRed, LyricsPlus, Bini, Megalobiz, SimpMusic,
+      PaxSenix and embedded lyrics, with exact provider support determined by current code/configuration.
+    android_maturity: source_backed_external_dependency
+    android_status: Code-backed provider family; per-provider live availability external.
+    android_evidence: '`shared/src/jvmSharedMain/.../data/lyrics/`.'
+    ios_scope: required_with_external_dependency_handling
+    parity_status: not_started
+  LYR-005:
+    category: Lyrics, artwork and player presentation
+    title: Per-track lyric offset, provider offset and lyric speed controls
+    contract: Per-track lyric offset, provider offset and lyric speed controls.
+    android_maturity: source_backed
+    android_status: Code-backed.
+    android_evidence: '`LyricsOffsetSheet.kt`, `AppSettings.kt`, `LyricsControlsGesture.kt`.'
+    ios_scope: required
+    parity_status: not_started
+  LYR-006:
+    category: Lyrics, artwork and player presentation
+    title: Lyrics translation language selection and translation-capable provider/logic
+    contract: Lyrics translation language selection and translation-capable provider/logic.
+    android_maturity: source_backed
+    android_status: Code-backed components; confirm exact supported languages/providers against current configuration.
+    android_evidence: '`LyricsTranslation.kt`, `TranslationLanguages.kt`, `TranslationLanguageDialog.kt`.'
+    ios_scope: required
+    parity_status: not_started
+  LYR-007:
+    category: Lyrics, artwork and player presentation
+    title: Lyrics strip/compact presentation, lyrics focus/scroll, backgrounds, blur, liquid flow and sparkle preferences
+    contract: Lyrics strip/compact presentation, lyrics focus/scroll, backgrounds, blur, liquid flow and sparkle preferences.
+    android_maturity: source_backed
+    android_status: Code-backed.
+    android_evidence: '`LyricStrip`, `LyricFocus.kt`, `MotionLyricsHook.kt`, `AppSettings.kt`, Settings Appearance.'
+    ios_scope: required
+    parity_status: not_started
+  LYR-008:
+    category: Lyrics, artwork and player presentation
+    title: Lyrics sharing/share-card rendering and Android share-sheet handoff
+    contract: Lyrics sharing/share-card rendering and Android share-sheet handoff.
+    android_maturity: source_backed
+    android_status: Code-backed.
+    android_evidence: '`LyricsShare.kt`, `LyricsShareCard.kt`, `AndroidLyricsShareSheet.kt`.'
+    ios_scope: required
+    parity_status: not_started
+  LYR-009:
+    category: Lyrics, artwork and player presentation
+    title: Artwork-driven player backdrop, artwork palette/theming, mesh gradient/backdrop, full-bleed artwork, transitions and optional
+      motion effects
+    contract: Artwork-driven player backdrop, artwork palette/theming, mesh gradient/backdrop, full-bleed artwork, transitions and optional
+      motion effects.
+    android_maturity: source_backed
+    android_status: Code-backed.
+    android_evidence: '`ArtworkBackdrop.kt`, `ArtworkMeshBackdrop.kt`, `ArtworkPalette.kt`, `AppSettings.kt`.'
+    ios_scope: required
+    parity_status: not_started
+  LYR-010:
+    category: Lyrics, artwork and player presentation
+    title: Animated artwork/Canvas with independent cache and cellular-data controls, including auto-hide/priority preferences
+    contract: Animated artwork/Canvas with independent cache and cellular-data controls, including auto-hide/priority preferences.
+    android_maturity: source_backed_external_dependency
+    android_status: Code-backed; source matching external.
+    android_evidence: '`CanvasArtworkPlayer.kt`, `data/canvas/`, Canvas settings.'
+    ios_scope: required_with_external_dependency_handling
+    parity_status: not_started
+  LYR-011:
+    category: Lyrics, artwork and player presentation
+    title: Player modes/layout
+    contract: 'Player modes/layout: full player, mini-player, landscape player, player dock/drawer, queue, side panels, output sheet,
+      track actions and song info.'
+    android_maturity: source_backed
+    android_status: Code-backed.
+    android_evidence: '`NowPlayingScreen.kt`, `PlayerHost.kt`, `PlayerDock.kt`, `PlayerDrawer.kt`, `PlayerSidePanels.kt`, `PlayerPopup.kt`,
+      `SongInfoDialog.kt`.'
+    ios_scope: required
+    parity_status: not_started
+  LYR-012:
+    category: Lyrics, artwork and player presentation
+    title: Player interaction details
+    contract: 'Player interaction details: artwork tap opens Song Info, double-tap like, controls/seek gestures, swipe-to-next preference,
+      landscape adaptation and touch-target behaviour.'
+    android_maturity: source_backed
+    android_status: Code-backed; individual gesture acceptance should be mirrored, not merely visually approximated.
+    android_evidence: '`DoubleTapLike.kt`, `PlayerControls.kt`, `MainActivity.kt`, Settings Miscellaneous.'
+    ios_scope: required
+    parity_status: not_started
+  LYR-013:
+    category: Lyrics, artwork and player presentation
+    title: Audio quality/lossless badges and status labels must reflect the current confirmed track/output, not stale values
+    contract: Audio quality/lossless badges and status labels must reflect the current confirmed track/output, not stale values.
+    android_maturity: source_backed
+    android_status: Documented in v1.9.8; preserve correctness semantics.
+    android_evidence: '`PlayerFormatBadge.kt`, `SourceQualityBadge.kt`, `AudioOutputStatus.kt`.'
+    ios_scope: required
+    parity_status: not_started
+  PET-001:
+    category: Neko / Pixel Cat companion
+    title: Small pixel-cat companion, enabled by default with a persistent Settings toggle and first-time welcome intro
+    contract: Small pixel-cat companion, enabled by default with a persistent Settings toggle and first-time welcome intro.
+    android_maturity: source_backed
+    android_status: Code-backed; current handoff still lists visual/device checks outstanding.
+    android_evidence: '`PixelCatCompanion.kt`, `cat_companion_sheet.png`, `AppSettings.kt`, companion progress doc.'
+    ios_scope: required
+    parity_status: not_started
+  PET-002:
+    category: Neko / Pixel Cat companion
+    title: Placement follows player state
+    contract: 'Placement follows player state: rests near navigation when paused/stopped, moves to mini-player when playing and sits/wanders
+      on the full-player progress bar.'
+    android_maturity: source_backed
+    android_status: Code-backed; latest visual verification was not conclusive for every surface.
+    android_evidence: '`MainActivity.kt`, `MiniPlayer.kt`, `PlayerControls.kt`, companion progress doc.'
+    ios_scope: required
+    parity_status: not_started
+  PET-003:
+    category: Neko / Pixel Cat companion
+    title: Idle behaviours
+    contract: 'Idle behaviours: blinking, gaze, looking around, yawn, sleep, wake and transitions.'
+    android_maturity: source_backed
+    android_status: Code-backed.
+    android_evidence: '`PixelCatController`, `PixelCatPose`, `PixelCatCompanion.kt`.'
+    ios_scope: required
+    parity_status: not_started
+  PET-004:
+    category: Neko / Pixel Cat companion
+    title: Playback reactions, listening pose, occasional tail reaction and track/player transitions
+    contract: Playback reactions, listening pose, occasional tail reaction and track/player transitions.
+    android_maturity: partial_or_verification_pending
+    android_status: Partially implemented; dedicated tail-wag frame and track-change reaction were listed as follow-up work in the 14
+      Dec handoff.
+    android_evidence: '`PixelCatController`, companion progress doc.'
+    ios_scope: current_subset_then_follow_android_completion
+    parity_status: not_started
+    precondition: Complete remaining Android Neko device verification before treating this behavior as final.
+  PET-005:
+    category: Neko / Pixel Cat companion
+    title: Touch behaviour
+    contract: 'Touch behaviour: tap/emote cycle, finger gaze/follow, drag or movement interactions where enabled, while preserving underlying
+      controls.'
+    android_maturity: source_backed
+    android_status: Code-backed; gesture passthrough needs final device verification.
+    android_evidence: '`PixelCatTouchRelay`, `PixelCatController`, `MainActivity.kt`.'
+    ios_scope: required
+    parity_status: not_started
+  PET-006:
+    category: Neko / Pixel Cat companion
+    title: Emotes
+    contract: 'Emotes: Blep, Paw Wave, Surprised, Bread Mode, Stretch, Impatient, Sleepy and Music Dance; dance lasts about 5.2 seconds.'
+    android_maturity: partial_or_verification_pending
+    android_status: Code-backed in 14 Dec handoff; verify current asset/animation rendering.
+    android_evidence: '`PixelCatCompanion.kt`, `PixelCatControllerTest.kt`, companion progress doc.'
+    ios_scope: current_subset_then_follow_android_completion
+    parity_status: not_started
+  PET-007:
+    category: Neko / Pixel Cat companion
+    title: Same active companion state across relevant surfaces, with animation work only while visible/foregrounded and graceful handling
+      of missing assets
+    contract: Same active companion state across relevant surfaces, with animation work only while visible/foregrounded and graceful
+      handling of missing assets.
+    android_maturity: source_backed
+    android_status: Code-backed design; validate CPU/battery and all surface transitions.
+    android_evidence: '`MainActivity.kt`, `PixelCatCompanion.kt`.'
+    ios_scope: required
+    parity_status: not_started
+    precondition: Complete remaining Android Neko device verification before treating this behavior as final.
+  PET-008:
+    category: Neko / Pixel Cat companion
+    title: Rare/secret emotes and additional bespoke animations
+    contract: Rare/secret emotes and additional bespoke animations.
+    android_maturity: source_backed
+    android_status: Not yet approved/implemented in the referenced handoff; do not invent them as current requirements.
+    android_evidence: Companion progress doc.
+    ios_scope: required
+    parity_status: not_started
+    precondition: Do not port as an existing Android capability; reclassify only after Android source/release proof.
+  AI-001:
+    category: Music recognition and AI Sing
+    title: Shazam-powered music recognition using microphone capture and audio fingerprint/signature processing
+    contract: Shazam-powered music recognition using microphone capture and audio fingerprint/signature processing.
+    android_maturity: source_backed_external_dependency
+    android_status: Code-backed; service/network and microphone permission dependent.
+    android_evidence: '`RecognizeScreen.kt`, `recognition/native/ShazamSignature.kt`, `ShazamIdentifyRepository.kt`.'
+    ios_scope: required_with_external_dependency_handling
+    parity_status: not_started
+  AI-002:
+    category: Music recognition and AI Sing
+    title: Recognition history, identified track metadata/artwork, match/no-match/error/permission states and cancellation
+    contract: Recognition history, identified track metadata/artwork, match/no-match/error/permission states and cancellation.
+    android_maturity: partial_or_verification_pending
+    android_status: Code-backed; verify phone and TV implementations separately.
+    android_evidence: '`RecognitionHistoryStore.kt`, `RecognitionHistory` route, v1.9.8.1 notes.'
+    ios_scope: current_subset_then_follow_android_completion
+    parity_status: not_started
+  AI-003:
+    category: Music recognition and AI Sing
+    title: Microphone permission is requested when recognition is started, not unconditionally at app launch
+    contract: Microphone permission is requested when recognition is started, not unconditionally at app launch.
+    android_maturity: source_backed
+    android_status: Explicitly documented in v1.9.8.1 notes; preserve least-privilege behaviour.
+    android_evidence: '`RecognizeScreen.kt`, Permission Manager, 1.9.8.1 notes.'
+    ios_scope: required
+    parity_status: not_started
+  AI-004:
+    category: Music recognition and AI Sing
+    title: AI Sing / vocal separation (Beta)
+    contract: 'AI Sing / vocal separation (Beta): prepare/download model, separate vocal and accompaniment stems and route them into
+      playback.'
+    android_maturity: source_backed_external_dependency
+    android_status: Documented in v1.9.8; model and compute/storage dependent.
+    android_evidence: '`SingEngine.kt`, `Spleeter.kt`, `SingModelStore.kt`, `VocalStemProcessor.kt`.'
+    ios_scope: required_with_external_dependency_handling
+    parity_status: not_started
+  AI-005:
+    category: Music recognition and AI Sing
+    title: Sing practice controls
+    contract: 'Sing practice controls: vocal/instrumental stem selection, best-part detection, seeking and pitch controls.'
+    android_maturity: source_backed
+    android_status: Documented in v1.9.8; validate exact current controls/state.
+    android_evidence: '`SingControlSheet.kt`, `SingSupportDialog.kt`, `BestPart.kt`, `SingPitchSemitones`.'
+    ios_scope: required
+    parity_status: not_started
+  AI-006:
+    category: Music recognition and AI Sing
+    title: Keep separate AI Sing preparation jobs per track/deck and serialize model processing to avoid crossfade races
+    contract: Keep separate AI Sing preparation jobs per track/deck and serialize model processing to avoid crossfade races.
+    android_maturity: source_backed
+    android_status: Explicitly addressed in 1.9.8/1.9.9 notes; regression requirement.
+    android_evidence: '`SingWatch.kt`, `SingModelStore.kt`, `PlaybackService.kt`.'
+    ios_scope: required
+    parity_status: not_started
+  POD-001:
+    category: Podcasts
+    title: Add/manage podcast RSS 2.0 or Atom feed URLs, validate HTTPS/network targets and parse show metadata
+    contract: Add/manage podcast RSS 2.0 or Atom feed URLs, validate HTTPS/network targets and parse show metadata.
+    android_maturity: source_backed
+    android_status: Code-backed, but the plan ledger still lists Plan 14 as blocked; reconcile before treating as released.
+    android_evidence: '`PodcastRepository.kt`, `PodcastNetworkPolicy.kt`, `PodcastsScreen.kt`.'
+    ios_scope: required
+    parity_status: not_started
+    precondition: Reconcile implementation files with Plan 14 status and complete phone/device flow before freezing the contract.
+  POD-002:
+    category: Podcasts
+    title: List podcast shows and episodes with title, description, artwork, publication and enclosure metadata
+    contract: List podcast shows and episodes with title, description, artwork, publication and enclosure metadata.
+    android_maturity: source_backed
+    android_status: Code-backed; provider feed differences need testing.
+    android_evidence: '`PodcastRepository.kt`, `PodcastsScreen.kt`.'
+    ios_scope: required
+    parity_status: not_started
+  POD-003:
+    category: Podcasts
+    title: Play supported podcast episodes through the playback bridge/routing layer
+    contract: Play supported podcast episodes through the playback bridge/routing layer.
+    android_maturity: partial_or_verification_pending
+    android_status: Code-backed; end-to-end phone verification required.
+    android_evidence: '`PodcastPlaybackBridge.kt`, `PodcastRoutingDataSource.kt`, `PodcastNetworkPolicy.kt`.'
+    ios_scope: current_subset_then_follow_android_completion
+    parity_status: not_started
+  POD-004:
+    category: Podcasts
+    title: Persist episode playback position and completion state; resume appropriately
+    contract: Persist episode playback position and completion state; resume appropriately.
+    android_maturity: source_backed
+    android_status: Code-backed.
+    android_evidence: '`PodcastRepository.kt`, playback progress/completion callbacks.'
+    ios_scope: required
+    parity_status: not_started
+  POD-005:
+    category: Podcasts
+    title: Podcast player surfaces and watch catalogue/remote interactions where available
+    contract: Podcast player surfaces and watch catalogue/remote interactions where available.
+    android_maturity: source_backed
+    android_status: Code-backed; TV/Wear target coverage differs.
+    android_evidence: '`PodcastPlayerSurfaces.kt`, `TvPodcastsScreen.kt`, `PodcastCatalogue.kt`.'
+    ios_scope: required
+    parity_status: not_started
+  SOC-001:
+    category: Listen Together and social/session features
+    title: Create/join a Listen Together session, invite via party code/deep link and display member/session state
+    contract: Create/join a Listen Together session, invite via party code/deep link and display member/session state.
+    android_maturity: source_backed
+    android_status: Code-backed; requires server/network availability.
+    android_evidence: '`ListenTogether.kt`, `ListenTogetherScreen.kt`, `JamInviteLink.kt`, `JamInvite.kt`.'
+    ios_scope: required
+    parity_status: not_started
+  SOC-002:
+    category: Listen Together and social/session features
+    title: Shared queue/playback state, synchronized start/position, host/member actions, queue edits, autoplay coordination and reconnect
+      handling
+    contract: Shared queue/playback state, synchronized start/position, host/member actions, queue edits, autoplay coordination and
+      reconnect handling.
+    android_maturity: source_backed
+    android_status: Code-backed; server/clock/network behaviour needs cross-device QA.
+    android_evidence: '`PartySync.kt`, `PartyModels.kt`, `PartyQueueReading.kt`, `ServerClock.kt`, `PlaybackService.kt`.'
+    ios_scope: required
+    parity_status: not_started
+  SOC-003:
+    category: Listen Together and social/session features
+    title: Listen Together visibility controls for the tab/button and companion membership/player sheets
+    contract: Listen Together visibility controls for the tab/button and companion membership/player sheets.
+    android_maturity: source_backed
+    android_status: Code-backed.
+    android_evidence: '`AppSettings.kt`, `ListenTogetherMembersSheet.kt`, Settings Miscellaneous.'
+    ios_scope: required
+    parity_status: not_started
+  SOC-004:
+    category: Listen Together and social/session features
+    title: A permanent first-party Audify account, verified identity, follow graph and durable social profile system
+    contract: A permanent first-party Audify account, verified identity, follow graph and durable social profile system.
+    android_maturity: not_current_android
+    android_status: '**Planned, not current.** Plan 091 is P0 in the plan index but not implemented as the existing Listen Together
+      service.'
+    android_evidence: Plan 091 in `plans/README.md`.
+    ios_scope: excluded_until_android_ships
+    parity_status: not_current_android_feature
+    precondition: Do not port as an existing Android capability; reclassify only after Android source/release proof.
+  SOC-005:
+    category: Listen Together and social/session features
+    title: Persistent collaborative playlists shared between users
+    contract: Persistent collaborative playlists shared between users.
+    android_maturity: not_current_android
+    android_status: '**Planned/blocked.** Plan 075 identifies verified identity, durable transactional storage and portable track IDs
+      as prerequisites.'
+    android_evidence: Plan 075 in `plans/README.md`.
+    ios_scope: excluded_until_android_ships
+    parity_status: not_current_android_feature
+    precondition: Do not port as an existing Android capability; reclassify only after Android source/release proof.
+  SOC-006:
+    category: Listen Together and social/session features
+    title: Shared with me
+    contract: 'Shared with me: local history of successfully resolved incoming shared music links, deduplicated and capped.'
+    android_maturity: source_backed
+    android_status: Code-backed in 1.9.8.1 draft/release notes. This is not cloud library sync.
+    android_evidence: '`SharedWithMeStore.kt`, `SharedWithMeScreen` route.'
+    ios_scope: required
+    parity_status: not_started
+  STAT-001:
+    category: Listening history, Replay and personal statistics
+    title: Local listening recorder and aggregate statistics
+    contract: Local listening recorder and aggregate statistics.
+    android_maturity: documented_source_backed
+    android_status: Documented baseline/code-backed.
+    android_evidence: '`ListeningRecorder.kt`, `ListeningStats.kt`, `LocalLibraryStore.kt`.'
+    ios_scope: required
+    parity_status: not_started
+  STAT-002:
+    category: Listening history, Replay and personal statistics
+    title: Replay page with ranked songs/artists/albums/genres, listening habits and period navigation where supported
+    contract: Replay page with ranked songs/artists/albums/genres, listening habits and period navigation where supported.
+    android_maturity: source_backed
+    android_status: Code-backed; Plan 078 records its restoration after UI migration.
+    android_evidence: '`HistoryScreen.kt`, `ReplayCard.kt`, `ReplayPeriod`, Plan 078.'
+    ios_scope: required
+    parity_status: not_started
+  STAT-003:
+    category: Listening history, Replay and personal statistics
+    title: Weekly recap and time-aware Home shelf preferences/seen state
+    contract: Weekly recap and time-aware Home shelf preferences/seen state.
+    android_maturity: documented_source_backed
+    android_status: Documented baseline/code-backed.
+    android_evidence: '`AppSettings.kt`, `TimeAwareDiscovery.kt`, Home feed.'
+    ios_scope: required
+    parity_status: not_started
+  STAT-004:
+    category: Listening history, Replay and personal statistics
+    title: Export monthly per-track aggregates as CSV. Must not fabricate per-play timestamps or claim a complete event log
+    contract: Export monthly per-track aggregates as CSV. Must not fabricate per-play timestamps or claim a complete event log.
+    android_maturity: source_backed
+    android_status: Documented limited export.
+    android_evidence: '`ListeningSummaryCsv.kt`, `docs/PRODUCT.md`.'
+    ios_scope: required
+    parity_status: not_started
+  STAT-005:
+    category: Listening history, Replay and personal statistics
+    title: Complete per-play listening history including every timestamp, skip and duration, plus full listening-history export
+    contract: Complete per-play listening history including every timestamp, skip and duration, plus full listening-history export.
+    android_maturity: not_current_android
+    android_status: '**Explicitly not a current capability** in product brief.'
+    android_evidence: '`docs/PRODUCT.md`, Plans 06/081.'
+    ios_scope: excluded_until_android_ships
+    parity_status: not_current_android_feature
+    precondition: Do not port as an existing Android capability; reclassify only after Android source/release proof.
+  STAT-006:
+    category: Listening history, Replay and personal statistics
+    title: Incognito mode affecting history/statistics/scrobbling behaviour, and clear-search-history controls
+    contract: Incognito mode affecting history/statistics/scrobbling behaviour, and clear-search-history controls.
+    android_maturity: partial_or_verification_pending
+    android_status: Code-backed; verify every data sink is suppressed consistently.
+    android_evidence: '`AppSettings.kt`, `SettingsSheet.kt`, `PlaybackService.kt`.'
+    ios_scope: current_subset_then_follow_android_completion
+    parity_status: not_started
+  INT-001:
+    category: Connected services, scrobbling, presence and cross-service links
+    title: Last.fm account/session configuration, scrobbling enablement, now-playing submission, primary-artist preference and scrobble
+      thresholds
+    contract: Last.fm account/session configuration, scrobbling enablement, now-playing submission, primary-artist preference and scrobble
+      thresholds.
+    android_maturity: source_backed_external_dependency
+    android_status: Documented baseline/code-backed; Last.fm account/API availability external.
+    android_evidence: '`LastFM.kt`, `ScrobbleManager.kt`, `AccountAndScrobblingScreen.kt`.'
+    ios_scope: required_with_external_dependency_handling
+    parity_status: not_started
+  INT-002:
+    category: Connected services, scrobbling, presence and cross-service links
+    title: ListenBrainz token configuration and scrobbling/now-playing submissions
+    contract: ListenBrainz token configuration and scrobbling/now-playing submissions.
+    android_maturity: source_backed_external_dependency
+    android_status: Documented baseline/code-backed; external service availability.
+    android_evidence: '`ListenBrainzManager.kt`, `ScrobbleManager.kt`.'
+    ios_scope: required_with_external_dependency_handling
+    parity_status: not_started
+  INT-003:
+    category: Connected services, scrobbling, presence and cross-service links
+    title: Discord Rich Presence with configurable status fields, artwork, elapsed time, visibility when paused, activity type and buttons
+    contract: Discord Rich Presence with configurable status fields, artwork, elapsed time, visibility when paused, activity type and
+      buttons.
+    android_maturity: documented_source_backed
+    android_status: Documented baseline/code-backed; optional component and Discord availability.
+    android_evidence: '`DiscordRPC.kt`, `DiscordSocialPresence.kt`, `DiscordScreen.kt`.'
+    ios_scope: required
+    parity_status: not_started
+  INT-004:
+    category: Connected services, scrobbling, presence and cross-service links
+    title: Spotify integration settings/tokens and Spotify Canvas preferences
+    contract: Spotify integration settings/tokens and Spotify Canvas preferences.
+    android_maturity: source_backed_external_dependency
+    android_status: Code-backed; authorization/account permissions external.
+    android_evidence: '`SpotifyLoginScreen.kt`, `SpotifyToken.kt`, `SpotifyCanvas.kt`.'
+    ios_scope: required_with_external_dependency_handling
+    parity_status: not_started
+  INT-005:
+    category: Connected services, scrobbling, presence and cross-service links
+    title: Cross-service music-link matching
+    contract: 'Cross-service music-link matching: accept supported incoming URLs and show only exact confirmed destinations; open/copy
+      matched links.'
+    android_maturity: source_backed
+    android_status: 1.9.8.1 draft documents a smaller list; branch 1.9.9 notes describe a broader incoming list. **Version/release scope
+      must be frozen before parity.**
+    android_evidence: '`SongLinkResolver.kt`, `SharedWithMeStore.kt`, release notes `v1.9.8.1` and `v1.9.9`.'
+    ios_scope: required
+    parity_status: not_started
+    precondition: Freeze inbound URL formats, exact outbound destinations, search-only destinations and release/source status before
+      implementation.
+  INT-006:
+    category: Connected services, scrobbling, presence and cross-service links
+    title: Link support must distinguish an exact matched track from a provider search result; do not invent unsupported destination
+      URLs
+    contract: Link support must distinguish an exact matched track from a provider search result; do not invent unsupported destination
+      URLs.
+    android_maturity: source_backed
+    android_status: Explicitly documented in 1.9.8.1/1.9.9 notes.
+    android_evidence: Song-link results UI and release notes.
+    ios_scope: required
+    parity_status: not_started
+  INT-007:
+    category: Connected services, scrobbling, presence and cross-service links
+    title: Supported cross-service URL families listed in branch 1.9.9 notes
+    contract: 'Supported cross-service URL families listed in branch 1.9.9 notes: Spotify, Apple Music, Deezer, Tidal, SoundCloud, Amazon
+      Music, Anghami, Napster, Yandex Music, Audiomack, Audius, Boomplay and Pandora; exact outbound destination list is narrower.'
+    android_maturity: source_backed
+    android_status: Treat as branch-note coverage until matched to the release and tests.
+    android_evidence: '`release-notes/v1.9.9.md`.'
+    ios_scope: required
+    parity_status: not_started
+    precondition: Freeze inbound URL formats, exact outbound destinations, search-only destinations and release/source status before
+      implementation.
+  INT-008:
+    category: Connected services, scrobbling, presence and cross-service links
+    title: Spotify two-way likes sync and Spotify play reporting
+    contract: Spotify two-way likes sync and Spotify play reporting.
+    android_maturity: not_current_android
+    android_status: '**Not established as current shipped capabilities by the audit.** The `docs/features` files are requirements/specification
+      documents, not proof of implementation.'
+    android_evidence: '`docs/features/spotify-two-way-likes.md`, `spotify-play-reporting.md`; inspect source/API permissions separately.'
+    ios_scope: excluded_until_android_ships
+    parity_status: not_current_android_feature
+    precondition: Do not port as an existing Android capability; documentation files are specifications, not implementation evidence.
+  SET-001:
+    category: Settings and personalization contract
+    title: Downloads
+    contract: Download quality, Wi-Fi-only downloads, download liked songs, export-compatible downloads, download folder/default folder,
+      downloaded-playlist sync.
+    android_maturity: source_backed
+    android_status: Code-backed.
+    android_evidence: SettingsSheet.kt, AppSettings.kt
+    ios_scope: required
+    parity_status: not_started
+  SET-002:
+    category: Settings and personalization contract
+    title: Playback
+    contract: Data Saver; output precision/PCM; USB DAC preference; bit-perfect mode; DAC volume/fixed volume/limited-DAC conversion;
+      loudness normalization/speaker behaviour; crossfade and skip; Automix/performance; skip silence; pause-on-mute; Bluetooth reconnect
+      resume; spatial audio; equalizer; Sing/Karaoke.
+    android_maturity: source_backed
+    android_status: Code-backed; preserve default values and bypass/compatibility rules.
+    android_evidence: SettingsSheet.kt, AppSettings.kt
+    ios_scope: required
+    parity_status: not_started
+  SET-003:
+    category: Settings and personalization contract
+    title: Content feed
+    contract: Audio-first/music-only, hide explicit content, time-aware discovery, hide Home videos/branding, customize Home, square/still
+      video covers, selected feed preferences.
+    android_maturity: source_backed
+    android_status: Code-backed.
+    android_evidence: SettingsSheet.kt, AppSettings.kt
+    ios_scope: required
+    parity_status: not_started
+  SET-004:
+    category: Settings and personalization contract
+    title: Appearance
+    contract: Neko enable/speed; theme mode; app font; colour themes/custom themes and export/delete; background image/style; reduce
+      animation; cover-slide animation; dynamic blur; progressive blur; Liquid Glass and clarity/presets; full-screen artwork; mesh
+      gradient; artist signatures; synced lyrics, lyric strip, lyrics blur/flow/sparkle, source order and translation language.
+    android_maturity: source_backed
+    android_status: Code-backed; exact UI variants/defaults require capture.
+    android_evidence: SettingsSheet.kt, AppSettings.kt
+    ios_scope: required
+    parity_status: not_started
+  SET-005:
+    category: Settings and personalization contract
+    title: Performance
+    contract: High-performance mode and display refresh-rate selection.
+    android_maturity: source_backed
+    android_status: Code-backed; hardware-specific.
+    android_evidence: SettingsSheet.kt, AppSettings.kt
+    ios_scope: required
+    parity_status: not_started
+  SET-006:
+    category: Settings and personalization contract
+    title: Local music
+    contract: Selected music folder, use all audio folders, non-music filtering, local/downloaded/library sort and view preferences.
+    android_maturity: source_backed
+    android_status: Code-backed.
+    android_evidence: SettingsSheet.kt, AppSettings.kt
+    ios_scope: required
+    parity_status: not_started
+  SET-007:
+    category: Settings and personalization contract
+    title: Storage
+    contract: Audio/song cache limits, Canvas cache limits, automatic cleanup and cache age, cache-folder visibility, storage usage
+      display and safe limit-reduction confirmation.
+    android_maturity: source_backed
+    android_status: Code-backed.
+    android_evidence: SettingsSheet.kt, AppSettings.kt
+    ios_scope: required
+    parity_status: not_started
+  SET-008:
+    category: Settings and personalization contract
+    title: Privacy & Data
+    contract: Permission Manager, data/network usage, Replay, incognito mode, clear search history, YouTube Music sync and genre work-out/processing
+      controls.
+    android_maturity: source_backed
+    android_status: Code-backed; native permissions must be re-expressed on iOS.
+    android_evidence: SettingsSheet.kt, AppSettings.kt
+    ios_scope: required
+    parity_status: not_started
+  SET-009:
+    category: Settings and personalization contract
+    title: Backup
+    contract: Data export and import/restore UI, automatic-backup status/scheduling code. Complete scheduled backup plus verified restore
+      remains unconfirmed by the product brief/Plan 081.
+    android_maturity: partial_or_verification_pending
+    android_status: Partial / verify.
+    android_evidence: SettingsSheet.kt, AppSettings.kt
+    ios_scope: current_subset_then_follow_android_completion
+    parity_status: not_started
+    precondition: Port only verified backup/export/import behavior. Scheduled verified backup/restore remains unconfirmed.
+  SET-010:
+    category: Settings and personalization contract
+    title: Miscellaneous
+    contract: Nerd Stats, AMOLED display colours, Wear OS section, play-next-on-swipe, do-not-repeat suggestions, stop music on close,
+      hide volume bar, Listen Together tab/button, hide player status bar, haptic feedback, queue history and hide song status.
+    android_maturity: source_backed
+    android_status: Code-backed.
+    android_evidence: SettingsSheet.kt, AppSettings.kt
+    ios_scope: required
+    parity_status: not_started
+  SET-011:
+    category: Settings and personalization contract
+    title: Updates
+    contract: Check for updates, release notes/download state and update channel preferences.
+    android_maturity: source_backed_external_dependency
+    android_status: Code-backed; current release state external.
+    android_evidence: SettingsSheet.kt, AppSettings.kt
+    ios_scope: required_with_external_dependency_handling
+    parity_status: not_started
+  SET-012:
+    category: Settings and personalization contract
+    title: About
+    contract: Report a problem, request a feature, version information, GitHub/project links.
+    android_maturity: source_backed
+    android_status: Code-backed.
+    android_evidence: SettingsSheet.kt, AppSettings.kt
+    ios_scope: required
+    parity_status: not_started
+  SET-013:
+    category: Settings and personalization contract
+    title: Language
+    contract: App language.
+    android_maturity: source_backed
+    android_status: Code-backed.
+    android_evidence: SettingsSheet.kt, AppSettings.kt
+    ios_scope: required
+    parity_status: not_started
+  SET-014:
+    category: Settings and personalization contract
+    title: Advanced
+    contract: Shared with me, hidden playlists, replay onboarding, smart version alignment, launcher icon, account/provider integrations
+      and advanced service configuration.
+    android_maturity: source_backed
+    android_status: Code-backed; exact row list must be rechecked against the final Android build.
+    android_evidence: SettingsSheet.kt, AppSettings.kt
+    ios_scope: required
+    parity_status: not_started
+  SET-015:
+    category: Settings and personalization contract
+    title: Migration/persistence
+    contract: Preserve theme/customization, account, playback and provider preferences across app upgrades; apply legacy-key migrations
+      safely.
+    android_maturity: source_backed
+    android_status: Code-backed; must not reset existing values when adding iOS.
+    android_evidence: SettingsSheet.kt, AppSettings.kt
+    ios_scope: required
+    parity_status: not_started
+  SYS-001:
+    category: Android system integrations and separate Android applications
+    title: Android media notification/session controls and external transport controls
+    contract: 'Android media notification/session controls and external transport controls. iOS equivalent: Native iOS lock-screen/Control
+      Center/Now Playing integration with equivalent actions and state.'
+    android_maturity: source_backed
+    android_status: Code-backed.
+    android_evidence: Android platform integration; see inventory audit
+    ios_scope: required
+    parity_status: not_started
+  SYS-002:
+    category: Android system integrations and separate Android applications
+    title: Android Auto browse/playback integration
+    contract: 'Android Auto browse/playback integration. iOS equivalent: CarPlay is a separate iOS integration requirement; map the
+      same browse/playback jobs where supported. Commit d8b08d1 added cached, account-scoped YouTube Music saved-albums browsing to
+      Android Auto, including login and empty states.'
+    android_maturity: source_backed
+    android_status: Plan 077 says Media3 browse/playback integration landed in v1.9.0; real-car validation remained.
+    android_evidence: Android platform integration; see inventory audit; commit d8b08d154672fd619d1f8d0aea66fa7e747f1898
+    ios_scope: required
+    parity_status: not_started
+    apple_mapping: CarPlay browse/playback equivalent; preserve the same supported navigation/content jobs within CarPlay rules.
+  SYS-003:
+    category: Android system integrations and separate Android applications
+    title: Android home-screen media widget
+    contract: 'Android home-screen media widget. iOS equivalent: iOS Home/Lock Screen widgets should reproduce the same supported controls/state
+      within iOS widget limits.'
+    android_maturity: source_backed
+    android_status: '`MediaWidget.kt` and action/state/art files exist.'
+    android_evidence: Android platform integration; see inventory audit
+    ios_scope: required
+    parity_status: not_started
+  SYS-004:
+    category: Android system integrations and separate Android applications
+    title: Android Quick Settings playback tile
+    contract: 'Android Quick Settings playback tile. iOS equivalent: Evaluate an iOS Control Center control/Live Activity equivalent
+      where available; document capability differences.'
+    android_maturity: source_backed
+    android_status: '`AudifyQuickSettingsTileService.kt` and presentation model exist.'
+    android_evidence: Android platform integration; see inventory audit
+    ios_scope: required
+    parity_status: not_started
+    precondition: Determine the iOS Control Center / Live Activity mapping; do not claim a direct Quick Settings equivalent if iOS does
+      not expose one.
+  SYS-005:
+    category: Android system integrations and separate Android applications
+    title: Android Picture-in-Picture video playback
+    contract: 'Android Picture-in-Picture video playback. iOS equivalent: Implement native iOS PiP for eligible video playback and match
+      lifecycle semantics.'
+    android_maturity: source_backed
+    android_status: Android implementation path exists; source/OS restrictions apply.
+    android_evidence: Android platform integration; see inventory audit
+    ios_scope: required
+    parity_status: not_started
+  SYS-006:
+    category: Android system integrations and separate Android applications
+    title: Cast and Wear OS as remote playback endpoints
+    contract: 'Cast and Wear OS as remote playback endpoints. iOS equivalent: Do not assume direct port; define supported AirPlay/remote-output
+      and Apple Watch workflows separately.'
+    android_maturity: source_backed
+    android_status: Code-backed.
+    android_evidence: Android platform integration; see inventory audit
+    ios_scope: required
+    parity_status: not_started
+    precondition: AirPlay/remote output belongs to the iPhone app. Apple Watch needs a separately approved companion target.
+  SYS-007:
+    category: Android system integrations and separate Android applications
+    title: Audify TV app
+    contract: 'Audify TV app: remote-first Home, Explore, Library, Search, Settings, full-screen player/lyrics, QR sign-in, D-pad navigation,
+      display refresh-rate switching, spatial audio; later source includes TV Podcasts and Song Recognition. iOS equivalent: Not part
+      of the iPhone app screen parity set. Consider Apple TV as a separate future product target.'
+    android_maturity: separate_android_target
+    android_status: Separate Android TV target; its latest feature/release state needs its own verification.
+    android_evidence: Android platform integration; see inventory audit
+    ios_scope: separate_apple_product_target
+    parity_status: not_in_scope_separate_target
+    precondition: Requires a separately approved Apple TV product target; not part of the iPhone app.
+  SYS-008:
+    category: Android system integrations and separate Android applications
+    title: Audify Wear OS app
+    contract: 'Audify Wear OS app: companion remote for phone playback; Now Playing, progress ring/hold-to-seek, skip, like, Up Next,
+      shuffle, repeat, crown/bezel volume, always-on player and output picker including the watch. The phone owns queue/state; watch
+      is not an independent library. iOS equivalent: Consider Apple Watch as a separate companion target. It is not automatically delivered
+      by an iPhone app.'
+    android_maturity: separate_android_target
+    android_status: Separate Android Wear OS target; documented in `platforms/wearos/README.md`.
+    android_evidence: Android platform integration; see inventory audit
+    ios_scope: separate_apple_product_target
+    parity_status: not_in_scope_separate_target
+    precondition: Requires a separately approved Apple Watch product target; not part of the iPhone app.
+  SYS-009:
+    category: Android system integrations and separate Android applications
+    title: Android app launcher/icon, scoped file/folder permission, microphone, Bluetooth, notifications, install/update and special-access
+      shortcuts
+    contract: 'Android app launcher/icon, scoped file/folder permission, microphone, Bluetooth, notifications, install/update and special-access
+      shortcuts. iOS equivalent: Use iOS equivalents and explain unavailable Android-specific system grants.'
+    android_maturity: source_backed
+    android_status: Code-backed; permission manager documented in 1.9.8.1 draft.
+    android_evidence: Android platform integration; see inventory audit
+    ios_scope: required
+    parity_status: not_started
+  SYS-010:
+    category: Android system integrations and separate Android applications
+    title: Android Auto saved-albums browsing
+    contract: Browse the signed-in listener’s YouTube Music saved albums from Android Auto. Expose an Albums category; handle signed-out
+      users with a login prompt; retrieve paginated albums through YtMusicRepository.libraryAlbums(); cache briefly per active account
+      cookie; show an empty state when no albums are available; open albums and browse their tracks for playback.
+    android_maturity: source_backed_device_verification_pending
+    android_status: Added by commit d8b08d154672fd619d1f8d0aea66fa7e747f1898; vehicle/head-unit validation remains.
+    android_evidence: core/app/src/main/java/com/music/audify/playback/PlaybackService.kt; shared/src/jvmSharedMain/kotlin/com/music/audify/data/YtMusicRepository.kt
+    ios_scope: required_carplay_equivalent
+    parity_status: not_started
+    apple_mapping: In the CarPlay audio app, expose saved albums through a CPListTemplate or CPGridTemplate and use the native Now Playing
+      surface for playback; preserve account scoping, login, paging, empty state, album selection and playback.
+    precondition: Request Apple's com.apple.developer.carplay-audio entitlement early. CarPlay device testing and availability require Apple
+      approval and the entitlement in the App ID and provisioning profile.
+not_current_or_deferred_android_scope:
+- item: Complete multi-format playlist import including M3U/M3U8 and Audify JSON
+  status: in_progress_android_not_fully_verified
+  related:
+  - LIB-008
+  reentry: Android SAF and end-to-end device validation complete.
+- item: Full scheduled automatic backup with verified restore
+  status: not_current_android_feature
+  related:
+  - LIB-012
+  - SET-009
+  reentry: Android implementation, tests and release evidence prove it shipped.
+- item: Per-play timestamped listening-history export
+  status: not_current_android_feature
+  related:
+  - STAT-005
+  reentry: Android implementation and release evidence prove it shipped.
+- item: Artist release notifications/alerts
+  status: planned_android_feature
+  related: []
+  reentry: Android plan is completed and capability is present in source/release evidence.
+- item: Advanced search filters
+  status: planned_android_feature
+  related: []
+  reentry: Provider audit, implementation and Android tests are complete.
+- item: First-party Audify accounts, verified identity, profiles and follow graph
+  status: planned_android_feature
+  related:
+  - SOC-004
+  reentry: Android identity/social implementation ships; provider sign-in does not count.
+- item: Persistent collaborative playlists
+  status: planned_or_blocked_android_feature
+  related:
+  - SOC-005
+  reentry: Verified identity, durable storage and portable provider-aware track references exist.
+- item: Smart Music Radio / endless seed-based radio
+  status: proposal_android_feature
+  related: []
+  reentry: Android implementation ships; current autoplay does not count.
+- item: Cross-service playlist migration beyond supported importer formats
+  status: proposal_android_feature
+  related: []
+  reentry: Android migration workflow is implemented and released.
+- item: Listening challenges
+  status: proposal_android_feature
+  related: []
+  reentry: Android capability is implemented and released.
+- item: Shareable music cards
+  status: proposal_android_feature
+  related: []
+  reentry: Android capability ships; lyrics share cards do not count.
+- item: Full local-library indexing and playlist health/repair
+  status: not_current_android_feature
+  related:
+  - SRC-006
+  - LIB-001
+  reentry: Android implements these beyond current local browsing/playlist management.
+- item: Tablet/foldable two-pane redesign
+  status: planned_android_ui
+  related: []
+  reentry: Android adaptive layout ships with a stable acceptance contract.
+- item: Cloud synchronization of playlists, settings, queue, listening history and Neko progression across devices
+  status: not_current_product_feature_separate_decision
+  related:
+  - STAT-001
+  - PET-007
+  - LIB-001
+  - SET-015
+  reentry: Separate product approval for identity, ownership, privacy, conflicts, offline behavior and backend.
