@@ -14,9 +14,9 @@ import kotlin.math.abs
  *     on arrival, a reading from before a half-second stall looked half a
  *     second old. Snapping to it moved the words back; refusing to go back (a
  *     `maxOf` ratchet) froze them until the song caught up; easing back to it
- *     rolled them back a line. All three were the same mistake. Every reading
- *     now carries its own [System.nanoTime] stamp — see `PlaybackPosition` —
- *     and is compared with where the song was *at that moment*.
+ *     rolled them back a line. All three were the same mistake. Each reading
+ *     carries its own monotonic-clock stamp and is compared with where the song
+ *     was *at that moment*.
  *  2. **Nothing but an announced jump moves the words backwards.** The player
  *     says when it seeks, skips or starts over (the `discontinuity` handed to
  *     [frame]); that, and only that, may roll the words back. A reading that
@@ -33,8 +33,8 @@ import kotlin.math.abs
  * compositor's own clock, and the host's timestamp only touches them when the
  * two disagree by a lot.
  *
- * All times are milliseconds on the [System.nanoTime] clock. Plain arithmetic
- * with no Compose in it, so it can be tested frame by frame;
+ * All times are milliseconds on a monotonic clock supplied by the caller. Plain
+ * arithmetic with no platform or Compose APIs in it, so it can be tested frame by frame;
  * `rememberLyricClock` is the composable that drives it.
  */
 internal class LyricClock(startMs: Long) {

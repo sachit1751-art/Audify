@@ -1,7 +1,8 @@
 # Audify Apple Platform Architecture
 
-**Status:** CP0 architecture baseline  
+**Status:** CP2 technical proof complete; CP3 shared lyric-timing migration in progress
 **Prepared:** 2026-12-24  
+**Last updated:** 2026-12-25
 **Development branch:** `platform/ios`  
 **Base branch:** `main`  
 **Base commit:** `2c0012a68e0660960fbea9011a0917d343e0f240`
@@ -49,7 +50,7 @@ Prefer dependency-injected platform interfaces for capabilities whose implementa
 
 Keep the Android application entry point, Android services, Android permissions, and Android-specific integrations in the existing Android modules.
 
-Create an Apple application host under the repository's `platforms/ios/` area during the foundation checkpoint. It will own the Xcode project, iOS application lifecycle, capabilities/entitlements, URL handling, native permissions, and system integration. It will host the shared Compose UI and provide Apple-specific implementations to shared product interfaces.
+Create an Apple application host under the repository's `iosApp/` area during the foundation checkpoint. It owns the Xcode project, iOS application lifecycle, capabilities/entitlements, URL handling, native permissions, and system integration. It hosts the shared Compose UI and provides Apple-specific implementations to shared product interfaces.
 
 The precise Xcode project layout and framework-export configuration must be proven in CP2 before broad code migration.
 
@@ -80,7 +81,7 @@ Therefore:
 6. Migrate UI components in small groups, preserving Android behavior and tests at each step.
 7. Maintain a compatibility layer only where both platforms genuinely need the same contract.
 
-The target hierarchy is expected to include `commonMain`, `androidMain`, and `iosMain` (with device and simulator targets such as `iosArm64` and `iosSimulatorArm64`). The exact module configuration will be validated against the current Gradle and Android-KMP plugins in CP2.
+The target hierarchy includes `commonMain`, `androidMain`, and `iosMain` (with device and simulator targets such as `iosArm64` and `iosSimulatorArm64`). The module configuration was validated against the current Gradle and Android-KMP plugins in CP2.
 
 ## 4. Playback and audio architecture
 
@@ -88,7 +89,7 @@ Audio is a critical product subsystem, not a screen-level port.
 
 Do not attempt to reuse Android Media3/ExoPlayer or `PlaybackService` directly on iOS. Implement an Apple-native playback adapter behind a shared Audify playback contract.
 
-CP2 must compare viable Apple playback approaches and record an audio-engine decision before implementation. Evaluate the complete Audify requirements, not just basic streaming:
+CP2 compared viable Apple playback approaches and recorded an audio-engine direction before implementation. The full implementation must still be evaluated against the complete Audify requirements, not just basic streaming:
 
 - Background playback, lock-screen metadata, transport commands, and interruption handling.
 - Queue ownership, restoration, shuffle, repeat, and autoplay.
@@ -120,7 +121,7 @@ Request permissions only when the associated user-initiated capability is used. 
 
 Many current Audify integrations rely on Android/JVM libraries, including OkHttp, Jsoup, NewPipe Extractor, Android WebView hooks, and JVM-specific code. These cannot be assumed to work in Kotlin/Native.
 
-For each provider and integration, CP1/CP2 must identify:
+For each provider and integration, the CP1/CP2 portability audit must identify:
 
 1. Existing product behavior and exact current source of truth.
 2. Protocol/API and authentication method.
@@ -153,7 +154,7 @@ The repository baseline inspected for CP0 is:
 | Android target SDK | 36 |
 | Android minimum SDK | 26 |
 
-The published Kotlin Multiplatform compatibility table lists Kotlin 2.4.20–2.4.21 with Gradle up to 9.7.0, AGP up to 9.3.1, and Xcode 26.4. Keep this existing toolchain intact for the initial iOS proof unless CP2 identifies a concrete compatibility blocker.
+The published Kotlin Multiplatform compatibility table lists Kotlin 2.4.20–2.4.21 with Gradle up to 9.7.0, AGP up to 9.3.1, and Xcode 26.4. Keep this existing toolchain intact for the iOS proof unless a later checkpoint identifies a concrete compatibility blocker.
 
 For the initial hosted Apple build, pin a GitHub-hosted macOS 26 runner and explicitly select an installed Xcode 26.4.x toolchain (26.4.1 where available). Do not use a floating `macos-latest` Xcode selection. Do not switch to the Xcode 27 runner while Kotlin 2.4.21 is pinned: the current compatibility table associates Xcode 27 with Kotlin 2.5.0. Any toolchain upgrade must be evaluated as a complete Gradle/Kotlin/AGP/Compose/Xcode/dependency set and verified on both Android and iOS.
 
@@ -243,9 +244,19 @@ The branch may be considered ready for merge only when all of the following are 
 - Run Android unit tests and build the Android debug app in a separate CI job.
 - Record the AVFoundation-first playback architecture direction before beginning the full playback port.
 
-**CP2 status:** implementation in progress on `platform/ios`. The Windows checkout can validate Gradle configuration and Android/JVM behavior; Apple compilation and simulator execution are delegated to the pinned macOS workflow.
+**CP2 status:** complete on `platform/ios` at `cd2d293df` (with the CI command correction at `c810c29d`). The successful macOS CI run [#4](https://github.com/sachit1751-art/Audify/actions/runs/51671560068) verified the pinned Apple toolchain, iOS device/simulator framework compilation, shared and simulator tests, and the SwiftUI host build. The separate Android job passed shared/JVM tests, Android unit tests, and the debug app build.
 
-No application feature is considered ported by CP0.
+### CP3 — Shared lyric-timing foundation
+
+- Move the deterministic `LyricClock` timing state machine from `jvmSharedMain` into `commonMain`; it uses only common Kotlin math and primitive arrays.
+- Move its regression suite from `jvmTest` into `commonTest`, using `kotlin.test` so the same timing contract can be exercised on Android/JVM and Kotlin/Native.
+- Keep monotonic-clock sampling in the caller/platform layer. `LyricClock` receives timestamps; it does not own or assume a platform clock API.
+- Preserve behavior with the existing delayed-reading, playback-speed, seek, pause/resume, and discontinuity cases covered by the regression suite.
+- Validate common metadata, JVM tests, Android tests/build, and pinned macOS iOS simulator tests before treating this slice as complete.
+
+**CP3 status:** the first migration slice is implemented locally on `platform/ios`. The 16 `LyricClockTest` cases pass on JVM; common metadata compilation and Android regression/build checks pass. Native iOS compilation and simulator execution remain pending a macOS CI run for this change. This is shared logic groundwork, not a completed user-facing iOS feature.
+
+No Android user-facing application feature is considered ported to iOS yet.
 
 ## 13. Reference documentation
 
@@ -257,4 +268,4 @@ No application feature is considered ported by CP0.
 
 ---
 
-**CP0 outcome:** architecture and branch policy are recorded. This document does not claim an iOS target, iOS build, or feature port exists yet.
+**Checkpoint baseline:** CP0 recorded the architecture and branch policy. CP1 added the parity registry. CP2 proved the iOS target, Compose framework, SwiftUI host, and CI path. These foundations do not by themselves establish user-facing feature parity; the Android feature registry remains the acceptance contract.

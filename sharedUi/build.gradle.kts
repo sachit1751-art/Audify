@@ -83,6 +83,9 @@ kotlin {
             implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0")
             implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.12.0")
         }
+        commonTest.dependencies {
+            implementation(kotlin("test"))
+        }
         // Compiled against what the desktop actually resolves, not the phone's
         // pin — see the CMP_DESKTOP comment at the top of this file. Skia's
         // Matrix33 changed shape between skiko 0.9 and 0.15, and bytecode built
