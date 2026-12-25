@@ -47,6 +47,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -71,7 +72,6 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
-import java.util.Locale
 import java.util.concurrent.CancellationException
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
@@ -260,7 +260,7 @@ private fun RecognitionHistoryRow(entry: RecognitionHistoryEntry) {
         Column(modifier = Modifier.weight(1f)) {
             Text(entry.music.title, style = TvType.Body, color = TvGlass.TextPrimary, maxLines = 1)
             Text(entry.music.artists, style = TvType.Caption, color = TvGlass.TextSecondary, maxLines = 1)
-            Text(SimpleDateFormat("MMM d · h:mm a", Locale.getDefault()).format(Date(entry.timestamp)), style = TvType.Caption, color = TvGlass.TextTertiary)
+            Text(SimpleDateFormat("MMM d · h:mm a", LocalLocale.current.platformLocale).format(Date(entry.timestamp)), style = TvType.Caption, color = TvGlass.TextTertiary)
         }
     }
 }
