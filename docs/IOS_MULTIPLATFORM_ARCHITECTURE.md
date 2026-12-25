@@ -1,6 +1,6 @@
 # Audify Apple Platform Architecture
 
-**Status:** CP2 technical proof complete; CP3 shared lyric-timing migration in progress
+**Status:** CP5 portable contracts complete; CP6 Apple platform foundations implementation underway
 **Prepared:** 2026-12-24  
 **Last updated:** 2026-12-25
 **Development branch:** `platform/ios`  
@@ -275,7 +275,20 @@ The branch may be considered ready for merge only when all of the following are 
 - Do not move helpers that depend on Java normalization/Locale or JVM coroutine dispatchers as part of this slice; those need separate portable implementations and tests.
 - Validate common metadata, shared JVM tests, shared UI JVM tests, Android unit tests/build, and pinned macOS iOS framework/simulator tests.
 
-**CP5 status:** the selected source and tests are implemented locally on `platform/ios`. Common metadata compilation, all shared JVM tests (including the new portable settings and source-key tests), shared UI JVM tests, Android unit tests, and `assembleDevDebug` passed. The new enum and source-key behavior is not yet validated by Kotlin/Native CI. No end-user iOS features are considered complete by this domain-contract migration.
+**CP5 status:** complete on `platform/ios` at `8d4f8d592`. Common metadata compilation, all shared JVM tests (including the new portable settings and source-key tests), shared UI JVM tests, Android unit tests, and `assembleDevDebug` passed locally. The successful iOS Multiplatform workflow [#7](https://github.com/sachit1751-art/Audify/actions/runs/51847876855) verified Kotlin/Native device/simulator framework compilation, shared and simulator tests, the SwiftUI host build, and Android regression checks. The feature registry workflow [#6](https://github.com/sachit1751-art/Audify/actions/runs/51847876888) also passed. No end-user iOS features are considered complete by this domain-contract migration.
+
+### CP6 — Apple platform foundations
+
+- Audit the Android source of truth for networking, provider authentication, secure credential storage, local files/document access, and permissions before selecting Apple APIs.
+- Record platform-specific dependencies and behavior that must be preserved, including OkHttp transport semantics, Google account/session state, WebView cookie handling, Keychain requirements, SAF grants, and local-network privacy.
+- Define Apple-compatible boundaries without moving JVM-only providers wholesale or changing Android persistence behavior incidentally.
+- Implement Keychain-backed credential storage, Apple networking transport, provider sign-in/session flows, and document/file access in separately testable slices.
+- Add privacy usage descriptions, entitlements, and background capabilities only when the corresponding feature is implemented and its API requires them.
+- Validate on pinned macOS CI and a physical iPhone; simulator compilation alone does not prove Keychain, WebKit cookie, security-scoped file, or local-network behavior.
+
+**CP6 initial audit:** the Android behavior audit is recorded in [iOS platform foundations audit](IOS_PLATFORM_FOUNDATIONS_AUDIT.md). It identified a shared OkHttp/JVM transport boundary; Android `AuthStore` and WebView-owned Google/Spotify sessions; `listenbrainz_token` and `spotify_spdc_token` currently stored in ordinary settings preferences; SAF-backed folder/document grants; and Android-only runtime permissions.
+
+**CP6 first implementation slice:** `iosApp/iosApp/KeychainCredentialStore.swift` now provides Keychain read/write/update/delete with explicit errors and device-only, after-first-unlock accessibility. It is not connected to provider sign-in yet. Awaiting macOS CI and physical-device verification; see the audit log for scope and acceptance checks.
 
 No Android user-facing application feature is considered ported to iOS yet.
 

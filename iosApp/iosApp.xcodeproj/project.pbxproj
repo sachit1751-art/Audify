@@ -8,6 +8,7 @@
 /* Begin PBXBuildFile section */
 		A10000000000000000000001 /* AudifyIOSApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000001 /* AudifyIOSApp.swift */; };
 		A10000000000000000000002 /* SharedUi.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A20000000000000000000003 /* SharedUi.framework */; };
+		A10000000000000000000003 /* KeychainCredentialStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000005 /* KeychainCredentialStore.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -15,6 +16,7 @@
 		A20000000000000000000002 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		A20000000000000000000003 /* SharedUi.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SharedUi.framework; path = "../sharedUi/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)/SharedUi.framework"; sourceTree = SOURCE_ROOT; };
 		A20000000000000000000004 /* AudifyIOS.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = AudifyIOS.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A20000000000000000000005 /* KeychainCredentialStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeychainCredentialStore.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -38,7 +40,7 @@
 		};
 		A40000000000000000000002 /* iosApp */ = {
 			isa = PBXGroup;
-			children = (A20000000000000000000001 /* AudifyIOSApp.swift */, A20000000000000000000002 /* Info.plist */, );
+			children = (A20000000000000000000001 /* AudifyIOSApp.swift */, A20000000000000000000005 /* KeychainCredentialStore.swift */, A20000000000000000000002 /* Info.plist */, );
 			path = iosApp;
 			sourceTree = "<group>";
 		};
@@ -87,7 +89,7 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
-		A80000000000000000000001 /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (A10000000000000000000001 /* AudifyIOSApp.swift in Sources */, ); runOnlyForDeploymentPostprocessing = 0; };
+		A80000000000000000000001 /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (A10000000000000000000001 /* AudifyIOSApp.swift in Sources */, A10000000000000000000003 /* KeychainCredentialStore.swift in Sources */, ); runOnlyForDeploymentPostprocessing = 0; };
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXShellScriptBuildPhase section */
