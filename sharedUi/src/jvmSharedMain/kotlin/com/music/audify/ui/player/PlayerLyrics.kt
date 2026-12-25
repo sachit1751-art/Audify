@@ -619,12 +619,6 @@ internal fun LyricsStatusWithChange(
     }
 }
 
-internal fun adjustedLyricsPosition(positionMs: Long, offsetMs: Int, speed: Float = 1f): Long =
-    (positionMs * speed.coerceIn(0.75f, 1.25f) - offsetMs).toLong().coerceAtLeast(0L)
-
-fun adjustedLyricsSeekTarget(lineTimeMs: Long, offsetMs: Int, speed: Float = 1f): Long =
-    ((lineTimeMs + offsetMs.toLong()) / speed.coerceIn(0.75f, 1.25f)).toLong().coerceAtLeast(0L)
-
 /**
  * The current lyric, one line, directly above the scrubber — or the line
  * saying why there isn't one.

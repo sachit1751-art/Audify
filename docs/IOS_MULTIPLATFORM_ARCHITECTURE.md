@@ -254,7 +254,17 @@ The branch may be considered ready for merge only when all of the following are 
 - Preserve behavior with the existing delayed-reading, playback-speed, seek, pause/resume, and discontinuity cases covered by the regression suite.
 - Validate common metadata, JVM tests, Android tests/build, and pinned macOS iOS simulator tests before treating this slice as complete.
 
-**CP3 status:** the first migration slice is implemented locally on `platform/ios`. The 16 `LyricClockTest` cases pass on JVM; common metadata compilation and Android regression/build checks pass. Native iOS compilation and simulator execution remain pending a macOS CI run for this change. This is shared logic groundwork, not a completed user-facing iOS feature.
+**CP3 status:** complete on `platform/ios` at `6260d05f1`. The 16 `LyricClockTest` cases pass on JVM; common metadata compilation and Android regression/build checks pass. The successful macOS CI run [#5](https://github.com/sachit1751-art/Audify/actions/runs/51815689162) verified iOS device and simulator framework compilation, shared and simulator tests, and the SwiftUI host build. The Android regression job also passed. This is shared logic groundwork, not a completed user-facing iOS feature.
+
+### CP4 — Shared lyric offset and seek mapping
+
+- Extract `adjustedLyricsPosition` and `adjustedLyricsSeekTarget` from the JVM-only `PlayerLyrics.kt` screen into `commonMain` as a standalone deterministic calculation.
+- Preserve the existing offset sign convention and the shared 0.75×–1.25× speed clamp; the seek conversion remains the inverse mapping used by lyric-row and player-side-panel seeks.
+- Move the existing regression suite from `jvmTest` into `commonTest` and add lower/upper speed-clamp coverage so JVM and Kotlin/Native execute the same contract.
+- Keep the Compose player UI, playback-position sampling, and platform audio implementations in their existing source sets.
+- Validate common metadata, shared/JVM tests, Android unit tests, and Android debug assembly locally; require the pinned macOS workflow to validate Kotlin/Native compilation and simulator tests before marking CP4 complete.
+
+**CP4 status:** implemented locally on `platform/ios`; pending macOS CI. The `sharedUi` common metadata compilation passed, and all six `LyricsOffsetTest` cases passed through the JVM test target. Shared JVM tests, Android unit tests, and `assembleDevDebug` also passed. No user-facing iOS lyrics feature is considered ported by this calculation-only migration.
 
 No Android user-facing application feature is considered ported to iOS yet.
 

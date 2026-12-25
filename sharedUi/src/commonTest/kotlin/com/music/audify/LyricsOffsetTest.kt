@@ -4,8 +4,8 @@ package com.music.audify
 
 import com.music.audify.ui.player.adjustedLyricsPosition
 import com.music.audify.ui.player.adjustedLyricsSeekTarget
-import org.junit.Assert.assertEquals
-import org.junit.Test
+import kotlin.test.Test
+import kotlin.test.assertEquals
 
 class LyricsOffsetTest {
     @Test
@@ -35,5 +35,13 @@ class LyricsOffsetTest {
         assertEquals(8_000L, adjustedLyricsPosition(10_000L, 0, 0.8f))
         assertEquals(10_000L, adjustedLyricsSeekTarget(12_000L, 0, 1.2f))
         assertEquals(10_000L, adjustedLyricsSeekTarget(8_000L, 0, 0.8f))
+    }
+
+    @Test
+    fun `lyrics speed is clamped to the supported range`() {
+        assertEquals(7_500L, adjustedLyricsPosition(10_000L, 0, 0.1f))
+        assertEquals(12_500L, adjustedLyricsPosition(10_000L, 0, 1.5f))
+        assertEquals(10_000L, adjustedLyricsSeekTarget(7_500L, 0, 0.1f))
+        assertEquals(10_000L, adjustedLyricsSeekTarget(12_500L, 0, 1.5f))
     }
 }
