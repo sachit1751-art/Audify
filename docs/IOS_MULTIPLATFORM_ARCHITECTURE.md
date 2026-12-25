@@ -264,7 +264,18 @@ The branch may be considered ready for merge only when all of the following are 
 - Keep the Compose player UI, playback-position sampling, and platform audio implementations in their existing source sets.
 - Validate common metadata, shared/JVM tests, Android unit tests, and Android debug assembly locally; require the pinned macOS workflow to validate Kotlin/Native compilation and simulator tests before marking CP4 complete.
 
-**CP4 status:** implemented locally on `platform/ios`; pending macOS CI. The `sharedUi` common metadata compilation passed, and all six `LyricsOffsetTest` cases passed through the JVM test target. Shared JVM tests, Android unit tests, and `assembleDevDebug` also passed. No user-facing iOS lyrics feature is considered ported by this calculation-only migration.
+**CP4 status:** complete on `platform/ios` at `6d0a1d63e`. The `sharedUi` common metadata compilation passed, and all six `LyricsOffsetTest` cases passed through the JVM test target. Shared JVM tests, Android unit tests, and `assembleDevDebug` passed locally. The successful macOS CI run [#6](https://github.com/sachit1751-art/Audify/actions/runs/51841520879) verified iOS device and simulator framework compilation, shared and simulator tests, and the SwiftUI host build; the Android regression job passed as well. No user-facing iOS lyrics feature is considered ported by this calculation-only migration.
+
+### CP5 — Portable settings and source identity contracts
+
+- Move `AudioQuality`, `LastPlayerScreen`, `LibrarySort`, and `LibraryViewType` into `shared/commonMain`. These are persisted or shared product-state enums and their names/order must remain stable for existing Android preferences and policy.
+- Move `SourceTrackKeys` into `shared/commonMain` so parsing the queue's `src:<configId>::<trackId>` identity is one shared contract for Apple and Android.
+- Add `commonTest` coverage for persisted enum names/order and `AudioQuality` metadata, plus valid, malformed, and nested-separator source-key cases.
+- Keep Android preference storage, provider resolution, and platform source registry implementations in their existing Android/JVM source sets. This checkpoint shares data contracts, not the storage or provider adapters.
+- Do not move helpers that depend on Java normalization/Locale or JVM coroutine dispatchers as part of this slice; those need separate portable implementations and tests.
+- Validate common metadata, shared JVM tests, shared UI JVM tests, Android unit tests/build, and pinned macOS iOS framework/simulator tests.
+
+**CP5 status:** the selected source and tests are implemented locally on `platform/ios`. Common metadata compilation, all shared JVM tests (including the new portable settings and source-key tests), shared UI JVM tests, Android unit tests, and `assembleDevDebug` passed. The new enum and source-key behavior is not yet validated by Kotlin/Native CI. No end-user iOS features are considered complete by this domain-contract migration.
 
 No Android user-facing application feature is considered ported to iOS yet.
 
