@@ -351,6 +351,8 @@ import com.music.audify.ui.components.BottomTab
 import com.music.audify.ui.components.FLOATING_BAR_MAX_WIDTH
 import com.music.audify.ui.components.FloatingBottomBar
 import com.music.audify.ui.components.GlassNavBar
+import com.music.audify.ui.components.ChristmasSnowfallLayer
+import com.music.audify.ui.components.ChristmasSnowRidge
 import com.music.audify.ui.components.floatingtabbar.rememberFloatingTabBarScrollConnection
 import com.music.audify.ui.components.FrostedTopBar
 import com.music.audify.ui.components.LastfmLoginAlert
@@ -3224,6 +3226,15 @@ private fun AudifyApp(
                 else -> null
             }
 
+            // Shared seasonal chrome for the five primary destinations.
+            // Keep it attached to this app shell so it survives tab transitions.
+            val christmasDecorationsVisible = detail == null && selectedMoodGenre == null && when (route) {
+                null -> selectedTab in TAB_HOME..TAB_LIBRARY
+                AppRoute.ListenTogether, AppRoute.Settings -> true
+                is AppRoute.SettingsSection, is AppRoute.SettingsChoice -> true
+                else -> false
+            }
+
             LaunchedEffect(currentPageDestination, tabPageDragActive) {
                 if (!tabPageDragActive) {
                     activeAnchorIndex = selectedBarIndex
@@ -4371,9 +4382,26 @@ private fun AudifyApp(
                             }
                         }
                     }
+                    if (christmasDecorationsVisible) {
+                        ChristmasSnowRidge(
+                            modifier = Modifier
+                                .align(Alignment.TopCenter)
+                                .statusBarsPadding()
+                                .fillMaxWidth()
+                                .height(20.dp),
+                            alpha = 0.98f,
+                        )
+                    }
                     pageTransitionContent()
 
                     CoverFlightLayer()
+                }
+
+                if (christmasDecorationsVisible) {
+                    ChristmasSnowfallLayer(
+                        modifier = Modifier.fillMaxSize(),
+                        animate = appMotion && !reducePlayerMotion,
+                    )
                 }
 
                 val isDetailVisible = detail != null &&
@@ -4808,6 +4836,7 @@ private fun AudifyApp(
                             onTabDragProgress = onTabDragProgress,
                             onTabDragEnd = onTabDragEnd,
                             onTabDragCancel = onTabDragCancel,
+                            showChristmasSnow = christmasDecorationsVisible,
                             searchSeparate = false,
                             scrollConnection = navBarScroll,
                             song = player.song,
@@ -4872,6 +4901,7 @@ private fun AudifyApp(
                         onTabDragProgress = onTabDragProgress,
                         onTabDragEnd = onTabDragEnd,
                         onTabDragCancel = onTabDragCancel,
+                        showChristmasSnow = christmasDecorationsVisible,
                         // Neko is a persistent navigation companion, not a
                         // paused-player decoration. Keep it visible while music plays.
                         // The full-screen ANeko runtime below owns the companion sprite.

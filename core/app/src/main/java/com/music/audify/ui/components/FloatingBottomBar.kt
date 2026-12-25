@@ -203,6 +203,7 @@ fun FloatingBottomBar(
     onTabDragEnd: ((Float, Float) -> Int)? = null,
     onTabDragCancel: () -> Unit = {},
     showCompanion: Boolean = true,
+    showChristmasSnow: Boolean = false,
 ) {
     val pillShape = RoundedCornerShape(percent = 50)
     val container = MaterialTheme.colorScheme.surface
@@ -408,6 +409,12 @@ fun FloatingBottomBar(
                 )
             }
         }
+      }
+      if (showChristmasSnow) {
+          ChristmasSnowRidge(
+              modifier = Modifier.align(Alignment.TopCenter).fillMaxWidth().height(20.dp),
+              alpha = 0.98f,
+          )
       }
       if (showCompanion && catCompanionEnabled) {
           PixelCatSpeechBubble(

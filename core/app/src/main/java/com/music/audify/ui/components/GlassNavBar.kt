@@ -125,6 +125,7 @@ fun GlassNavBar(
     onTabDragProgress: (Float) -> Unit = {},
     onTabDragEnd: ((Float, Float) -> Int)? = null,
     onTabDragCancel: () -> Unit = {},
+    showChristmasSnow: Boolean = false,
 ) {
     // Held for the same reason [tabs] is. The glass factory below closes over
     // this shape, and a fresh RoundedCornerShape each pass means a fresh factory
@@ -160,6 +161,10 @@ val haptics = rememberHaptics()
     // the three surfaces gets its own glass modifier and so its own shape cache.
     // The theme's own glass tint, as the liquid top bar has it — no white wash.
     val glassSurface: @Composable () -> Modifier = { Modifier.liquidGlass(shape = pillShape) }
+    val tabBarSurface: @Composable () -> Modifier = {
+        val surface = Modifier.liquidGlass(shape = pillShape)
+        if (showChristmasSnow) surface.christmasSnowRidgeOverlay() else surface
+    }
 
     // Seberapa terbuka player (0..1), dibaca saat draw oleh tab bar untuk
     // mendorong tab ke bawah (expanded) atau ke kiri/kanan (inline).
@@ -187,7 +192,7 @@ val haptics = rememberHaptics()
             .padding(horizontal = NAV_BAR_GUTTER)
             .padding(bottom = NAV_BAR_LIFT)
             .fillMaxWidth(),
-        tabBarContentModifier = glassSurface,
+        tabBarContentModifier = tabBarSurface,
         inlineAccessory = song?.let { current ->
             { accessoryModifier, _ ->
                 GlassNowPlaying(
