@@ -28,7 +28,7 @@ internal fun createAppleHttpClient(
             // Match Android's per-host concurrency budget where NSURLSession
             // exposes an equivalent setting. The OS still owns connection reuse
             // and idle-connection lifetime; there is no OkHttp-style shared pool.
-            httpMaximumConnectionsPerHost = APPLE_HTTP_MAX_CONNECTIONS_PER_HOST
+            HTTPMaximumConnectionsPerHost = APPLE_HTTP_MAX_CONNECTIONS_PER_HOST
         }
     }
 }
