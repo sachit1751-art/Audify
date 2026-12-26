@@ -66,4 +66,4 @@ internal fun HttpClientConfig<*>.installAppleHttpDefaults(
 }
 
 internal const val APPLE_HTTP_SOCKET_TIMEOUT_MILLIS = 30_000L
-internal const val APPLE_HTTP_MAX_CONNECTIONS_PER_HOST = 16
+internal const val APPLE_HTTP_MAX_CONNECTIONS_PER_HOST = 16L
