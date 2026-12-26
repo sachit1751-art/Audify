@@ -61,6 +61,21 @@ kotlin {
         androidMain.get().dependsOn(jvmSharedMain)
         jvmMain.get().dependsOn(jvmSharedMain)
 
+        // Apple networking must use NSURLSession through Ktor's Darwin engine;
+        // the OkHttp engine remains isolated in jvmSharedMain for Android/JVM.
+        val iosMain = getByName("iosMain") {
+            dependencies {
+                implementation("io.ktor:ktor-client-core:3.6.1")
+                implementation("io.ktor:ktor-client-darwin:3.6.1")
+            }
+        }
+        val iosTest = getByName("iosTest") {
+            dependencies {
+                implementation("io.ktor:ktor-client-mock:3.6.1")
+                implementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.11.0")
+            }
+        }
+
         commonMain.dependencies {
             // Models in this module intentionally have no Android or Compose dependency.
             implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.12.0")

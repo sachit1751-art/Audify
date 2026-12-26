@@ -90,7 +90,23 @@ The Android manifest declares internet/network-state, microphone (requested only
 - Credentials use `kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly`: available to permitted background work after the first unlock, but not migrated to another device through backup/restore.
 - The adapter is intentionally not wired into sign-in yet. Provider session semantics and the shared authentication boundary must be designed before replacing Android `AuthStore` consumers.
 - No Android credential behavior, preferences, or backup rules were changed. No plaintext fallback exists in this Apple adapter.
-- Pending validation: macOS Xcode host build and physical-device checks for write/read/update/delete, reinstall/restore expectations, and locked-device/background access.
+- macOS Xcode host-app build passed in CI run [#8](https://github.com/sachit1751-art/Audify/actions/runs/51854178407), including compilation of `KeychainCredentialStore.swift`. Physical-device checks remain pending for write/read/update/delete, reinstall/restore expectations, and locked-device/background access.
+
+### Apple HTTP transport — first slice
+
+- Added an iOS-only Ktor Darwin client factory in `shared/src/iosMain`. Darwin uses Apple's `NSURLSession`; the existing OkHttp client and Android provider behavior remain in `jvmSharedMain` unchanged.
+- The factory keeps non-2xx responses available to callers, follows redirects, applies a 30-second socket-inactivity timeout, and sets the per-host connection limit to 16 through `NSURLSessionConfiguration`.
+- Ktor's Darwin engine does not implement `connectTimeoutMillis`. The Apple client therefore does not claim to reproduce Android's 20-second connect timeout. It also leaves whole-request timeout unset for streaming responses.
+- URLSession owns connection pooling and idle-connection lifetime; there is no claim of matching OkHttp's shared pool, DNS/address affinity, or 64-request global dispatcher. Automatic retries are not enabled globally; provider-specific retry behavior must be ported and tested deliberately, especially for POST/PROPFIND operations.
+- WebDAV authorization is an injected host-to-header callback. It only adds a header when the request has no explicit Authorization header; the callback must return a credential only for the configured server. The adapter does not read preferences or Keychain directly.
+- Added iOS simulator MockEngine tests for configured-host credentials, preservation of explicit Authorization, and no credential on an unrelated host.
+- This is transport infrastructure only. No provider or playback request has been switched to it; AVFoundation media playback remains a separate transport path.
+- Pending validation: macOS Kotlin/Native build and simulator tests, then iPhone verification of URLSession behavior and WebDAV authentication against a real configured server.
+
+### iOS 16 linker-warning tracking
+
+- The current Compose dependency graph resolves `org.jetbrains.skiko:skiko-iossimulatorarm64` 0.150.2. CI's `libicu.icudtl_dat.o` warning matches [JetBrains issue SKIKO-1234](https://youtrack.jetbrains.com/issue/SKIKO-1234), which describes a data-only ICU object carrying an 18.5 simulator minimum while the remaining archive objects have lower minimums. JetBrains reports the fix in Skiko 0.157.0 and later.
+- Keep the app deployment target at iOS 16.0. Do not force a Skiko version independently of the pinned Compose Multiplatform graph; upgrade the compatible Compose/Skiko set together and re-run Android and iOS regression checks.
 
 ## 7. Acceptance gates
 

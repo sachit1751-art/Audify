@@ -1,6 +1,6 @@
 # Audify Apple Platform Architecture
 
-**Status:** CP5 portable contracts complete; CP6 Apple platform foundations implementation underway
+**Status:** CP5 portable contracts complete; CP6 Keychain and Apple HTTP transport foundations implemented, pending Apple CI/device verification
 **Prepared:** 2026-12-24  
 **Last updated:** 2026-12-25
 **Development branch:** `platform/ios`  
@@ -288,7 +288,9 @@ The branch may be considered ready for merge only when all of the following are 
 
 **CP6 initial audit:** the Android behavior audit is recorded in [iOS platform foundations audit](IOS_PLATFORM_FOUNDATIONS_AUDIT.md). It identified a shared OkHttp/JVM transport boundary; Android `AuthStore` and WebView-owned Google/Spotify sessions; `listenbrainz_token` and `spotify_spdc_token` currently stored in ordinary settings preferences; SAF-backed folder/document grants; and Android-only runtime permissions.
 
-**CP6 first implementation slice:** `iosApp/iosApp/KeychainCredentialStore.swift` now provides Keychain read/write/update/delete with explicit errors and device-only, after-first-unlock accessibility. It is not connected to provider sign-in yet. Awaiting macOS CI and physical-device verification; see the audit log for scope and acceptance checks.
+**CP6 first implementation slice:** `iosApp/iosApp/KeychainCredentialStore.swift` now provides Keychain read/write/update/delete with explicit errors and device-only, after-first-unlock accessibility. It is not connected to provider sign-in yet. The macOS host-app build passed in [CI run #8](https://github.com/sachit1751-art/Audify/actions/runs/51854178407); physical-device behavior remains to be verified. See the audit log for scope and acceptance checks.
+
+**CP6 second implementation slice:** an iOS-only Ktor Darwin transport factory now uses Apple's `NSURLSession`, with explicit socket-timeout, redirect, per-host connection-limit, and injectable WebDAV authorization behavior. Its MockEngine regression tests cover credential scoping and caller-supplied Authorization headers. No provider or playback call has been migrated yet. The iOS 16.0 deployment target is unchanged; the Skiko 0.150.2 simulator ICU warning is tracked for a coordinated Compose/Skiko upgrade rather than a forced transitive override.
 
 No Android user-facing application feature is considered ported to iOS yet.
 
