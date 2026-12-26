@@ -65,23 +65,18 @@ kotlin {
         // the OkHttp engine remains isolated in jvmSharedMain for Android/JVM.
         val iosMain = getByName("iosMain") {
             dependencies {
-                implementation("io.ktor:ktor-client-core:3.6.1")
                 implementation("io.ktor:ktor-client-darwin:3.6.1")
             }
         }
-        val iosTest = getByName("iosTest") {
-            dependencies {
-                implementation("io.ktor:ktor-client-mock:3.6.1")
-                implementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.11.0")
-            }
-        }
-
         commonMain.dependencies {
-            // Models in this module intentionally have no Android or Compose dependency.
+            // Shared Ktor request policy is platform-neutral; engines remain platform-specific.
+            implementation("io.ktor:ktor-client-core:3.6.1")
             implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.12.0")
         }
         commonTest.dependencies {
             implementation(kotlin("test"))
+            implementation("io.ktor:ktor-client-mock:3.6.1")
+            implementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.11.0")
         }
         jvmTest.dependencies {
             implementation("com.squareup.okhttp3:mockwebserver:5.5.1")

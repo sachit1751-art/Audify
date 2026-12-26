@@ -99,7 +99,7 @@ The Android manifest declares internet/network-state, microphone (requested only
 - Ktor's Darwin engine does not implement `connectTimeoutMillis`. The Apple client therefore does not claim to reproduce Android's 20-second connect timeout. It also leaves whole-request timeout unset for streaming responses.
 - URLSession owns connection pooling and idle-connection lifetime; there is no claim of matching OkHttp's shared pool, DNS/address affinity, or 64-request global dispatcher. Automatic retries are not enabled globally; provider-specific retry behavior must be ported and tested deliberately, especially for POST/PROPFIND operations.
 - WebDAV authorization is an injected host-to-header callback. It only adds a header when the request has no explicit Authorization header; the callback must return a credential only for the configured server. The adapter does not read preferences or Keychain directly.
-- Added iOS simulator MockEngine tests for configured-host credentials, preservation of explicit Authorization, and no credential on an unrelated host.
+- Added common MockEngine tests for configured-host credentials, preservation of explicit Authorization, and no credential on an unrelated host. The same tests run on JVM and iOS simulator.
 - This is transport infrastructure only. No provider or playback request has been switched to it; AVFoundation media playback remains a separate transport path.
 - Pending validation: macOS Kotlin/Native build and simulator tests, then iPhone verification of URLSession behavior and WebDAV authentication against a real configured server.
 
