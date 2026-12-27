@@ -1721,4 +1721,6 @@
   <string name="playlist_unpinned">पिन किए गए से हटाया गया</string>
   <string name="radio_intent_smart_shuffle">स्मार्ट शफल</string>
   <string name="radio_intent_smart_shuffle_description">आपकी सुनने की लय को विविध रखते हुए प्रासंगिक नई खोजों को मिलाता है।</string>
+  <string name="show_search_tab">Jadikan Search sebagai pengganti Explore</string>
+  <string name="show_search_tab_subtitle">Mengganti Explore di bilah navigasi dengan akses Search sekali ketuk</string>
 </resources>

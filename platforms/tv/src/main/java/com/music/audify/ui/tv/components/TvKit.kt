@@ -47,6 +47,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -77,6 +78,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -178,6 +180,42 @@ fun Modifier.tvClick(
     onLongClick = onLongClick,
     onClick = onClick,
 )
+
+/** Handle remote OK presses explicitly; remotes emit repeated key-downs for a hold. */
+@Composable
+private fun Modifier.tvRemotePress(onClick: () -> Unit, onLongClick: (() -> Unit)?): Modifier {
+    var pressed by remember { mutableStateOf(false) }
+    var longPressTriggered by remember { mutableStateOf(false) }
+    return onPreviewKeyEvent { event ->
+        val keyCode = event.nativeKeyEvent.keyCode
+        if (keyCode != android.view.KeyEvent.KEYCODE_DPAD_CENTER &&
+            keyCode != android.view.KeyEvent.KEYCODE_ENTER &&
+            keyCode != android.view.KeyEvent.KEYCODE_NUMPAD_ENTER &&
+            keyCode != android.view.KeyEvent.KEYCODE_BUTTON_A
+        ) return@onPreviewKeyEvent false
+        when (event.type) {
+            KeyEventType.KeyDown -> {
+                if (event.nativeKeyEvent.repeatCount == 0 || !pressed) {
+                    pressed = true
+                    longPressTriggered = false
+                } else if (!longPressTriggered && onLongClick != null) {
+                    longPressTriggered = true
+                    onLongClick()
+                }
+                true
+            }
+            KeyEventType.KeyUp -> {
+                if (!pressed) return@onPreviewKeyEvent false
+                val wasLongPress = longPressTriggered
+                pressed = false
+                longPressTriggered = false
+                if (!wasLongPress) onClick()
+                true
+            }
+            else -> false
+        }
+    }
+}
 
 /**
  * Fills the layer behind the content with the resting colour, or the white platter
@@ -480,6 +518,7 @@ fun TvLockup(
                 .fillMaxWidth()
                 .aspectRatio(aspectRatio)
                 .tvLift(interaction, shape)
+                .tvRemotePress(onClick, onLongClick)
                 .tvClick(interaction, onLongClick = onLongClick, onClick = onClick),
         ) {
             TvArtwork(
@@ -814,6 +853,7 @@ fun TvSongRow(
             .height(if (showArtwork) 48.dp else 42.dp)
             .tvLift(interaction, RoundedCornerShape(10.dp), focusedScale = 1.025f, elevation = 10.dp)
             .tvPlatter(interaction, resting = Color.Transparent)
+            .tvRemotePress(onClick, onLongClick)
             .tvClick(interaction, onLongClick = onLongClick, onClick = onClick)
             .padding(horizontal = 11.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -975,6 +1015,7 @@ fun TvTextField(
     capitalization: androidx.compose.ui.text.input.KeyboardCapitalization =
         androidx.compose.ui.text.input.KeyboardCapitalization.Sentences,
     onImeAction: () -> Unit = {},
+    onClear: (() -> Unit)? = null,
 ) {
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
@@ -1038,6 +1079,17 @@ fun TvTextField(
                         )
                     }
                     inner()
+                }
+                if (onClear != null && value.isNotEmpty()) {
+                    Icon(
+                        imageVector = Icons.Rounded.Close,
+                        contentDescription = "Clear search",
+                        tint = if (focused) TvGlass.OnPlatterSecondary else TvGlass.TextSecondary,
+                        modifier = Modifier
+                            .size(28.dp)
+                            .tvClick(remember { MutableInteractionSource() }, onClick = onClear)
+                            .padding(5.dp),
+                    )
                 }
             }
         },

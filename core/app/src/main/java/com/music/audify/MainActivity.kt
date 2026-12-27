@@ -1760,10 +1760,15 @@ private fun AudifyApp(
     val showListenTogetherTab by AppSettings.showListenTogetherTab.collectAsStateWithLifecycle()
     val showSearchTab by AppSettings.showSearchTab.collectAsStateWithLifecycle()
     LaunchedEffect(showSearchTab) {
-        if (!showSearchTab && selectedTab == TAB_SEARCH) selectedTab = TAB_LIBRARY
+        if (showSearchTab && selectedTab == TAB_EXPLORE) {
+            selectedTab = TAB_SEARCH
+        } else if (!showSearchTab && selectedTab == TAB_SEARCH) {
+            selectedTab = TAB_EXPLORE
+            searchFocusRequested = false
+        }
     }
-    val togetherTabIndex = togetherBarIndex(showListenTogetherTab, showSearchTab)
-    val settingsTabIndex = settingsBarIndex(showListenTogetherTab, showSearchTab)
+    val togetherTabIndex = togetherBarIndex(showListenTogetherTab)
+    val settingsTabIndex = settingsBarIndex(showListenTogetherTab)
     val pageStates = rememberSaveableStateHolder()
     val pageKeysSeen = remember { mutableSetOf<String>() }
     val livePageKeys = navigator.entries.map { AppDestination.Route(it).key } +
@@ -1822,9 +1827,9 @@ private fun AudifyApp(
     val tabs = remember(homeLabel, exploreLabel, libraryLabel, searchLabel, settingsLabel, listenTogetherTabLabel, showListenTogetherTab, showSearchTab) {
         buildList {
             add(BottomTab(homeLabel, AudifyIcons.Home))
-            add(BottomTab(exploreLabel, AudifyIcons.TabExplore))
-            add(BottomTab(libraryLabel, AudifyIcons.TabLibrary))
             if (showSearchTab) add(BottomTab(searchLabel, AudifyIcons.Search))
+            else add(BottomTab(exploreLabel, AudifyIcons.TabExplore))
+            add(BottomTab(libraryLabel, AudifyIcons.TabLibrary))
             if (showListenTogetherTab) add(BottomTab(listenTogetherTabLabel, SfIcons.Groups))
             add(BottomTab(settingsLabel, Icons.Rounded.Settings))
         }
@@ -4819,7 +4824,12 @@ private fun AudifyApp(
                         }
                         return@tabSelected
                     }
-                    val index = barIndex
+                    val index = when {
+                        showSearchTab && barIndex == 1 -> TAB_SEARCH
+                        !showSearchTab && barIndex == 1 -> TAB_EXPLORE
+                        barIndex == 2 -> TAB_LIBRARY
+                        else -> barIndex
+                    }
                     navigator.clear()
                     viewModel.closeMoodGenre()
                     selectedTab = index
@@ -7383,6 +7393,6 @@ private fun MainPagePixelCatOverlay(
 private const val SNAPSHOT_RELEASE_DELAY_MS = 400L
 
 private const val TAB_HOME = 0
-private const val TAB_EXPLORE = 1
+internal const val TAB_EXPLORE = 1
 internal const val TAB_LIBRARY = 2
 internal const val TAB_SEARCH = 3

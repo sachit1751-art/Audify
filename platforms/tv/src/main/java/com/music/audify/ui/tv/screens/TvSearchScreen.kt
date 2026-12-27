@@ -160,6 +160,7 @@ fun TvSearchScreen(
                         keyboard?.hide()
                         viewModel.submitSearch()
                     },
+                    onClear = { viewModel.onQueryChange("") },
                     modifier = Modifier.widthIn(max = 576.dp),
                 )
                 if (resultsState != null) {

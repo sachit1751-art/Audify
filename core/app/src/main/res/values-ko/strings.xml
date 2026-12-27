@@ -1373,4 +1373,6 @@
   <string name="playlist_unpinned">고정 해제됨</string>
   <string name="radio_intent_smart_shuffle">스마트 셔플</string>
   <string name="radio_intent_smart_shuffle_description">청취 흐름을 다양하게 유지하면서 관련성 높은 새로운 음악을 섞어 줍니다.</string>
+  <string name="show_search_tab">탐색 대신 검색 사용</string>
+  <string name="show_search_tab_subtitle">탐색 탭을 한 번에 검색할 수 있는 탭으로 바꿉니다.</string>
 </resources>

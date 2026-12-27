@@ -1274,4 +1274,6 @@ Project: AUDIFY
   <string name="playlist_unpinned">Đã bỏ ghim</string>
   <string name="radio_intent_smart_shuffle">Phát ngẫu nhiên thông minh</string>
   <string name="radio_intent_smart_shuffle_description">Thêm các khám phá mới phù hợp để trải nghiệm nghe nhạc luôn đa dạng.</string>
+  <string name="show_search_tab">Dùng Tìm kiếm thay cho Khám phá</string>
+  <string name="show_search_tab_subtitle">Thay Khám phá trên thanh điều hướng bằng Tìm kiếm chỉ với một lần chạm</string>
 </resources>

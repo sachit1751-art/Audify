@@ -308,6 +308,7 @@ fun TvNowPlayingScreen(
                             }
                         },
                         onToggleAutoplay = { mediaController?.toggleAutoplay() },
+                        onRemove = { index -> mediaController?.removeMediaItem(index) },
                     )
                 },
             )

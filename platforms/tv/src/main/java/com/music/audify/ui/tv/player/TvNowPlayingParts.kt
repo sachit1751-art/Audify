@@ -110,6 +110,8 @@ import com.music.audify.ui.tv.components.tvLift
 import com.music.audify.ui.tv.components.tvPlatter
 import com.music.audify.ui.tv.theme.TvGlass
 import com.music.audify.ui.tv.theme.TvType
+import com.music.audify.ui.tv.components.TvDialog
+import com.music.audify.ui.tv.components.TvDialogButton
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.painterResource
 import java.util.Locale
@@ -696,8 +698,10 @@ internal fun TvUpNext(
     onToggleShuffle: () -> Unit,
     onCycleRepeat: () -> Unit,
     onToggleAutoplay: () -> Unit,
+    onRemove: (Int) -> Unit,
 ) {
     val upcoming = remember(queue, currentIndex) { queue.drop(currentIndex + 1) }
+    var removeIndex by remember { mutableStateOf<Int?>(null) }
     Column {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -762,9 +766,29 @@ internal fun TvUpNext(
                     artworkUrl = entry.value.thumbnailUrl,
                     width = 99.dp,
                     onClick = { onJump(currentIndex + 1 + i) },
+                    onLongClick = { removeIndex = currentIndex + 1 + i },
                     modifier = if (i == 0) Modifier.focusRequester(firstCardFocus) else Modifier,
                 )
             }
+        }
+    }
+    removeIndex?.let { index ->
+        val song = queue.getOrNull(index)
+        TvDialog(
+            title = "Remove from Up Next?",
+            message = song?.title,
+            onDismissRequest = { removeIndex = null },
+        ) {
+            TvDialogButton(
+                text = "Remove Song",
+                destructive = true,
+                initialFocus = true,
+                onClick = {
+                    onRemove(index)
+                    removeIndex = null
+                },
+            )
+            TvDialogButton(text = "Cancel", onClick = { removeIndex = null })
         }
     }
 }
