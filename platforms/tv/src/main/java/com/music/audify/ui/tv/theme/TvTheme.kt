@@ -31,6 +31,7 @@ import com.music.audify.data.settings.AppSettings
 import com.music.audify.data.settings.TvSettings
 import com.music.audify.data.settings.ThemePacks
 import com.music.audify.data.settings.ThemeSurfaceStyle
+import com.music.audify.ui.theme.AudifyBrand
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Immutable palette data class — one instance per theme variant
@@ -86,11 +87,11 @@ data class TvColorPalette(
 // ─────────────────────────────────────────────────────────────────────────────
 
 val TvDarkPalette = TvColorPalette(
-    accentRed = Color(0xFFFFFFFF),
-    accentRedGlow = Color(0x66FFFFFF),
+    accentRed = AudifyBrand.primary,
+    accentRedGlow = AudifyBrand.primary.copy(alpha = 0.40f),
     accentPink = Color(0xFFE5E5EA),
     accentPurple = Color(0xFFD1D1D6),
-    accentBlue = Color(0xFF0A84FF),
+    accentBlue = AudifyBrand.blue,
 
     background = Color(0xFF08080B),
     backgroundElevated = Color(0xFF101015),
@@ -127,11 +128,11 @@ val TvDarkPalette = TvColorPalette(
 // ─────────────────────────────────────────────────────────────────────────────
 
 val TvOledPalette = TvColorPalette(
-    accentRed = Color(0xFFFFFFFF),
-    accentRedGlow = Color(0x66FFFFFF),
+    accentRed = AudifyBrand.primary,
+    accentRedGlow = AudifyBrand.primary.copy(alpha = 0.40f),
     accentPink = Color(0xFFE5E5EA),
     accentPurple = Color(0xFFD1D1D6),
-    accentBlue = Color(0xFF0A84FF),
+    accentBlue = AudifyBrand.blue,
 
     background = Color(0xFF000000),
     backgroundElevated = Color(0xFF080808),
@@ -171,8 +172,8 @@ val TvOledPalette = TvColorPalette(
 // ─────────────────────────────────────────────────────────────────────────────
 
 val TvMidnightPalette = TvColorPalette(
-    accentRed = Color(0xFF0A84FF),
-    accentRedGlow = Color(0x660A84FF),
+    accentRed = AudifyBrand.blue,
+    accentRedGlow = AudifyBrand.blue.copy(alpha = 0.40f),
     accentPink = Color(0xFF5E5CE6),
     accentPurple = Color(0xFFBF5AF2),
     accentBlue = Color(0xFF64D2FF),

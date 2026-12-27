@@ -28,6 +28,7 @@ number-group = { "," }
 # navigation
 nav-history = History
 nav-home = Home
+nav-explore = Explore
 nav-search = Search
 nav-library = Your Library
 nav-settings = Settings

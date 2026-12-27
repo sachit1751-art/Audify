@@ -1033,6 +1033,19 @@ object YtMusicRepository {
     }
 
     /**
+     * The full Top songs list for an artist, without fetching the artist's release catalogue.
+     * The landing response only carries a handful of rows; its Top songs header links to the
+     * playlist that owns the complete list. This is the bounded browse path for compact clients.
+     */
+    suspend fun artistTopSongs(browseId: String): Result<List<Song>> = call("artistTopSongs:$browseId") {
+        val page = InnertubeParser.parseArtistPage(Innertube.browse(browseId))
+        val fullSongs = page.moreSongsBrowseId?.let { playlistId ->
+            runCatching { songsPaged(playlistId) }.getOrNull()
+        }
+        fullSongs?.takeIf { it.isNotEmpty() } ?: page.songs
+    }
+
+    /**
      * Joins an album's metadata page to its authoritative track listing.
      *
      * Catalogue album pages sometimes carry only a handful of preview rows.
@@ -1241,6 +1254,8 @@ object YtMusicRepository {
     /** Saved albums in the listener's YouTube Music library. */
     private const val LIBRARY_ALBUMS = "FEmusic_liked_albums"
 
+    private const val LIBRARY_ARTISTS = "FEmusic_library_corpus_track_artists"
+
     /**
      * What the playlists shelf is called in a [LibraryPage].
      *
@@ -1327,6 +1342,11 @@ object YtMusicRepository {
     /** All saved albums in the listener's library, including every continuation page. */
     suspend fun libraryAlbums(): Result<List<ShelfItem>> = call("libraryAlbums") {
         libraryItemsPaged(LIBRARY_ALBUMS)
+    }
+
+    /** Artists represented in the listener's saved music library. */
+    suspend fun libraryArtists(): Result<List<ShelfItem>> = call("libraryArtists") {
+        libraryItemsPaged(LIBRARY_ARTISTS)
     }
 
     /** Creates a playlist, optionally seeded with [videoIds]; returns its id. */

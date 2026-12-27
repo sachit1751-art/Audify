@@ -6,6 +6,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import com.google.android.gms.wearable.DataMap
+import com.music.audify.ui.theme.AudifyBrand
 import com.music.audify.wear.WearProtocol as P
 
 /** What the phone says is playing. Built from a [P.PATH_NOW_PLAYING] DataMap. */
@@ -76,7 +77,7 @@ data class NowPlaying(
 /** The phone's selected theme, independent of whether a track is queued. */
 @Immutable
 data class WearThemeColors(
-    val primary: Color = Color(0xFFFA2D48),
+    val primary: Color = AudifyBrand.primary,
     val secondary: Color = Color(0xFFA1A1AA),
 )
 

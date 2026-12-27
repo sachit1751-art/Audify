@@ -5,7 +5,7 @@ Project: AUDIFY
 
 # Plan 092 — Audify Differentiated Listening Experience Roadmap
 
-**Status: roadmap proposal — reconcile linked plans and current source before implementation.**  
+**Status: active umbrella roadmap — cross-platform navigation, theme and metadata alignment is being implemented; true multi-client playback synchronization remains an unimplemented architecture workstream.**
 **Purpose:** Coordinate five product investments that improve the overall listening experience and give Audify a clear identity. This is an umbrella roadmap; it does not duplicate or replace the detailed implementation plans linked below.
 
 ## Product direction
@@ -79,7 +79,7 @@ Before implementation, audit current deep links, artwork permissions/attribution
 **User value:** Make it easy to move from one interesting item to meaningful related music.
 
 1. Audit provider support for related artists, artist discography, albums, genres, release dates and radio seeds.
-2. Improve existing Explore/Search surfaces rather than adding another disconnected destination.
+2. Keep Explore and Search as distinct concepts where the platform supports both. Reuse the existing provider genre state and card grid; on desktop, move genre discovery out of the blank Search page into a first-class Explore route rather than duplicating its data source.
 3. Reuse Plan 07's ranking and Plan 079's radio session.
 4. Provide useful empty/error states when a provider does not expose a relation.
 5. Avoid fabricated artist relationships, genre labels, release metadata or availability.
@@ -92,12 +92,14 @@ Before implementation, audit current deep links, artwork permissions/attribution
 
 This is the most technically demanding workstream and must not be presented as a simple UI feature.
 
-1. Audit the current playback owner and capabilities on Android, Android TV, Wear OS and desktop.
+1. Audit the current playback owner and capabilities on Android, Android TV, Wear OS, Android Auto and desktop. Current boundary: phone, TV and Android Auto use the phone's Media3 playback service; Wear OS controls the phone through the Wear Data Layer when connected and can use its own local path where supported; Rust desktop has an independent playback engine and queue.
 2. Define a device/session identity model and a canonical playback-session protocol before choosing backend technology.
 3. Specify ownership and conflict rules for play, pause, seek, queue edits, track transitions, reconnects and simultaneous commands.
 4. Separate remote-control capability from true playback handoff; a device must not claim it can transfer a stream unless the target can resolve and play the same media.
 5. Prototype with two clients first. Add persistence, authentication, reconnect behavior, observability and abuse protection before broad rollout.
 6. Keep local playback fully functional when the network or sync service is unavailable.
+
+Current implementation does not provide a shared cross-device session service. MediaSession reuse and Wear remote controls are same-phone control paths, not proof of phone-to-desktop or phone-to-TV stream handoff. Do not advertise global queue/preferences synchronization until a verified session protocol and backend exist.
 
 **Success measures:** correct state convergence, command latency, reconnect recovery, no duplicate/phantom playback, and no loss of the local queue. No device should silently take playback ownership.
 

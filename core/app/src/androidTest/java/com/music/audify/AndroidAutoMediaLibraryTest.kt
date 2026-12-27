@@ -209,8 +209,16 @@ class AndroidAutoMediaLibraryTest {
             mediaBrowser.getChildren("more", 0, 20, null).get(10, TimeUnit.SECONDS)
         }
         assertNotNull(children.value)
-        assertEquals(listOf("downloads", "local_music", "albums"), children.value!!.map { it.mediaId })
+        assertEquals(listOf("downloads", "local_music", "albums", "artists"), children.value!!.map { it.mediaId })
         children.value!!.forEach { assertTrue(it.mediaMetadata.isBrowsable == true) }
+        assertEquals(
+            androidx.media3.common.MediaMetadata.FOLDER_TYPE_ALBUMS,
+            children.value!!.first { it.mediaId == "albums" }.mediaMetadata.folderType,
+        )
+        assertEquals(
+            androidx.media3.common.MediaMetadata.FOLDER_TYPE_ARTISTS,
+            children.value!!.first { it.mediaId == "artists" }.mediaMetadata.folderType,
+        )
     }
 
     @Test
@@ -253,7 +261,7 @@ class AndroidAutoMediaLibraryTest {
 
     @Test
     fun testGetItem() = runBlocking {
-        for (id in listOf("quick_picks", "recents", "playlists", "liked", "more", "albums")) {
+        for (id in listOf("quick_picks", "recents", "playlists", "liked", "more", "albums", "artists")) {
             val itemResult = withContext(Dispatchers.Main) {
                 mediaBrowser.getItem(id).get(10, TimeUnit.SECONDS)
             }
@@ -261,6 +269,24 @@ class AndroidAutoMediaLibraryTest {
             assertNotNull("Item for $id must not be null", itemResult.value)
             assertEquals(id, itemResult.value?.mediaId)
         }
+
+        val artist = withContext(Dispatchers.Main) {
+            mediaBrowser.getItem("browse:UCaudify-test-artist").get(10, TimeUnit.SECONDS).value
+        }
+        assertNotNull("Artist browse items must remain artist folders", artist)
+        assertEquals(
+            androidx.media3.common.MediaMetadata.FOLDER_TYPE_ARTISTS,
+            artist?.mediaMetadata?.folderType,
+        )
+
+        val album = withContext(Dispatchers.Main) {
+            mediaBrowser.getItem("browse:MPREb_audify-test-album").get(10, TimeUnit.SECONDS).value
+        }
+        assertNotNull("Album browse items must remain album folders", album)
+        assertEquals(
+            androidx.media3.common.MediaMetadata.FOLDER_TYPE_ALBUMS,
+            album?.mediaMetadata?.folderType,
+        )
     }
 
     @Test

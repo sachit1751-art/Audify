@@ -51,6 +51,7 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -894,7 +895,12 @@ fun DetailScreen(
                                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                                 flingBehavior = rememberSnapFlingBehavior(lazyListState = topSongsState),
                             ) {
-                                items(top.chunked(SONGS_PER_COLUMN)) { column ->
+                                itemsIndexed(
+                                    items = top.chunked(SONGS_PER_COLUMN),
+                                    key = { index, column ->
+                                        "artist-top-${column.firstOrNull()?.videoId ?: "empty"}#$index"
+                                    },
+                                ) { _, column ->
                                     Column(Modifier.width(columnWidth)) {
                                         column.forEach { song ->
                                             CompactSongRow(
@@ -1002,7 +1008,9 @@ fun DetailScreen(
                 val isSuggestedCurrent = playingRowMatcher(suggested, currentSong)
                 itemsIndexed(
                     suggested,
-                    key = { _, song -> "suggested-${song.videoId}" },
+                    // A provider may repeat the same track in its suggestion shelf.
+                    // Keep each occurrence stable without conflating it with the media ID.
+                    key = { index, song -> "suggested-${song.videoId}#$index" },
                 ) { index, song ->
                     SuggestedSongRow(
                         song = song,
@@ -1025,7 +1033,11 @@ fun DetailScreen(
             }
 
             // Albums / Singles & EPs carousels (artist pages).
-            items(page.sections, contentType = { "section-shelf" }) { shelf ->
+            itemsIndexed(
+                items = page.sections,
+                key = { index, shelf -> "artist:${page.browseId}:section:${shelf.title}#$index" },
+                contentType = { _, _ -> "section-shelf" },
+            ) { _, shelf ->
                 val canShowAll = shelf.items.size > ARTIST_ROW_MAX_ITEMS
                 val displayItems = remember(shelf.items) {
                     if (canShowAll) shelf.items.take(ARTIST_ROW_MAX_ITEMS) else shelf.items
@@ -1050,7 +1062,12 @@ fun DetailScreen(
                         horizontalArrangement = Arrangement.spacedBy(14.dp),
                         flingBehavior = rememberSnapFlingBehavior(lazyListState = carouselState),
                     ) {
-                        items(displayItems) { item ->
+                        itemsIndexed(
+                            items = displayItems,
+                            key = { index, item ->
+                                "artist-shelf-${item.browseId ?: item.videoId ?: item.title}#$index"
+                            },
+                        ) { _, item ->
                             SectionCard(
                                 item = item,
                                 palette = palette,
@@ -2891,7 +2908,12 @@ private fun ArtistShelfGridPage(
                 .fillMaxSize()
                 .padding(horizontal = PAGE_GUTTER),
         ) {
-            items(shelf.items, key = { it.browseId ?: it.videoId ?: it.title }) { item ->
+            itemsIndexed(
+                items = shelf.items,
+                key = { index, item ->
+                    "artist-grid-${item.browseId ?: item.videoId ?: item.title}#$index"
+                },
+            ) { _, item ->
                 SectionCard(
                     item = item,
                     palette = palette,

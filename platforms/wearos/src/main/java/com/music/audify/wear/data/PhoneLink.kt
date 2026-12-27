@@ -9,6 +9,7 @@ import android.util.Log
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.toArgb
 import com.google.android.gms.wearable.Asset
 import com.google.android.gms.wearable.CapabilityClient
 import com.google.android.gms.wearable.CapabilityInfo
@@ -19,6 +20,7 @@ import com.google.android.gms.wearable.DataMap
 import com.google.android.gms.wearable.DataMapItem
 import com.google.android.gms.wearable.PutDataRequest
 import com.google.android.gms.wearable.Wearable
+import com.music.audify.ui.theme.AudifyBrand
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -409,7 +411,7 @@ class PhoneLink(context: Context, private val scope: CoroutineScope) :
         _heard.value = true
         _watchSpeaker.value = map.getBoolean(P.KEY_WATCH_SPEAKER)
         _themeColors.value = WearThemeColors(
-            primary = Color(map.getInt(P.KEY_THEME_PRIMARY, 0xFFFA2D48.toInt())),
+            primary = Color(map.getInt(P.KEY_THEME_PRIMARY, AudifyBrand.primary.toArgb())),
             secondary = Color(map.getInt(P.KEY_THEME_SECONDARY, 0xFFA1A1AA.toInt())),
         )
         val now = System.currentTimeMillis()

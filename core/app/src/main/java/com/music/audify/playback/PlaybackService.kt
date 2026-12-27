@@ -315,6 +315,8 @@ class PlaybackService : MediaLibraryService() {
     private val searchResults = ConcurrentHashMap<String, List<Song>>()
     private val searchBrowseResults = ConcurrentHashMap<String, List<BrowseItem>>()
     private val songCache = ConcurrentHashMap<String, Song>()
+    private val browseItemCache = ConcurrentHashMap<String, MediaItem>()
+    private var browseItemCacheCookie = com.music.audify.data.innertube.Innertube.cookie
 
     /**
      * [YtMusicRepository.home] cached briefly for Android Auto's browse tree.
@@ -458,6 +460,11 @@ class PlaybackService : MediaLibraryService() {
     private val albumsMutex = Mutex()
     private val ALBUMS_CACHE_TTL_MS = 60_000L
 
+    private var cachedArtistCards: Pair<Long, List<ShelfItem>>? = null
+    private var cachedArtistCookie: String? = null
+    private val artistsMutex = Mutex()
+    private val ARTISTS_CACHE_TTL_MS = 60_000L
+
     private suspend fun cachedAlbumCards(): List<ShelfItem> = albumsMutex.withLock {
         val cookie = com.music.audify.data.innertube.Innertube.cookie
         if (cookie == null) {
@@ -467,15 +474,18 @@ class PlaybackService : MediaLibraryService() {
         }
         if (cachedAlbumCookie != null && cachedAlbumCookie != cookie) cachedAlbumCards = null
         cachedAlbumCards?.let { (at, cards) ->
-            if (SystemClock.elapsedRealtime() - at < ALBUMS_CACHE_TTL_MS && cards.isNotEmpty()) return cards
+            if (isFresh(at, ALBUMS_CACHE_TTL_MS)) return cards
         }
-        val cards = try {
-            withTimeoutOrNull(3_500L) { YtMusicRepository.libraryAlbums().getOrNull().orEmpty() }
-                ?: emptyList()
+        val result = try {
+            withTimeoutOrNull(3_500L) { YtMusicRepository.libraryAlbums() }
         } catch (_: Exception) {
-            emptyList()
-        }
-        if (cards.isNotEmpty()) {
+            null
+        } ?: return cachedAlbumCards?.second.orEmpty()
+        val cards = result.getOrNull() ?: return cachedAlbumCards?.second.orEmpty()
+        // A login/account switch while the request was in flight must not put
+        // the previous account's albums into the new account's cache.
+        if (com.music.audify.data.innertube.Innertube.cookie != cookie) return emptyList()
+        if (result.isSuccess) {
             cachedAlbumCards = SystemClock.elapsedRealtime() to cards
             cachedAlbumCookie = cookie
         }
@@ -487,21 +497,74 @@ class PlaybackService : MediaLibraryService() {
         return if (cookie != null && cookie == cachedAlbumCookie) cachedAlbumCards?.second.orEmpty() else emptyList()
     }
 
-    private suspend fun fetchPlaylistCards(): List<ShelfItem> = try {
+    private fun isAlbumsFresh(): Boolean {
+        val cookie = com.music.audify.data.innertube.Innertube.cookie
+        val cached = cachedAlbumCards
+        return cookie != null && cookie == cachedAlbumCookie &&
+            cached != null && isFresh(cached.first, ALBUMS_CACHE_TTL_MS)
+    }
+
+    private suspend fun cachedArtistCards(): List<ShelfItem> = artistsMutex.withLock {
+        val cookie = com.music.audify.data.innertube.Innertube.cookie
+        if (cookie == null) {
+            cachedArtistCards = null
+            cachedArtistCookie = null
+            return emptyList()
+        }
+        if (cachedArtistCookie != null && cachedArtistCookie != cookie) cachedArtistCards = null
+        cachedArtistCards?.let { (at, cards) ->
+            if (isFresh(at, ARTISTS_CACHE_TTL_MS)) return cards
+        }
+        val result = try {
+            withTimeoutOrNull(3_500L) { YtMusicRepository.libraryArtists() }
+        } catch (_: Exception) {
+            null
+        } ?: return cachedArtistCards?.second.orEmpty()
+        val cards = result.getOrNull() ?: return cachedArtistCards?.second.orEmpty()
+        if (com.music.audify.data.innertube.Innertube.cookie != cookie) return emptyList()
+        if (result.isSuccess) {
+            cachedArtistCards = SystemClock.elapsedRealtime() to cards
+            cachedArtistCookie = cookie
+        }
+        cards
+    }
+
+    private fun snapshotArtistCards(): List<ShelfItem> {
+        val cookie = com.music.audify.data.innertube.Innertube.cookie
+        return if (cookie != null && cookie == cachedArtistCookie) cachedArtistCards?.second.orEmpty() else emptyList()
+    }
+
+    private fun isArtistsFresh(): Boolean {
+        val cookie = com.music.audify.data.innertube.Innertube.cookie
+        val cached = cachedArtistCards
+        return cookie != null && cookie == cachedArtistCookie &&
+            cached != null && isFresh(cached.first, ARTISTS_CACHE_TTL_MS)
+    }
+
+    private suspend fun fetchPlaylistCards(): List<ShelfItem>? = try {
         withTimeoutOrNull(3_000L) {
-            YtMusicRepository.libraryPlaylists().getOrNull()
-                ?: YtMusicRepository.userPlaylists().getOrNull()?.map {
-                    ShelfItem(
-                        title = it.title,
-                        subtitle = it.subtitle,
-                        thumbnailUrl = it.thumbnailUrl,
-                        videoId = null,
-                        browseId = "VL${it.playlistId}",
-                    )
+            val library = YtMusicRepository.libraryPlaylists()
+            if (library.isSuccess) {
+                library.getOrThrow()
+            } else {
+                val user = YtMusicRepository.userPlaylists()
+                if (user.isFailure) {
+                    null
+                } else {
+                    user.getOrThrow().map {
+                        ShelfItem(
+                            title = it.title,
+                            subtitle = it.subtitle,
+                            thumbnailUrl = it.thumbnailUrl,
+                            videoId = null,
+                            browseId = "VL${it.playlistId}",
+                        )
+                    }
                 }
-        } ?: emptyList()
+            }
+        }
     } catch (_: Exception) {
-        emptyList()
+        null
     }
 
     private suspend fun cachedPlaylistCards(): List<ShelfItem> = playlistsMutex.withLock {
@@ -515,13 +578,11 @@ class PlaybackService : MediaLibraryService() {
             cachedPlaylistCards = null
         }
         cachedPlaylistCards?.let { (at, cards) ->
-            if (SystemClock.elapsedRealtime() - at < PLAYLISTS_CACHE_TTL_MS && cards.isNotEmpty()) return cards
+            if (isFresh(at, PLAYLISTS_CACHE_TTL_MS)) return cards
         }
-        val cards = fetchPlaylistCards()
-        if (cards.isNotEmpty()) {
-            cachedPlaylistCards = SystemClock.elapsedRealtime() to cards
-            cachedPlaylistCookie = cookie
-        }
+        val cards = fetchPlaylistCards() ?: return cachedPlaylistCards?.second.orEmpty()
+        cachedPlaylistCards = SystemClock.elapsedRealtime() to cards
+        cachedPlaylistCookie = cookie
         cards
     }
 
@@ -549,8 +610,12 @@ class PlaybackService : MediaLibraryService() {
     private fun isLikedFresh(): Boolean =
         snapshotLiked().isNotEmpty() && cachedLiked?.let { (at, _) -> isFresh(at, LIKED_CACHE_TTL_MS) } == true
 
-    private fun isPlaylistsFresh(): Boolean =
-        snapshotPlaylistCards().isNotEmpty() && cachedPlaylistCards?.let { (at, _) -> isFresh(at, PLAYLISTS_CACHE_TTL_MS) } == true
+    private fun isPlaylistsFresh(): Boolean {
+        val cookie = com.music.audify.data.innertube.Innertube.cookie
+        val cached = cachedPlaylistCards
+        return cookie != null && cookie == cachedPlaylistCookie &&
+            cached != null && isFresh(cached.first, PLAYLISTS_CACHE_TTL_MS)
+    }
 
     private fun refreshFolderInBackground(
         session: MediaLibrarySession,
@@ -562,9 +627,10 @@ class PlaybackService : MediaLibraryService() {
         scope.launch(Dispatchers.IO) {
             try {
                 val freshCount = fetch()
-                if (freshCount > 0) {
-                    session.notifyChildrenChanged(browser, parentId, freshCount, params)
-                }
+                // A successful empty refresh is meaningful: the account may have removed every
+                // saved item. Notify with zero so Android Auto drops stale album/artist/playlist
+                // cards instead of leaving them visible until the next service connection.
+                session.notifyChildrenChanged(browser, parentId, freshCount, params)
             } catch (_: Exception) {
                 // The existing snapshot remains usable when revalidation fails.
             }
@@ -9261,7 +9327,8 @@ class PlaybackService : MediaLibraryService() {
             pageSize: Int,
             params: LibraryParams?,
         ): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> = scope.future(Dispatchers.IO) {
-            val isGridFolder = parentId == MEDIA_ROOT_ID || parentId == MEDIA_PLAYLISTS_ID
+            val isGridFolder = parentId == MEDIA_ROOT_ID || parentId == MEDIA_PLAYLISTS_ID ||
+                parentId == MEDIA_ALBUMS_ID || parentId == MEDIA_ARTISTS_ID
             val items: List<MediaItem> = when (parentId) {
                 MEDIA_ROOT_ID -> listOf(
                     createFolderItem(MEDIA_QUICK_PICKS_ID, getString(R.string.auto_quick_picks), folderType = MediaMetadata.FOLDER_TYPE_PLAYLISTS),
@@ -9274,6 +9341,7 @@ class PlaybackService : MediaLibraryService() {
                     createFolderItem(MEDIA_DOWNLOADS_ID, getString(R.string.downloads), folderType = MediaMetadata.FOLDER_TYPE_MIXED),
                     createFolderItem(MEDIA_LOCAL_MUSIC_ID, getString(R.string.local_music), folderType = MediaMetadata.FOLDER_TYPE_MIXED),
                     createFolderItem(MEDIA_ALBUMS_ID, getString(R.string.albums), folderType = MediaMetadata.FOLDER_TYPE_ALBUMS, isGrid = true),
+                    createFolderItem(MEDIA_ARTISTS_ID, getString(R.string.artists), folderType = MediaMetadata.FOLDER_TYPE_ARTISTS, isGrid = true),
                 )
                 MEDIA_RECENTS_ID -> {
                     val snapshot = snapshotRecents()
@@ -9392,13 +9460,44 @@ class PlaybackService : MediaLibraryService() {
                     } else {
                         val snapshot = snapshotAlbumCards()
                         val albums = if (snapshot.isNotEmpty()) {
+                            if (!isAlbumsFresh()) {
+                                refreshFolderInBackground(session, browser, parentId, params) {
+                                    cachedAlbumCards().size
+                                }
+                            }
                             snapshot
                         } else {
                             cachedAlbumCards()
                         }
-                        if (albums.isNotEmpty()) albums.map(::shelfToGridPlaylistItem) else listOf(
+                        if (albums.isNotEmpty()) albums.map { shelfToGridPlaylistItem(it, MediaMetadata.FOLDER_TYPE_ALBUMS) } else listOf(
                             createInfoItem(
                                 "msg:empty_albums",
+                                getString(R.string.auto_empty_playlists_title),
+                                getString(R.string.auto_empty_playlists_subtitle),
+                            ),
+                        )
+                    }
+                }
+                MEDIA_ARTISTS_ID -> {
+                    if (com.music.audify.data.innertube.Innertube.cookie == null) {
+                        listOf(createLoginPromptItem())
+                    } else {
+                        val snapshot = snapshotArtistCards()
+                        val artists = if (snapshot.isNotEmpty()) {
+                            if (!isArtistsFresh()) {
+                                refreshFolderInBackground(session, browser, parentId, params) {
+                                    cachedArtistCards().size
+                                }
+                            }
+                            snapshot
+                        } else {
+                            cachedArtistCards()
+                        }
+                        if (artists.isNotEmpty()) artists.map {
+                            shelfToGridPlaylistItem(it, MediaMetadata.FOLDER_TYPE_ARTISTS)
+                        } else listOf(
+                            createInfoItem(
+                                "msg:empty_artists",
                                 getString(R.string.auto_empty_playlists_title),
                                 getString(R.string.auto_empty_playlists_subtitle),
                             ),
@@ -9433,13 +9532,7 @@ class PlaybackService : MediaLibraryService() {
                         }
                         parentId.startsWith("browse:") -> {
                             val browseId = parentId.removePrefix("browse:")
-                            val songs = try {
-                                withTimeoutOrNull(2500L) {
-                                    YtMusicRepository.browseSongs(browseId).getOrNull()?.songs
-                                } ?: emptyList()
-                            } catch (_: Exception) {
-                                emptyList()
-                            }
+                            val songs = browseAutoSongs(browseId, full = false, timeoutMs = 3_500L)
                             songs.forEach { songCache[it.videoId] = it }
                             songs.map { it.toMediaItem() }
                         }
@@ -9468,6 +9561,7 @@ class PlaybackService : MediaLibraryService() {
             browser: MediaSession.ControllerInfo,
             mediaId: String,
         ): ListenableFuture<LibraryResult<MediaItem>> = scope.future(Dispatchers.IO) {
+            ensureBrowseItemCacheAccount()
             val item = when (mediaId) {
                 MEDIA_ROOT_ID -> MediaItem.Builder()
                     .setMediaId(MEDIA_ROOT_ID)
@@ -9487,6 +9581,7 @@ class PlaybackService : MediaLibraryService() {
                 MEDIA_DOWNLOADS_ID -> createFolderItem(MEDIA_DOWNLOADS_ID, getString(R.string.downloads))
                 MEDIA_LOCAL_MUSIC_ID -> createFolderItem(MEDIA_LOCAL_MUSIC_ID, getString(R.string.local_music))
                 MEDIA_ALBUMS_ID -> createFolderItem(MEDIA_ALBUMS_ID, getString(R.string.albums), folderType = MediaMetadata.FOLDER_TYPE_ALBUMS, isGrid = true)
+                MEDIA_ARTISTS_ID -> createFolderItem(MEDIA_ARTISTS_ID, getString(R.string.artists), folderType = MediaMetadata.FOLDER_TYPE_ARTISTS, isGrid = true)
                 "msg:login_required" -> createLoginPromptItem()
                 else -> {
                     if (mediaId.startsWith("msg:")) {
@@ -9500,11 +9595,19 @@ class PlaybackService : MediaLibraryService() {
                         if (cached != null) {
                             cached.toMediaItem()
                         } else if (mediaId.startsWith("playlist:") || mediaId.startsWith("browse:")) {
-                            createGridPlaylistItem(
-                                mediaId = mediaId,
-                                title = if (mediaId.contains("MPREb_")) "Album" else getString(R.string.playlists),
-                                folderType = if (mediaId.contains("MPREb_")) MediaMetadata.FOLDER_TYPE_ALBUMS else MediaMetadata.FOLDER_TYPE_PLAYLISTS,
-                            )
+                            browseItemCache[mediaId] ?: run {
+                                val browseId = mediaId.substringAfter(':')
+                                val folderType = androidAutoBrowseFolderType(browseId)
+                                createGridPlaylistItem(
+                                    mediaId = mediaId,
+                                    title = when (folderType) {
+                                        MediaMetadata.FOLDER_TYPE_ALBUMS -> getString(R.string.albums)
+                                        MediaMetadata.FOLDER_TYPE_ARTISTS -> getString(R.string.artists)
+                                        else -> getString(R.string.playlists)
+                                    },
+                                    folderType = folderType,
+                                )
+                            }
                         } else {
                             createInfoItem(
                                 "msg:unavailable|$mediaId",
@@ -9683,13 +9786,7 @@ class PlaybackService : MediaLibraryService() {
                     }
                     id.startsWith("browse:") -> {
                         val browseId = id.removePrefix("browse:")
-                        val songs = try {
-                            withTimeoutOrNull(3000L) {
-                                YtMusicRepository.browseSongs(browseId).getOrNull()?.songs
-                            } ?: emptyList()
-                        } catch (_: Exception) {
-                            emptyList()
-                        }
+                        val songs = browseAutoSongs(browseId, full = true, timeoutMs = 15_000L)
                         songs.forEach { songCache[it.videoId] = it }
                         resolved.addAll(songs.map { it.toMediaItem() })
                     }
@@ -9729,7 +9826,14 @@ class PlaybackService : MediaLibraryService() {
                         resolved.addAll(songs.map { it.toMediaItem() })
                     }
                     id == MEDIA_ALBUMS_ID -> {
-                        resolved.addAll(cachedAlbumCards().map(::shelfToGridPlaylistItem))
+                        resolved.addAll(cachedAlbumCards().map {
+                            shelfToGridPlaylistItem(it, MediaMetadata.FOLDER_TYPE_ALBUMS)
+                        })
+                    }
+                    id == MEDIA_ARTISTS_ID -> {
+                        resolved.addAll(cachedArtistCards().map {
+                            shelfToGridPlaylistItem(it, MediaMetadata.FOLDER_TYPE_ARTISTS)
+                        })
                     }
                     id == MEDIA_LOCAL_MUSIC_ID -> {
                         val local = LocalMediaRepository.getLocalMusic(this@PlaybackService)
@@ -9818,7 +9922,10 @@ class PlaybackService : MediaLibraryService() {
         )
         .build()
 
-    private fun shelfToGridPlaylistItem(playlist: ShelfItem): MediaItem {
+    private fun shelfToGridPlaylistItem(
+        playlist: ShelfItem,
+        folderType: Int = MediaMetadata.FOLDER_TYPE_PLAYLISTS,
+    ): MediaItem {
         val browseId = playlist.browseId ?: "VL${playlist.videoId}"
         val mediaId = if (browseId.startsWith("VL")) "playlist:${browseId.removePrefix("VL")}" else "browse:$browseId"
         return createGridPlaylistItem(
@@ -9826,7 +9933,8 @@ class PlaybackService : MediaLibraryService() {
             title = playlist.title,
             subtitle = playlist.subtitle,
             artworkUrl = playlist.thumbnailUrl,
-        )
+            folderType = folderType,
+        ).also(::rememberBrowseItem)
     }
 
     private suspend fun searchAll(query: String): Pair<List<Song>, List<BrowseItem>> {
@@ -9867,8 +9975,52 @@ class PlaybackService : MediaLibraryService() {
         title = item.title,
         subtitle = item.subtitle,
         artworkUrl = item.thumbnailUrl,
-        folderType = if (item.browseId.startsWith("MPREb_")) MediaMetadata.FOLDER_TYPE_ALBUMS else MediaMetadata.FOLDER_TYPE_PLAYLISTS,
-    )
+        folderType = androidAutoBrowseFolderType(item.browseId),
+    ).also(::rememberBrowseItem)
+
+    private fun rememberBrowseItem(item: MediaItem) {
+        // Keep the metadata needed by onGetItem for a bounded set of recent browse cards.
+        ensureBrowseItemCacheAccount()
+        if (browseItemCache.size >= 256) browseItemCache.clear()
+        browseItemCache[item.mediaId] = item
+    }
+
+    private fun ensureBrowseItemCacheAccount() {
+        val cookie = com.music.audify.data.innertube.Innertube.cookie
+        if (cookie != browseItemCacheCookie) {
+            browseItemCache.clear()
+            browseItemCacheCookie = cookie
+        }
+    }
+
+    private suspend fun browseAutoSongs(
+        browseId: String,
+        full: Boolean,
+        timeoutMs: Long,
+    ): List<Song> = try {
+        withTimeoutOrNull(timeoutMs) {
+            if (browseId.startsWith("UC") && full) {
+                YtMusicRepository.artistTopSongs(browseId).getOrNull()
+                    ?.takeIf { it.isNotEmpty() }
+                    ?: YtMusicRepository.browseSongs(browseId).getOrNull()?.songs
+            } else if (browseId.startsWith("UC")) {
+                YtMusicRepository.browseSongs(browseId).getOrNull()?.songs
+            } else if (full) {
+                YtMusicRepository.allSongs(browseId).getOrNull()
+                    ?: YtMusicRepository.browseSongs(browseId).getOrNull()?.songs
+            } else {
+                YtMusicRepository.browseSongs(browseId).getOrNull()?.songs
+            }
+        }.orEmpty()
+    } catch (_: Exception) {
+        emptyList()
+    }
+
+    private fun androidAutoBrowseFolderType(browseId: String): Int = when {
+        browseId.startsWith("MPREb") -> MediaMetadata.FOLDER_TYPE_ALBUMS
+        browseId.startsWith("UC") -> MediaMetadata.FOLDER_TYPE_ARTISTS
+        else -> MediaMetadata.FOLDER_TYPE_PLAYLISTS
+    }
 
     private fun createFolderItem(
         mediaId: String,
@@ -9908,19 +10060,13 @@ class PlaybackService : MediaLibraryService() {
         }
         val bid = browseId
         if (bid != null) {
-            return MediaItem.Builder()
-                .setMediaId("browse:$bid")
-                .setMediaMetadata(
-                    MediaMetadata.Builder()
-                        .setTitle(title)
-                        .setSubtitle(subtitle)
-                        .setArtworkUri(thumbnailUrl.artworkAt(NOTIFICATION_ART_PX)?.let { it.toUri() })
-                        .setIsBrowsable(true)
-                        .setIsPlayable(false)
-                        .setFolderType(MediaMetadata.FOLDER_TYPE_ALBUMS)
-                        .build(),
-                )
-                .build()
+            return createGridPlaylistItem(
+                mediaId = "browse:$bid",
+                title = title,
+                subtitle = subtitle,
+                artworkUrl = thumbnailUrl,
+                folderType = androidAutoBrowseFolderType(bid),
+            ).also(::rememberBrowseItem)
         }
         return null
     }
@@ -9977,6 +10123,7 @@ class PlaybackService : MediaLibraryService() {
         const val MEDIA_DOWNLOADS_ID = "downloads"
         const val MEDIA_LOCAL_MUSIC_ID = "local_music"
         const val MEDIA_ALBUMS_ID = "albums"
+        const val MEDIA_ARTISTS_ID = "artists"
         const val MAX_AUTO_PAGE_SIZE = 50
         const val MAX_AUTO_SEARCH_QUERY_CHARS = 200
         const val MAX_AUTO_SEARCH_CACHE_ENTRIES = 20

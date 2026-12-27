@@ -419,16 +419,16 @@ impl Theme {
             secondary: rgb(0x171717).into(),
             secondary_hover: rgba(0x36363666).into(),
             secondary_active: rgba(0x4d4d4d66).into(),
-            primary: rgb(0xfafafa).into(),
+            primary: rgb(0xfa243c).into(),
             primary_foreground: rgb(0x171717).into(),
-            primary_hover: rgba(0xe5e5e5b3).into(),
+            primary_hover: rgba(0xff5365b3).into(),
             danger: rgb(0x7f1d1d).into(),
             danger_foreground: rgb(0xfef2f2).into(),
             danger_hover: rgba(0x8b2020b3).into(),
             popover: rgb(0x141414).into(),
             popover_foreground: rgb(0xfafafa).into(),
-            progress_bar: rgb(0xf5f5f5).into(),
-            selection: rgb(0x1d4ed8).into(),
+            progress_bar: rgb(0xfa243c).into(),
+            selection: rgb(0xfa243c).into(),
             sidebar: rgb(0x0a0a0a).into(),
             sidebar_accent: rgba(0x50505066).into(),
             sidebar_border: rgb(0x262626).into(),
@@ -437,8 +437,8 @@ impl Theme {
             table_head_foreground: rgb(0x8a8a8a).into(),
             table_row_border: rgba(0x262626b3).into(),
             table_hover: rgba(0x3b3b3b66).into(),
-            table_active: rgba(0x1e40af33).into(),
-            table_active_border: rgb(0x1d4ed8).into(),
+            table_active: rgba(0xfa243c24).into(),
+            table_active_border: rgb(0xfa243c).into(),
             radius: px(6.),
             font_size: px(14.),
             metrics: Metrics::default(),
@@ -462,16 +462,16 @@ impl Theme {
             secondary: rgb(0xf5f5f5).into(),
             secondary_hover: rgba(0xd5d5d566).into(),
             secondary_active: rgba(0xb7b7b766).into(),
-            primary: rgb(0x171717).into(),
-            primary_foreground: rgb(0xfafafa).into(),
-            primary_hover: rgba(0x262626b3).into(),
+            primary: rgb(0xfa243c).into(),
+            primary_foreground: rgb(0x171717).into(),
+            primary_hover: rgba(0xe51e36b3).into(),
             danger: rgb(0xb91c1c).into(),
             danger_foreground: rgb(0xfef2f2).into(),
             danger_hover: rgba(0x991b1bb3).into(),
             popover: rgb(0xffffff).into(),
             popover_foreground: rgb(0x171717).into(),
-            progress_bar: rgb(0x262626).into(),
-            selection: rgb(0x2563eb).into(),
+            progress_bar: rgb(0xfa243c).into(),
+            selection: rgb(0xfa243c).into(),
             sidebar: rgb(0xf5f5f5).into(),
             sidebar_accent: rgba(0xcdcdcd66).into(),
             sidebar_border: rgb(0xd4d4d4).into(),
@@ -480,8 +480,8 @@ impl Theme {
             table_head_foreground: rgb(0x666666).into(),
             table_row_border: rgba(0xd4d4d4b3).into(),
             table_hover: rgba(0xe8e8e866).into(),
-            table_active: rgba(0x2563eb1f).into(),
-            table_active_border: rgb(0x2563eb).into(),
+            table_active: rgba(0xfa243c1f).into(),
+            table_active_border: rgb(0xfa243c).into(),
             radius: px(6.),
             font_size: px(14.),
             metrics: Metrics::default(),
@@ -932,6 +932,17 @@ mod tests {
         assert_eq!(tinted.secondary.l, base.secondary.l);
         assert_eq!(tinted.background.h, TINT.h);
         assert!(tinted.background.s > base.background.s);
+    }
+
+    #[test]
+    fn built_in_palettes_use_the_audify_brand_accent() {
+        let brand = rgb(0xfa243c).into();
+        for theme in [Theme::dark(), Theme::light()] {
+            assert_eq!(theme.primary, brand);
+            assert_eq!(theme.progress_bar, brand);
+            assert_eq!(theme.selection, brand);
+            assert_eq!(theme.table_active_border, brand);
+        }
     }
 
     #[test]

@@ -175,6 +175,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.music.audify.auth.SpotifyLoginScreen
@@ -1274,6 +1275,8 @@ private fun AudifyApp(
     val onboardingComplete by AppSettings.onboardingComplete.collectAsStateWithLifecycle()
     var showDiscordCommunityInvite by rememberSaveable { mutableStateOf(false) }
     var showChristmasGreeting by rememberSaveable { mutableStateOf(false) }
+    var showNewYearGreeting by rememberSaveable { mutableStateOf(false) }
+    var showStudyBreakNotice by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(onboardingVisible) {
         if (!onboardingVisible && OnboardingState.shouldShowDiscordInvite(context)) {
             // Existing listeners see it promptly after updating. Fresh installs
@@ -1304,6 +1307,61 @@ private fun AudifyApp(
             val waitMillis = java.time.Duration.between(
                 java.time.ZonedDateTime.now(),
                 nextChristmas,
+            ).toMillis().coerceAtLeast(1L)
+            delay(waitMillis)
+        }
+    }
+    LaunchedEffect(appForeground, onboardingVisible) {
+        if (!appForeground || onboardingVisible) return@LaunchedEffect
+        val preferences = context.getSharedPreferences("seasonal_announcements", android.content.Context.MODE_PRIVATE)
+        val shownCountKey = "study_break_notice_shown_count"
+        val firstShownAtKey = "study_break_notice_first_shown_at"
+        delay(1_000L)
+        while (appForeground && !onboardingVisible) {
+            val shownCount = preferences.getInt(shownCountKey, 0)
+            when {
+                shownCount >= 2 -> break
+                shownCount == 0 -> {
+                    preferences.edit()
+                        .putInt(shownCountKey, 1)
+                        .putLong(firstShownAtKey, System.currentTimeMillis())
+                        .apply()
+                    showStudyBreakNotice = true
+                }
+                else -> {
+                    val secondNoticeAt = preferences.getLong(firstShownAtKey, System.currentTimeMillis()) +
+                        java.util.concurrent.TimeUnit.DAYS.toMillis(35)
+                    val remaining = secondNoticeAt - System.currentTimeMillis()
+                    if (remaining > 0L) {
+                        delay(remaining)
+                    } else if (!showStudyBreakNotice) {
+                        preferences.edit().putInt(shownCountKey, 2).apply()
+                        showStudyBreakNotice = true
+                        break
+                    } else {
+                        delay(60_000L)
+                    }
+                }
+            }
+        }
+    }
+    LaunchedEffect(appForeground, onboardingVisible) {
+        if (!appForeground || onboardingVisible) return@LaunchedEffect
+        val preferences = context.getSharedPreferences("seasonal_announcements", android.content.Context.MODE_PRIVATE)
+        while (true) {
+            val today = java.time.LocalDate.now()
+            val year = today.year
+            if (today.monthValue == 1 && today.dayOfMonth == 1) {
+                if (!preferences.getBoolean("new_year_${year}_dismissed", false)) {
+                    showNewYearGreeting = true
+                }
+                break
+            }
+            val nextNewYear = java.time.LocalDate.of(year + 1, 1, 1)
+                .atStartOfDay(java.time.ZoneId.systemDefault())
+            val waitMillis = java.time.Duration.between(
+                java.time.ZonedDateTime.now(),
+                nextNewYear,
             ).toMillis().coerceAtLeast(1L)
             delay(waitMillis)
         }
@@ -6625,6 +6683,21 @@ private fun AudifyApp(
                 },
             )
         }
+        if (showNewYearGreeting) {
+            NewYearGreetingDialog(
+                onDismiss = {
+                    val year = java.time.LocalDate.now().year
+                    context.getSharedPreferences("seasonal_announcements", android.content.Context.MODE_PRIVATE)
+                        .edit()
+                        .putBoolean("new_year_${year}_dismissed", true)
+                        .apply()
+                    showNewYearGreeting = false
+                },
+            )
+        }
+        if (showStudyBreakNotice) {
+            StudyBreakNoticeDialog(onDismiss = { showStudyBreakNotice = false })
+        }
     }
 }
 
@@ -6706,6 +6779,100 @@ private fun ChristmasGreetingDialog(onDismiss: () -> Unit) {
         }
         AlertRule()
         AlertAction(label = "Enjoy the music", emphasised = true, onClick = onDismiss)
+    }
+}
+
+@Composable
+private fun NewYearGreetingDialog(onDismiss: () -> Unit) {
+    GlassAlertDialog(onDismiss = onDismiss) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(
+                text = "✦  ✨  🎆  ✨  ✦",
+                style = MaterialTheme.typography.headlineMedium,
+                color = MaterialTheme.colorScheme.primary,
+            )
+            Spacer(Modifier.height(8.dp))
+            Text(
+                text = "Happy New Year!",
+                style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+                color = MaterialTheme.colorScheme.onSurface,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            )
+            Spacer(Modifier.height(8.dp))
+            Text(
+                text = "A fresh year, a fresh playlist, and plenty of new memories. Thank you for making Audify part of your days. Here's to discovering great music, sharing more moments, and making every beat count in the year ahead.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            )
+            Spacer(Modifier.height(14.dp))
+            Text(
+                text = "WITH BEST WISHES FROM THE AUDIFY TEAM",
+                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            )
+        }
+        AlertRule()
+        AlertAction(label = "Let's make it a great year", emphasised = true, onClick = onDismiss)
+    }
+}
+
+@Composable
+private fun StudyBreakNoticeDialog(onDismiss: () -> Unit) {
+    GlassAlertDialog(onDismiss = onDismiss) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(104.dp)
+                    .clip(RoundedCornerShape(30.dp))
+                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = "📚",
+                    style = MaterialTheme.typography.displaySmall,
+                )
+            }
+            Spacer(Modifier.height(22.dp))
+            Text(
+                text = "NOTICE",
+                style = MaterialTheme.typography.labelLarge.copy(
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 2.sp,
+                ),
+                color = MaterialTheme.colorScheme.primary,
+            )
+            Spacer(Modifier.height(10.dp))
+            Text(
+                text = "A little pause. I'll be back soon.",
+                style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Medium),
+                color = MaterialTheme.colorScheme.onSurface,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            )
+            Spacer(Modifier.height(16.dp))
+            Text(
+                text = "I've got exams coming up, so I'll be taking a short break from development to focus on them. During this time, updates, issue fixes and replies may take a little longer than usual.\n\nAudify isn't going anywhere. The app will remain available, and this is only a pause in development — not a goodbye. I'll be back working on improvements as soon as my exams are over.\n\nThank you for your patience, support and for being part of the Audify community. See you very soon!",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            )
+            Spacer(Modifier.height(18.dp))
+            Text(
+                text = "THANK YOU FOR BEING PART OF AUDIFY",
+                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            )
+        }
+        AlertRule()
+        AlertAction(label = "Got it", emphasised = true, onClick = onDismiss)
     }
 }
 

@@ -61,7 +61,12 @@ android {
 
     sourceSets {
         // The phone <-> watch protocol, shared with :app. See WearProtocol.
-        getByName("main") { kotlin.directories += "protocol" }
+        getByName("main") {
+            kotlin.directories += "protocol"
+            // Share the tiny, platform-neutral brand contract without pulling
+            // the phone's larger shared UI module into the watch APK.
+            kotlin.directories += "../../sharedUi/src/commonMain/kotlin"
+        }
     }
 
     flavorDimensions += "env"

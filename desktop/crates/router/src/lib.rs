@@ -17,6 +17,7 @@ pub enum LibraryTab {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum NavEntry {
     Home,
+    Explore,
     Search,
     Library,
     History,
@@ -25,8 +26,9 @@ pub enum NavEntry {
 }
 
 impl NavEntry {
-    pub const ALL: [Self; 6] = [
+    pub const ALL: [Self; 7] = [
         Self::Home,
+        Self::Explore,
         Self::Search,
         Self::Library,
         Self::History,
@@ -37,6 +39,7 @@ impl NavEntry {
     pub fn id(self) -> &'static str {
         match self {
             Self::Home => "home",
+            Self::Explore => "explore",
             Self::Search => "search",
             Self::Library => "library",
             Self::History => "history",
@@ -48,6 +51,7 @@ impl NavEntry {
     pub fn key(self) -> &'static str {
         match self {
             Self::Home => "nav-home",
+            Self::Explore => "nav-explore",
             Self::Search => "nav-search",
             Self::Library => "nav-library",
             Self::History => "nav-history",
@@ -60,6 +64,7 @@ impl NavEntry {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Screen {
     Home,
+    Explore,
     Search,
     History,
     Songs,
@@ -70,8 +75,9 @@ pub enum Screen {
 }
 
 impl Screen {
-    pub const ALL: [Self; 8] = [
+    pub const ALL: [Self; 9] = [
         Self::Home,
+        Self::Explore,
         Self::Search,
         Self::Songs,
         Self::Albums,
@@ -84,6 +90,7 @@ impl Screen {
     pub fn id(self) -> &'static str {
         match self {
             Self::Home => "home",
+            Self::Explore => "explore",
             Self::Search => "search",
             Self::History => "history",
             Self::Songs => "songs",
@@ -97,6 +104,7 @@ impl Screen {
     pub fn key(self) -> &'static str {
         match self {
             Self::Home => "nav-home",
+            Self::Explore => "nav-explore",
             Self::Search => "nav-search",
             Self::History => "nav-history",
             Self::Songs => "nav-songs",
@@ -115,6 +123,7 @@ impl Screen {
     pub fn needs_account(self) -> bool {
         match self {
             Self::Home => false,
+            Self::Explore => false,
             Self::Search => false,
             Self::History => false,
             Self::Songs => true,
@@ -128,6 +137,7 @@ impl Screen {
     pub fn destination(self) -> Destination {
         match self {
             Self::Home => Destination::Home,
+            Self::Explore => Destination::Explore,
             Self::Search => Destination::Search,
             Self::History => Destination::History,
             Self::Songs => Destination::Library(LibraryTab::Songs),
@@ -331,6 +341,7 @@ impl SettingsTab {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Destination {
     Home,
+    Explore,
     History,
     Podcasts,
     Library(LibraryTab),
@@ -398,7 +409,8 @@ impl Destination {
     pub fn refreshes(&self) -> bool {
         !matches!(
             self,
-            Destination::Search
+            Destination::Explore
+                | Destination::Search
                 | Destination::Settings(_)
                 | Destination::Equalizer
                 | Destination::Fullscreen
@@ -446,4 +458,19 @@ pub fn up(parent: Destination, cx: &mut App) {
 /// Opens settings on the page they last showed, or on General the first time.
 pub fn open_settings(cx: &mut App) {
     trail(cx).update(cx, |navigation, cx| navigation.open_settings(cx));
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn explore_is_a_first_class_guest_safe_destination() {
+        assert!(NavEntry::ALL.contains(&NavEntry::Explore));
+        assert_eq!(NavEntry::Explore.id(), "explore");
+        assert!(Screen::ALL.contains(&Screen::Explore));
+        assert_eq!(Screen::from_id("explore"), Some(Screen::Explore));
+        assert_eq!(Screen::Explore.destination(), Destination::Explore);
+        assert!(!Screen::Explore.needs_account());
+    }
 }

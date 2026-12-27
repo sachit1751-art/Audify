@@ -21,6 +21,7 @@ number-group = { " " }
 # navigation
 nav-history = Historique
 nav-home = Accueil
+nav-explore = Explorer
 nav-search = Recherche
 nav-library = Ma bibliothèque
 nav-settings = Paramètres

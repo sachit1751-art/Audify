@@ -7,6 +7,13 @@ import org.junit.Test
 
 class ThemePackTest {
     @Test
+    fun classicAccentMatchesTheSharedAudifyBrand() {
+        val classic = ThemePacks.builtIns.first { it.id == ThemePacks.CLASSIC_ID }
+        assertEquals("#FA243C", classic.tertiaryHex)
+        assertEquals("#000000", ThemePacks.contentColorHex(classic.tertiaryHex))
+    }
+
+    @Test
     fun remainingBuiltInThemesHaveUniqueStableIdsAndValidPaletteColors() {
         assertEquals(7, ThemePacks.builtIns.size)
         assertEquals(7, ThemePacks.builtIns.map { it.id }.distinct().size)

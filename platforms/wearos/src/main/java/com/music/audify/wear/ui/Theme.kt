@@ -16,6 +16,7 @@ import androidx.wear.compose.material3.ColorScheme
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Typography
 import com.music.audify.wear.R
+import com.music.audify.ui.theme.AudifyBrand
 
 /**
  * SF Pro Display, as on the phone — subset to Latin for the watch (the phone's
@@ -59,14 +60,14 @@ object WearType {
 
 @Composable
 fun AudifyWearTheme(
-    primary: Color = Color(0xFFFA2D48),
+    primary: Color = AudifyBrand.primary,
     secondary: Color = Color(0xFFA1A1AA),
     content: @Composable () -> Unit,
 ) {
     MaterialTheme(
         colorScheme = ColorScheme(
             primary = primary,
-            onPrimary = if (primary.luminance() > 0.5f) Color.Black else Color.White,
+            onPrimary = primary.contentColor(),
             background = Color.Black,
             onBackground = Color.White,
             onSurface = Color.White,
@@ -76,4 +77,12 @@ fun AudifyWearTheme(
         typography = Typography(defaultFontFamily = SFPro),
         content = content,
     )
+}
+
+/** Chooses the neutral foreground with the stronger contrast on a theme accent. */
+private fun Color.contentColor(): Color {
+    val lightness = luminance()
+    val blackContrast = (lightness + 0.05f) / 0.05f
+    val whiteContrast = 1.05f / (lightness + 0.05f)
+    return if (blackContrast >= whiteContrast) Color.Black else Color.White
 }

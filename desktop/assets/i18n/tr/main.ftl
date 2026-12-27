@@ -21,6 +21,7 @@ number-group = { "." }
 # navigation
 nav-history = Geçmiş
 nav-home = Ana sayfa
+nav-explore = Keşfet
 nav-search = Ara
 nav-library = Kitaplığın
 nav-settings = Ayarlar

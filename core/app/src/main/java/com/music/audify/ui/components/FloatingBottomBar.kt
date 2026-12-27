@@ -301,6 +301,13 @@ fun FloatingBottomBar(
                 },
             )
             .border(GLASS_EDGE_WIDTH, GLASS_EDGE_COLOR, pillShape)
+            .then(
+                if (showChristmasSnow && !useGlass) {
+                    Modifier.christmasSnowPillEdgeOverlay()
+                } else {
+                    Modifier
+                },
+            )
             .padding(horizontal = pillInset, vertical = pillInset),
       ) {
         if (tabWidthPx > 0f) {

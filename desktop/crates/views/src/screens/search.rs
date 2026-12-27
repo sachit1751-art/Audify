@@ -15,9 +15,7 @@ use ui::Input;
 
 use crate::chrome::Chrome;
 use crate::shared::menus::{ItemMenu, album_menu, artist_menu, playlist_menu};
-use state::{
-    AlbumHit, ArtistHit, Audify, Genres, Hit, Kind, Network, Playback, PlaylistHit, Search,
-};
+use state::{AlbumHit, ArtistHit, Audify, Hit, Kind, Network, Playback, PlaylistHit, Search};
 use ui::ActiveTheme as _;
 use ui::{
     Activate, Button, Card, Deck, Deselect, Dismiss, Dropdown, Pinnable, Popup, Room, Scrollbar,
@@ -122,14 +120,12 @@ pub(crate) struct SearchView {
     picked: Option<String>,
     /// Whether the arrow keys are on the best match, the stop between the field and the lists.
     on_best: bool,
-    genres: Entity<Genres>,
     playback: Entity<Playback>,
     playback_status: PlaybackStatus,
     songs: Entity<Scrollbar>,
     artists: Entity<Scrollbar>,
     albums: Entity<Scrollbar>,
     mixed: Entity<Scrollbar>,
-    browsing: Entity<Scrollbar>,
     track_menu: ItemMenu,
     context_menu: Option<(HitMenu, Point<Pixels>)>,
     focus: FocusHandle,
@@ -142,12 +138,10 @@ impl SearchView {
     pub(crate) fn new(
         search: Entity<Search>,
         suggestions: Entity<Search>,
-        genres: Entity<Genres>,
         playback: Entity<Playback>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
-        cx.observe(&genres, |_, _, cx| cx.notify()).detach();
         let input = cx.new(|cx| {
             Input::new("search-placeholder", cx)
                 .icon("icons/search.svg")
@@ -224,14 +218,12 @@ impl SearchView {
             pick: None,
             picked: None,
             on_best: false,
-            genres,
             playback,
             playback_status: current_playback,
             songs: cx.new(|_| Scrollbar::new(ScrollHandle::new()).watching(me)),
             artists: cx.new(|_| Scrollbar::new(ScrollHandle::new()).watching(me)),
             albums: cx.new(|_| Scrollbar::new(ScrollHandle::new()).watching(me)),
             mixed: cx.new(|_| Scrollbar::new(ScrollHandle::new()).watching(me)),
-            browsing: cx.new(|_| Scrollbar::new(ScrollHandle::new()).watching(me)),
             track_menu: ItemMenu::new(playlist_scrollbar, cx),
             context_menu: None,
             focus: cx.focus_handle(),
@@ -1026,44 +1018,26 @@ impl SearchView {
         )
     }
 
-    /// The page search shows in place of its results. Nothing here works without the network,
-    /// so the No connection state covers the whole screen the moment it is gone, and a failed
-    /// search or a failed browse shows its own reason otherwise. Asking again is the retry,
-    /// since neither loader counts a failure as served.
-    fn failure(&self, asked: bool, gutter: Pixels, cx: &Context<Self>) -> Option<AnyElement> {
+    /// Search results need the network; discovery lives on the separate Explore destination.
+    fn failure(&self, gutter: Pixels, cx: &Context<Self>) -> Option<AnyElement> {
         let offline = Network::lost(cx);
-        let (id, reason, retry) = match asked {
-            true => {
-                let reason = match offline {
-                    true => None,
-                    false => Some(self.search.read(cx).error()?.to_owned()),
-                };
-                let search = self.search.clone();
-                let query = search.read(cx).query().to_owned();
-                let retry: Box<dyn Fn(&mut App)> = Box::new(move |cx| {
-                    search.update(cx, |search, cx| search.ask(&query, cx));
-                });
-                ("search-lost", reason, retry)
-            }
-            false => {
-                let reason = match offline {
-                    true => None,
-                    false => Some(self.genres.read(cx).error()?.to_owned()),
-                };
-                let genres = self.genres.clone();
-                let retry: Box<dyn Fn(&mut App)> = Box::new(move |cx| {
-                    genres.update(cx, |genres, cx| genres.load(cx));
-                });
-                ("search-browse-lost", reason, retry)
-            }
+        let reason = if offline {
+            None
+        } else {
+            self.search.read(cx).error().map(str::to_owned)
         };
+        if !offline && reason.is_none() {
+            return None;
+        }
+        let search = self.search.clone();
+        let query = search.read(cx).query().to_owned();
 
         Some(
             trouble::lost(
-                id,
+                "search-lost",
                 t!("trouble-not-loaded"),
                 reason.as_deref(),
-                move |_, _, cx| retry(cx),
+                move |_, _, cx| search.update(cx, |search, cx| search.ask(&query, cx)),
                 cx,
             )
             .flex_1()
@@ -1116,35 +1090,16 @@ impl SearchView {
         self.shell(id, title, body, RAIL, cx)
     }
 
-    fn browse(&self, gutter: Pixels, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
-        let found = self.genres.read(cx).genres();
-        let theme = *cx.theme();
-        let pad = theme.metrics.inset;
-        let width = cells::content_width(window, pad * 2., cx);
-        let plates = shelves::grid("genre", found, width, window, cx);
-
+    fn empty(&self, gutter: Pixels, cx: &App) -> AnyElement {
         div()
+            .id("search-empty")
+            .role(Role::Status)
             .flex()
-            .flex_col()
             .flex_1()
-            .min_h_0()
-            .child(div().px(gutter).child({
-                let label = t!("search-browse");
-                div()
-                    .id("search-browse-heading")
-                    .role(Role::Heading)
-                    .aria_level(2)
-                    .aria_label(label.clone())
-                    .child(eyebrow(label, cx))
-            }))
-            .child(
-                Scroller::new("search-browse", &self.browsing)
-                    .bottom_inset(crate::chrome::Chrome::bottom(cx))
-                    .fade_top(FADE)
-                    .px(gutter)
-                    .pb(pad)
-                    .child(plates),
-            )
+            .items_center()
+            .justify_center()
+            .px(gutter)
+            .child(vacant(t!("search-placeholder"), cx))
             .into_any_element()
     }
 
@@ -1522,10 +1477,10 @@ impl Render for SearchView {
         });
 
         let gutter = pad + inset;
-        let results = match self.failure(asked, gutter, cx) {
+        let results = match self.failure(gutter, cx) {
             Some(failure) => failure,
             None => match (asked, stacked) {
-                (false, _) => self.browse(gutter, window, cx),
+                (false, _) => self.empty(gutter, cx),
                 (true, true) => self.everything(gutter, window, cx),
                 (true, false) => div()
                     .flex()

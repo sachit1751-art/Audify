@@ -56,7 +56,7 @@ import com.music.audify.ui.player.MESH_CYCLE_MILLIS
 import com.music.audify.ui.player.cyclingMeshPalette
 
 private val DarkColors = darkColorScheme(
-    primary = Color(0xFFFA243C),
+    primary = AudifyBrand.primary,
     onPrimary = Color.White,
     primaryContainer = Color(0xFF3A1217),
     onPrimaryContainer = Color(0xFFFFD9DD),
@@ -64,7 +64,7 @@ private val DarkColors = darkColorScheme(
     onSecondary = Color.White,
     secondaryContainer = AudifyColorTokens.darkElevatedSurface,
     onSecondaryContainer = Color.White,
-    tertiary = Color(0xFF0A84FF),
+    tertiary = AudifyBrand.blue,
     onTertiary = Color.White,
     background = Color.Black,
     onBackground = Color.White,
@@ -87,7 +87,7 @@ private val DarkColors = darkColorScheme(
 )
 
 private val LightColors = lightColorScheme(
-    primary = Color(0xFFFA243C),
+    primary = AudifyBrand.primary,
     onPrimary = Color.White,
     primaryContainer = Color(0xFFFFE3E6),
     onPrimaryContainer = Color(0xFF5C0A14),
@@ -95,7 +95,7 @@ private val LightColors = lightColorScheme(
     onSecondary = Color.White,
     secondaryContainer = Color(0xFFE5E5EA),
     onSecondaryContainer = Color.Black,
-    tertiary = Color(0xFF007AFF),
+    tertiary = AudifyBrand.blue,
     onTertiary = Color.White,
     background = Color.White,
     onBackground = Color.Black,

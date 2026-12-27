@@ -31,7 +31,7 @@ object ThemePacks {
     private val json = Json { ignoreUnknownKeys = true }
 
     val builtIns = listOf(
-        ThemePack(CLASSIC_ID, "Classic", "#FFFFFF", "#A1A1AA", "#FA2D48"),
+        ThemePack(CLASSIC_ID, "Classic", "#FFFFFF", "#A1A1AA", "#FA243C"),
         ThemePack("graphite", "Graphite", "#D1D5DB", "#9CA3AF", "#93C5FD", ThemeSurfaceStyle.GRAPHITE),
         ThemePack("ocean", "Ocean", "#55C7F2", "#80E0D0", "#3478F6"),
         ThemePack("forest", "Forest", "#80D6A3", "#B5D98C", "#3C9B78"),

@@ -22,6 +22,7 @@ use ui::{
 use crate::chrome::{
     Busy, JamInvite, ThemeInvite, TitleBar, TitleBarEvent, TitleBarOptions, Toolbar, Tooled,
 };
+use crate::screens::explore::ExploreView;
 use crate::screens::search::SearchView;
 use crate::screens::settings::SettingsHeader;
 use crate::shared::ambient::{self, Ambient};
@@ -51,6 +52,7 @@ struct Screens {
     playlist_detail: Option<Entity<Detail>>,
     search: Entity<SearchView>,
     genres: Entity<Genres>,
+    explore: Entity<ExploreView>,
     genre: Option<Entity<GenreView>>,
     genre_detail: Option<Entity<GenreDetails>>,
     /// The settings pages' view, whose search the settings header draws.
@@ -217,16 +219,9 @@ impl Root {
         let suggestions =
             cx.new(|cx| Search::new(session.clone(), library.clone(), io.clone(), cx));
         let genres = cx.new(|cx| Genres::new(session.clone(), io.clone(), cx));
-        let search = cx.new(|cx| {
-            SearchView::new(
-                queries,
-                suggestions,
-                genres.clone(),
-                playback.clone(),
-                window,
-                cx,
-            )
-        });
+        let explore = cx.new(|cx| ExploreView::new(genres.clone(), cx));
+        let search =
+            cx.new(|cx| SearchView::new(queries, suggestions, playback.clone(), window, cx));
 
         let settings = cx.new(|cx| SettingsView::new(session.clone(), playback.clone(), cx));
         let equalizer = Audify::global(cx).equalizer.clone();
@@ -356,6 +351,7 @@ impl Root {
                 playlist_detail: None,
                 search,
                 genres,
+                explore,
                 genre: None,
                 genre_detail: None,
                 settings,
@@ -676,7 +672,7 @@ impl Root {
                 let profile = self.screens.user_profile.clone();
                 Box::new(move |cx| profile.read(cx).is_loading())
             }
-            Destination::Podcasts => return None,
+            Destination::Podcasts | Destination::Explore => return None,
             Destination::Search
             | Destination::Settings(_)
             | Destination::Equalizer
@@ -733,7 +729,8 @@ impl Root {
                 .screens
                 .podcasts
                 .update(cx, |view, cx| view.refresh(cx)),
-            Destination::Search
+            Destination::Explore
+            | Destination::Search
             | Destination::Settings(_)
             | Destination::Equalizer
             | Destination::Fullscreen => {}
@@ -896,6 +893,10 @@ impl Root {
         let content: AnyView = match destination {
             Destination::Fullscreen => return,
             Destination::Home => self.screens.home.clone().into(),
+            Destination::Explore => {
+                self.screens.genres.update(cx, |genres, cx| genres.load(cx));
+                self.screens.explore.clone().into()
+            }
             Destination::Podcasts => self.screens.podcasts.clone().into(),
             Destination::History => {
                 let history = self.screens.history.clone();
@@ -953,10 +954,7 @@ impl Root {
                 toolbar = Some(genre.read(cx).toolbar());
                 genre.into()
             }
-            Destination::Search => {
-                self.screens.genres.update(cx, |genres, cx| genres.load(cx));
-                self.screens.search.clone().into()
-            }
+            Destination::Search => self.screens.search.clone().into(),
             Destination::Equalizer => {
                 header = Some(self.screens.settings_header.clone().into());
                 self.screens.equalizer.clone().into()

@@ -21,6 +21,7 @@ number-group = { "\u00A0" }
 # navigation
 nav-history = Historia
 nav-home = Strona główna
+nav-explore = Odkrywaj
 nav-search = Szukaj
 nav-library = Twoja biblioteka
 nav-settings = Ustawienia
