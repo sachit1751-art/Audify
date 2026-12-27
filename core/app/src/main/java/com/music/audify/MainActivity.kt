@@ -1247,6 +1247,7 @@ private fun AudifyApp(
     var playlistTarget by remember { mutableStateOf<Song?>(null) }
     var creatingPlaylist by remember { mutableStateOf(false) }
     var addSongsPlaylist by remember { mutableStateOf<UserPlaylist?>(null) }
+    var bulkAddSongs by remember { mutableStateOf<List<Song>?>(null) }
     var offlinePlaylistTarget by remember { mutableStateOf<Song?>(null) }
     var creatingOfflinePlaylist by remember { mutableStateOf(false) }
     var showSpotifyImportDialog by remember { mutableStateOf(false) }
@@ -3954,6 +3955,11 @@ private fun AudifyApp(
                                         } else {
                                             null
                                         },
+                                        onBulkAddSongs = if (signedIn && !page.browseId.contains("smart_") && localPlaylists.any { it.browseId == page.browseId }) {
+                                            { selected -> bulkAddSongs = selected }
+                                        } else {
+                                            null
+                                        },
                                         onToggleLibrary = if (signedIn) {
                                             { viewModel.toggleLibrary(page.browseId) }
                                         } else {
@@ -5607,11 +5613,12 @@ private fun AudifyApp(
                 }
             }
 
-            if (playlistTarget != null || creatingPlaylist) {
+            if (playlistTarget != null || creatingPlaylist || bulkAddSongs != null) {
                 val target = playlistTarget
                 val dismiss = {
                     playlistTarget = null
                     creatingPlaylist = false
+                    bulkAddSongs = null
                 }
                 val localChoices = remember(localPlaylists) {
                     localPlaylists.map { lp ->
@@ -5631,7 +5638,8 @@ private fun AudifyApp(
                     playlists = playlists + localChoices,
                     loading = playlistsLoading,
                     song = target,
-                    startCreating = target == null,
+                    selectionCount = bulkAddSongs?.size ?: 0,
+                    startCreating = target == null && bulkAddSongs == null,
                     onDismiss = dismiss,
                     onAdd = { picked ->
                         target?.let { song ->
@@ -5648,36 +5656,71 @@ private fun AudifyApp(
                                     },
                                 )
                             }
+                        } ?: bulkAddSongs?.let { selected ->
+                            viewModel.addSongsToPlaylists(picked, selected) { added, alreadyThere, failed ->
+                                showQueueNotice(
+                                    when {
+                                        failed > 0 && added > 0 -> "Added $added tracks; $failed failed."
+                                        failed > 0 -> "Could not add $failed tracks."
+                                        added > 0 -> "Added $added tracks to your playlists."
+                                        alreadyThere > 0 -> "All selected tracks are already in those playlists."
+                                        else -> failedMessage
+                                    },
+                                )
+                            }
                         }
                     },
                     onCreate = { title, privacy, cover ->
-                        viewModel.createPlaylist(
-                            title,
-                            privacy,
-                            target,
-                            cover,
-                            onFailed = { failure ->
-                                Toast.makeText(context, failure.message ?: "Could not create playlist", Toast.LENGTH_LONG).show()
-                            },
-                            onCreated = { created ->
-                                catController.onPlaylistCreated(created.title)
-                                if (created.playlistId.startsWith("sp_local_")) {
-                                    Toast.makeText(context, "Playlist saved on this device. Sign in to sync it to YouTube Music.", Toast.LENGTH_LONG).show()
-                                } else {
-                                    Toast.makeText(context, "Playlist created in YouTube Music.", Toast.LENGTH_SHORT).show()
-                                }
-                                if (target == null) {
-                                    viewModel.openDetail(
-                                        created.browseId,
-                                        created.title,
-                                        created.subtitle,
-                                        created.thumbnailUrl,
-                                        BrowseType.PLAYLIST,
+                        val selectedBatch = bulkAddSongs
+                        if (target == null && selectedBatch != null) {
+                            viewModel.createPlaylistWithVideoIds(
+                                title = title,
+                                privacy = privacy,
+                                videoIds = selectedBatch.map { it.videoId },
+                                songs = selectedBatch,
+                                onResult = { browseId, createdTitle, savedLocally ->
+                                    catController.onPlaylistCreated(createdTitle)
+                                    showQueueNotice(
+                                        if (savedLocally) "Playlist saved on this device."
+                                        else "Created online playlist with ${selectedBatch.size} tracks.",
                                     )
-                                    addSongsPlaylist = created
-                                }
-                            },
-                        )
+                                    browseId?.let { id ->
+                                        viewModel.openDetail(id, createdTitle, "${selectedBatch.size} songs", null, BrowseType.PLAYLIST)
+                                    }
+                                },
+                                onFailure = { failure ->
+                                    Toast.makeText(context, failure.message ?: "Could not create playlist", Toast.LENGTH_LONG).show()
+                                },
+                            )
+                        } else {
+                            viewModel.createPlaylist(
+                                title,
+                                privacy,
+                                target,
+                                cover,
+                                onFailed = { failure ->
+                                    Toast.makeText(context, failure.message ?: "Could not create playlist", Toast.LENGTH_LONG).show()
+                                },
+                                onCreated = { created ->
+                                    catController.onPlaylistCreated(created.title)
+                                    if (created.playlistId.startsWith("sp_local_")) {
+                                        Toast.makeText(context, "Playlist saved on this device. Sign in to sync it to YouTube Music.", Toast.LENGTH_LONG).show()
+                                    } else {
+                                        Toast.makeText(context, "Playlist created in YouTube Music.", Toast.LENGTH_SHORT).show()
+                                    }
+                                    if (target == null) {
+                                        viewModel.openDetail(
+                                            created.browseId,
+                                            created.title,
+                                            created.subtitle,
+                                            created.thumbnailUrl,
+                                            BrowseType.PLAYLIST,
+                                        )
+                                        addSongsPlaylist = created
+                                    }
+                                },
+                            )
+                        }
                     },
                 )
             }

@@ -1193,6 +1193,62 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** Adds a selected batch to each destination with one provider request per playlist. */
+    fun addSongsToPlaylists(
+        playlists: List<UserPlaylist>,
+        songs: List<Song>,
+        onResult: (added: Int, alreadyThere: Int, failed: Int) -> Unit = { _, _, _ -> },
+    ) {
+        val batch = songs.distinctBy { it.videoId }.filter { it.videoId.isNotBlank() }
+        if (playlists.isEmpty() || batch.isEmpty()) return
+        val (local, remote) = playlists.distinctBy { it.playlistId }.partition {
+            it.playlistId.startsWith("sp_local_") || it.playlistId.startsWith("smart_")
+        }
+        if (remote.isNotEmpty() && !requireSignIn()) return
+        viewModelScope.launch {
+            var added = 0
+            var alreadyThere = 0
+            var failed = 0
+            local.forEach { playlist ->
+                if (playlist.playlistId.startsWith("smart_")) {
+                    batch.forEach { song ->
+                        when (addToLocalPlaylist(playlist, song)) {
+                            AddOutcome.ADDED -> added++
+                            AddOutcome.ALREADY_THERE -> alreadyThere++
+                            AddOutcome.FAILED -> failed++
+                        }
+                    }
+                } else if (com.music.audify.data.spotify.LocalPlaylistStore.getPlaylist(playlist.playlistId) == null) {
+                    failed += batch.size
+                } else {
+                    val localAdded = com.music.audify.data.spotify.LocalPlaylistStore.addSongs(playlist.playlistId, batch)
+                    added += localAdded
+                    alreadyThere += batch.size - localAdded
+                }
+            }
+            remote.forEach { playlist ->
+                val openSongs = (_detailStack.value.firstOrNull { it.browseId == playlist.browseId }
+                    ?.songs as? UiState.Success)?.data
+                val known = openSongs ?: YtMusicRepository.allSongs(playlist.browseId).getOrNull()
+                val existingIds = known.orEmpty().mapTo(HashSet()) { it.videoId }
+                val fresh = batch.filterNot { it.videoId in existingIds }
+                alreadyThere += batch.size - fresh.size
+                if (fresh.isEmpty()) return@forEach
+                YtMusicRepository.addToPlaylist(playlist.playlistId, fresh.map { it.videoId }).fold(
+                    onSuccess = { entryIds ->
+                        added += fresh.size
+                        libraryStale = true
+                        fresh.forEach { song ->
+                            appendToOpenPlaylist(playlist.browseId, song, entryIds[song.videoId])
+                        }
+                    },
+                    onFailure = { failed += fresh.size },
+                )
+            }
+            onResult(added, alreadyThere, failed)
+        }
+    }
+
     private enum class AddOutcome { ADDED, ALREADY_THERE, FAILED }
 
     private suspend fun addToLocalPlaylist(playlist: UserPlaylist, song: Song): AddOutcome {

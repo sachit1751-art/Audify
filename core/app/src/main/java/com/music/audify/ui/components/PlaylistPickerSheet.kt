@@ -137,6 +137,7 @@ fun PlaylistPickerSheet(
     onCreate: (String, PlaylistPrivacy, Uri?) -> Unit,
     onDismiss: () -> Unit,
     song: Song? = null,
+    selectionCount: Int = 0,
     startCreating: Boolean = false,
     offline: Boolean = false,
 ) {
@@ -204,8 +205,8 @@ fun PlaylistPickerSheet(
                     title = {
                         Text(
                             text = stringResource(
-                                if (song != null) R.string.add_to_playlist else R.string.your_playlists,
-                            ),
+                                if (song != null || selectionCount > 0) R.string.add_to_playlist else R.string.your_playlists,
+                            ) + if (selectionCount > 0) " · $selectionCount tracks" else "",
                             style = MaterialTheme.typography.titleLarge,
                             color = MaterialTheme.colorScheme.onBackground,
                             maxLines = 1,
@@ -224,6 +225,13 @@ fun PlaylistPickerSheet(
                             .padding(horizontal = 16.dp, vertical = 8.dp)
                             .clip(RoundedCornerShape(16.dp))
                             .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)),
+                    )
+                } else if (selectionCount > 0) {
+                    Text(
+                        text = "Add $selectionCount selected tracks",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 22.dp, vertical = 12.dp),
                     )
                 }
 
