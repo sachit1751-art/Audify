@@ -124,8 +124,18 @@ private fun TvMoodGrid(
             }
             is UiState.Success -> {
                 val moods = state.data.flatMap(MoodGenreSection::items).distinctBy { it.browseId to it.params }
-                items(moods, key = { "${it.browseId}|${it.params}" }) { item ->
-                    TvMoodCard(item = item, onClick = { onCategory(item) })
+                if (moods.isEmpty()) {
+                    item(span = { GridItemSpan(maxLineSpan) }) {
+                        TvErrorState(
+                            message = "Explore has no categories right now.",
+                            onRetry = onRetry,
+                            modifier = Modifier.padding(top = 48.dp),
+                        )
+                    }
+                } else {
+                    items(moods, key = { "${it.browseId}|${it.params}" }) { item ->
+                        TvMoodCard(item = item, onClick = { onCategory(item) })
+                    }
                 }
             }
         }

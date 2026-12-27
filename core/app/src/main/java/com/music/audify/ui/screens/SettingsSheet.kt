@@ -67,6 +67,7 @@ import androidx.compose.foundation.ScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.SmartDisplay
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.automirrored.rounded.Notes
 import androidx.compose.material.icons.automirrored.rounded.VolumeOff
 import androidx.compose.material.icons.rounded.Animation
@@ -378,6 +379,7 @@ fun SettingsScreen(
     val syncSmartPlaylistsToYouTubeMusic by AppSettings.syncSmartPlaylistsToYouTubeMusic.collectAsStateWithLifecycle()
     val listenTogetherButton by AppSettings.showListenTogetherButton.collectAsStateWithLifecycle()
     val listenTogetherTab by AppSettings.showListenTogetherTab.collectAsStateWithLifecycle()
+    val searchTab by AppSettings.showSearchTab.collectAsStateWithLifecycle()
     val reduceAnimation by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
     val incognitoMode by AppSettings.incognitoMode.collectAsStateWithLifecycle()
     val karaokeMode by AppSettings.karaokeMode.collectAsStateWithLifecycle()
@@ -2424,6 +2426,21 @@ fun SettingsScreen(
                         AppSettings.setShowListenTogetherTab(enabled)
                         AppSettings.setShowListenTogetherButton(enabled)
                     },
+                )
+            }
+            val searchTabVisibilityTitle = "Search tab"
+            row(searchTabVisibilityTitle, "search", "tab", "navbar", "navigation", "explore", "bottom bar") {
+                SettingsRow(
+                    icon = Icons.Rounded.Search,
+                    title = searchTabVisibilityTitle,
+                    subtitle = "Replace Explore in the bottom navigation with Search. Tapping it opens search directly.",
+                    trailing = {
+                        IosSwitch(
+                            checked = searchTab,
+                            onCheckedChange = AppSettings::setShowSearchTab,
+                        )
+                    },
+                    onClick = { AppSettings.setShowSearchTab(!searchTab) },
                 )
             }
             if (showAdvancedMiscSettings || searching) {
