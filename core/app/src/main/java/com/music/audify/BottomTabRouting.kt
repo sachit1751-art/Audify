@@ -2,23 +2,28 @@
 // Project: AUDIFY
 package com.music.audify
 
-/** The Listen Together slot, or -1 when the tab is off. */
-internal fun togetherBarIndex(showListenTogetherTab: Boolean): Int =
-    if (showListenTogetherTab) 3 else -1
+/** Search occupies the fourth slot when explicitly enabled. */
+internal fun searchBarIndex(showSearchTab: Boolean): Int = if (showSearchTab) 3 else -1
 
-/** Settings sits after the optional Listen Together tab. */
-internal fun settingsBarIndex(showListenTogetherTab: Boolean): Int =
-    3 + (if (showListenTogetherTab) 1 else 0)
+/** Listen Together follows Search when Search is enabled. */
+internal fun togetherBarIndex(showListenTogetherTab: Boolean, showSearchTab: Boolean = false): Int =
+    if (showListenTogetherTab) 3 + (if (showSearchTab) 1 else 0) else -1
 
-/** The bar slot that reads as selected while [route] is on screen. */
+/** Settings sits after the optional Search and Listen Together tabs. */
+internal fun settingsBarIndex(showListenTogetherTab: Boolean, showSearchTab: Boolean = false): Int =
+    3 + (if (showSearchTab) 1 else 0) + (if (showListenTogetherTab) 1 else 0)
+
+/** The bar slot that reads as selected while a destination is on screen. */
 internal fun selectedBarIndexFor(
     selectedTab: Int,
     route: com.music.audify.ui.navigation.AppRoute?,
     showListenTogetherTab: Boolean,
     settingsOnStack: Boolean,
+    showSearchTab: Boolean = false,
 ): Int = when {
     showListenTogetherTab && route == com.music.audify.ui.navigation.AppRoute.ListenTogether ->
-        togetherBarIndex(showListenTogetherTab)
-    settingsOnStack -> settingsBarIndex(showListenTogetherTab)
+        togetherBarIndex(showListenTogetherTab, showSearchTab)
+    settingsOnStack -> settingsBarIndex(showListenTogetherTab, showSearchTab)
+    selectedTab == TAB_SEARCH && showSearchTab -> searchBarIndex(true)
     else -> selectedTab.coerceAtMost(TAB_LIBRARY)
 }

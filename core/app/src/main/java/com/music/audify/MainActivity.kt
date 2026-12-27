@@ -101,6 +101,7 @@ import com.music.audify.ui.player.MusicVideoEngine
 import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.automirrored.rounded.Sort
 import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Upgrade
 import com.music.audify.data.listentogether.ServerConnectionState
 import com.music.audify.wear.WearBridge
@@ -1757,8 +1758,12 @@ private fun AudifyApp(
         localFolderStates.keys.retainAll(open)
     }
     val showListenTogetherTab by AppSettings.showListenTogetherTab.collectAsStateWithLifecycle()
-    val togetherTabIndex = togetherBarIndex(showListenTogetherTab)
-    val settingsTabIndex = settingsBarIndex(showListenTogetherTab)
+    val showSearchTab by AppSettings.showSearchTab.collectAsStateWithLifecycle()
+    LaunchedEffect(showSearchTab) {
+        if (!showSearchTab && selectedTab == TAB_SEARCH) selectedTab = TAB_LIBRARY
+    }
+    val togetherTabIndex = togetherBarIndex(showListenTogetherTab, showSearchTab)
+    val settingsTabIndex = settingsBarIndex(showListenTogetherTab, showSearchTab)
     val pageStates = rememberSaveableStateHolder()
     val pageKeysSeen = remember { mutableSetOf<String>() }
     val livePageKeys = navigator.entries.map { AppDestination.Route(it).key } +
@@ -1814,11 +1819,12 @@ private fun AudifyApp(
     val queueLabel = stringResource(R.string.queue)
     val sharedLinkLabel = stringResource(R.string.shared_link)
     val openedFileLabel = stringResource(R.string.opened_file)
-    val tabs = remember(homeLabel, exploreLabel, libraryLabel, settingsLabel, listenTogetherTabLabel, showListenTogetherTab) {
+    val tabs = remember(homeLabel, exploreLabel, libraryLabel, searchLabel, settingsLabel, listenTogetherTabLabel, showListenTogetherTab, showSearchTab) {
         buildList {
             add(BottomTab(homeLabel, AudifyIcons.Home))
             add(BottomTab(exploreLabel, AudifyIcons.TabExplore))
             add(BottomTab(libraryLabel, AudifyIcons.TabLibrary))
+            if (showSearchTab) add(BottomTab(searchLabel, AudifyIcons.Search))
             if (showListenTogetherTab) add(BottomTab(listenTogetherTabLabel, SfIcons.Groups))
             add(BottomTab(settingsLabel, Icons.Rounded.Settings))
         }
@@ -1828,6 +1834,7 @@ private fun AudifyApp(
         route = route,
         showListenTogetherTab = showListenTogetherTab,
         settingsOnStack = AppRoute.Settings in navigator,
+        showSearchTab = showSearchTab,
     )
 
     val scope = rememberCoroutineScope()
@@ -3119,7 +3126,7 @@ private fun AudifyApp(
                     AppDestination.PrimaryTab(togetherTabIndex)
                 visibleEntry != null -> AppDestination.Route(visibleEntry)
                 detail != null -> AppDestination.Release(detail.browseId)
-                selectedTab in TAB_HOME..TAB_LIBRARY -> AppDestination.PrimaryTab(selectedTab)
+                selectedTab in TAB_HOME..TAB_LIBRARY || (selectedTab == TAB_SEARCH && showSearchTab) -> AppDestination.PrimaryTab(selectedTab)
                 else -> AppDestination.Tab(selectedTab)
             }
             val pageTransitionState = remember {
@@ -4795,6 +4802,13 @@ private fun AudifyApp(
                         navigator.clear()
                         viewModel.closeMoodGenre()
                         navigator.push(AppRoute.ListenTogether)
+                        return@tabSelected
+                    }
+                    if (showSearchTab && barIndex == searchBarIndex(true)) {
+                        navigator.clear()
+                        viewModel.closeMoodGenre()
+                        selectedTab = TAB_SEARCH
+                        searchFocusRequested = true
                         return@tabSelected
                     }
                     if (barIndex == settingsTabIndex) {
@@ -7371,4 +7385,4 @@ private const val SNAPSHOT_RELEASE_DELAY_MS = 400L
 private const val TAB_HOME = 0
 private const val TAB_EXPLORE = 1
 internal const val TAB_LIBRARY = 2
-private const val TAB_SEARCH = 3
+internal const val TAB_SEARCH = 3

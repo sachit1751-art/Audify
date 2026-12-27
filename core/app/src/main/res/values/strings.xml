@@ -497,6 +497,8 @@ Project: AUDIFY
   <string name="clear_canvas_cache_warning">All stored cover clips will be deleted. They will be downloaded again the next time they play.</string>
   <string name="clear_image_cache_title">Clear image cache?</string>
   <string name="clear_image_cache_warning">All stored album artwork will be deleted. It will be downloaded again when needed.</string>
+  <string name="show_search_tab">Show Search tab</string>
+  <string name="show_search_tab_subtitle">Adds Search to the navigation bar for quick access</string>
   <string name="show_listen_together_tab">Show Listen Together tab</string>
   <string name="show_listen_together_tab_subtitle">Adds a Together tab to the navigation bar, right of Explore</string>
 

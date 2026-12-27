@@ -837,6 +837,8 @@ object AppSettings {
 
     /** Show a Listen Together tab in the bottom navigation bar when explicitly enabled. */
     val showListenTogetherTab = MutableStateFlow(false)
+    /** Show Search as a dedicated bottom-navigation destination. */
+    val showSearchTab = MutableStateFlow(false)
 
     /** Freezes the main player's mesh gradient instead of letting it drift/crossfade. */
     val reduceAnimation = MutableStateFlow(false)
@@ -1958,6 +1960,7 @@ object AppSettings {
         showNerdStats.value = prefs.getBoolean(KEY_NERD_STATS, false)
         showListenTogetherButton.value = prefs.getBoolean(KEY_LISTEN_TOGETHER_BUTTON, false)
         showListenTogetherTab.value = prefs.getBoolean(KEY_LISTEN_TOGETHER_TAB, false)
+        showSearchTab.value = prefs.getBoolean(KEY_SEARCH_TAB, false)
         reduceAnimation.value = prefs.getBoolean(KEY_REDUCE_ANIMATION, false)
         incognitoMode.value = prefs.getBoolean(KEY_INCOGNITO_MODE, false)
         coverSlideAnimation.value = prefs.getBoolean(KEY_COVER_SLIDE_ANIMATION, true)
@@ -2526,7 +2529,12 @@ object AppSettings {
 
     fun setShowListenTogetherTab(value: Boolean) {
         showListenTogetherTab.value = value
-        prefs.edit {putBoolean(KEY_LISTEN_TOGETHER_TAB, value)}
+        prefs.edit { putBoolean(KEY_LISTEN_TOGETHER_TAB, value) }
+    }
+
+    fun setShowSearchTab(value: Boolean) {
+        showSearchTab.value = value
+        prefs.edit { putBoolean(KEY_SEARCH_TAB, value) }
     }
 
     fun setShowListenTogetherButton(value: Boolean) {
@@ -4050,6 +4058,7 @@ object AppSettings {
     private const val KEY_LISTEN_TOGETHER_BUTTON = "show_listen_together_button"
     // v2 intentionally defaults hidden; do not inherit the earlier always-on tab.
     private const val KEY_LISTEN_TOGETHER_TAB = "show_listen_together_tab_v2"
+    private const val KEY_SEARCH_TAB = "show_search_tab_v1"
     private const val KEY_CACHE_LIMIT = "audio_cache_limit_bytes"
     private const val KEY_CANVAS_CACHE_LIMIT = "canvas_cache_limit_bytes"
     private const val KEY_AUTOMATIC_CACHE_CLEANUP = "automatic_cache_cleanup"

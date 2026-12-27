@@ -5,6 +5,7 @@ package com.music.audify.ui.screens
 import androidx.core.graphics.toColorInt
 import androidx.core.net.toUri
 import com.music.audify.ui.icons.SfIcons
+import com.music.audify.ui.icons.AudifyIcons
 import android.content.Context
 import androidx.annotation.StringRes
 import android.content.Intent
@@ -45,6 +46,7 @@ import androidx.compose.foundation.ScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.SmartDisplay
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.automirrored.rounded.Notes
 import androidx.compose.material.icons.automirrored.rounded.VolumeOff
 import androidx.compose.material.icons.rounded.Animation
@@ -321,6 +323,7 @@ fun SettingsScreen(
     val nerdStats by AppSettings.showNerdStats.collectAsStateWithLifecycle()
     val listenTogetherButton by AppSettings.showListenTogetherButton.collectAsStateWithLifecycle()
     val listenTogetherTab by AppSettings.showListenTogetherTab.collectAsStateWithLifecycle()
+    val searchTab by AppSettings.showSearchTab.collectAsStateWithLifecycle()
     val reduceAnimation by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
     val coverSlideAnimation by AppSettings.coverSlideAnimation.collectAsStateWithLifecycle()
     val coverFluidAnimation by AppSettings.coverFluidAnimation.collectAsStateWithLifecycle()
@@ -2263,6 +2266,18 @@ fun SettingsScreen(
                         )
                     },
                     onClick = { AppSettings.setHideVolumeBar(!hideVolumeBar) },
+                )
+            }
+            val searchTabTitle = stringResource(R.string.show_search_tab)
+            row(searchTabTitle, "search", "tab", "navbar", "navigation") {
+                SettingsRow(
+                    icon = AudifyIcons.Search,
+                    title = searchTabTitle,
+                    subtitle = stringResource(R.string.show_search_tab_subtitle),
+                    trailing = {
+                        IosSwitch(checked = searchTab, onCheckedChange = AppSettings::setShowSearchTab)
+                    },
+                    onClick = { AppSettings.setShowSearchTab(!searchTab) },
                 )
             }
             val listenTogetherTabTitle = stringResource(R.string.show_listen_together_tab)
