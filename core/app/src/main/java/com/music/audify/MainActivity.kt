@@ -3955,8 +3955,19 @@ private fun AudifyApp(
                                         } else {
                                             null
                                         },
-                                        onBulkAddSongs = if (signedIn && !page.browseId.contains("smart_") && localPlaylists.any { it.browseId == page.browseId }) {
+                                        onBulkAddSongs = if ((signedIn || localPlaylists.isNotEmpty()) && page.type == BrowseType.PLAYLIST && !page.browseId.contains("smart_")) {
                                             { selected -> bulkAddSongs = selected }
+                                        } else {
+                                            null
+                                        },
+                                        onLoadAllSongs = if (signedIn && page.type == BrowseType.PLAYLIST &&
+                                            !page.browseId.startsWith("local:") && !page.browseId.contains("smart_")) {
+                                            { onSuccess, onFailure ->
+                                                viewModel.loadAllPlaylistSongs(page.browseId, onSuccess) { failure ->
+                                                    onFailure(failure)
+                                                    Toast.makeText(context, failure.message ?: "Could not load the full playlist", Toast.LENGTH_LONG).show()
+                                                }
+                                            }
                                         } else {
                                             null
                                         },

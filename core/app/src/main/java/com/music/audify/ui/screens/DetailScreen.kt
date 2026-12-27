@@ -436,6 +436,8 @@ fun DetailScreen(
     onLoadMore: (String) -> Unit = {},
     /** Opens the destination picker for a batch selected from a local playlist. */
     onBulkAddSongs: ((List<Song>) -> Unit)? = null,
+    /** Loads every continuation page when Select all is used on a remote playlist. */
+    onLoadAllSongs: (((List<Song>) -> Unit, (Throwable) -> Unit) -> Unit)? = null,
 ) {
     val rawSongs = (page.songs as? UiState.Success)?.data.orEmpty()
     // A folder keeps its own sort — the one its top bar menu sets — rather
@@ -568,13 +570,15 @@ fun DetailScreen(
     // first while it is on.
     val folderState = folder?.state
     val bulkSelectionEnabled = onBulkAddSongs != null && page.type == BrowseType.PLAYLIST
-    var selectedSongIds by rememberSaveable(page.browseId) { mutableStateOf(emptySet<String>()) }
-    val selectingSongs = selectedSongIds.isNotEmpty()
+    var selectedSongsById by remember(page.browseId) { mutableStateOf(emptyMap<String, Song>()) }
+    var loadingAllSongs by remember(page.browseId) { mutableStateOf(false) }
+    val selectedSongIds = selectedSongsById.keys
+    val selectingSongs = selectedSongsById.isNotEmpty()
     fun toggleSelectedSong(song: Song) {
-        selectedSongIds = if (song.videoId in selectedSongIds) selectedSongIds - song.videoId
-        else selectedSongIds + song.videoId
+        selectedSongsById = if (song.videoId in selectedSongIds) selectedSongsById - song.videoId
+        else selectedSongsById + (song.videoId to song)
     }
-    BackHandler(enabled = selectingSongs) { selectedSongIds = emptySet() }
+    BackHandler(enabled = selectingSongs) { selectedSongsById = emptyMap() }
     val folderGroups = if (folder != null && folderState != null) {
         rememberLocalFolderGroups(page.browseId, folder, folderState.tab, rawSongs, query)
     } else {
@@ -1127,11 +1131,32 @@ fun DetailScreen(
                             modifier = Modifier.weight(1f),
                         )
                         Text(
-                            text = if (allSelected) "Clear" else "Select all",
+                            text = when {
+                                loadingAllSongs -> "Loading…"
+                                allSelected -> "Clear"
+                                else -> "Select all"
+                            },
                             color = MaterialTheme.colorScheme.primary,
                             style = MaterialTheme.typography.labelLarge,
                             modifier = Modifier.clickable {
-                                selectedSongIds = if (allSelected) emptySet() else queue.mapTo(linkedSetOf()) { it.videoId }
+                                if (allSelected) {
+                                    selectedSongsById = emptyMap()
+                                } else if (!loadingAllSongs) {
+                                    if (onLoadAllSongs == null) {
+                                        selectedSongsById = songs.associateBy { it.videoId }
+                                    } else {
+                                        loadingAllSongs = true
+                                        onLoadAllSongs.invoke(
+                                            { all ->
+                                                selectedSongsById = all.associateBy { it.videoId }
+                                                loadingAllSongs = false
+                                            },
+                                            {
+                                                loadingAllSongs = false
+                                            },
+                                        )
+                                    }
+                                }
                             },
                         )
                         Text(
@@ -1139,9 +1164,9 @@ fun DetailScreen(
                             color = MaterialTheme.colorScheme.primary,
                             style = MaterialTheme.typography.labelLarge,
                             modifier = Modifier.clickable {
-                                val selected = queue.filter { it.videoId in selectedSongIds }
+                                val selected = selectedSongsById.values.toList()
                                 if (selected.isNotEmpty()) onBulkAddSongs.invoke(selected)
-                                selectedSongIds = emptySet()
+                                selectedSongsById = emptyMap()
                             },
                         )
                         Icon(
@@ -1150,7 +1175,7 @@ fun DetailScreen(
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier
                                 .size(20.dp)
-                                .clickable { selectedSongIds = emptySet() },
+                                .clickable { selectedSongsById = emptyMap() },
                         )
                     }
                 }

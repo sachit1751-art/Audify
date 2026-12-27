@@ -2108,10 +2108,13 @@ class CrossfadeController(
         // from under it: until the handoff its queue still runs on past the
         // track, and reaching the end would start the next item — the very
         // song fading in — a second time on the player that is leaving.
-        // A skip crossfade hands off at once: the listener asked for the new
-        // track, so the title, cover and notification move to it immediately
-        // while the old one fades out underneath.
-        if (!handedOff && (manualFade || progress >= render.handoffAt || (outRemaining != null && outRemaining <= HANDOFF_GUARD_MS))) {
+        // Manual Next follows the same audible-dominance handoff as an
+        // automatic blend. Switching the session as soon as the standby starts
+        // playing makes metadata, progress and session listeners jump ahead
+        // while the outgoing deck is still dominant; keep the old owner until
+        // the incoming deck reaches the planned handoff point. The end guard
+        // still prevents the outgoing decoder ending before ownership moves.
+        if (!handedOff && (progress >= render.handoffAt || (outRemaining != null && outRemaining <= HANDOFF_GUARD_MS))) {
             handOff(out, player)
         }
         publishBlend(out, player)

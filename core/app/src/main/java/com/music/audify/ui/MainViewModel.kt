@@ -1227,25 +1227,44 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 }
             }
             remote.forEach { playlist ->
-                val openSongs = (_detailStack.value.firstOrNull { it.browseId == playlist.browseId }
-                    ?.songs as? UiState.Success)?.data
-                val known = openSongs ?: YtMusicRepository.allSongs(playlist.browseId).getOrNull()
-                val existingIds = known.orEmpty().mapTo(HashSet()) { it.videoId }
+                // An open detail page may only contain its first continuation
+                // page. Read the complete destination before filtering so a
+                // track already present near the end is not duplicated.
+                val known = YtMusicRepository.allSongs(playlist.browseId).getOrElse {
+                    failed += batch.size
+                    return@forEach
+                }
+                val existingIds = known.mapTo(HashSet()) { it.videoId }
                 val fresh = batch.filterNot { it.videoId in existingIds }
                 alreadyThere += batch.size - fresh.size
                 if (fresh.isEmpty()) return@forEach
-                YtMusicRepository.addToPlaylist(playlist.playlistId, fresh.map { it.videoId }).fold(
-                    onSuccess = { entryIds ->
-                        added += fresh.size
-                        libraryStale = true
-                        fresh.forEach { song ->
-                            appendToOpenPlaylist(playlist.browseId, song, entryIds[song.videoId])
-                        }
-                    },
-                    onFailure = { failed += fresh.size },
-                )
+                // Keep provider edit requests bounded. A single bad chunk does
+                // not discard the successful chunks or hide the partial result.
+                fresh.chunked(50).forEach { chunk ->
+                    YtMusicRepository.addToPlaylist(playlist.playlistId, chunk.map { it.videoId }).fold(
+                        onSuccess = { entryIds ->
+                            added += chunk.size
+                            libraryStale = true
+                            chunk.forEach { song ->
+                                appendToOpenPlaylist(playlist.browseId, song, entryIds[song.videoId])
+                            }
+                        },
+                        onFailure = { failed += chunk.size },
+                    )
+                }
             }
             onResult(added, alreadyThere, failed)
+        }
+    }
+
+    /** Loads every continuation page for Select all on an online playlist. */
+    fun loadAllPlaylistSongs(
+        browseId: String,
+        onSuccess: (List<Song>) -> Unit,
+        onFailure: (Throwable) -> Unit,
+    ) {
+        viewModelScope.launch {
+            YtMusicRepository.allSongs(browseId).fold(onSuccess, onFailure)
         }
     }
 
