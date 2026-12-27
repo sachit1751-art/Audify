@@ -4,7 +4,7 @@ Project: AUDIFY
 -->
 
 <p align="center">
-  <img src="audify_banner.svg" alt="Audify — discover, listen and make music yours" width="100%">
+  <img src="assets/branding/audify_banner.svg" alt="Audify — discover, listen and make music yours" width="100%">
 </p>
 
 <h1 align="center">Your music. 
