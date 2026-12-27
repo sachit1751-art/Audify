@@ -49,7 +49,8 @@ Your way.</h1>
   <a href="#features">Features</a> ·
   <a href="#platforms">Platforms</a> ·
   <a href="#build-from-source">Build</a> ·
-  <a href="#community">Community</a>
+  <a href="#community">Community</a> ?
+  <a href="docs/privacy-policy.md">Privacy Policy</a>
 </p>
 
 > **Independent project:** Audify is a third-party client. It is not affiliated with, endorsed by, or sponsored by Google or YouTube.

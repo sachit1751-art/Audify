@@ -239,10 +239,6 @@ import com.music.audify.data.settings.HomeProvider
 import com.music.audify.data.settings.AppBackgroundStyle
 import com.music.audify.data.settings.SearchHistory
 import com.music.audify.data.settings.OutputPcmMode
-import com.music.audify.data.settings.GlassClarity
-import com.music.audify.data.settings.GlassCustom
-import com.music.audify.data.settings.GlassIndicator
-import com.music.audify.data.settings.GlassPreset
 import com.music.audify.data.settings.BitPerfectMode
 import com.music.audify.playback.AudioOutputStatus
 import com.music.audify.playback.audio.bitperfect.BitPerfectOutput
@@ -831,6 +827,9 @@ fun SettingsScreen(
     var showFeedbackDialog by rememberSaveable { mutableStateOf(false) }
     var showListenBrainzTokenDialog by remember { mutableStateOf(false) }
     var showLastfmLoginDialog by remember { mutableStateOf(false) }
+    var showAdvancedPlaybackSettings by rememberSaveable { mutableStateOf(false) }
+    var showAdvancedAppearanceSettings by rememberSaveable { mutableStateOf(false) }
+    var showAdvancedMiscSettings by rememberSaveable { mutableStateOf(false) }
     val scrobbleScope = rememberCoroutineScope()
 
     val version = remember(context) {
@@ -1209,20 +1208,6 @@ fun SettingsScreen(
                     },
                 )
             }
-            if (downloadFolderUri.isNotBlank()) {
-                val useDefaultDownloadFolderTitle = "Use default download folder"
-                row(useDefaultDownloadFolderTitle, "folder") {
-                    SettingsRow(
-                        icon = SfIcons.Folder,
-                        title = useDefaultDownloadFolderTitle,
-                        subtitle = "Music/Audify",
-                        onClick = {
-                            releaseFolderGrant(downloadFolderUri, AppSettings.localMusicFolderUri.value)
-                            AppSettings.setDownloadFolderUri("")
-                        },
-                    )
-                }
-            }
             val syncPlaylistsTitle = stringResource(R.string.sync_downloaded_playlists)
             row(syncPlaylistsTitle, "playlist", "new songs", "background", "automatic") {
                 SettingsRow(
@@ -1257,6 +1242,14 @@ fun SettingsScreen(
                     onClick = { AppSettings.setDataSaverEnabled(!dataSaverEnabled) },
                 )
             }
+            SettingsRow(
+                icon = SfIcons.Tune,
+                title = "Advanced audio controls",
+                subtitle = if (showAdvancedPlaybackSettings) "Hide DAC, output format and specialist playback options" else "DAC, output format and specialist playback options",
+                trailing = { Text(if (showAdvancedPlaybackSettings) "Less" else "More", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge) },
+                onClick = { showAdvancedPlaybackSettings = !showAdvancedPlaybackSettings },
+            )
+            if (showAdvancedPlaybackSettings || searching) {
             val outputPrecisionTitle = stringResource(R.string.output_precision)
             row(outputPrecisionTitle, "pcm", "bit depth", "sample rate", "dac") {
                 SettingsRow(
@@ -1357,6 +1350,7 @@ fun SettingsScreen(
                     )
                 }
             }
+            }
             val loudnessTitle = stringResource(R.string.loudness_normalization)
             row(loudnessTitle, "loudness", "volume", "normalize", "replaygain", "lufs") {
                 BypassedByBitPerfect(bitPerfectReady) {
@@ -1374,16 +1368,6 @@ fun SettingsScreen(
                     )
                 }
             }
-            val loudnessSpeakerTitle = stringResource(R.string.loudness_off_on_speaker)
-            row(loudnessSpeakerTitle, "loudness", "speaker", "normalize") {
-                BypassedByBitPerfect(bitPerfectReady) {
-                    SettingsSubRow(
-                        title = loudnessSpeakerTitle,
-                        checked = loudnessOffOnSpeaker,
-                        onCheckedChange = AppSettings::setLoudnessOffOnSpeaker,
-                    )
-                }
-            }
             val crossfadeTitle = stringResource(R.string.crossfade)
             row(crossfadeTitle, "fade", "gapless") {
                 BypassedByBitPerfect(bitPerfectReady) {
@@ -1396,23 +1380,6 @@ fun SettingsScreen(
                         onSliderValue = { AppSettings.setCrossfadeSeconds(it.roundToInt()) },
                         valueRange = 0f..12f,
                         steps = 11,
-                    )
-                }
-            }
-            val crossfadeOnSkipTitle = stringResource(R.string.crossfade_on_skip)
-            row(crossfadeOnSkipTitle, "crossfade", "skip", "next", "previous", "cover") {
-                BypassedByBitPerfect(bitPerfectReady) {
-                    SettingsRow(
-                        icon = SfIcons.Waves,
-                        title = crossfadeOnSkipTitle,
-                        subtitle = stringResource(R.string.crossfade_on_skip_subtitle),
-                        trailing = {
-                            IosSwitch(
-                                checked = crossfadeOnSkip,
-                                onCheckedChange = AppSettings::setCrossfadeOnSkip,
-                            )
-                        },
-                        onClick = { AppSettings.setCrossfadeOnSkip(!crossfadeOnSkip) },
                     )
                 }
             }
@@ -1449,6 +1416,7 @@ fun SettingsScreen(
                     )
                 }
             }
+            if (showAdvancedPlaybackSettings || searching) {
             val automixPerformanceTitle = stringResource(R.string.automix_performance)
             row(automixPerformanceTitle, "cpu", "battery") {
                 BypassedByBitPerfect(bitPerfectReady) {
@@ -1461,6 +1429,8 @@ fun SettingsScreen(
                     )
                 }
             }
+            }
+            if (showAdvancedPlaybackSettings || searching) {
             val skipSilenceTitle = stringResource(R.string.skip_silence)
             row(skipSilenceTitle, "silence") {
                 BypassedByBitPerfect(bitPerfectReady) {
@@ -1489,6 +1459,8 @@ fun SettingsScreen(
                     )
                 }
             }
+            }
+            if (showAdvancedPlaybackSettings || searching) {
             val pauseOnMuteTitle = "Pause on mute"
             row(pauseOnMuteTitle, "mute", "volume zero", "pause") {
                 SettingsRow(
@@ -1499,6 +1471,7 @@ fun SettingsScreen(
                     onClick = { AppSettings.setPauseOnMute(!pauseOnMute) },
                 )
             }
+            }
             val resumeBluetoothTitle = "Resume on Bluetooth reconnect"
             row(resumeBluetoothTitle, "bluetooth", "headphones", "reconnect") {
                 SettingsRow(
@@ -1507,6 +1480,55 @@ fun SettingsScreen(
                     subtitle = "Resume only when Bluetooth reconnects after headphones disconnect unexpectedly.",
                     trailing = { IosSwitch(checked = resumeOnBluetooth, onCheckedChange = AppSettings::setResumeOnBluetooth) },
                     onClick = { AppSettings.setResumeOnBluetooth(!resumeOnBluetooth) },
+                )
+            }
+            val playNextOnSwipeTitle = stringResource(R.string.play_next_on_swipe)
+            row(playNextOnSwipeTitle, "swipe", "queue") {
+                SettingsRow(
+                    icon = SfIcons.PlaylistPlay,
+                    title = playNextOnSwipeTitle,
+                    subtitle = if (swipeToPlayNext) {
+                        stringResource(R.string.swipe_plays_next)
+                    } else {
+                        stringResource(R.string.swipe_adds_to_queue)
+                    },
+                    trailing = {
+                        IosSwitch(
+                            checked = swipeToPlayNext,
+                            onCheckedChange = AppSettings::setSwipeToPlayNext,
+                        )
+                    },
+                    onClick = { AppSettings.setSwipeToPlayNext(!swipeToPlayNext) },
+                )
+            }
+            val dontRepeatSongsTitle = stringResource(R.string.dont_repeat_songs)
+            row(dontRepeatSongsTitle, "radio", "suggestions") {
+                SettingsRow(
+                    icon = SfIcons.History,
+                    title = dontRepeatSongsTitle,
+                    subtitle = stringResource(R.string.dont_repeat_songs_subtitle),
+                    trailing = {
+                        IosSwitch(
+                            checked = dontRepeatSuggestions,
+                            onCheckedChange = AppSettings::setDontRepeatSuggestions,
+                        )
+                    },
+                    onClick = { AppSettings.setDontRepeatSuggestions(!dontRepeatSuggestions) },
+                )
+            }
+            val stopMusicOnCloseTitle = stringResource(R.string.stop_music_on_close)
+            row(stopMusicOnCloseTitle, "notification", "background") {
+                SettingsRow(
+                    icon = SfIcons.MusicOff,
+                    title = stopMusicOnCloseTitle,
+                    subtitle = stringResource(R.string.stop_music_on_close_subtitle),
+                    trailing = {
+                        IosSwitch(
+                            checked = stopOnTaskRemoved,
+                            onCheckedChange = AppSettings::setStopOnTaskRemoved,
+                        )
+                    },
+                    onClick = { AppSettings.setStopOnTaskRemoved(!stopOnTaskRemoved) },
                 )
             }
             val spatialAudioTitle = stringResource(R.string.spatial_audio)
@@ -1617,36 +1639,6 @@ fun SettingsScreen(
                     onClick = { AppSettings.setShowTimeAwareShelf(!showTimeAwareShelf) },
                 )
             }
-            val hideHomeVideosTitle = stringResource(R.string.hide_home_videos)
-            row(hideHomeVideosTitle, "video", "music video", "home", "feed") {
-                SettingsRow(
-                    icon = SfIcons.Video,
-                    title = hideHomeVideosTitle,
-                    subtitle = stringResource(R.string.hide_home_videos_subtitle),
-                    trailing = {
-                        IosSwitch(
-                            checked = hideHomeVideos,
-                            onCheckedChange = AppSettings::setHideHomeVideos,
-                        )
-                    },
-                    onClick = { AppSettings.setHideHomeVideos(!hideHomeVideos) },
-                )
-            }
-            val hideHomeBrandingTitle = stringResource(R.string.hide_home_branding)
-            row(hideHomeBrandingTitle, "logo", "wordmark", "branding", "home", "title", "minimal") {
-                SettingsRow(
-                    icon = SfIcons.VisibilityOff,
-                    title = hideHomeBrandingTitle,
-                    subtitle = stringResource(R.string.hide_home_branding_subtitle),
-                    trailing = {
-                        IosSwitch(
-                            checked = hideHomeBranding,
-                            onCheckedChange = AppSettings::setHideHomeBranding,
-                        )
-                    },
-                    onClick = { AppSettings.setHideHomeBranding(!hideHomeBranding) },
-                )
-            }
             val customizeHomeTitle = stringResource(R.string.customize_home)
             row(customizeHomeTitle, "layout", "order", "arrange", "reorder", "rows", "home", "feed") {
                 SettingsRow(
@@ -1656,39 +1648,17 @@ fun SettingsScreen(
                     onClick = onCustomizeHome,
                 )
             }
-            val squareVideoCoversTitle = stringResource(R.string.square_video_covers)
-            row(squareVideoCoversTitle, "video", "thumbnail", "cover", "artwork", "square", "player") {
-                SettingsRow(
-                    icon = SfIcons.Album,
-                    title = squareVideoCoversTitle,
-                    subtitle = stringResource(R.string.square_video_covers_subtitle),
-                    trailing = {
-                        IosSwitch(
-                            checked = squareVideoCovers,
-                            onCheckedChange = AppSettings::setSquareVideoCovers,
-                        )
-                    },
-                    onClick = { AppSettings.setSquareVideoCovers(!squareVideoCovers) },
-                )
-            }
-            val stillVideoCoversTitle = stringResource(R.string.still_video_covers)
-            row(stillVideoCoversTitle, "video", "cover", "thumbnail", "artwork", "player", "still") {
-                SettingsRow(
-                    icon = SfIcons.Video,
-                    title = stillVideoCoversTitle,
-                    subtitle = stringResource(R.string.still_video_covers_subtitle),
-                    trailing = {
-                        IosSwitch(
-                            checked = stillVideoCovers,
-                            onCheckedChange = AppSettings::setStillVideoCovers,
-                        )
-                    },
-                    onClick = { AppSettings.setStillVideoCovers(!stillVideoCovers) },
-                )
-            }
         }
 
         if (shows(SettingsCategory.APPEARANCE)) SearchableSettingsGroup(search, header = stringResource(R.string.appearance)) {
+            SettingsRow(
+                icon = SfIcons.Tune,
+                title = "Advanced appearance options",
+                subtitle = if (showAdvancedAppearanceSettings) "Hide specialist appearance and animation controls" else "Fonts, effects, animation and customisation controls",
+                trailing = { Text(if (showAdvancedAppearanceSettings) "Less" else "More", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge) },
+                onClick = { showAdvancedAppearanceSettings = !showAdvancedAppearanceSettings },
+            )
+            if (showAdvancedAppearanceSettings || searching) {
             row("Neko", "pixel cat", "cat", "companion", "pet", "mascot", "animation", "beta") {
                 Column {
                     SettingsRow(
@@ -1735,6 +1705,7 @@ fun SettingsScreen(
                     }
                 }
             }
+            }
             val themeTitle = stringResource(R.string.theme)
             row(themeTitle, "dark mode", "light mode") {
                 SettingsRow(icon = Icons.Rounded.Brightness4, title = themeTitle)
@@ -1745,6 +1716,7 @@ fun SettingsScreen(
                     modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
                 )
             }
+            if (showAdvancedAppearanceSettings || searching) {
             val fontTitle = stringResource(R.string.font)
             row(fontTitle, "typeface", "sf pro", "legacy") {
                 SettingsRow(icon = SfIcons.Font, title = fontTitle, subtitle = "Choose the typeface used throughout AUDIFY.")
@@ -1762,6 +1734,7 @@ fun SettingsScreen(
                     }) },
                     modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
                 )
+            }
             }
             row("Colour themes", "theme packs", "palette", "colours") {
                 Text(
@@ -1904,6 +1877,7 @@ fun SettingsScreen(
                     onClick = { onOpenChoice(SettingsChoiceKind.COVER_ANIMATION) },
                 )
             }
+            if (showAdvancedAppearanceSettings || searching) {
             val reduceDynamicBlurTitle = stringResource(R.string.reduce_dynamic_blur)
             row(reduceDynamicBlurTitle, "blur", "performance") {
                 SettingsRow(
@@ -1957,25 +1931,6 @@ fun SettingsScreen(
                     onClick = { AppSettings.setLiquidGlass(!liquidGlass) },
                 )
             }
-            // One line, like Direct Source Stream under Sources, and only while
-            // Liquid Glass is on: it qualifies the glass rather than standing on
-            // its own. Its own switch because it costs frames of its own. Reduce
-            // dynamic blur turns it off.
-            if (liquidGlass && liquidGlassSupported) {
-                val glassSettingsTitle = stringResource(R.string.glass_settings)
-                row(
-                    glassSettingsTitle,
-                    "glass", "liquid", "kaca", "blur", "refraction", "refraksi", "rainbow", "pelangi",
-                    "chromatic", "clarity", "frosted", "tint", "shadow", "bayangan", "progressive",
-                    divided = false,
-                ) {
-                    SettingsRow(
-                        icon = SfIcons.Tune,
-                        title = glassSettingsTitle,
-                        subtitle = stringResource(R.string.glass_settings_subtitle),
-                        onClick = { onOpenChoice(SettingsChoiceKind.LIQUID_GLASS) },
-                    )
-                }
             }
             // Left out where the player won't honour it: a window too wide for
             // the player to fill and too narrow to stand a page beside it keeps
@@ -1998,60 +1953,7 @@ fun SettingsScreen(
                     )
                 }
             }
-            val legacyMeshGradientTitle = stringResource(R.string.legacy_mesh_gradient)
-            row(legacyMeshGradientTitle, "background", "player") {
-                SettingsRow(
-                    icon = SfIcons.Gradient,
-                    title = legacyMeshGradientTitle,
-                    subtitle = stringResource(R.string.legacy_mesh_gradient_subtitle),
-                    trailing = {
-                        IosSwitch(
-                            checked = legacyMeshGradient,
-                            onCheckedChange = AppSettings::setLegacyMeshGradient,
-                        )
-                    },
-                    onClick = { AppSettings.setLegacyMeshGradient(!legacyMeshGradient) },
-                )
-            }
-            // Sampul animasi, data seluler, dan Spotify Canvas ada di halaman Cover animation.
-            val artistSignaturesTitle = stringResource(R.string.artist_signatures)
-            row(artistSignaturesTitle, "signature", "artist", "logo") {
-                SettingsRow(
-                    icon = SfIcons.Draw,
-                    title = artistSignaturesTitle,
-                    subtitle = stringResource(R.string.artist_signatures_subtitle),
-                    trailing = {
-                        IosSwitch(
-                            checked = signatureApiEnabled,
-                            onCheckedChange = AppSettings::setSignatureApiEnabled,
-                        )
-                    },
-                    onClick = { AppSettings.setSignatureApiEnabled(!signatureApiEnabled) },
-                )
-            }
-            if (signatureApiEnabled) {
-                val signatureUrlTitle = stringResource(R.string.artist_signatures_url)
-                row(signatureUrlTitle, "signature", "api", "url", divided = false) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable(onClick = onEditSignatureApi)
-                            .padding(start = ROW_INSET, end = ROW_INSET, top = 4.dp, bottom = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            text = signatureApiUrl.ifBlank {
-                                stringResource(R.string.artist_signatures_unconfigured)
-                            },
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onBackground,
-                            modifier = Modifier.weight(1f),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        Chevron()
-                    }
-                }
+            if (showAdvancedAppearanceSettings || searching) {
             }
             val syncedLyricsTitle = stringResource(R.string.synced_lyrics)
             // Same reasoning as Animated cover art above: the lyrics source and
@@ -2443,6 +2345,14 @@ fun SettingsScreen(
         // No footer: it only restated the stop-on-close row's own subtitle,
         // which sits four rows above it and says the same thing in fewer words.
         if (shows(SettingsCategory.MISCELLANEOUS)) SearchableSettingsGroup(search, header = stringResource(R.string.miscellaneous)) {
+            SettingsRow(
+                icon = SfIcons.Tune,
+                title = "More miscellaneous options",
+                subtitle = if (showAdvancedMiscSettings) "Hide specialist and player display controls" else "Player display, haptics and diagnostic controls",
+                trailing = { Text(if (showAdvancedMiscSettings) "Less" else "More", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge) },
+                onClick = { showAdvancedMiscSettings = !showAdvancedMiscSettings },
+            )
+            if (showAdvancedMiscSettings || searching) {
             val showNerdStatsTitle = stringResource(R.string.show_nerd_stats)
             row(showNerdStatsTitle, "player", "audio", "quality", "codec", "automix", "bitrate") {
                 SettingsRow(
@@ -2472,58 +2382,11 @@ fun SettingsScreen(
                     onClick = { AppSettings.setAmoledDisplayColors(!amoledDisplayColors) },
                 )
             }
+            }
             row(stringResource(R.string.wear_os_section), "watch", "wear os", "wearable") {
                 WearOsSettingsRow(onClick = onWearOs)
             }
-            val playNextOnSwipeTitle = stringResource(R.string.play_next_on_swipe)
-            row(playNextOnSwipeTitle, "swipe", "queue") {
-                SettingsRow(
-                    icon = SfIcons.PlaylistPlay,
-                    title = playNextOnSwipeTitle,
-                    subtitle = if (swipeToPlayNext) {
-                        stringResource(R.string.swipe_plays_next)
-                    } else {
-                        stringResource(R.string.swipe_adds_to_queue)
-                    },
-                    trailing = {
-                        IosSwitch(
-                            checked = swipeToPlayNext,
-                            onCheckedChange = AppSettings::setSwipeToPlayNext,
-                        )
-                    },
-                    onClick = { AppSettings.setSwipeToPlayNext(!swipeToPlayNext) },
-                )
-            }
-            val dontRepeatSongsTitle = stringResource(R.string.dont_repeat_songs)
-            row(dontRepeatSongsTitle, "radio", "suggestions") {
-                SettingsRow(
-                    icon = SfIcons.History,
-                    title = dontRepeatSongsTitle,
-                    subtitle = stringResource(R.string.dont_repeat_songs_subtitle),
-                    trailing = {
-                        IosSwitch(
-                            checked = dontRepeatSuggestions,
-                            onCheckedChange = AppSettings::setDontRepeatSuggestions,
-                        )
-                    },
-                    onClick = { AppSettings.setDontRepeatSuggestions(!dontRepeatSuggestions) },
-                )
-            }
-            val stopMusicOnCloseTitle = stringResource(R.string.stop_music_on_close)
-            row(stopMusicOnCloseTitle, "notification", "background") {
-                SettingsRow(
-                    icon = SfIcons.MusicOff,
-                    title = stopMusicOnCloseTitle,
-                    subtitle = stringResource(R.string.stop_music_on_close_subtitle),
-                    trailing = {
-                        IosSwitch(
-                            checked = stopOnTaskRemoved,
-                            onCheckedChange = AppSettings::setStopOnTaskRemoved,
-                        )
-                    },
-                    onClick = { AppSettings.setStopOnTaskRemoved(!stopOnTaskRemoved) },
-                )
-            }
+            if (showAdvancedMiscSettings || searching) {
             val hideVolumeBarTitle = stringResource(R.string.hide_volume_bar)
             row(hideVolumeBarTitle, "volume", "player") {
                 SettingsRow(
@@ -2539,36 +2402,31 @@ fun SettingsScreen(
                     onClick = { AppSettings.setHideVolumeBar(!hideVolumeBar) },
                 )
             }
-            val listenTogetherTabTitle = stringResource(R.string.show_listen_together_tab)
-            row(listenTogetherTabTitle, "party", "jam", "tab", "navbar", "navigation", "listen together") {
+            }
+            val listenTogetherVisibilityTitle = "Listen Together visibility"
+            row(listenTogetherVisibilityTitle, "party", "jam", "tab", "navbar", "navigation", "listen together", "player") {
+                val listenTogetherVisible = listenTogetherTab && listenTogetherButton
                 SettingsRow(
                     icon = SfIcons.Groups,
-                    title = listenTogetherTabTitle,
-                    subtitle = stringResource(R.string.show_listen_together_tab_subtitle),
+                    title = listenTogetherVisibilityTitle,
+                    subtitle = "Show Listen Together in navigation and the player.",
                     trailing = {
                         IosSwitch(
-                            checked = listenTogetherTab,
-                            onCheckedChange = AppSettings::setShowListenTogetherTab,
+                            checked = listenTogetherVisible,
+                            onCheckedChange = { enabled ->
+                                AppSettings.setShowListenTogetherTab(enabled)
+                                AppSettings.setShowListenTogetherButton(enabled)
+                            },
                         )
                     },
-                    onClick = { AppSettings.setShowListenTogetherTab(!listenTogetherTab) },
-                )
-            }
-            val listenTogetherButtonTitle = stringResource(R.string.show_listen_together_button)
-            row(listenTogetherButtonTitle, "party", "jam", "output", "headphones", "player") {
-                SettingsRow(
-                    icon = SfIcons.Groups,
-                    title = listenTogetherButtonTitle,
-                    subtitle = stringResource(R.string.show_listen_together_button_subtitle),
-                    trailing = {
-                        IosSwitch(
-                            checked = listenTogetherButton,
-                            onCheckedChange = AppSettings::setShowListenTogetherButton,
-                        )
+                    onClick = {
+                        val enabled = !(listenTogetherTab && listenTogetherButton)
+                        AppSettings.setShowListenTogetherTab(enabled)
+                        AppSettings.setShowListenTogetherButton(enabled)
                     },
-                    onClick = { AppSettings.setShowListenTogetherButton(!listenTogetherButton) },
                 )
             }
+            if (showAdvancedMiscSettings || searching) {
             val hideStatusBarTitle = stringResource(R.string.hide_status_bar_in_player)
             row(hideStatusBarTitle, "status bar", "immersive", "fullscreen", "player") {
                 SettingsRow(
@@ -2584,6 +2442,8 @@ fun SettingsScreen(
                     onClick = { AppSettings.setHideStatusBarInPlayer(!hideStatusBarInPlayer) },
                 )
             }
+            }
+            if (showAdvancedMiscSettings || searching) {
             val hapticFeedbackTitle = stringResource(R.string.haptic_feedback)
             row(hapticFeedbackTitle, "haptic", "vibration", "touch feedback") {
                 SettingsRow(
@@ -2629,8 +2489,8 @@ fun SettingsScreen(
                     onClick = { AppSettings.setHideSongStatus(!hideSongStatus) },
                 )
             }
+            }
         }
-
         if (shows(SettingsCategory.UPDATES)) {
             if (section == SettingsCategory.UPDATES) {
                 var releaseNotesExpanded by rememberSaveable(latestRelease?.version) { mutableStateOf(true) }
@@ -3630,6 +3490,10 @@ private fun AboutSettingsContent(
                 AboutActionDivider()
                 AboutActionRow(SfIcons.Star, "Star on GitHub", "sachit1751-art/Audify · Keeps project alive", Color(0xFFFFB74D), trailingIcon = SfIcons.Open) {
                     context.openLink("https://github.com/sachit1751-art/Audify")
+                }
+                AboutActionDivider()
+                AboutActionRow(SfIcons.Lock, "Privacy policy", "How Audify handles your data and permissions.", MaterialTheme.colorScheme.primary) {
+                    context.openLink("https://github.com/sachit1751-art/Audify/blob/main/docs/privacy-policy.md")
                 }
                 AboutActionDivider()
                 AboutActionRow(SfIcons.Person, "Contact Core Developer", "sachit1771@gmail.com", MaterialTheme.colorScheme.onSurfaceVariant, trailingIcon = SfIcons.Person) {
@@ -5407,501 +5271,9 @@ enum class SettingsChoiceKind(@param:StringRes val title: Int) {
     DOWNLOAD_QUALITY(R.string.download_quality),
     AUTOMIX_PERFORMANCE(R.string.automix_performance),
     BIT_PERFECT(R.string.bit_perfect_output),
+    LIQUID_GLASS(R.string.glass_settings),
     FONT(R.string.font),
     COVER_ANIMATION(R.string.cover_slide_animation),
-    LIQUID_GLASS(R.string.glass_settings),
-}
-
-/**
- * Halaman khusus Liquid Glass: setiap efek yang dipakai kaca (blur, warna,
- * refraksi, pelangi, tepi, bayangan, kualitas) punya slider sendiri, dikelompokkan
- * per efek. 100% = tampilan bawaan; slider ditumpuk di atas preset kejernihan.
- */
-@Composable
-private fun LiquidGlassSettingsContent() {
-    val liquidGlass by AppSettings.liquidGlass.collectAsStateWithLifecycle()
-    val frosted by AppSettings.frostedGlass.collectAsStateWithLifecycle()
-    val clarity by AppSettings.glassClarity.collectAsStateWithLifecycle()
-    val custom by AppSettings.glassCustom.collectAsStateWithLifecycle()
-    val indicator by AppSettings.glassIndicator.collectAsStateWithLifecycle()
-    val supported = isGlassSupported()
-    val active = liquidGlass && supported
-    val lensActive = active && !frosted && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
-    fun percent(v: Float) = "${(v * 100f).roundToInt()}%"
-
-    SettingsGroup(footer = if (active) null else stringResource(R.string.glass_enable_hint)) {
-        SettingsRow(
-            icon = SfIcons.AutoAwesome,
-            title = stringResource(R.string.liquid_glass),
-            subtitle = stringResource(
-                if (supported) R.string.liquid_glass_subtitle else R.string.liquid_glass_unavailable,
-            ),
-            enabled = supported,
-            trailing = {
-                IosSwitch(
-                    checked = liquidGlass,
-                    onCheckedChange = AppSettings::setLiquidGlass,
-                    enabled = supported,
-                )
-            },
-            onClick = { AppSettings.setLiquidGlass(!liquidGlass) },
-        )
-    }
-
-    SettingsGroup(
-        header = stringResource(R.string.glass_section_preset),
-        footer = stringResource(R.string.glass_footer_preset),
-    ) {
-        GlassSliderRow(
-            title = stringResource(R.string.glass_clarity),
-            valueText = percent(clarity.level),
-            value = clarity.level,
-            range = 0f..1f,
-            enabled = active,
-            onValueChange = { AppSettings.setGlassClarity(it) },
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = ROW_INSET, end = ROW_INSET, top = 4.dp, bottom = 12.dp),
-            ) {
-                Text(
-                    text = stringResource(R.string.glass_clarity_clear),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Start,
-                    modifier = Modifier
-                        .weight(1f)
-                        .clickable(enabled = active) { AppSettings.setGlassClarity(GlassClarity.CLEAR_LEVEL) }
-                        .padding(vertical = 4.dp),
-                )
-                Text(
-                    text = stringResource(R.string.glass_clarity_balanced),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier
-                        .weight(1f)
-                        .clickable(enabled = active) { AppSettings.setGlassClarity(GlassClarity.BALANCED_LEVEL) }
-                        .padding(vertical = 4.dp),
-                )
-                Text(
-                    text = stringResource(R.string.glass_clarity_frosted),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.End,
-                    modifier = Modifier
-                        .weight(1f)
-                        .clickable(enabled = active) { AppSettings.setGlassClarity(GlassClarity.FROSTED_LEVEL) }
-                        .padding(vertical = 4.dp),
-                )
-            }
-        }
-    }
-
-    SettingsGroup(
-        header = stringResource(R.string.glass_section_ready_presets),
-        footer = stringResource(R.string.glass_footer_ready_presets),
-    ) {
-        GlassPreset.values().forEachIndexed { index, preset ->
-            if (index > 0) RowDivider()
-            val selected = preset.matches(clarity.level, custom, indicator, frosted)
-            SettingsRow(
-                title = stringResource(preset.titleRes()),
-                subtitle = stringResource(preset.subtitleRes()),
-                enabled = active,
-                trailing = {
-                    if (selected) {
-                        Text(
-                            text = "\u2713",
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.primary,
-                        )
-                    }
-                },
-                onClick = { AppSettings.applyGlassPreset(preset) },
-            )
-        }
-    }
-
-    SettingsGroup(header = stringResource(R.string.glass_section_color)) {
-        GlassSliderRow(
-            title = stringResource(R.string.glass_blur),
-            valueText = percent(custom.blur),
-            value = custom.blur,
-            range = 0f..2.5f,
-            enabled = active,
-            onValueChange = { AppSettings.setGlassCustom(custom.copy(blur = it)) },
-        )
-        RowDivider()
-        GlassSliderRow(
-            title = stringResource(R.string.glass_saturation),
-            valueText = percent(custom.saturation),
-            value = custom.saturation,
-            range = 0f..2.5f,
-            enabled = active,
-            onValueChange = { AppSettings.setGlassCustom(custom.copy(saturation = it)) },
-        )
-        RowDivider()
-        GlassSliderRow(
-            title = stringResource(R.string.glass_tint),
-            valueText = percent(custom.tint),
-            value = custom.tint,
-            range = 0f..2.5f,
-            enabled = active,
-            onValueChange = { AppSettings.setGlassCustom(custom.copy(tint = it)) },
-        )
-    }
-
-    SettingsGroup(
-        header = stringResource(R.string.glass_section_refraction),
-        footer = stringResource(R.string.glass_footer_refraction),
-    ) {
-        GlassSliderRow(
-            title = stringResource(R.string.glass_refraction_amount),
-            valueText = percent(custom.refraction),
-            value = custom.refraction,
-            range = 0f..2.5f,
-            enabled = lensActive,
-            onValueChange = { AppSettings.setGlassCustom(custom.copy(refraction = it)) },
-        )
-        RowDivider()
-        GlassSliderRow(
-            title = stringResource(R.string.glass_refraction_width),
-            valueText = percent(custom.refractionWidth),
-            value = custom.refractionWidth,
-            range = 0.2f..2.5f,
-            enabled = lensActive,
-            onValueChange = { AppSettings.setGlassCustom(custom.copy(refractionWidth = it)) },
-        )
-        RowDivider()
-        GlassSliderRow(
-            title = stringResource(R.string.glass_rainbow),
-            valueText = if (custom.rainbow < 0f) {
-                stringResource(R.string.glass_auto)
-            } else {
-                percent(custom.rainbow)
-            },
-            value = custom.rainbowStrength(clarity.chromatic),
-            range = 0f..3f,
-            enabled = lensActive,
-            onValueChange = { AppSettings.setGlassCustom(custom.copy(rainbow = it)) },
-        )
-        RowDivider()
-        SettingsRow(
-            title = stringResource(R.string.glass_depth),
-            subtitle = stringResource(R.string.glass_depth_subtitle),
-            enabled = lensActive,
-            trailing = {
-                IosSwitch(
-                    checked = custom.depth,
-                    onCheckedChange = { AppSettings.setGlassCustom(custom.copy(depth = it)) },
-                    enabled = lensActive,
-                )
-            },
-            onClick = { AppSettings.setGlassCustom(custom.copy(depth = !custom.depth)) },
-        )
-    }
-
-    SettingsGroup(
-        header = stringResource(R.string.glass_ind_section_rest),
-        footer = stringResource(R.string.glass_ind_footer_rest),
-    ) {
-        SettingsRow(
-            title = stringResource(R.string.glass_ind_rest_lens),
-            subtitle = stringResource(R.string.glass_ind_rest_lens_subtitle),
-            enabled = lensActive,
-            trailing = {
-                IosSwitch(
-                    checked = indicator.restLens,
-                    onCheckedChange = { AppSettings.setGlassIndicator(indicator.copy(restLens = it)) },
-                    enabled = lensActive,
-                )
-            },
-            onClick = { AppSettings.setGlassIndicator(indicator.copy(restLens = !indicator.restLens)) },
-        )
-        RowDivider()
-        GlassSliderRow(
-            title = stringResource(R.string.glass_ind_rest_refraction),
-            valueText = percent(indicator.restRefraction),
-            value = indicator.restRefraction,
-            range = 0f..2.5f,
-            enabled = lensActive && indicator.restLens,
-            onValueChange = { AppSettings.setGlassIndicator(indicator.copy(restRefraction = it)) },
-        )
-        RowDivider()
-        GlassSliderRow(
-            title = stringResource(R.string.glass_ind_rest_width),
-            valueText = percent(indicator.restRefractionWidth),
-            value = indicator.restRefractionWidth,
-            range = 0.2f..2.5f,
-            enabled = lensActive && indicator.restLens,
-            onValueChange = { AppSettings.setGlassIndicator(indicator.copy(restRefractionWidth = it)) },
-        )
-    }
-
-    SettingsGroup(header = stringResource(R.string.glass_ind_section_lift)) {
-        GlassSliderRow(
-            title = stringResource(R.string.glass_ind_lift_refraction),
-            valueText = percent(indicator.liftRefraction),
-            value = indicator.liftRefraction,
-            range = 0f..2.5f,
-            enabled = lensActive,
-            onValueChange = { AppSettings.setGlassIndicator(indicator.copy(liftRefraction = it)) },
-        )
-        RowDivider()
-        GlassSliderRow(
-            title = stringResource(R.string.glass_ind_lift_width),
-            valueText = percent(indicator.liftRefractionWidth),
-            value = indicator.liftRefractionWidth,
-            range = 0.2f..2.5f,
-            enabled = lensActive,
-            onValueChange = { AppSettings.setGlassIndicator(indicator.copy(liftRefractionWidth = it)) },
-        )
-        RowDivider()
-        GlassSliderRow(
-            title = stringResource(R.string.glass_ind_rainbow),
-            valueText = percent(indicator.rainbow),
-            value = indicator.rainbow,
-            range = 0f..3f,
-            enabled = lensActive,
-            onValueChange = { AppSettings.setGlassIndicator(indicator.copy(rainbow = it)) },
-        )
-        RowDivider()
-        SettingsRow(
-            title = stringResource(R.string.glass_depth),
-            subtitle = stringResource(R.string.glass_depth_subtitle),
-            enabled = lensActive,
-            trailing = {
-                IosSwitch(
-                    checked = indicator.depth,
-                    onCheckedChange = { AppSettings.setGlassIndicator(indicator.copy(depth = it)) },
-                    enabled = lensActive,
-                )
-            },
-            onClick = { AppSettings.setGlassIndicator(indicator.copy(depth = !indicator.depth)) },
-        )
-        RowDivider()
-        GlassSliderRow(
-            title = stringResource(R.string.glass_ind_lift_height),
-            valueText = percent(indicator.lift),
-            value = indicator.lift,
-            range = 0f..2f,
-            enabled = active,
-            onValueChange = { AppSettings.setGlassIndicator(indicator.copy(lift = it)) },
-        )
-        RowDivider()
-        GlassSliderRow(
-            title = stringResource(R.string.glass_ind_icon_lift),
-            valueText = percent(indicator.iconLift),
-            value = indicator.iconLift,
-            range = 0f..2f,
-            enabled = active,
-            onValueChange = { AppSettings.setGlassIndicator(indicator.copy(iconLift = it)) },
-        )
-        RowDivider()
-        GlassSliderRow(
-            title = stringResource(R.string.glass_ind_squash),
-            valueText = percent(indicator.squash),
-            value = indicator.squash,
-            range = 0f..3f,
-            enabled = active,
-            onValueChange = { AppSettings.setGlassIndicator(indicator.copy(squash = it)) },
-        )
-    }
-
-    SettingsGroup(header = stringResource(R.string.glass_ind_section_surface)) {
-        GlassSliderRow(
-            title = stringResource(R.string.glass_ind_blur),
-            valueText = percent(indicator.blur),
-            value = indicator.blur,
-            range = 0f..3f,
-            enabled = active,
-            onValueChange = { AppSettings.setGlassIndicator(indicator.copy(blur = it)) },
-        )
-        RowDivider()
-        GlassSliderRow(
-            title = stringResource(R.string.glass_ind_saturation),
-            valueText = percent(indicator.saturation),
-            value = indicator.saturation,
-            range = 0f..2.5f,
-            enabled = active,
-            onValueChange = { AppSettings.setGlassIndicator(indicator.copy(saturation = it)) },
-        )
-        RowDivider()
-        GlassSliderRow(
-            title = stringResource(R.string.glass_ind_brightness),
-            valueText = percent(indicator.brightness),
-            value = indicator.brightness,
-            range = 0f..4f,
-            enabled = active,
-            onValueChange = { AppSettings.setGlassIndicator(indicator.copy(brightness = it)) },
-        )
-        RowDivider()
-        GlassSliderRow(
-            title = stringResource(R.string.glass_ind_fill),
-            valueText = percent(indicator.fill),
-            value = indicator.fill,
-            range = 0f..3f,
-            enabled = active,
-            onValueChange = { AppSettings.setGlassIndicator(indicator.copy(fill = it)) },
-        )
-        RowDivider()
-        GlassSliderRow(
-            title = stringResource(R.string.glass_ind_rim),
-            valueText = percent(indicator.rim),
-            value = indicator.rim,
-            range = 0f..2f,
-            enabled = active,
-            onValueChange = { AppSettings.setGlassIndicator(indicator.copy(rim = it)) },
-        )
-        RowDivider()
-        GlassSliderRow(
-            title = stringResource(R.string.glass_ind_inner_shadow),
-            valueText = percent(indicator.innerShadow),
-            value = indicator.innerShadow,
-            range = 0f..2f,
-            enabled = active,
-            onValueChange = { AppSettings.setGlassIndicator(indicator.copy(innerShadow = it)) },
-        )
-        RowDivider()
-        GlassSliderRow(
-            title = stringResource(R.string.glass_ind_inner_radius),
-            valueText = percent(indicator.innerRadius),
-            value = indicator.innerRadius,
-            range = 0f..3f,
-            enabled = active,
-            onValueChange = { AppSettings.setGlassIndicator(indicator.copy(innerRadius = it)) },
-        )
-        RowDivider()
-        GlassSliderRow(
-            title = stringResource(R.string.glass_ind_shadow),
-            valueText = percent(indicator.shadow),
-            value = indicator.shadow,
-            range = 0f..3f,
-            enabled = active,
-            onValueChange = { AppSettings.setGlassIndicator(indicator.copy(shadow = it)) },
-        )
-    }
-
-    SettingsGroup(header = stringResource(R.string.glass_section_edge)) {
-        GlassSliderRow(
-            title = stringResource(R.string.glass_rim),
-            valueText = percent(custom.rim),
-            value = custom.rim,
-            range = 0f..1f,
-            enabled = active,
-            onValueChange = { AppSettings.setGlassCustom(custom.copy(rim = it)) },
-        )
-        RowDivider()
-        GlassSliderRow(
-            title = stringResource(R.string.glass_shadow),
-            valueText = percent(custom.shadow),
-            value = custom.shadow,
-            range = 0f..3f,
-            enabled = active && !frosted,
-            onValueChange = { AppSettings.setGlassCustom(custom.copy(shadow = it)) },
-        )
-    }
-
-    SettingsGroup(
-        header = stringResource(R.string.glass_section_performance),
-        footer = stringResource(R.string.glass_footer_performance),
-    ) {
-        GlassSliderRow(
-            title = stringResource(R.string.glass_quality),
-            valueText = percent(custom.quality),
-            value = custom.quality,
-            range = 0.5f..1.5f,
-            enabled = active,
-            onValueChange = { AppSettings.setGlassCustom(custom.copy(quality = it)) },
-        )
-        RowDivider()
-        SettingsRow(
-            title = stringResource(R.string.frosted_glass),
-            subtitle = stringResource(R.string.glass_frosted_subtitle),
-            enabled = active,
-            trailing = {
-                IosSwitch(
-                    checked = frosted,
-                    onCheckedChange = AppSettings::setFrostedGlass,
-                    enabled = active,
-                )
-            },
-            onClick = { AppSettings.setFrostedGlass(!frosted) },
-        )
-    }
-
-    SettingsGroup {
-        SettingsRow(
-            icon = SfIcons.Tune,
-            title = stringResource(R.string.glass_reset),
-            enabled = active && !GlassPreset.DEFAULT.matches(clarity.level, custom, indicator, frosted),
-            onClick = { AppSettings.applyGlassPreset(GlassPreset.DEFAULT) },
-        )
-    }
-    Spacer(Modifier.height(24.dp))
-}
-
-private fun GlassPreset.titleRes(): Int = when (this) {
-    GlassPreset.DEFAULT -> R.string.glass_preset_default
-    GlassPreset.PERFORMANCE -> R.string.glass_preset_performance
-    GlassPreset.BEST_EXPERIENCE -> R.string.glass_preset_best_experience
-}
-
-private fun GlassPreset.subtitleRes(): Int = when (this) {
-    GlassPreset.DEFAULT -> R.string.glass_preset_default_subtitle
-    GlassPreset.PERFORMANCE -> R.string.glass_preset_performance_subtitle
-    GlassPreset.BEST_EXPERIENCE -> R.string.glass_preset_best_experience_subtitle
-}
-
-/** Satu baris slider: judul dan nilai di atas, slider di bawah, [below] opsional di bawah slider. */
-@Composable
-private fun GlassSliderRow(
-    title: String,
-    valueText: String,
-    value: Float,
-    range: ClosedFloatingPointRange<Float>,
-    enabled: Boolean,
-    onValueChange: (Float) -> Unit,
-    below: (@Composable () -> Unit)? = null,
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .alpha(if (enabled) 1f else 0.45f)
-            .padding(top = 12.dp, bottom = if (below == null) 14.dp else 0.dp),
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = ROW_INSET, end = ROW_INSET, bottom = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onBackground,
-                modifier = Modifier.weight(1f),
-            )
-            Text(
-                text = valueText,
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-            )
-        }
-        IosSlider(
-            value = value.coerceIn(range),
-            onValueChange = onValueChange,
-            valueRange = range,
-            steps = 0,
-            enabled = enabled,
-            activeColor = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.padding(horizontal = ROW_INSET),
-        )
-        below?.invoke()
-    }
 }
 
 /** Judul pendek untuk pil melayang di bar atas; judul asli tetap dipakai di daftar. */
@@ -6214,7 +5586,7 @@ fun SettingsChoicePage(
                 }
             }
 
-            SettingsChoiceKind.LIQUID_GLASS -> LiquidGlassSettingsContent()
+            SettingsChoiceKind.LIQUID_GLASS -> Unit
 
             SettingsChoiceKind.FONT -> {
                 val selected by AppSettings.appFont.collectAsStateWithLifecycle()

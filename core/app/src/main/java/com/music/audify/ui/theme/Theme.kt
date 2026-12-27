@@ -491,9 +491,9 @@ fun AudifyTheme(
                     Box(
                         Modifier.fillMaxSize().background(
                             Brush.verticalGradient(
-                                0f to Color.Black.copy(alpha = 0.05f),
-                                0.55f to Color.Transparent,
-                                1f to Color.Black.copy(alpha = 0.45f),
+                                0f to Color.Black.copy(alpha = 0.20f),
+                                0.48f to Color.Black.copy(alpha = 0.12f),
+                                1f to Color.Black.copy(alpha = 0.48f),
                             ),
                         ),
                     )
@@ -509,7 +509,7 @@ fun AudifyTheme(
                     Box(
                         Modifier.fillMaxSize().background(
                             (if (darkTheme) Color.Black else Color.White).copy(
-                                alpha = if (darkTheme) .44f else .70f,
+                                alpha = if (darkTheme) .60f else .82f,
                             ),
                         ),
                     )
