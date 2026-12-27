@@ -89,6 +89,7 @@ import androidx.compose.foundation.LocalOverscrollFactory
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Campaign
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material.icons.rounded.Groups
@@ -108,6 +109,7 @@ import com.music.audify.wear.WearBridge
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -1316,34 +1318,27 @@ private fun AudifyApp(
         val preferences = context.getSharedPreferences("seasonal_announcements", android.content.Context.MODE_PRIVATE)
         val shownCountKey = "study_break_notice_shown_count"
         val firstShownAtKey = "study_break_notice_first_shown_at"
+        val recoveryShownKey = "study_break_notice_recovery_v1"
         delay(1_000L)
-        while (appForeground && !onboardingVisible) {
-            val shownCount = preferences.getInt(shownCountKey, 0)
-            when {
-                shownCount >= 2 -> break
-                shownCount == 0 -> {
-                    preferences.edit()
-                        .putInt(shownCountKey, 1)
-                        .putLong(firstShownAtKey, System.currentTimeMillis())
-                        .apply()
-                    showStudyBreakNotice = true
-                }
-                else -> {
-                    val secondNoticeAt = preferences.getLong(firstShownAtKey, System.currentTimeMillis()) +
-                        java.util.concurrent.TimeUnit.DAYS.toMillis(35)
-                    val remaining = secondNoticeAt - System.currentTimeMillis()
-                    if (remaining > 0L) {
-                        delay(remaining)
-                    } else if (!showStudyBreakNotice) {
-                        preferences.edit().putInt(shownCountKey, 2).apply()
-                        showStudyBreakNotice = true
-                        break
-                    } else {
-                        delay(60_000L)
-                    }
-                }
-            }
+        val shownCount = preferences.getInt(shownCountKey, 0)
+        if (!preferences.getBoolean(recoveryShownKey, false)) {
+            // Recover users whose previous build incremented the counter before
+            // the dialog was actually acknowledged.
+            showStudyBreakNotice = true
+            return@LaunchedEffect
         }
+        if (shownCount >= 2) return@LaunchedEffect
+        if (shownCount == 0) {
+            showStudyBreakNotice = true
+            return@LaunchedEffect
+        }
+        val secondNoticeAt = preferences.getLong(firstShownAtKey, System.currentTimeMillis()) +
+            java.util.concurrent.TimeUnit.DAYS.toMillis(35)
+        val remaining = secondNoticeAt - System.currentTimeMillis()
+        if (remaining > 0L) delay(remaining)
+        if (appForeground && !onboardingVisible && !showStudyBreakNotice &&
+            preferences.getInt(shownCountKey, 0) == 1
+        ) showStudyBreakNotice = true
     }
     LaunchedEffect(appForeground, onboardingVisible) {
         if (!appForeground || onboardingVisible) return@LaunchedEffect
@@ -6696,7 +6691,19 @@ private fun AudifyApp(
             )
         }
         if (showStudyBreakNotice) {
-            StudyBreakNoticeDialog(onDismiss = { showStudyBreakNotice = false })
+            StudyBreakNoticeDialog(onDismiss = {
+                val preferences = context.getSharedPreferences("seasonal_announcements", android.content.Context.MODE_PRIVATE)
+                val shownCountKey = "study_break_notice_shown_count"
+                val count = preferences.getInt(shownCountKey, 0)
+                val now = System.currentTimeMillis()
+                preferences.edit()
+                    .putBoolean("study_break_notice_recovery_v1", true)
+                    .putInt(shownCountKey, (count + 1).coerceAtMost(2))
+                    .apply {
+                        if (count == 0) putLong("study_break_notice_first_shown_at", now)
+                    }
+                showStudyBreakNotice = false
+            })
         }
     }
 }
@@ -6822,25 +6829,43 @@ private fun NewYearGreetingDialog(onDismiss: () -> Unit) {
 }
 
 @Composable
+@OptIn(ExperimentalMaterial3Api::class)
 private fun StudyBreakNoticeDialog(onDismiss: () -> Unit) {
-    GlassAlertDialog(onDismiss = onDismiss) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        scrimColor = MaterialTheme.colorScheme.scrim.copy(alpha = 0.58f),
+        shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp),
+        dragHandle = {
+            androidx.compose.material3.BottomSheetDefaults.DragHandle(
+                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.58f),
+            )
+        },
+    ) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 24.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp)
+                .padding(top = 18.dp, bottom = 20.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Box(
                 modifier = Modifier
-                    .size(104.dp)
-                    .clip(RoundedCornerShape(30.dp))
-                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)),
+                    .size(76.dp)
+                    .clip(RoundedCornerShape(24.dp))
+                    .background(MaterialTheme.colorScheme.primaryContainer),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(
-                    text = "📚",
-                    style = MaterialTheme.typography.displaySmall,
+                Icon(
+                    imageVector = Icons.Rounded.Campaign,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier.size(38.dp),
                 )
             }
-            Spacer(Modifier.height(22.dp))
+            Spacer(Modifier.height(28.dp))
             Text(
                 text = "NOTICE",
                 style = MaterialTheme.typography.labelLarge.copy(
@@ -6852,27 +6877,28 @@ private fun StudyBreakNoticeDialog(onDismiss: () -> Unit) {
             Spacer(Modifier.height(10.dp))
             Text(
                 text = "A little pause. I'll be back soon.",
-                style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Medium),
+                style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Normal),
                 color = MaterialTheme.colorScheme.onSurface,
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-            )
-            Spacer(Modifier.height(16.dp))
-            Text(
-                text = "I've got exams coming up, so I'll be taking a short break from development to focus on them. During this time, updates, issue fixes and replies may take a little longer than usual.\n\nAudify isn't going anywhere. The app will remain available, and this is only a pause in development — not a goodbye. I'll be back working on improvements as soon as my exams are over.\n\nThank you for your patience, support and for being part of the Audify community. See you very soon!",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
             )
             Spacer(Modifier.height(18.dp))
             Text(
-                text = "THANK YOU FOR BEING PART OF AUDIFY",
-                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                text = "I've got exams coming up, so I'll be taking a short break from development to focus on them. During this time, updates, issue fixes and replies may take a little longer than usual.\n\nAudify isn't going anywhere. The app will remain available, and this is only a pause in development — not a goodbye. I'll be back working on improvements as soon as my exams are over.\n\nThank you for your patience, support and for being part of the Audify community. See you very soon!",
+                style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
             )
+            Spacer(Modifier.height(24.dp))
+            Button(
+                onClick = onDismiss,
+                modifier = Modifier.fillMaxWidth().height(64.dp),
+                shape = RoundedCornerShape(50),
+            ) {
+                Icon(Icons.Rounded.Check, contentDescription = null)
+                Spacer(Modifier.width(12.dp))
+                Text("Got it", style = MaterialTheme.typography.titleMedium)
+            }
         }
-        AlertRule()
-        AlertAction(label = "Got it", emphasised = true, onClick = onDismiss)
     }
 }
 
