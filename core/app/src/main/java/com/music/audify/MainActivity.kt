@@ -1318,27 +1318,31 @@ private fun AudifyApp(
         val preferences = context.getSharedPreferences("seasonal_announcements", android.content.Context.MODE_PRIVATE)
         val shownCountKey = "study_break_notice_shown_count"
         val firstShownAtKey = "study_break_notice_first_shown_at"
-        val recoveryShownKey = "study_break_notice_recovery_v1"
         delay(1_000L)
         val shownCount = preferences.getInt(shownCountKey, 0)
-        if (!preferences.getBoolean(recoveryShownKey, false)) {
-            // Recover users whose previous build incremented the counter before
-            // the dialog was actually acknowledged.
-            showStudyBreakNotice = true
-            return@LaunchedEffect
-        }
         if (shownCount >= 2) return@LaunchedEffect
         if (shownCount == 0) {
+            // Persist the appearance before presenting it so process restarts
+            // cannot cause the same first notice to show again.
+            preferences.edit()
+                .putInt(shownCountKey, 1)
+                .putLong(firstShownAtKey, System.currentTimeMillis())
+                .apply()
             showStudyBreakNotice = true
             return@LaunchedEffect
         }
-        val secondNoticeAt = preferences.getLong(firstShownAtKey, System.currentTimeMillis()) +
+        val firstShownAt = preferences.getLong(firstShownAtKey, 0L)
+        if (firstShownAt <= 0L) return@LaunchedEffect
+        val secondNoticeAt = firstShownAt +
             java.util.concurrent.TimeUnit.DAYS.toMillis(35)
         val remaining = secondNoticeAt - System.currentTimeMillis()
         if (remaining > 0L) delay(remaining)
         if (appForeground && !onboardingVisible && !showStudyBreakNotice &&
             preferences.getInt(shownCountKey, 0) == 1
-        ) showStudyBreakNotice = true
+        ) {
+            preferences.edit().putInt(shownCountKey, 2).apply()
+            showStudyBreakNotice = true
+        }
     }
     LaunchedEffect(appForeground, onboardingVisible) {
         if (!appForeground || onboardingVisible) return@LaunchedEffect
@@ -6692,16 +6696,6 @@ private fun AudifyApp(
         }
         if (showStudyBreakNotice) {
             StudyBreakNoticeDialog(onDismiss = {
-                val preferences = context.getSharedPreferences("seasonal_announcements", android.content.Context.MODE_PRIVATE)
-                val shownCountKey = "study_break_notice_shown_count"
-                val count = preferences.getInt(shownCountKey, 0)
-                val now = System.currentTimeMillis()
-                preferences.edit()
-                    .putBoolean("study_break_notice_recovery_v1", true)
-                    .putInt(shownCountKey, (count + 1).coerceAtMost(2))
-                    .apply {
-                        if (count == 0) putLong("study_break_notice_first_shown_at", now)
-                    }
                 showStudyBreakNotice = false
             })
         }
