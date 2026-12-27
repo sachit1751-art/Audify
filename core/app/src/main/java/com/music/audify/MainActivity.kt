@@ -6829,43 +6829,25 @@ private fun NewYearGreetingDialog(onDismiss: () -> Unit) {
 }
 
 @Composable
-@OptIn(ExperimentalMaterial3Api::class)
 private fun StudyBreakNoticeDialog(onDismiss: () -> Unit) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        scrimColor = MaterialTheme.colorScheme.scrim.copy(alpha = 0.58f),
-        shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp),
-        dragHandle = {
-            androidx.compose.material3.BottomSheetDefaults.DragHandle(
-                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.58f),
-            )
-        },
-    ) {
+    GlassAlertDialog(onDismiss = onDismiss) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 24.dp)
-                .padding(top = 18.dp, bottom = 20.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Box(
                 modifier = Modifier
-                    .size(76.dp)
-                    .clip(RoundedCornerShape(24.dp))
-                    .background(MaterialTheme.colorScheme.primaryContainer),
+                    .size(104.dp)
+                    .clip(RoundedCornerShape(30.dp))
+                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(
-                    imageVector = Icons.Rounded.Campaign,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                    modifier = Modifier.size(38.dp),
+                Text(
+                    text = "📚",
+                    style = MaterialTheme.typography.headlineMedium,
                 )
             }
-            Spacer(Modifier.height(28.dp))
+            Spacer(Modifier.height(22.dp))
             Text(
                 text = "NOTICE",
                 style = MaterialTheme.typography.labelLarge.copy(
@@ -6877,28 +6859,27 @@ private fun StudyBreakNoticeDialog(onDismiss: () -> Unit) {
             Spacer(Modifier.height(10.dp))
             Text(
                 text = "A little pause. I'll be back soon.",
-                style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Normal),
+                style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Medium),
                 color = MaterialTheme.colorScheme.onSurface,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            )
+            Spacer(Modifier.height(16.dp))
+            Text(
+                text = "I've got exams coming up, so I'll be taking a short break from development to focus on them. During this time, updates, issue fixes and replies may take a little longer than usual.\n\nAudify isn't going anywhere. The app will remain available, and this is only a pause in development — not a goodbye. I'll be back working on improvements as soon as my exams are over.\n\nThank you for your patience, support and for being part of the Audify community. See you very soon!",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
             )
             Spacer(Modifier.height(18.dp))
             Text(
-                text = "I've got exams coming up, so I'll be taking a short break from development to focus on them. During this time, updates, issue fixes and replies may take a little longer than usual.\n\nAudify isn't going anywhere. The app will remain available, and this is only a pause in development — not a goodbye. I'll be back working on improvements as soon as my exams are over.\n\nThank you for your patience, support and for being part of the Audify community. See you very soon!",
-                style = MaterialTheme.typography.bodyLarge,
+                text = "THANK YOU FOR BEING PART OF AUDIFY",
+                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
             )
-            Spacer(Modifier.height(24.dp))
-            Button(
-                onClick = onDismiss,
-                modifier = Modifier.fillMaxWidth().height(64.dp),
-                shape = RoundedCornerShape(50),
-            ) {
-                Icon(Icons.Rounded.Check, contentDescription = null)
-                Spacer(Modifier.width(12.dp))
-                Text("Got it", style = MaterialTheme.typography.titleMedium)
-            }
         }
+        AlertRule()
+        AlertAction(label = "Got it", emphasised = true, onClick = onDismiss)
     }
 }
 
