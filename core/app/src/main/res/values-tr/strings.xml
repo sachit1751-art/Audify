@@ -78,7 +78,7 @@ Project: AUDIFY
     <string name="select_all">Tümünü seç</string>
     <string name="deselect_all">Tümünün seçimini kaldır</string>
     <string name="loading_all_songs">Tüm şarkılar yükleniyor…</string>
-    <string name="show_search_tab">Keşfet yerine Ara'yı kullan</string>
+    <string name="show_search_tab">Keşfet yerine Arama sekmesini kullan</string>
     <string name="show_search_tab_subtitle">Alt gezinme çubuğundaki Keşfet sekmesini tek dokunuşla arama ile değiştirir</string>
     <string name="bulk_playlist_add_summary">%1$d eklendi · %2$d zaten mevcut · %3$d başarısız</string>
     <string name="password">Parola</string>
