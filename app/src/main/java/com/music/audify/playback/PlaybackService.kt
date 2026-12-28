@@ -2260,11 +2260,16 @@ class PlaybackService : MediaLibraryService() {
     private fun smoothSwapCurrentTrackVersion(
         targetMediaItem: MediaItem,
         onSwapCommitted: (() -> Unit)? = null,
+        allowDirectFallback: Boolean = true,
+        onSwapAbandoned: (() -> Unit)? = null,
     ) {
-        val activePlayer = player ?: return
+        val activePlayer = player ?: run { onSwapAbandoned?.invoke(); return }
         val currentIndex = activePlayer.currentMediaItemIndex
-        if (currentIndex !in 0 until activePlayer.mediaItemCount) return
-        val currentItem = activePlayer.currentMediaItem ?: return
+        if (currentIndex !in 0 until activePlayer.mediaItemCount) {
+            onSwapAbandoned?.invoke()
+            return
+        }
+        val currentItem = activePlayer.currentMediaItem ?: run { onSwapAbandoned?.invoke(); return }
         // Listen Together plays the one track every member has, and a version
         // swap is a purely local choice about which cut of it to hear — see
         // [ListenTogether]'s own note on why Automix stays off in a party for
@@ -2272,6 +2277,7 @@ class PlaybackService : MediaLibraryService() {
         // command can still arrive from a controller that predates the hide.
         if (ListenTogether.state.value.inParty) {
             TrackLog.d("Audify", "version swap ignored: in a Listen Together party", about = currentItem.mediaId)
+            onSwapAbandoned?.invoke()
             return
         }
         // Never while Automix is mid-blend: both fades share the same
@@ -2281,16 +2287,21 @@ class PlaybackService : MediaLibraryService() {
         // guarded symmetrically in [createCrossfadeController].
         if (crossfade?.isTransitioning() == true) {
             TrackLog.d("Audify", "version swap deferred: Automix is mid-transition", about = currentItem.mediaId)
+            onSwapAbandoned?.invoke()
             return
         }
 
         val sourceSong = currentItem.toSong()
         val targetSong = targetMediaItem.toSong()
+        val sameRecording = sourceSong.videoId == targetSong.videoId
         // YouTube's own map for an officially paired cut, which needs nothing
         // fetched or measured — so it is used whether or not smart alignment
         // is on, and the measurement is skipped.
-        val officialMap = YtMusicRepository.versionTimeMap(sourceSong.videoId, targetSong.videoId)
-        val measureAlignment = officialMap == null && AppSettings.smartVersionAlignment.value
+        val officialMap = if (sameRecording) null else YtMusicRepository.versionTimeMap(sourceSong.videoId, targetSong.videoId)
+        // A provider substitution for the same media ID is not a different
+        // edit of the song. Running the version-alignment FFT against itself
+        // would waste time and can manufacture a needless seek offset.
+        val measureAlignment = !sameRecording && officialMap == null && AppSettings.smartVersionAlignment.value
         // The bar's sheen still covers the whole swap — standby buffering and
         // the fade — for a mapped cut. Switching back to the version a switch
         // came from has no resolve in front of it, so without this the only
@@ -2339,6 +2350,7 @@ class PlaybackService : MediaLibraryService() {
                     activePlayer.currentMediaItem?.mediaId != sourceSong.videoId
                 ) {
                     swappingMediaId = null
+                    onSwapAbandoned?.invoke()
                     return@launch
                 }
 
@@ -2350,6 +2362,12 @@ class PlaybackService : MediaLibraryService() {
                     (activePlayer.isPlaying || activePlayer.playbackState == Player.STATE_READY)
 
                 if (!canCrossfade || standbyPlayer == null) {
+                    if (!allowDirectFallback) {
+                        TrackLog.d("Audify", "source upgrade kept current stream: no standby deck available", about = currentItem.mediaId)
+                        swappingMediaId = null
+                        onSwapAbandoned?.invoke()
+                        return@launch
+                    }
                     val pos = alignedPosition(activePlayer.currentPosition)
                     val wasPlaying = activePlayer.playWhenReady
                     activePlayer.replaceMediaItem(currentIndex, targetMediaItem)
@@ -2396,6 +2414,7 @@ class PlaybackService : MediaLibraryService() {
                     standbyPlayer.clearMediaItems()
                     standbyPlayer.volume = 1f
                     swappingMediaId = null
+                    onSwapAbandoned?.invoke()
                     return@launch
                 }
 
@@ -2410,6 +2429,15 @@ class PlaybackService : MediaLibraryService() {
             }
 
             if (!isReady) {
+                if (!allowDirectFallback) {
+                    TrackLog.w("Audify", "source upgrade kept current stream: standby deck did not become ready", about = mediaId)
+                    standbyPlayer.stop()
+                    standbyPlayer.clearMediaItems()
+                    standbyPlayer.volume = 1f
+                    swappingMediaId = null
+                    onSwapAbandoned?.invoke()
+                    return@launch
+                }
                 TrackLog.w("Audify", "version swap standby player failed to prepare, applying directly", about = mediaId)
                 standbyPlayer.stop()
                 standbyPlayer.clearMediaItems()
@@ -2457,6 +2485,40 @@ class PlaybackService : MediaLibraryService() {
                     while (isActive && standbyPlayer.playbackState != Player.STATE_READY && SystemClock.elapsedRealtime() < resyncTimeout) {
                         delay(10)
                     }
+                    if (!allowDirectFallback) {
+                        // STATE_READY only means the decoder can play; it does
+                        // not prove the asynchronous seek has landed. Require
+                        // the two clocks to agree before exposing the incoming
+                        // stream in the crossfade.
+                        val syncDeadline = SystemClock.elapsedRealtime() + 450L
+                        var synchronized = false
+                        while (isActive && SystemClock.elapsedRealtime() < syncDeadline) {
+                            val expected = alignedPosition(activePlayer.currentPosition)
+                            if (kotlin.math.abs(standbyPlayer.currentPosition - expected) <= SOURCE_SWAP_SYNC_TOLERANCE_MS) {
+                                synchronized = true
+                                break
+                            }
+                            delay(20)
+                        }
+                        if (!synchronized) {
+                            TrackLog.w("Audify", "source upgrade kept current stream: standby position did not synchronize", about = mediaId)
+                            standbyPlayer.stop()
+                            standbyPlayer.clearMediaItems()
+                            standbyPlayer.volume = 1f
+                            swappingMediaId = null
+                            onSwapAbandoned?.invoke()
+                            return@launch
+                        }
+                    }
+                }
+                if (!standbyPlayer.isPlaying && !allowDirectFallback) {
+                    TrackLog.w("Audify", "source upgrade kept current stream: standby deck produced no audio", about = mediaId)
+                    standbyPlayer.stop()
+                    standbyPlayer.clearMediaItems()
+                    standbyPlayer.volume = 1f
+                    swappingMediaId = null
+                    onSwapAbandoned?.invoke()
+                    return@launch
                 }
             } else {
                 // Paused swap: nothing is running on either side, so the first
@@ -2486,6 +2548,7 @@ class PlaybackService : MediaLibraryService() {
                         standbyPlayer.volume = 1f
                         activePlayer.volume = 1f
                         swappingMediaId = null
+                        onSwapAbandoned?.invoke()
                         return@launch
                     }
 
@@ -5044,7 +5107,6 @@ class PlaybackService : MediaLibraryService() {
                 TrackLog.d("Audify", "upgrade for $mediaId proved but the queue moved on; shelved")
                 return@withContext
             }
-            val player = player ?: return@withContext
             if (now.duration > 0 && now.duration - now.position < UPGRADE_MIN_REMAINING_MS) {
                 TrackLog.d("Audify", "upgrade abandoned: only ${now.duration - now.position}ms of the track left")
                 QualityUpgrade.forget(mediaId)
@@ -5076,69 +5138,61 @@ class PlaybackService : MediaLibraryService() {
             // captured here rather than looked up again on revert.
             val previousFormat = NerdStats.declaredFormat(mediaId)
             swappingMediaId = mediaId
-            swapCutAt = SystemClock.elapsedRealtime()
             val upgradedMetadata = now.item.mediaMetadata.buildUpon()
                 .setExtras(Bundle(now.item.mediaMetadata.extras ?: Bundle()).apply {
                     putBoolean(EXTRA_QUALITY_UPGRADED, true)
                 })
                 .build()
-            player.replaceMediaItem(
-                player.currentMediaItemIndex,
-                now.item.buildUpon()
-                    .setUri(upgradedUri)
-                    .setMediaMetadata(upgradedMetadata)
-                    .withResolvedStreamType(stream.url)
-                    .build(),
-            )
+            if (ListenTogether.state.value.inParty || spare == null) {
+                QualityUpgrade.shelve(mediaId, stream)
+                swappingMediaId = null
+                TrackLog.d("Audify", "source upgrade shelved: a second deck is unavailable", about = mediaId)
+                return@withContext
+            }
+            if (versionSwapJob?.isActive == true) {
+                QualityUpgrade.shelve(mediaId, stream)
+                swappingMediaId = null
+                TrackLog.d("Audify", "source upgrade shelved: another version switch is using the standby deck", about = mediaId)
+                return@withContext
+            }
+            val upgradedItem = now.item.buildUpon()
+                .setUri(upgradedUri)
+                .setMediaMetadata(upgradedMetadata)
+                .withResolvedStreamType(stream.url)
+                .build()
             val upgradedSourceName = stream.sourceConfigId?.let { SourceRegistry.config(it)?.displayName }
                 ?: "Upgrade"
-            NerdStats.onSourceStream(mediaId, stream.format, upgradedSourceName)
-            NerdStats.recordSource(mediaId, upgradedSourceName)
-            player.seekTo(player.currentMediaItemIndex, now.position)
-            player.prepare()
-            QualityUpgrade.unshelve(mediaId)
-            TrackLog.d("Audify", "upgraded to ${stream.format.summary} at ${now.position}ms ($upgradedSourceName)")
-            watchUpgrade(mediaId, now.uri, now.position, now.duration, previousFormat)
-            if (QualityUpgrade.continueAfterLossySwap(mediaId)) {
-                // The immediate JioSaavn improvement stays audible while a
-                // slower lossless source is checked against its higher-quality
-                // floor. Wait for this pass to release `upgradeJob`; otherwise
-                // the second pass would see the first one as still active and
-                // return without starting its lookup.
-                val firstPass = upgradeJob
-                scope.launch {
-                    firstPass?.join()
-                    lookForBetterCopy(player)
-                }
-            }
-            // The opening again, this time sized for Automix rather than for
-            // a container header.
-            //
-            // An upgraded rendition is only ever fetched from the swap point
-            // onward, so its first seconds are the one region nothing downloads
-            // on its own — [UPGRADE_HEADER_BYTES] covers the header and stops
-            // well short of enough *audio* to measure. A megabyte of lossless is
-            // four seconds, against the twelve the analyzer needs, so a track
-            // that upgrades early could never be analysed from any rendition:
-            // the lossless copy had no audio at its head and the copy it
-            // replaced was discarded.
-            //
-            // After the swap and off the main thread, because nothing waits on
-            // it — the upgrade is already audible and this only decides whether
-            // the *next* transition can be a real mix.
-            //
-            // Which in a party it cannot be: the transition there is the plain
-            // one everybody moves through together, and nothing is analysed for
-            // it — see [CrossfadeController] and
-            // [com.music.audify.playback.smart.TrackAnalyzer]. This is the one
-            // fetch Automix makes that neither of those two gates, and a
-            // megabyte pulled for an analysis that will not run is a megabyte
-            // taken off the connection the party is syncing over.
-            if (!ListenTogether.state.value.inParty) {
-                launch(Dispatchers.IO) {
-                    AudioCache.warmRange(upgradedUri.toUri(), 0, ANALYSIS_HEAD_BYTES)
-                }
-            }
+            smoothSwapCurrentTrackVersion(
+                targetMediaItem = upgradedItem,
+                onSwapCommitted = {
+                    // This callback runs only after the standby deck has become
+                    // audible and the session has adopted it. A failed preparation
+                    // leaves the original player untouched.
+                    QualityUpgrade.unshelve(mediaId)
+                    NerdStats.onSourceStream(mediaId, stream.format, upgradedSourceName)
+                    NerdStats.recordSource(mediaId, upgradedSourceName)
+                    TrackLog.d("Audify", "upgraded to ${stream.format.summary} with dual-deck handoff ($upgradedSourceName)")
+                    val rollbackPosition = player?.currentPosition ?: now.position
+                    watchUpgrade(mediaId, now.uri, rollbackPosition, now.duration, previousFormat)
+                    if (QualityUpgrade.continueAfterLossySwap(mediaId)) {
+                        val firstPass = upgradeJob
+                        scope.launch {
+                            firstPass?.join()
+                            player?.let(::lookForBetterCopy)
+                        }
+                    }
+                    if (!ListenTogether.state.value.inParty) {
+                        scope.launch(Dispatchers.IO) {
+                            AudioCache.warmRange(upgradedUri.toUri(), 0, ANALYSIS_HEAD_BYTES)
+                        }
+                    }
+                },
+                allowDirectFallback = false,
+                onSwapAbandoned = {
+                    QualityUpgrade.shelve(mediaId, stream)
+                    swappingMediaId = null
+                },
+            )
         }
     }
 
@@ -9652,6 +9706,9 @@ class PlaybackService : MediaLibraryService() {
          * be worth the break in the audio it costs.
          */
         const val UPGRADE_MIN_REMAINING_MS = 20_000L
+
+        /** Maximum clock drift accepted before a background source upgrade may crossfade in. */
+        const val SOURCE_SWAP_SYNC_TOLERANCE_MS = 250L
 
         /** Minimum interval between accepted listener-requested quality retries. */
         const val MANUAL_UPGRADE_COOLDOWN_MS = 30_000L

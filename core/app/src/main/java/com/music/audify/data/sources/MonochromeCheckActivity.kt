@@ -14,10 +14,12 @@ import android.view.View
 import android.view.ViewGroup
 import android.webkit.CookieManager
 import android.webkit.WebResourceRequest
+import android.webkit.WebResourceError
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
 import android.widget.LinearLayout
+import android.widget.ProgressBar
 import android.widget.TextView
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -30,6 +32,10 @@ class MonochromeCheckActivity : Activity() {
     private val main = Handler(Looper.getMainLooper())
     private var webView: WebView? = null
     private var timerText: TextView? = null
+    private var statusText: TextView? = null
+    private var retryText: TextView? = null
+    private var loadingIndicator: ProgressBar? = null
+    private var pageLoadFailed = false
     private var remainingMs = TIMEOUT_MS
     private var finished = false
     private val timerTick = object : Runnable {
@@ -91,21 +97,116 @@ class MonochromeCheckActivity : Activity() {
             setPadding(dp(20), 0, dp(20), dp(12))
         }
         card.addView(timerText, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        statusText = TextView(this).apply {
+            text = "Loading security check…"
+            textSize = 12f
+            setTextColor(Color.rgb(190, 198, 210))
+            setPadding(dp(20), 0, dp(20), dp(8))
+        }
+        card.addView(statusText, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        loadingIndicator = ProgressBar(this).apply {
+            isIndeterminate = true
+            visibility = View.VISIBLE
+            contentDescription = "Loading Cloudflare verification"
+        }
+        card.addView(loadingIndicator, LinearLayout.LayoutParams(dp(28), dp(28)).apply {
+            gravity = Gravity.CENTER_HORIZONTAL
+            bottomMargin = dp(8)
+        })
+        retryText = TextView(this).apply {
+            text = "Retry loading"
+            textSize = 13f
+            gravity = Gravity.CENTER
+            setTextColor(Color.WHITE)
+            visibility = View.GONE
+            setPadding(dp(16), dp(8), dp(16), dp(8))
+            setOnClickListener {
+                visibility = View.GONE
+                pageLoadFailed = false
+                loadingIndicator?.visibility = View.VISIBLE
+                statusText?.text = "Loading security check…"
+                webView?.reload()
+            }
+        }
+        card.addView(retryText, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         val page = WebView(this).apply {
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
+            settings.loadsImagesAutomatically = true
+            settings.blockNetworkImage = false
+            settings.setSupportMultipleWindows(false)
             // Monochrome's challenge expects the same client identity used by
             // Mochy's working WebCheckRunner, not the generic Android WebView UA.
             settings.userAgentString = "${settings.userAgentString} Mochy/10.3.1 (Android ${Build.VERSION.RELEASE})"
-            settings.loadsImagesAutomatically = true
             setBackgroundColor(Color.rgb(12, 13, 16))
             CookieManager.getInstance().setAcceptCookie(true)
             CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
             webViewClient = object : WebViewClient() {
-                // Match Mochy's working WebCheckRunner: keep the challenge in its
-                // original document, while allowing its scripts and frames to load.
-                override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean =
-                    request.isForMainFrame
+                // Returning true cancels the navigation. In particular, the
+                // challenge's own top-level redirects must be allowed to run;
+                // blocking them leaves a blank WebView that looks like a stalled
+                // Turnstile widget. Keep navigation inside the provider and its
+                // Cloudflare challenge origin rather than opening arbitrary sites.
+                override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+                    val uri = request.url
+                    val host = uri.host.orEmpty().lowercase()
+                    val allowedHost = host == "monochrome.st" ||
+                        host.endsWith(".monochrome.st") ||
+                        host == "challenges.cloudflare.com"
+                    return uri.scheme != "https" || !allowedHost
+                }
+
+                override fun onPageStarted(view: WebView, url: String?, favicon: android.graphics.Bitmap?) {
+                    pageLoadFailed = false
+                    loadingIndicator?.visibility = View.VISIBLE
+                    statusText?.text = "Loading security check…"
+                    retryText?.visibility = View.GONE
+                }
+
+                override fun onPageFinished(view: WebView, url: String?) {
+                    if (!pageLoadFailed) {
+                        loadingIndicator?.visibility = View.GONE
+                        statusText?.text = "Complete the security check above to continue."
+                    }
+                }
+
+                override fun onReceivedHttpError(
+                    view: WebView,
+                    request: WebResourceRequest,
+                    errorResponse: android.webkit.WebResourceResponse,
+                ) {
+                    val host = request.url.host.orEmpty().lowercase()
+                    val isChallengeResource = host == "monochrome.st" ||
+                        host.endsWith(".monochrome.st") ||
+                        host == "challenges.cloudflare.com"
+                    if ((request.isForMainFrame || isChallengeResource) && errorResponse.statusCode >= 400) {
+                        pageLoadFailed = true
+                        loadingIndicator?.visibility = View.GONE
+                        statusText?.text = "The security check returned an error (${errorResponse.statusCode}). Retry when your connection is stable."
+                        retryText?.visibility = View.VISIBLE
+                    }
+                }
+
+                override fun onReceivedError(
+                    view: WebView,
+                    request: WebResourceRequest,
+                    error: WebResourceError,
+                ) {
+                    val host = request.url.host.orEmpty().lowercase()
+                    val isChallengeResource = host == "monochrome.st" ||
+                        host.endsWith(".monochrome.st") ||
+                        host == "challenges.cloudflare.com"
+                    if (request.isForMainFrame || isChallengeResource) {
+                        pageLoadFailed = true
+                        loadingIndicator?.visibility = View.GONE
+                        statusText?.text = if (request.isForMainFrame) {
+                            "The security check could not load. Check your connection and retry."
+                        } else {
+                            "A Cloudflare verification resource failed to load. Check your connection and retry."
+                        }
+                        retryText?.visibility = View.VISIBLE
+                    }
+                }
             }
         }
         webView = page
@@ -154,6 +255,9 @@ class MonochromeCheckActivity : Activity() {
         main.removeCallbacks(pollToken)
         main.removeCallbacks(timerTick)
         timerText = null
+        statusText = null
+        retryText = null
+        loadingIndicator = null
         webView?.apply {
             (parent as? ViewGroup)?.removeView(this)
             stopLoading()
