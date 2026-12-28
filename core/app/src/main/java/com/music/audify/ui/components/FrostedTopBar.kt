@@ -87,6 +87,7 @@ import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.materials.ExperimentalHazeMaterialsApi
 import dev.chrisbanes.haze.materials.HazeMaterials
 import kotlin.math.roundToInt
+import com.music.audify.ui.motion.MotionTokens
 import com.music.audify.ui.motion.microPressScale
 
 /**
@@ -204,17 +205,18 @@ fun FrostedTopBar(
     actions: @Composable () -> Unit = {},
 ) {
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
+    val reduceMotion by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
     val useFloatingChrome = artworkPageChrome ||
         (LocalLiquidGlassEnabled.current && isGlassSupported())
     // Hilang seketika saat kartu membuka di atasnya; kembali dengan fade pendek saat kartu pergi.
     val actionsAlpha by animateFloatAsState(
         targetValue = if (actionsHidden) 0f else 1f,
-        animationSpec = tween(durationMillis = if (actionsHidden) 70 else 180),
+        animationSpec = tween(MotionTokens.duration(reduceMotion, if (actionsHidden) 70 else MotionTokens.QUICK_MS)),
         label = "topBarActionsAlpha",
     )
     val titleAlpha by animateFloatAsState(
         targetValue = if (scrolled() || trailingTitle != null) 1f else 0f,
-        animationSpec = tween(220),
+        animationSpec = tween(MotionTokens.duration(reduceMotion, MotionTokens.STANDARD_MS)),
         label = "topBarTitleAlpha",
     )
     // Every bounded bar uses the same hairline, whether its pane is blurred or
@@ -226,7 +228,7 @@ fun FrostedTopBar(
                 else -> 0.6f
             },
         ),
-        animationSpec = tween(220),
+        animationSpec = tween(MotionTokens.duration(reduceMotion, MotionTokens.STANDARD_MS)),
         label = "topBarDivider",
     )
 
@@ -676,12 +678,13 @@ fun TopBarAccountButton(
     /** True while the account popup is up: the button steps aside for the card that grows out of it. */
     hidden: Boolean = false,
 ) {
+    val reduceMotion by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
     val translation = remember { Animatable(0f) }
     val interaction = remember { MutableInteractionSource() }
     // Gone at once as the card opens over it; back with a short fade as the card leaves.
     val visibility = animateFloatAsState(
         targetValue = if (hidden) 0f else 1f,
-        animationSpec = tween(durationMillis = if (hidden) 70 else 180),
+        animationSpec = tween(durationMillis = MotionTokens.duration(reduceMotion, if (hidden) 70 else MotionTokens.QUICK_MS)),
         label = "accountButtonVisibility",
     )
     val rawExtraActions = LocalActionsExtraFraction.current
@@ -689,12 +692,14 @@ fun TopBarAccountButton(
     // muncul, padahal pil kaca tumbuh dengan pegas. Dihaluskan dengan pegas yang
     // sama supaya foto profil mengecil mengikuti pil, bukan loncat.
     val extraSmooth = remember { Animatable(rawExtraActions().coerceIn(0f, 1f)) }
-    LaunchedEffect(rawExtraActions) {
+    LaunchedEffect(rawExtraActions, reduceMotion) {
         snapshotFlow { rawExtraActions().coerceIn(0f, 1f) }.collectLatest { target ->
-            extraSmooth.animateTo(
-                target,
-                spring(dampingRatio = 0.7f, stiffness = Spring.StiffnessMediumLow),
-            )
+            if (reduceMotion) extraSmooth.snapTo(target) else {
+                extraSmooth.animateTo(
+                    target,
+                    spring(dampingRatio = 0.7f, stiffness = Spring.StiffnessMediumLow),
+                )
+            }
         }
     }
     val extraActions = remember { { extraSmooth.value } }
@@ -709,7 +714,7 @@ fun TopBarAccountButton(
                 translationY = translation.value
                 alpha = visibility.value
             }
-            .pointerInput(onSwipeProfile) {
+            .pointerInput(onSwipeProfile, reduceMotion) {
                 if (onSwipeProfile == null) return@pointerInput
                 var drag = 0f
                 detectVerticalDragGestures(
@@ -717,8 +722,12 @@ fun TopBarAccountButton(
                     onDragEnd = {
                         if (kotlin.math.abs(drag) < 28f) return@detectVerticalDragGestures
                         if (!onSwipeProfile.invoke(drag > 0f)) scope.launch {
-                            translation.snapTo(if (drag > 0f) 9f else -9f)
-                            translation.animateTo(0f, spring())
+                            if (reduceMotion) {
+                                translation.snapTo(0f)
+                            } else {
+                                translation.snapTo(if (drag > 0f) 9f else -9f)
+                                translation.animateTo(0f, spring())
+                            }
                         }
                     },
                 )

@@ -1,4 +1,4 @@
-package com.music.audify.ui.screens
+﻿package com.music.audify.ui.screens
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -20,6 +20,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -278,7 +281,7 @@ internal fun LazyListScope.localFolderItems(
             selectedIndex = tabs.indexOf(state.tab).coerceAtLeast(0),
             onSelect = { state.tab = tabs[it] },
             modifier = Modifier
-                .flightReveal(300, afterFlight = afterFlight)
+                .animateContentSize(animationSpec = tween(220)).flightReveal(300, afterFlight = afterFlight)
                 .padding(start = PAGE_GUTTER, end = PAGE_GUTTER, bottom = 14.dp),
         )
     }
@@ -348,7 +351,7 @@ internal fun LazyListScope.localFolderItems(
             }
         } else {
             itemsIndexed(songs, key = { index, song -> "song-${song.videoId}-$index" }) { index, song ->
-                Column(Modifier.flightReveal(340 + index.coerceAtMost(8) * 30, afterFlight = afterFlight)) {
+                Column(Modifier.animateItem().flightReveal(340 + index.coerceAtMost(8) * 30, afterFlight = afterFlight)) {
                 SongRow(
                     song = song,
                     selected = song.videoId in state.selectedIds,
@@ -378,8 +381,10 @@ internal fun LazyListScope.localFolderItems(
             }
         } else {
             items(groups, key = { it.browseId }) { group ->
+                Column(Modifier.fillMaxWidth().animateItem()) {
                 ArtistRow(group, palette, onClick = { groupClick(group) }, onLongPress = { groupHold(group) })
                 FolderDivider(palette)
+                }
             }
         }
 
@@ -395,6 +400,7 @@ internal fun LazyListScope.localFolderItems(
             }
         } else {
             items(groups, key = { it.browseId }) { group ->
+                Column(Modifier.fillMaxWidth().animateItem()) {
                 AlbumRow(
                     group = group,
                     palette = palette,
@@ -403,6 +409,7 @@ internal fun LazyListScope.localFolderItems(
                     onLongPress = { groupHold(group) },
                 )
                 FolderDivider(palette)
+                }
             }
         }
     }
@@ -469,6 +476,7 @@ private fun <T> LazyListScope.gridRows(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .animateItem()
                 .padding(horizontal = PAGE_GUTTER)
                 .padding(bottom = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(LIBRARY_GRID_SPACING),
@@ -490,8 +498,11 @@ private fun FolderDivider(palette: ArtworkPalette) {
 
 /** Tinted behind a card that is part of the Downloads selection. */
 @Composable
-private fun selectionFill(selected: Boolean): Color =
-    if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.14f) else Color.Transparent
+private fun selectionFill(selected: Boolean): Color {
+    val target = if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.14f) else Color.Transparent
+    val animated by animateColorAsState(target, label = "local-selection")
+    return animated
+}
 
 private val CARD_SHAPE = RoundedCornerShape(12.dp)
 

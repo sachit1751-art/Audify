@@ -27,6 +27,7 @@ class VocalStemProcessor(
     private val allocRing: (Int) -> FloatArray = ::FloatArray,
     /** Allocates the vocals' read buffers (tests make it run out of memory). */
     private val allocStem: (Int) -> FloatArray = ::FloatArray,
+    private val onAlignment: ((String, Long, Float) -> Unit)? = null,
 ) : FloatAudioProcessor {
     /** What the processor needs from Sing: whether it's on, how much voice to leave, and the vocals. */
     interface Source {
@@ -482,6 +483,7 @@ class VocalStemProcessor(
                 lag = result.first
                 polarity = if (result.second < 0f) -1f else 1f
                 matchedFor = id
+                onAlignment?.invoke(id, lag, polarity)
             } else if (result.second >= 0f && locked && ++misses >= 2) {
                 Log.i(TAG, "$id no longer lines up (match ${"%.2f".format(result.second)}): vocals left in")
                 matchedFor = null

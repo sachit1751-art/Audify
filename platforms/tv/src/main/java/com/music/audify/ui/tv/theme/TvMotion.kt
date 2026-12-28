@@ -10,13 +10,18 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.compositionLocalOf
+import com.music.audify.ui.motion.MotionTokens
 
 /** App-wide TV motion preference, provided once by [TvApp]. */
 val LocalTvReduceMotion = compositionLocalOf { false }
 
 /** Reduced motion uses a brief opacity/state transition; never spatial movement. */
 fun tvMotionDuration(reduceMotion: Boolean, normalMillis: Int): Int =
-    if (reduceMotion) 120 else normalMillis.coerceAtMost(300)
+    MotionTokens.duration(
+        reduceMotion = reduceMotion,
+        normalMillis = normalMillis.coerceAtMost(MotionTokens.NAVIGATION_MS + 20),
+        reducedMillis = MotionTokens.QUICK_MS,
+    )
 
 /**
  * Apple Design System Animation and Motion Tokens.

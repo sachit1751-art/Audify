@@ -5,6 +5,8 @@ import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import kotlin.random.Random
 import kotlin.math.PI
 import kotlin.math.sin
@@ -39,7 +41,8 @@ class VocalStemProcessorTest {
         val root = kotlin.io.path.createTempDirectory("sing-stem").toFile()
         val store = StemStore(root)
         val source = Source(store).apply { enabled = true }
-        val processor = VocalStemProcessor(source)
+        val aligned = CountDownLatch(1)
+        val processor = VocalStemProcessor(source, onAlignment = { _, _, _ -> aligned.countDown() })
         val id = "track"
         val rate = 44_100
         val frames = rate * 8
@@ -73,11 +76,7 @@ class VocalStemProcessorTest {
                 processor.process(block)
                 frame += 1024
             }
-            val deadline = System.currentTimeMillis() + 5_000L
-            while (processor.alignment.first != id && System.currentTimeMillis() < deadline) {
-                Thread.sleep(100)
-            }
-            assertTrue("quick stem should align to the playing track: ${processor.alignment}", processor.alignment.first == id)
+            assertTrue("quick stem should align to the playing track: ${processor.alignment}", aligned.await(5, TimeUnit.SECONDS))
             var lastRms = 1f
             repeat(4) {
                 val block = AudioBlock(2, 1024)
@@ -103,7 +102,8 @@ class VocalStemProcessorTest {
         val root = kotlin.io.path.createTempDirectory("sing-full-stem").toFile()
         val store = StemStore(root)
         val source = Source(store).apply { enabled = true }
-        val processor = VocalStemProcessor(source)
+        val aligned = CountDownLatch(1)
+        val processor = VocalStemProcessor(source, onAlignment = { _, _, _ -> aligned.countDown() })
         val id = "track"
         val rate = 44_100
         val frames = rate * 8
@@ -135,9 +135,7 @@ class VocalStemProcessorTest {
                 processor.process(block)
                 frame += 1024
             }
-            val deadline = System.currentTimeMillis() + 5_000L
-            while (processor.alignment.first != id && System.currentTimeMillis() < deadline) Thread.sleep(100)
-            assertTrue("full model stem should align: ${processor.alignment}", processor.alignment.first == id)
+            assertTrue("full model stem should align: ${processor.alignment}", aligned.await(5, TimeUnit.SECONDS))
             var lastRms = 1f
             repeat(4) {
                 val block = AudioBlock(2, 1024)
@@ -163,7 +161,8 @@ class VocalStemProcessorTest {
         val root = kotlin.io.path.createTempDirectory("sing-live-upgrade").toFile()
         val store = StemStore(root)
         val source = Source(store).apply { enabled = true }
-        val processor = VocalStemProcessor(source)
+        val aligned = CountDownLatch(1)
+        val processor = VocalStemProcessor(source, onAlignment = { _, _, _ -> aligned.countDown() })
         val id = "track"
         val rate = 8_000
         val frames = rate * 8
@@ -214,9 +213,7 @@ class VocalStemProcessorTest {
                 processor.process(block)
                 frame += 256
             }
-            val deadline = System.currentTimeMillis() + 5_000L
-            while (processor.alignment.first != id && System.currentTimeMillis() < deadline) Thread.sleep(50)
-            assertTrue("the current track must realign to the completed full stem", processor.alignment.first == id)
+            assertTrue("the current track must realign to the completed full stem", aligned.await(5, TimeUnit.SECONDS))
 
             val block = AudioBlock(2, 2_048)
             block.reset(2_048)
@@ -238,7 +235,8 @@ class VocalStemProcessorTest {
         val root = kotlin.io.path.createTempDirectory("sing-linear-correlation").toFile()
         val store = StemStore(root)
         val source = Source(store).apply { enabled = true }
-        val processor = VocalStemProcessor(source)
+        val aligned = CountDownLatch(1)
+        val processor = VocalStemProcessor(source, onAlignment = { _, _, _ -> aligned.countDown() })
         val id = "noise-track"
         val rate = 8_000
         val frames = rate * 6
@@ -272,9 +270,7 @@ class VocalStemProcessorTest {
                 processor.process(block)
                 frame += count
             }
-            val deadline = System.currentTimeMillis() + 5_000L
-            while (processor.alignment.first != id && System.currentTimeMillis() < deadline) Thread.sleep(50)
-            assertTrue("non-periodic stem must align: ${processor.alignment}", processor.alignment.first == id)
+            assertTrue("non-periodic stem must align: ${processor.alignment}", aligned.await(5, TimeUnit.SECONDS))
             assertTrue("50 ms priming offset must be recovered: ${processor.alignment.second}", processor.alignment.second == offset.toLong())
             assertTrue("inverted stem polarity must be corrected", processor.alignmentPolarity == -1f)
 

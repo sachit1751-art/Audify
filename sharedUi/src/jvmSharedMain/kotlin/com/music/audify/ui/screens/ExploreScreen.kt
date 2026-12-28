@@ -1,4 +1,4 @@
-package com.music.audify.ui.screens
+﻿package com.music.audify.ui.screens
 
 import com.music.audify.sharedui.resources.*
 import org.jetbrains.compose.resources.stringResource
@@ -20,6 +20,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -123,10 +125,11 @@ private fun MoodGenreRow(
     row: List<MoodGenre>,
     columns: Int,
     onCategoryClick: (MoodGenre) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     Row(
         horizontalArrangement = Arrangement.spacedBy(MOOD_SPACING),
-        modifier = Modifier
+        modifier = modifier
             .padding(horizontal = PAGE_GUTTER)
             .padding(bottom = MOOD_SPACING),
     ) {
@@ -307,22 +310,29 @@ internal fun LazyListScope.moodGenreGrid(
     onRetry: () -> Unit,
 ) {
     when (state) {
-        UiState.Loading -> item(key = "mood-skeleton") { ExploreSkeletonRows(columns) }
+        UiState.Loading -> item(key = "mood-skeleton") { Box(Modifier.fillMaxWidth().animateItem()) { ExploreSkeletonRows(columns) } }
         is UiState.Error -> item(key = "mood-error") {
+            Box(Modifier.fillMaxWidth().animateItem()) {
             MessageState(
                 state.message,
                 actionLabel = stringResource(Res.string.retry).takeIf { state.retryable },
                 onAction = onRetry.takeIf { state.retryable },
                 isError = true,
             )
+            }
         }
         is UiState.Success -> {
             val rows = state.data
                 .flatMap(MoodGenreSection::items)
                 .distinctBy { it.browseId to it.params }
                 .chunked(columns)
-            items(rows, key = { row -> row.first().let { "${it.browseId}|${it.params}" } }) { row ->
-                MoodGenreRow(row = row, columns = columns, onCategoryClick = onCategoryClick)
+            itemsIndexed(rows, key = { _, row -> row.first().let { "${it.browseId}|${it.params}" } }) { index, row ->
+                MoodGenreRow(
+                    row = row,
+                    columns = columns,
+                    onCategoryClick = onCategoryClick,
+                    modifier = Modifier.animateItem(fadeInSpec = tween(delayMillis = index.coerceAtMost(5) * 35)),
+                )
             }
         }
     }

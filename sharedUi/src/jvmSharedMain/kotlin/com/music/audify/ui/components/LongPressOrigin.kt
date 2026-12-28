@@ -2,6 +2,7 @@ package com.music.audify.ui.components
 
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.LocalIndication
@@ -17,6 +18,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Rect
@@ -34,6 +36,7 @@ import androidx.compose.ui.unit.toSize
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 import com.music.audify.ui.motion.MotionTokens
+import com.music.audify.ui.player.PlayerSettings
 
 /**
  * One held row or card: where it sat on screen, and what it looked like.
@@ -120,10 +123,11 @@ fun Modifier.longPressMenuClickable(
     val interaction = remember { MutableInteractionSource() }
     val indication = LocalIndication.current
     val pressed by interaction.collectIsPressedAsState()
+    val reduceMotion by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
     // Read in draw only: a frame of the spring redraws this item, never recomposes it.
     val pressScale = animateFloatAsState(
-        targetValue = if (pressed && enabled) MotionTokens.PRESS_SCALE else 1f,
-        animationSpec = spring(dampingRatio = 0.7f, stiffness = Spring.StiffnessMedium),
+        targetValue = if (pressed && enabled && !reduceMotion) MotionTokens.PRESS_SCALE else 1f,
+        animationSpec = if (reduceMotion) snap() else spring(dampingRatio = 0.7f, stiffness = Spring.StiffnessMedium),
         label = "pressScale",
     )
     val graphicsContext = LocalGraphicsContext.current

@@ -22,6 +22,8 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -264,7 +266,8 @@ fun SmartPlaylistsScreen(
         } else if (!initialShowEditor) {
             item(key = "list") {
                 Column(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)
+                        .animateContentSize(animationSpec = tween(220)),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     Text("YOUR PLAYLISTS", style = MaterialTheme.typography.labelMedium,
@@ -338,7 +341,8 @@ private fun SmartPlaylistRow(
     var menuOpen by remember(definition.id) { mutableStateOf(false) }
     Box {
         Surface(
-            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).clickable(onClick = onClick),
+            modifier = Modifier.fillMaxWidth().animateContentSize(animationSpec = tween(180))
+                .clip(RoundedCornerShape(22.dp)).clickable(onClick = onClick),
             color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.42f),
             shape = RoundedCornerShape(22.dp),
             tonalElevation = 1.dp,

@@ -60,12 +60,14 @@ import coil3.compose.AsyncImage
 import com.music.audify.R
 import com.music.audify.data.model.ROW_ART_PX
 import com.music.audify.data.model.artworkAt
+import com.music.audify.data.settings.AppSettings
 import com.music.audify.download.DownloadProgress
 import com.music.audify.download.DownloadSession
 import com.music.audify.download.Downloads
 import com.music.audify.playback.smart.AutomixModels
 import com.music.audify.ui.haptics.Haptic
 import com.music.audify.ui.haptics.rememberHaptics
+import com.music.audify.ui.motion.MotionTokens
 
 /**
  * The download indicator in the top bar, beside the account photo.
@@ -86,6 +88,7 @@ import com.music.audify.ui.haptics.rememberHaptics
 @Composable
 fun TopBarDownloadButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
     val session by DownloadSession.state.collectAsStateWithLifecycle()
+    val reduceMotion by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
 
     val haptics = rememberHaptics()
     // Animated, because the fraction lands in steps — one track at a time, plus
@@ -93,7 +96,7 @@ fun TopBarDownloadButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
     // reads as a stutter rather than as progress.
     val progress by animateFloatAsState(
         targetValue = session.fraction,
-        animationSpec = tween(300),
+        animationSpec = tween(MotionTokens.duration(reduceMotion, MotionTokens.DOWNLOAD_PROGRESS_MS)),
         label = "downloadRingProgress",
     )
     val failed = session.failed > 0
@@ -102,7 +105,7 @@ fun TopBarDownloadButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
             failed -> MaterialTheme.colorScheme.error
             else -> MaterialTheme.colorScheme.primary
         },
-        animationSpec = tween(220),
+        animationSpec = tween(MotionTokens.duration(reduceMotion, MotionTokens.DOWNLOAD_TINT_MS)),
         label = "downloadRingTint",
     )
 
@@ -113,15 +116,15 @@ fun TopBarDownloadButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
         // new width. Siblings move with the expanding slot and make room rather
         // than jumping directly to their final positions.
         enter = expandHorizontally(
-            animationSpec = tween(260),
+            animationSpec = tween(MotionTokens.duration(reduceMotion, MotionTokens.DOWNLOAD_SLOT_ENTER_MS)),
             expandFrom = Alignment.End,
         ) + fadeIn(
-            animationSpec = tween(durationMillis = 160, delayMillis = 100),
+            animationSpec = tween(durationMillis = MotionTokens.duration(reduceMotion, MotionTokens.DOWNLOAD_ICON_ENTER_MS), delayMillis = if (reduceMotion) 0 else 100),
         ),
         exit = fadeOut(
-            animationSpec = tween(120),
+            animationSpec = tween(MotionTokens.duration(reduceMotion, MotionTokens.DOWNLOAD_ICON_EXIT_MS)),
         ) + shrinkHorizontally(
-            animationSpec = tween(durationMillis = 220, delayMillis = 60),
+            animationSpec = tween(durationMillis = MotionTokens.duration(reduceMotion, MotionTokens.DOWNLOAD_SLOT_EXIT_MS), delayMillis = if (reduceMotion) 0 else 60),
             shrinkTowards = Alignment.End,
         ),
     ) {

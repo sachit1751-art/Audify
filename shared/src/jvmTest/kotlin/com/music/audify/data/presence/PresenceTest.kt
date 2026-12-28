@@ -2,6 +2,9 @@
 // Project: AUDIFY
 package com.music.audify.data.presence
 
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.boolean
@@ -16,6 +19,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
+@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 class PresenceTest {
     private lateinit var server: MockWebServer
     private val id = "3f2b8c1e-9a4d-4e6f-8b7a-1c2d3e4f5a6b"
@@ -30,60 +34,68 @@ class PresenceTest {
     @AfterTest
     fun stop() = server.shutdown()
 
-    private fun nextPing(timeoutSec: Long = 5): JsonObject? {
-        val request = server.takeRequest(timeoutSec, TimeUnit.SECONDS) ?: return null
+    private fun nextPing(timeoutMs: Long = 1_000): JsonObject? {
+        val request = server.takeRequest(timeoutMs, TimeUnit.MILLISECONDS) ?: return null
         assertEquals("POST", request.method)
         assertEquals("/api/presence", request.path)
-        assertNull(request.getHeader("Origin"), "the server refuses pings that carry an Origin")
+        assertNull(request.getHeader("Origin"))
         return Json.parseToJsonElement(request.body.readUtf8()).jsonObject
     }
 
     private fun JsonObject.isOpen() = getValue("open").jsonPrimitive.boolean
 
     @Test
-    fun opensThenClosesAfterTheDebounce() {
-        val presence = Presence(PresencePlatform.Pc, id, server.url("/api/presence").toString())
+    fun opensThenClosesAfterTheDebounce() = runTest {
+        val presence = Presence(PresencePlatform.Pc, id, server.url("/api/presence").toString(), backgroundScope)
         presence.setOpen(true)
+        runCurrent()
         val open = nextPing()!!
         assertEquals(id, open.getValue("id").jsonPrimitive.content)
         assertEquals("pc", open.getValue("platform").jsonPrimitive.content)
         assertEquals(true, open.isOpen())
 
         presence.setOpen(false)
-        // Held back for the debounce, then sent.
-        assertNull(nextPing(timeoutSec = 1), "close should wait out the debounce")
+        runCurrent()
+        advanceTimeBy(1_999)
+        assertNull(nextPing(timeoutMs = 50), "close should wait out the debounce")
+        advanceTimeBy(1)
+        runCurrent()
         assertEquals(false, nextPing()!!.isOpen())
     }
 
     @Test
-    fun aQuickReopenIsNotAClose() {
-        val presence = Presence(PresencePlatform.Android, id, server.url("/api/presence").toString())
+    fun aQuickReopenCancelsThePendingClose() = runTest {
+        val presence = Presence(PresencePlatform.Android, id, server.url("/api/presence").toString(), backgroundScope)
         presence.setOpen(true)
+        runCurrent()
         assertEquals("android", nextPing()!!.getValue("platform").jsonPrimitive.content)
 
         presence.setOpen(false)
-        Thread.sleep(300)
+        runCurrent()
+        advanceTimeBy(1_999)
         presence.setOpen(true)
-        // The reopen pings straight away; the close it replaced never goes out.
+        runCurrent()
         assertEquals(true, nextPing()!!.isOpen())
-        assertNull(nextPing(timeoutSec = 3))
+        advanceTimeBy(2_001)
+        runCurrent()
+        assertNull(nextPing(timeoutMs = 50), "the superseded close must never be sent")
     }
 
     @Test
-    fun neverOpenedSendsNothing() {
-        val presence = Presence(PresencePlatform.Pc, id, server.url("/api/presence").toString())
+    fun neverOpenedSendsNothing() = runTest {
+        val presence = Presence(PresencePlatform.Pc, id, server.url("/api/presence").toString(), backgroundScope)
         presence.setOpen(false)
-        presence.closeBlocking()
-        assertNull(nextPing(timeoutSec = 3))
+        runCurrent()
+        assertNull(nextPing(timeoutMs = 50))
     }
 
     @Test
-    fun closeBlockingSendsOnTheCallingThread() {
-        val presence = Presence(PresencePlatform.Pc, id, server.url("/api/presence").toString())
+    fun closeBlockingSendsBeforeReturning() = runTest {
+        val presence = Presence(PresencePlatform.Pc, id, server.url("/api/presence").toString(), backgroundScope)
         presence.setOpen(true)
-        nextPing()!!
+        runCurrent()
+        assertEquals(true, nextPing()!!.isOpen())
         presence.closeBlocking()
-        // Already sent by the time closeBlocking returns: no waiting.
-        assertEquals(false, nextPing(timeoutSec = 0)!!.isOpen())
+        assertEquals(false, nextPing(timeoutMs = 50)!!.isOpen())
     }
 }

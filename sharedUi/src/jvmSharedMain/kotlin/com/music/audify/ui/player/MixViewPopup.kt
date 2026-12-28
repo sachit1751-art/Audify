@@ -145,10 +145,11 @@ internal fun MixViewPopup(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val reduceMotion by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
     val progress = PlayerSettings.smartMixProgress.collectAsStateWithLifecycle()
     var shown by remember { mutableStateOf(false) }
     LaunchedEffect(visible) { shown = visible }
-    val scrimAlpha by animateFloatAsState(if (shown) 1f else 0f, tween(200), label = "mixViewScrim")
+    val scrimAlpha by animateFloatAsState(if (shown) 1f else 0f, tween(if (reduceMotion) 0 else 200), label = "mixViewScrim")
     val reduceDynamicBlur by PlayerSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
 
     Box(
@@ -172,8 +173,8 @@ internal fun MixViewPopup(
     ) {
         AnimatedVisibility(
             visible = shown,
-            enter = fadeIn(tween(180)) + scaleIn(tween(220, easing = FastOutSlowInEasing), initialScale = 0.92f),
-            exit = fadeOut(tween(150)) + scaleOut(tween(150), targetScale = 0.95f),
+            enter = if (reduceMotion) fadeIn(tween(0)) else fadeIn(tween(180)) + scaleIn(tween(220, easing = FastOutSlowInEasing), initialScale = 0.92f),
+            exit = if (reduceMotion) fadeOut(tween(0)) else fadeOut(tween(150)) + scaleOut(tween(150), targetScale = 0.95f),
         ) {
             Column(
                 modifier = Modifier

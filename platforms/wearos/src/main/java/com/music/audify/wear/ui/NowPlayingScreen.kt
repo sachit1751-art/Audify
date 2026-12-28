@@ -358,7 +358,7 @@ private fun PlayDisc(
         rememberInfiniteTransition(label = "buffering").animateFloat(
             initialValue = 0f,
             targetValue = 360f,
-            animationSpec = infiniteRepeatable(tween(1_100, easing = LinearEasing)),
+            animationSpec = infiniteRepeatable(tween(WearMotion.BUFFERING_PULSE_MS, easing = LinearEasing)),
             label = "spin",
         )
     } else {
@@ -578,7 +578,7 @@ fun GlyphButton(
     val animationsEnabled = remember { ValueAnimator.areAnimatorsEnabled() }
     val pressScale by animateFloatAsState(
         targetValue = if (pressed && animationsEnabled) 0.91f else 1f,
-        animationSpec = tween(if (animationsEnabled) 105 else 0),
+        animationSpec = tween(WearMotion.duration(animationsEnabled, WearMotion.PRESS_FEEDBACK_MS)),
         label = "wearControlPressScale",
     )
     val directionalKick = when (icon) {
@@ -628,6 +628,7 @@ fun GlyphButton(
  */
 @Composable
 private fun BoxScope.VolumeReadout(volume: Volume?, nudge: Int, edgeInset: Dp) {
+    val animationsEnabled = remember { ValueAnimator.areAnimatorsEnabled() }
     var visible by remember { mutableStateOf(false) }
     LaunchedEffect(nudge) {
         if (nudge == 0) return@LaunchedEffect
@@ -635,8 +636,8 @@ private fun BoxScope.VolumeReadout(volume: Volume?, nudge: Int, edgeInset: Dp) {
         delay(VOLUME_SHOWN_MS)
         visible = false
     }
-    val alpha by animateFloatAsState(if (visible) 1f else 0f, tween(if (visible) 120 else 400), label = "volumeAlpha")
-    val fraction by animateFloatAsState(volume?.fraction ?: 0f, tween(120), label = "volumeLevel")
+    val alpha by animateFloatAsState(if (visible) 1f else 0f, tween(WearMotion.duration(animationsEnabled, if (visible) WearMotion.VOLUME_FEEDBACK_MS else WearMotion.VOLUME_REVEAL_MS)), label = "volumeAlpha")
+    val fraction by animateFloatAsState(volume?.fraction ?: 0f, tween(WearMotion.duration(animationsEnabled, WearMotion.VOLUME_FEEDBACK_MS)), label = "volumeLevel")
     if (alpha == 0f || volume == null) return
 
     Canvas(

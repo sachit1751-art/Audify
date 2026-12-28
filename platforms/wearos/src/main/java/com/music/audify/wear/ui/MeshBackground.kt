@@ -2,6 +2,7 @@
 // Project: AUDIFY
 package com.music.audify.wear.ui
 
+import android.animation.ValueAnimator
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Spacer
@@ -30,16 +31,18 @@ import androidx.wear.compose.material3.MaterialTheme
  */
 @Composable
 fun MeshBackground(colors: List<Color>, modifier: Modifier = Modifier) {
+    val animationsEnabled = remember { ValueAnimator.areAnimatorsEnabled() }
+    val fadeDuration = WearMotion.duration(animationsEnabled, WearMotion.ARTWORK_CROSSFADE_MS)
     val theme = MaterialTheme.colorScheme
     val themeMesh = listOf(theme.primary, theme.secondary, theme.tertiary, theme.surfaceContainer)
     val tuned = remember(colors, themeMesh) {
         (colors.ifEmpty { themeMesh } + themeMesh).take(4).map { it.tuned() }
     }
-    val c0 by animateColorAsState(tuned[0], tween(FADE_MS), label = "mesh0")
-    val c1 by animateColorAsState(tuned[1], tween(FADE_MS), label = "mesh1")
-    val c2 by animateColorAsState(tuned[2], tween(FADE_MS), label = "mesh2")
-    val c3 by animateColorAsState(tuned[3], tween(FADE_MS), label = "mesh3")
-    val base by animateColorAsState(tuned[0].dimmed(), tween(FADE_MS), label = "meshBase")
+    val c0 by animateColorAsState(tuned[0], tween(fadeDuration), label = "mesh0")
+    val c1 by animateColorAsState(tuned[1], tween(fadeDuration), label = "mesh1")
+    val c2 by animateColorAsState(tuned[2], tween(fadeDuration), label = "mesh2")
+    val c3 by animateColorAsState(tuned[3], tween(fadeDuration), label = "mesh3")
+    val base by animateColorAsState(tuned[0].dimmed(), tween(fadeDuration), label = "meshBase")
 
     Spacer(
         modifier
@@ -67,8 +70,6 @@ fun MeshBackground(colors: List<Color>, modifier: Modifier = Modifier) {
             },
     )
 }
-
-private const val FADE_MS = 900
 
 /** The phone's anchors, at the phone's settled drift. */
 private val ANCHORS = listOf(

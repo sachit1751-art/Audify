@@ -1,4 +1,4 @@
-﻿// Copyright (c) 2026 Sachit. All rights reserved.
+// Copyright (c) 2026 Sachit. All rights reserved.
 // Project: AUDIFY
 package com.music.audify.ui.tv.screens
 
@@ -8,10 +8,10 @@ import android.media.AudioRecord
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -62,6 +62,7 @@ import com.music.audify.ui.screens.RECORD_SECONDS
 import com.music.audify.ui.screens.RECOGNITION_CHECKPOINTS
 import com.music.audify.ui.screens.captureRecognitionAudio
 import com.music.audify.ui.tv.components.TvButton
+import com.music.audify.ui.tv.theme.LocalTvReduceMotion
 import com.music.audify.ui.tv.theme.TvGlass
 import com.music.audify.ui.tv.theme.TvType
 import kotlinx.coroutines.CompletableDeferred
@@ -81,6 +82,7 @@ private enum class TvRecognitionState { Ready, Listening, Result, NoMatch, Error
 
 @Composable
 fun TvRecognizeScreen(mediaController: MediaController?) {
+    val reduceMotion = LocalTvReduceMotion.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val historyStore = remember(context) { RecognitionHistoryStore(context) }
@@ -184,7 +186,14 @@ fun TvRecognizeScreen(mediaController: MediaController?) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) { Text("Song recognition", style = TvType.Title, color = TvGlass.TextPrimary, fontWeight = FontWeight.SemiBold); Text("Identify music playing around your TV", style = TvType.Body, color = TvGlass.TextSecondary) }
         Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(54.dp)) {
             Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                AnimatedContent(targetState = state, label = "tv-recognition-state") { current ->
+                AnimatedContent(
+                    targetState = state,
+                    transitionSpec = {
+                        if (reduceMotion) fadeIn(tween(0)).togetherWith(fadeOut(tween(0)))
+                        else fadeIn(tween(180)).togetherWith(fadeOut(tween(120)))
+                    },
+                    label = "tv-recognition-state",
+                ) { current ->
                     when (current) {
                         TvRecognitionState.Ready -> RecognitionOrb(listening = false, onClick = ::startRecognition)
                         TvRecognitionState.Listening -> RecognitionOrb(listening = true, onClick = ::cancelRecognition)
@@ -227,8 +236,12 @@ fun TvRecognizeScreen(mediaController: MediaController?) {
 
 @Composable
 private fun RecognitionOrb(listening: Boolean, onClick: () -> Unit) {
-    val pulse = rememberInfiniteTransition(label = "tv-mic-pulse")
-    val scale by pulse.animateFloat(if (listening) 1.04f else 0.96f, if (listening) 1.12f else 1.02f, infiniteRepeatable(tween(900), RepeatMode.Reverse), label = "scale")
+    val reduceMotion = LocalTvReduceMotion.current
+    val scale by animateFloatAsState(
+        targetValue = if (listening && !reduceMotion) 1.08f else 1f,
+        animationSpec = tween(if (reduceMotion) 0 else 240),
+        label = "tv-mic-scale",
+    )
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Box(
             modifier = Modifier.size(150.dp).graphicsLayer { scaleX = scale; scaleY = scale }

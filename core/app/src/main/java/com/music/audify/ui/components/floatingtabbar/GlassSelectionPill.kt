@@ -603,7 +603,14 @@ internal fun FlatSelectionPill(
         return
     }
     val page = LocalAppBackdrop.current
-    val blurPx = with(LocalDensity.current) { INDICATOR_BLUR.toPx() * ind.blur }
+    // The selection indicator is a small, heavily softened surface. Recording
+    // it at display resolution made its blur and lens process four times as
+    // many pixels as necessary. Keep the effect radii in the same scaled pixel
+    // space so the rendered displacement and blur remain the same in dp.
+    val backdropScale = SELECTION_PILL_BACKDROP_SCALE
+    val blurPx = with(LocalDensity.current) {
+        INDICATOR_BLUR.toPx() * ind.blur * backdropScale
+    }
     val backdrop = remember(page, barGlass) { PageAndBarBackdrop(page, barGlass) }
     // Frosted: halaman dan kaca bar di bawah indikator di-blur, lalu diberi
     // warna fill indikator di atasnya. Tab digambar di atas pill ini, jadi
@@ -621,8 +628,8 @@ internal fun FlatSelectionPill(
                 // Lengkung lensa tetap ada saat indikator diam, tidak hanya saat digeser.
                 if (ind.restLens && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                     lens(
-                        refractionHeight = PILL_LENS_HEIGHT.toPx() * ind.restRefractionWidth,
-                        refractionAmount = PILL_LENS_AMOUNT.toPx() * ind.restRefraction,
+                        refractionHeight = PILL_LENS_HEIGHT.toPx() * ind.restRefractionWidth * backdropScale,
+                        refractionAmount = PILL_LENS_AMOUNT.toPx() * ind.restRefraction * backdropScale,
                         depthEffect = ind.depth,
                         chromaticAberration = false,
                     )
@@ -648,12 +655,16 @@ internal fun FlatSelectionPill(
                     size = size,
                 )
             },
+            backdropScale = backdropScale,
         ),
     )
 }
 
 /** Blur radius of the resting selection indicator. */
 private val INDICATOR_BLUR = 10.dp
+
+/** Render the small nav indicator at one-third resolution: about 9x fewer effect pixels. */
+private const val SELECTION_PILL_BACKDROP_SCALE = 0.33f
 
 /** Saturation of the page and bar glass seen through the resting indicator. */
 private const val INDICATOR_SATURATION = 2.4f
@@ -747,10 +758,10 @@ internal fun GlassSelectionPill(
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                     // Dari lengkung saat diam ke lengkung saat terangkat, tanpa lompatan
                     // ke pil datar yang mengambil alih sesudah mendarat.
-                    val restAmount = if (ind.restLens) PILL_LENS_AMOUNT.toPx() * ind.restRefraction else 0f
-                    val restHeight = if (ind.restLens) PILL_LENS_HEIGHT.toPx() * ind.restRefractionWidth else 0f
-                    val liftAmount = PILL_LENS_AMOUNT.toPx() * ind.liftRefraction
-                    val liftHeight = PILL_LENS_HEIGHT.toPx() * ind.liftRefractionWidth
+                    val restAmount = if (ind.restLens) PILL_LENS_AMOUNT.toPx() * ind.restRefraction * SELECTION_PILL_BACKDROP_SCALE else 0f
+                    val restHeight = if (ind.restLens) PILL_LENS_HEIGHT.toPx() * ind.restRefractionWidth * SELECTION_PILL_BACKDROP_SCALE else 0f
+                    val liftAmount = PILL_LENS_AMOUNT.toPx() * ind.liftRefraction * SELECTION_PILL_BACKDROP_SCALE
+                    val liftHeight = PILL_LENS_HEIGHT.toPx() * ind.liftRefractionWidth * SELECTION_PILL_BACKDROP_SCALE
                     lens(
                         refractionHeight = restHeight + (liftHeight - restHeight) * motion.glassPresence,
                         refractionAmount = restAmount + (liftAmount - restAmount) * motion.material,
@@ -779,6 +790,7 @@ internal fun GlassSelectionPill(
                     alpha = restBlend((REST_INNER_ALPHA * ind.innerShadow).coerceIn(0f, 1f), live),
                 )
             },
+            backdropScale = SELECTION_PILL_BACKDROP_SCALE,
         ),
     )
 }

@@ -1,10 +1,13 @@
 package com.music.audify.ui.player
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
@@ -112,6 +115,7 @@ fun PlayerDrawer(
     titleGap: Dp = 14.dp,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val reduceMotion by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
     val reduceDynamicBlur by PlayerSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     val frost = LocalPlayerFrost.current
 
@@ -121,7 +125,7 @@ fun PlayerDrawer(
     var height by remember { mutableIntStateOf(0) }
     val offset by animateFloatAsState(
         targetValue = drag,
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        animationSpec = if (reduceMotion) snap() else spring(stiffness = Spring.StiffnessMediumLow),
         label = "playerDrawerOffset",
     )
     // Fades with the drawer rather than staying at full strength under a sheet
@@ -138,13 +142,13 @@ fun PlayerDrawer(
     var closing by remember { mutableStateOf(false) }
     val closeFade by animateFloatAsState(
         targetValue = if (closing) 0f else 1f,
-        animationSpec = tween(DRAWER_EXIT_MS),
+        animationSpec = tween(if (reduceMotion) 0 else DRAWER_EXIT_MS),
         label = "playerDrawerScrim",
     )
     LaunchedEffect(closing) {
         if (closing) {
             shown = false
-            delay(DRAWER_EXIT_MS.toLong())
+            delay(if (reduceMotion) 0L else DRAWER_EXIT_MS.toLong())
             onDismiss()
         }
     }
@@ -215,8 +219,8 @@ fun PlayerDrawer(
     ) {
         AnimatedVisibility(
             visible = shown,
-            enter = slideInVertically(tween(260, easing = FastOutSlowInEasing)) { it },
-            exit = slideOutVertically(tween(DRAWER_EXIT_MS)) { it },
+            enter = if (reduceMotion) fadeIn(tween(0)) else slideInVertically(tween(260, easing = FastOutSlowInEasing)) { it },
+            exit = if (reduceMotion) fadeOut(tween(0)) else slideOutVertically(tween(DRAWER_EXIT_MS)) { it },
         ) {
         Column(
             modifier = Modifier

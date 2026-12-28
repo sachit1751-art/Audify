@@ -18,6 +18,23 @@ class MotionTokensTest {
     }
 
     @Test
+    fun semanticDurationTiersAreOrderedAndMatchTheMotionContract() {
+        assertTrue(MotionTokens.INSTANT_MS == 0)
+        assertTrue(MotionTokens.QUICK_MS == 120)
+        assertTrue(MotionTokens.STANDARD_MS == 200)
+        assertTrue(MotionTokens.NAVIGATION_MS == 280)
+        assertTrue(MotionTokens.EXPRESSIVE_MS == 380)
+        assertTrue(MotionTokens.BLUR_TEXT_REVEAL_MS == 300)
+    }
+
+    @Test
+    fun reducedMotionUsesTheRequestedAccessibleDuration() {
+        assertTrue(MotionTokens.duration(false, MotionTokens.NAVIGATION_MS) == 280)
+        assertTrue(MotionTokens.duration(true, MotionTokens.NAVIGATION_MS) == 0)
+        assertTrue(MotionTokens.duration(true, MotionTokens.NAVIGATION_MS, 120) == 120)
+    }
+
+    @Test
     fun pressScaleRemainsSubtleAndDoesNotShrinkTheTouchTargetSemantics() {
         assertTrue(MotionTokens.PRESS_SCALE in 0.95f..1f)
     }

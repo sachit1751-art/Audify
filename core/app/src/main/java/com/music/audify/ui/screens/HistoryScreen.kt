@@ -1,4 +1,4 @@
-package com.music.audify.ui.screens
+﻿package com.music.audify.ui.screens
 
 import com.music.audify.R
 
@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
@@ -83,6 +84,7 @@ fun HistoryScreen(
                 // on it, but a list keyed on something that could repeat is one
                 // bad response away from a crash. The index makes it total.
                 itemsIndexed(songs) { index, song ->
+                    Column(Modifier.fillMaxWidth().animateItem()) {
                     SongRow(
                         song = song,
                         onClick = { onSongClick(songs, index) },
@@ -101,6 +103,7 @@ fun HistoryScreen(
                             color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
                         )
                     }
+                    }
                 }
             }
         }
@@ -110,7 +113,7 @@ fun HistoryScreen(
 /** Keyed on both, for the reason given at the call site. */
 private fun androidx.compose.foundation.lazy.LazyListScope.itemsIndexed(
     songs: List<Song>,
-    row: @Composable (Int, Song) -> Unit,
+    row: @Composable androidx.compose.foundation.lazy.LazyItemScope.(Int, Song) -> Unit,
 ) = items(
     count = songs.size,
     key = { "${songs[it].videoId}:$it" },

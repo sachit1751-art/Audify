@@ -1,4 +1,4 @@
-﻿# Audify Motion System
+# Audify Motion System
 
 ## Goal
 
@@ -38,3 +38,31 @@ Suggested timing tiers are starting points, not rigid rules: instant (0 ms), qui
 - Avoid dropped frames, unnecessary recomposition, and animation-driven state bugs.
 
 The work is complete when the major app flows use the shared motion contract, platform-specific interactions remain natural, accessibility preferences are honored, and builds plus targeted regression checks pass for Phone, TV, and Wear OS.
+
+## Implementation progress — 28 December 2026
+
+### Implemented in the current local worktree
+
+- Shared semantic duration tiers and a tested 300 ms blur-text reveal token.
+- Keyed list-item motion on Library, Explore, Search, Listening History, Local Music, and Smart Playlists.
+- Reduced-motion handling for the Home heading blend, detail action reveals, sort-menu indicator, player drawers, lyrics-offset sheet, and Mix View popup.
+- TV recognition now uses a finite listening-state scale response rather than a perpetual pulse, and its state transition respects the TV reduced-motion preference.
+- Existing TV focus and Wear OS motion remain platform-specific; Wear OS artwork, press, and volume transitions already respect the system animator scale, and buffering animation is disabled when system animations are off.
+- Shared cover-flight and cover-bound transitions respect the app reduced-motion preference.
+
+### Validation completed
+
+- `:sharedUi:jvmTest` passed.
+- `:app:compileProdDebugKotlin` passed (Gradle reported the task up-to-date in the combined validation run).
+- `:tv:compileProdDebugKotlin` passed.
+- `:wearos:compileProdDebugKotlin` passed (task up-to-date).
+- `git diff --check` passed.
+
+### Still outstanding before calling the system complete
+
+- Profile frame pacing and GPU cost on physical phone, TV, and Wear OS hardware.
+- Exercise rapid tab changes, interrupted sheet dismissal, back gestures, and playback-track changes on devices.
+- Continue auditing raw animation specs in the player controls, video surfaces, and older shared components; not every legacy animation has been migrated to semantic tokens yet.
+- Confirm system animator-scale changes while Wear OS is already running, rather than only at composition time.
+
+This is an implementation checkpoint, not a claim that all motion work is finished. No APK was built, and nothing was committed or pushed.

@@ -411,7 +411,6 @@ import com.music.audify.ui.icons.LocalShareIcon
 import com.music.audify.ui.icons.AudifyIcons
 import androidx.media3.common.Player
 import com.music.audify.data.YtMusicRepository
-import com.music.audify.data.NetworkConnectivity
 import com.music.audify.data.TopPicks
 import com.music.audify.data.model.TopPick
 import com.music.audify.data.model.TopPickKind
@@ -1397,27 +1396,7 @@ private fun AudifyApp(
 
     var youtubeSyncStatus by remember { mutableStateOf<String?>(null) }
     var youtubeSyncRefreshing by remember { mutableStateOf(false) }
-    val activeSyncAccountId by viewModel.activeAccountId.collectAsStateWithLifecycle()
-    val activeSyncProfileId by viewModel.activeProfileId.collectAsStateWithLifecycle()
-    LaunchedEffect(activeSyncAccountId, activeSyncProfileId) {
-        youtubeSyncRefreshing = true
-        try {
-            youtubeSyncStatus = if (activeSyncAccountId == null || activeSyncProfileId == null) {
-                "Sign in to view sync status."
-            } else {
-                runCatching {
-                    LocalFirstRepository.initialize(context)
-                    LocalFirstRepository.syncStatusText(activeSyncAccountId!!, activeSyncProfileId!!)
-                }
-                    .getOrElse { "Sync status unavailable: ${it.message ?: "unknown error"}" }
-            }
-        } finally {
-            youtubeSyncRefreshing = false
-        }
-    }
     val homeState by viewModel.home.collectAsStateWithLifecycle()
-    val networkStatus by NetworkConnectivity.status.collectAsStateWithLifecycle()
-    val homeProviderHeader by viewModel.homeHeader.collectAsStateWithLifecycle()
     val selectedHomeProvider by AppSettings.homeProvider.collectAsStateWithLifecycle()
     val hideHomeRecents by AppSettings.hideHomeRecents.collectAsStateWithLifecycle()
     val hideHomeBranding by AppSettings.hideHomeBranding.collectAsStateWithLifecycle()
@@ -1443,15 +1422,6 @@ private fun AudifyApp(
     }
     val hideHomeMoods by AppSettings.hideHomeMoods.collectAsStateWithLifecycle()
     val dismissHomeSignInBanner by AppSettings.dismissHomeSignInBanner.collectAsStateWithLifecycle()
-    val homeLayout by AppSettings.homeLayout.collectAsStateWithLifecycle()
-    val homeLayoutForFeed = remember(homeLayout, homeState) {
-        homeLayout.remapShelfKeys((homeState as? UiState.Success)?.data.orEmpty())
-    }
-    LaunchedEffect(homeLayoutForFeed, selectedHomeProvider) {
-        if (selectedHomeProvider != com.music.audify.data.settings.HomeProvider.SPOTIFY && homeLayoutForFeed != homeLayout) {
-            AppSettings.setHomeLayout(homeLayoutForFeed)
-        }
-    }
     val libraryArtistsRow by AppSettings.libraryArtistsRow.collectAsStateWithLifecycle()
     val libraryLayout by AppSettings.libraryLayout.collectAsStateWithLifecycle()
     val visibleHomeState = remember(homeState, hideHomeVideos, hideHomeRecents, hideExplicitContent, hiddenHomePlaylists) {
@@ -1479,8 +1449,6 @@ private fun AudifyApp(
             homeState
         }
     }
-    val homeLoadingMore by viewModel.homeLoadingMore.collectAsStateWithLifecycle()
-    val homeRecentlyPlayedLoading by viewModel.homeRecentlyPlayedLoading.collectAsStateWithLifecycle()
 
     var updateDialogShown by rememberSaveable { mutableStateOf(false) }
     var showUpdateDialog by remember { mutableStateOf(false) }
@@ -1538,6 +1506,30 @@ private fun AudifyApp(
     val googleAccounts by viewModel.googleAccounts.collectAsStateWithLifecycle()
     val activeAccountId by viewModel.activeAccountId.collectAsStateWithLifecycle()
     val activeProfileId by viewModel.activeProfileId.collectAsStateWithLifecycle()
+    LaunchedEffect(route, activeAccountId, activeProfileId) {
+        // Reuse the account state already collected for the app instead of
+        // creating duplicate subscriptions just for the Settings status row.
+        // Also avoid initializing sync infrastructure during Home startup.
+        if (route != AppRoute.Settings && route !is AppRoute.SettingsSection) {
+            return@LaunchedEffect
+        }
+        val syncAccountId = activeAccountId
+        val syncProfileId = activeProfileId
+        youtubeSyncRefreshing = true
+        try {
+            youtubeSyncStatus = if (syncAccountId == null || syncProfileId == null) {
+                "Sign in to view sync status."
+            } else {
+                runCatching {
+                    LocalFirstRepository.initialize(context)
+                    LocalFirstRepository.syncStatusText(syncAccountId, syncProfileId)
+                }
+                    .getOrElse { "Sync status unavailable: ${it.message ?: "unknown error"}" }
+            }
+        } finally {
+            youtubeSyncRefreshing = false
+        }
+    }
     val historyState by viewModel.history.collectAsStateWithLifecycle()
     val lyrics by viewModel.lyrics.collectAsStateWithLifecycle()
     val lyricsSource by viewModel.lyricsSource.collectAsStateWithLifecycle()
@@ -3313,51 +3305,66 @@ private fun AudifyApp(
                 }
             }
 
-            val onTabDragStart: () -> Unit = {
-                if (dragStartTabIndex != null && dragStartTabIndex in tabs.indices) {
-                    tabPageDragStartIndex = dragStartTabIndex
-                    tabPageDragStartDestination = currentPageDestination
-                    activeAnchorIndex = dragStartTabIndex
-                    lastDragPosition = dragStartTabIndex.toFloat()
-                    tabPageDragActive = true
+            // Keep the callbacks handed to the persistent navigation chrome
+            // referentially stable. Their changing inputs are read only when a
+            // gesture actually fires, not on every page recomposition.
+            val latestDragStartIndex by rememberUpdatedState(dragStartTabIndex)
+            val latestPageDestination by rememberUpdatedState(currentPageDestination)
+            val latestDragActive by rememberUpdatedState(tabPageDragActive)
+            val latestDragAnchor by rememberUpdatedState(tabPageDragStartIndex)
+            val latestDragStartDestination by rememberUpdatedState(tabPageDragStartDestination)
+            val latestSelectedBarIndex by rememberUpdatedState(selectedBarIndex)
+            val latestTabLastIndex by rememberUpdatedState(tabs.lastIndex)
+            val onTabDragStart: () -> Unit = remember(tabs) {
+                {
+                    val startIndex = latestDragStartIndex
+                    if (startIndex != null && startIndex in tabs.indices) {
+                        tabPageDragStartIndex = startIndex
+                        tabPageDragStartDestination = latestPageDestination
+                        activeAnchorIndex = startIndex
+                        lastDragPosition = startIndex.toFloat()
+                        tabPageDragActive = true
+                    }
                 }
             }
-
-            val onTabDragProgress: (Float) -> Unit = { position ->
-                if (tabPageDragActive && tabPageDragStartIndex in tabs.indices) {
-                    tabPageDragCommands.trySend(
-                        TabPageDragCommand.Seek(
-                            position = position,
-                            startDestination = tabPageDragStartDestination,
-                        ),
+            val onTabDragProgress: (Float) -> Unit = remember {
+                { position ->
+                    if (latestDragActive && latestDragAnchor in 0..latestTabLastIndex) {
+                        tabPageDragCommands.trySend(
+                            TabPageDragCommand.Seek(
+                                position = position,
+                                startDestination = latestDragStartDestination,
+                            ),
+                        )
+                    }
+                }
+            }
+            val onTabDragEnd: (Float, Float) -> Int = remember {
+                { position, velocityTabsPerSecond ->
+                    val targetIndex = resolveTabDragTarget(
+                        position = position,
+                        velocityTabsPerSecond = velocityTabsPerSecond,
+                        lastIndex = latestTabLastIndex,
                     )
+                    if (latestDragActive && latestDragAnchor in 0..latestTabLastIndex) {
+                        tabPageDragCommands.trySend(
+                            TabPageDragCommand.Settle(
+                                position = position,
+                                targetIndex = targetIndex,
+                                velocityTabsPerSecond = velocityTabsPerSecond,
+                            ),
+                        )
+                        targetIndex
+                    } else {
+                        latestSelectedBarIndex
+                    }
                 }
             }
-
-            val onTabDragEnd: (Float, Float) -> Int = { position, velocityTabsPerSecond ->
-                val targetIndex = resolveTabDragTarget(
-                    position = position,
-                    velocityTabsPerSecond = velocityTabsPerSecond,
-                    lastIndex = tabs.lastIndex,
-                )
-
-                if (tabPageDragActive && tabPageDragStartIndex in tabs.indices) {
-                    tabPageDragCommands.trySend(
-                        TabPageDragCommand.Settle(
-                            position = position,
-                            targetIndex = targetIndex,
-                            velocityTabsPerSecond = velocityTabsPerSecond,
-                        ),
-                    )
-                    targetIndex
-                } else {
-                    selectedBarIndex
-                }
-            }
-
-            val onTabDragCancel: () -> Unit = {
-                if (tabPageDragActive) {
-                    tabPageDragCommands.trySend(TabPageDragCommand.Cancel(currentPageDestination))
+            val onTabDragCancel: () -> Unit = remember {
+                {
+                    if (latestDragActive) {
+                        tabPageDragCommands.trySend(TabPageDragCommand.Cancel(latestPageDestination))
+                    }
                 }
             }
 
@@ -3427,21 +3434,21 @@ private fun AudifyApp(
                                     val direction = if (forward) 1 else -1
                                     if (searchTabSwap) {
                                         if (searchToRecognize) {
-                                            (fadeIn(tween(320, easing = MotionTokens.STANDARD_EASING)) +
+                                            (fadeIn(tween(MotionTokens.SEARCH_RECOGNITION_FADE_IN_MS, easing = MotionTokens.STANDARD_EASING)) +
                                                 scaleIn(
-                                                    animationSpec = tween(380, easing = MotionTokens.STANDARD_EASING),
+                                                    animationSpec = tween(MotionTokens.EXPRESSIVE_MS, easing = MotionTokens.STANDARD_EASING),
                                                     initialScale = 0.94f,
                                                 )) togetherWith
-                                                (fadeOut(tween(180, easing = MotionTokens.STANDARD_EASING)) +
+                                                (fadeOut(tween(MotionTokens.SHORT_FADE_MS, easing = MotionTokens.STANDARD_EASING)) +
                                                     scaleOut(
-                                                        animationSpec = tween(260, easing = MotionTokens.STANDARD_EASING),
+                                                        animationSpec = tween(MotionTokens.SEARCH_RECOGNITION_EXIT_MS, easing = MotionTokens.STANDARD_EASING),
                                                         targetScale = 1.025f,
                                                     ))
                                         } else {
                                             // Search builds a heavier result/input tree than the other tabs.
                                             // Avoid translating two full-width pages at once on entry/exit.
-                                            fadeIn(tween(110, easing = MotionTokens.STANDARD_EASING)) togetherWith
-                                                fadeOut(tween(90, easing = MotionTokens.STANDARD_EASING))
+                                            fadeIn(tween(MotionTokens.SEARCH_TAB_ENTER_MS, easing = MotionTokens.STANDARD_EASING)) togetherWith
+                                                fadeOut(tween(MotionTokens.SEARCH_TAB_EXIT_MS, easing = MotionTokens.STANDARD_EASING))
                                         }
                                     } else {
                                         (fadeIn(tween(
@@ -4099,7 +4106,11 @@ private fun AudifyApp(
                                 ) {
                                     TAB_HOME -> HomeScreen(
                                         state = visibleHomeState,
-                                        providerHeader = homeProviderHeader,
+                                        providerHeaderFlow = viewModel.homeHeader,
+                                        homeLayoutFlow = AppSettings.homeLayout,
+                                        loadingMoreFlow = viewModel.homeLoadingMore,
+                                        recentlyPlayedLoadingFlow = viewModel.homeRecentlyPlayedLoading,
+                                        hideRecentlyPlayed = hideHomeRecents,
                                         speedDialShelf = speedDialShelf,
                                         speedDialLoading = speedDialLoading,
                                         onShuffleSpeedDial = { if (speedDialTracks.isNotEmpty()) play(speedDialTracks.shuffled(), 0) },
@@ -4150,8 +4161,6 @@ private fun AudifyApp(
                                         pullState = homePull,
                                         contentPadding = listPadding,
                                         onLoadMore = viewModel::loadMoreHome,
-                                        loadingMore = homeLoadingMore,
-                                        recentlyPlayedLoading = homeRecentlyPlayedLoading && !hideHomeRecents,
                                         leadHero = true,
                                         listenerName = account?.name,
                                         onTopPickClick = null,
@@ -4159,7 +4168,9 @@ private fun AudifyApp(
                                             hideHomeMoods || selectedHomeProvider == com.music.audify.data.settings.HomeProvider.SPOTIFY
                                         },
                                         onMoodsShowAll = { navigator.push(AppRoute.Moods) },
-                                        homeLayout = homeLayoutForFeed,
+                                        homeLayoutSourceState = homeState,
+                                        normalizeHomeLayout = selectedHomeProvider != com.music.audify.data.settings.HomeProvider.SPOTIFY,
+                                        onHomeLayoutNormalized = AppSettings::setHomeLayout,
                                         timeAwareShelf = timeAwareShelf.takeUnless {
                                             selectedHomeProvider == com.music.audify.data.settings.HomeProvider.SPOTIFY
                                         },
@@ -4559,7 +4570,7 @@ private fun AudifyApp(
                     ?: homeListState.takeIf { homeHeadingVisible }
                 val homeHeaderBlend = animateFloatAsState(
                     targetValue = if (homeHeadingVisible) 1f else 0f,
-                    animationSpec = androidx.compose.animation.core.spring(
+                    animationSpec = if (reducePlayerMotion) tween(MotionTokens.INSTANT_MS) else androidx.compose.animation.core.spring(
                         dampingRatio = 0.5f,
                         stiffness = 260f,
                     ),
@@ -4926,137 +4937,90 @@ private fun AudifyApp(
                     modifier = Modifier.align(Alignment.BottomCenter),
                 )
 
-                val onTabSelected: (Int) -> Unit = tabSelected@{ barIndex ->
-                    catController.onActivity()
-                    if (showListenTogetherTab && barIndex == togetherTabIndex) {
-                        navigator.clear()
-                        viewModel.closeMoodGenre()
-                        navigator.push(AppRoute.ListenTogether)
-                        return@tabSelected
-                    }
-                    if (showSearchTab && barIndex == searchBarIndex(true)) {
-                        navigator.clear()
-                        viewModel.closeMoodGenre()
-                        selectedTab = TAB_SEARCH
-                        searchFocusRequested = true
-                        return@tabSelected
-                    }
-                    if (barIndex == settingsTabIndex) {
-                        if (AppRoute.Settings !in navigator) {
+                val onTabSelected: (Int) -> Unit = remember(
+                    showListenTogetherTab,
+                    showSearchTab,
+                    togetherTabIndex,
+                    settingsTabIndex,
+                ) {
+                    tabSelected@{ barIndex ->
+                        catController.onActivity()
+                        if (showListenTogetherTab && barIndex == togetherTabIndex) {
                             navigator.clear()
                             viewModel.closeMoodGenre()
-                            navigator.push(AppRoute.Settings)
+                            navigator.push(AppRoute.ListenTogether)
+                            return@tabSelected
                         }
-                        return@tabSelected
+                        if (showSearchTab && barIndex == searchBarIndex(true)) {
+                            navigator.clear()
+                            viewModel.closeMoodGenre()
+                            selectedTab = TAB_SEARCH
+                            searchFocusRequested = true
+                            return@tabSelected
+                        }
+                        if (barIndex == settingsTabIndex) {
+                            if (AppRoute.Settings !in navigator) {
+                                navigator.clear()
+                                viewModel.closeMoodGenre()
+                                navigator.push(AppRoute.Settings)
+                            }
+                            return@tabSelected
+                        }
+                        val index = when {
+                            showSearchTab && barIndex == 1 -> TAB_SEARCH
+                            !showSearchTab && barIndex == 1 -> TAB_EXPLORE
+                            barIndex == 2 -> TAB_LIBRARY
+                            else -> barIndex
+                        }
+                        navigator.clear()
+                        viewModel.closeMoodGenre()
+                        selectedTab = index
+                        searchFieldFocused = false
                     }
-                    val index = when {
-                        showSearchTab && barIndex == 1 -> TAB_SEARCH
-                        !showSearchTab && barIndex == 1 -> TAB_EXPLORE
-                        barIndex == 2 -> TAB_LIBRARY
-                        else -> barIndex
-                    }
-                    navigator.clear()
-                    viewModel.closeMoodGenre()
-                    selectedTab = index
-                    searchFieldFocused = false
+                }
+                val latestChromePlayPause by rememberUpdatedState(togglePlayPause)
+                val latestChromeController by rememberUpdatedState(controller)
+                val latestChromeBlockedNotice by rememberUpdatedState(showHostOnlyNotice)
+                val onChromePlayPause: () -> Unit = remember { { latestChromePlayPause() } }
+                val onChromeNext: () -> Unit = remember { { latestChromeController?.seekToNextMediaItem() } }
+                val onChromePrevious: () -> Unit = remember { { latestChromeController?.seekToPrevious() } }
+                val onChromeBlockedControl: () -> Unit = remember { { latestChromeBlockedNotice() } }
+                val onChromeExpand: () -> Unit = remember(reducePlayerMotion, playerSheetMotion) {
+                    if (reducePlayerMotion) ({ showNowPlaying = true }) else ({ playerSheetMotion.open() })
+                }
+                val onChromeHeightChanged: (Int) -> Unit = remember {
+                    { height -> floatingBarsHeight.intValue = height }
                 }
 
                 CompositionLocalProvider(LocalPixelCatController provides catController) {
-                if (glassActive) Box(
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .widthIn(max = FLOATING_BAR_MAX_WIDTH)
-                        .fillMaxWidth(),
-                ) {
-                    // Keep the original glass bar's measured layout untouched.
-                    // The companion is an overlay sibling, not a child that can
-                    // change the bar's height or intercept its drag surface.
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .onSizeChanged { floatingBarsHeight.intValue = it.height },
-                    ) {
-                        QueueActionNoticeHost(queueNotice)
-                        GlassNavBar(
-                            tabs = tabs,
-                            selectedIndex = selectedBarIndex,
-                            onTabSelected = onTabSelected,
-                            onTabDragStart = onTabDragStart,
-                            onTabDragProgress = onTabDragProgress,
-                            onTabDragEnd = onTabDragEnd,
-                            onTabDragCancel = onTabDragCancel,
-                            showChristmasSnow = false,
-                            searchSeparate = false,
-                            scrollConnection = navBarScroll,
-                            song = player.song,
-                            isPlaying = player.isPlaying,
-                            isLoading = playPauseBusy,
-                            onPlayPause = {
-                                togglePlayPause()
-                            },
-                            onNext = { controller?.seekToNextMediaItem() },
-                            onPrevious = { controller?.seekToPrevious() },
-                            onExpand = if (reducePlayerMotion) {
-                                { showNowPlaying = true }
-                            } else {
-                                playerSheetMotion::open
-                            },
-                            controlsLocked = controlsLocked,
-                            onBlockedControl = showHostOnlyNotice,
-                            dock = activeDock,
-                            pull = playerSheetMotion.takeIf { !reducePlayerMotion },
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                    }
-                } else Column(
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .widthIn(max = FLOATING_BAR_MAX_WIDTH)
-                        .fillMaxWidth()
-                        .onSizeChanged { floatingBarsHeight.intValue = it.height },
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    QueueActionNoticeHost(queueNotice)
-                    player.song?.let { song ->
-                        MiniPlayer(
-                            song = song,
-                            isPlaying = player.isPlaying,
-                            isLoading = playPauseBusy,
-                            hazeState = hazeState,
-                            onPlayPause = {
-                                togglePlayPause()
-                            },
-                            onNext = { controller?.seekToNextMediaItem() },
-                            onPrevious = { controller?.seekToPrevious() },
-                            onExpand = if (reducePlayerMotion) {
-                                { showNowPlaying = true }
-                            } else {
-                                playerSheetMotion::open
-                            },
-                            controlsLocked = controlsLocked,
-                            onBlockedControl = showHostOnlyNotice,
-                            dock = activeDock,
-                            pull = playerSheetMotion.takeIf { !reducePlayerMotion },
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                        Spacer(Modifier.height(8.dp))
-                    }
-                    FloatingBottomBar(
+                    AudifyNavigationChrome(
+                        modifier = Modifier.align(Alignment.BottomCenter)
+                            .widthIn(max = FLOATING_BAR_MAX_WIDTH)
+                            .fillMaxWidth(),
+                        glassActive = glassActive,
                         tabs = tabs,
                         selectedIndex = selectedBarIndex,
-                        hazeState = hazeState,
                         onTabSelected = onTabSelected,
                         onTabDragStart = onTabDragStart,
                         onTabDragProgress = onTabDragProgress,
                         onTabDragEnd = onTabDragEnd,
                         onTabDragCancel = onTabDragCancel,
-                        showChristmasSnow = false,
-                        // Neko is a persistent navigation companion, not a
-                        // paused-player decoration. Keep it visible while music plays.
-                        // The full-screen ANeko runtime below owns the companion sprite.
-                        showCompanion = false,
+                        scrollConnection = navBarScroll,
+                        song = player.song,
+                        isPlaying = player.isPlaying,
+                        isLoading = playPauseBusy,
+                        hazeState = hazeState,
+                        onPlayPause = onChromePlayPause,
+                        onNext = onChromeNext,
+                        onPrevious = onChromePrevious,
+                        onExpand = onChromeExpand,
+                        controlsLocked = controlsLocked,
+                        onBlockedControl = onChromeBlockedControl,
+                        dock = activeDock,
+                        pull = playerSheetMotion.takeIf { !reducePlayerMotion },
+                        queueNotice = queueNotice,
+                        onHeightChanged = onChromeHeightChanged,
                     )
-                }
                 }
             }
         }
@@ -6199,7 +6163,7 @@ private fun AudifyApp(
                     onDismiss = { browseActions = null },
                     onPreviewClick = { target ->
                         val targetId = target.browseId
-                        if (targetId != null) startCoverFlightFor(targetId)
+                        if (targetId != null) startCoverFlightFor(targetId, animate = !reducePlayerMotion)
                         browseActions = null
                         if (targetId != null) {
                             viewModel.openDetail(
@@ -7280,16 +7244,18 @@ private fun LibrarySort.localizedLabel(): String = when (this) {
  */
 @Composable
 private fun ActionReveal(visible: Boolean, bounce: Boolean = false, content: @Composable () -> Unit) {
+    val reduceMotion by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
     AnimatedVisibility(
         visible = visible,
-        enter = if (bounce) {
-            fadeIn(floatOrTypedTween(140)) +
+        enter = when {
+            reduceMotion -> EnterTransition.None
+            bounce -> fadeIn(floatOrTypedTween(140)) +
                 expandHorizontally(spring(dampingRatio = 0.55f, stiffness = 420f)) +
                 scaleIn(spring(dampingRatio = 0.35f, stiffness = 380f), initialScale = 0.3f)
-        } else {
-            fadeIn(floatOrTypedTween(180)) + expandHorizontally(floatOrTypedTween(220))
+            else -> fadeIn(floatOrTypedTween(180)) + expandHorizontally(floatOrTypedTween(220))
         },
-        exit = fadeOut(floatOrTypedTween(120)) + shrinkHorizontally(floatOrTypedTween(200)),
+        exit = if (reduceMotion) ExitTransition.None
+            else fadeOut(floatOrTypedTween(120)) + shrinkHorizontally(floatOrTypedTween(200)),
     ) {
         content()
     }
@@ -7310,12 +7276,13 @@ private fun FrostedSortMenu(
     onFlipDateDirection: () -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val reduceMotion by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
     FrostedMenuPanel(hazeState = hazeState, onDismiss = onDismiss) {
         val dateActive = selected == SongSort.DATE_ADDED_ASC ||
             selected == SongSort.DATE_ADDED_DESC
         val arrowRotation by animateFloatAsState(
             targetValue = if (selected == SongSort.DATE_ADDED_ASC) 180f else 0f,
-            animationSpec = floatOrTypedTween(durationMillis = 200),
+            animationSpec = floatOrTypedTween(durationMillis = MotionTokens.duration(reduceMotion, 200)),
             label = "dateAddedArrow",
         )
         Row(
@@ -7553,6 +7520,113 @@ private const val SEEK_END_GUARD_MS = 1_000L
 private val DETAIL_TITLE_DROP = 320.dp
 private val PLAYER_PULL_FLING_VELOCITY = 400.dp
 private const val PLAYER_SCRIM_ALPHA = 0.32f
+
+/**
+ * Stable composition boundary for the persistent bottom navigation/player
+ * chrome. Page transitions and screen content are siblings of this subtree;
+ * ordinary page-state changes can now skip this entire surface when its inputs
+ * have not changed.
+ */
+@Composable
+private fun AudifyNavigationChrome(
+    modifier: Modifier,
+    glassActive: Boolean,
+    tabs: List<BottomTab>,
+    selectedIndex: Int,
+    onTabSelected: (Int) -> Unit,
+    onTabDragStart: () -> Unit,
+    onTabDragProgress: (Float) -> Unit,
+    onTabDragEnd: (Float, Float) -> Int,
+    onTabDragCancel: () -> Unit,
+    scrollConnection: com.music.audify.ui.components.floatingtabbar.FloatingTabBarScrollConnection,
+    song: Song?,
+    isPlaying: Boolean,
+    isLoading: Boolean,
+    hazeState: HazeState,
+    onPlayPause: () -> Unit,
+    onNext: () -> Unit,
+    onPrevious: () -> Unit,
+    onExpand: () -> Unit,
+    controlsLocked: Boolean,
+    onBlockedControl: () -> Unit,
+    dock: PlayerDock?,
+    pull: PlayerSheetMotion?,
+    queueNotice: QueueActionNotice?,
+    onHeightChanged: (Int) -> Unit,
+) {
+    if (glassActive) {
+        Box(modifier) {
+            // Preserve the original measured glass-bar layout and touch surface.
+            Column(
+                modifier = Modifier.fillMaxWidth().onSizeChanged { onHeightChanged(it.height) },
+            ) {
+                QueueActionNoticeHost(queueNotice)
+                GlassNavBar(
+                    tabs = tabs,
+                    selectedIndex = selectedIndex,
+                    onTabSelected = onTabSelected,
+                    onTabDragStart = onTabDragStart,
+                    onTabDragProgress = onTabDragProgress,
+                    onTabDragEnd = onTabDragEnd,
+                    onTabDragCancel = onTabDragCancel,
+                    showChristmasSnow = false,
+                    searchSeparate = false,
+                    scrollConnection = scrollConnection,
+                    song = song,
+                    isPlaying = isPlaying,
+                    isLoading = isLoading,
+                    onPlayPause = onPlayPause,
+                    onNext = onNext,
+                    onPrevious = onPrevious,
+                    onExpand = onExpand,
+                    controlsLocked = controlsLocked,
+                    onBlockedControl = onBlockedControl,
+                    dock = dock,
+                    pull = pull,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        }
+    } else {
+        Column(
+            modifier = modifier.onSizeChanged { onHeightChanged(it.height) },
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            QueueActionNoticeHost(queueNotice)
+            song?.let { currentSong ->
+                MiniPlayer(
+                    song = currentSong,
+                    isPlaying = isPlaying,
+                    isLoading = isLoading,
+                    hazeState = hazeState,
+                    onPlayPause = onPlayPause,
+                    onNext = onNext,
+                    onPrevious = onPrevious,
+                    onExpand = onExpand,
+                    controlsLocked = controlsLocked,
+                    onBlockedControl = onBlockedControl,
+                    dock = dock,
+                    pull = pull,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Spacer(Modifier.height(8.dp))
+            }
+            FloatingBottomBar(
+                tabs = tabs,
+                selectedIndex = selectedIndex,
+                hazeState = hazeState,
+                onTabSelected = onTabSelected,
+                onTabDragStart = onTabDragStart,
+                onTabDragProgress = onTabDragProgress,
+                onTabDragEnd = onTabDragEnd,
+                onTabDragCancel = onTabDragCancel,
+                showChristmasSnow = false,
+                // The full-screen ANeko runtime owns the companion sprite.
+                showCompanion = false,
+            )
+        }
+    }
+}
 
 @Composable
 private fun Isolated(content: @Composable () -> Unit) = content()

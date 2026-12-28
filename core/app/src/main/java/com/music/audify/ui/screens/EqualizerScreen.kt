@@ -58,6 +58,7 @@ import androidx.compose.ui.unit.toSize
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.audify.R
 import com.music.audify.data.settings.AppSettings
+import com.music.audify.ui.motion.MotionTokens
 import com.music.audify.data.settings.EqualizerMode
 import com.music.audify.playback.AudioOutputStatus
 import com.music.audify.playback.EqLayout
@@ -104,6 +105,7 @@ fun EqualizerScreen(
     val bands by AppSettings.equalizerBands.collectAsStateWithLifecycle()
     val preset by AppSettings.equalizerPreset.collectAsStateWithLifecycle()
     val outputStatus by AudioOutputStatus.current.collectAsStateWithLifecycle()
+    val reduceAnimation by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
 
     val haptics = rememberHaptics()
 
@@ -146,7 +148,7 @@ fun EqualizerScreen(
         // Initial pass to force it took the page's own scrolling down too.
         val settingsAlpha by animateFloatAsState(
             targetValue = if (enabled) 1f else 0.38f,
-            animationSpec = tween(220),
+            animationSpec = tween(MotionTokens.duration(reduceAnimation, MotionTokens.STANDARD_MS)),
             label = "equalizerEnabled",
         )
         Column(modifier = Modifier.graphicsLayer { alpha = settingsAlpha }) {
@@ -172,6 +174,7 @@ fun EqualizerScreen(
                             y = toneY,
                             onChange = { newX, newY -> AppSettings.setEqualizerTone(newX, newY) },
                             enabled = enabled,
+                            reduceAnimation = reduceAnimation,
                         )
                         ToneReadout(x = toneX, y = toneY)
                         RowDivider()
@@ -295,6 +298,7 @@ private fun TonePad(
     x: Int,
     y: Int,
     enabled: Boolean,
+    reduceAnimation: Boolean,
     onChange: (Int, Int) -> Unit,
 ) {
     val haptics = rememberHaptics()
@@ -315,12 +319,14 @@ private fun TonePad(
     // settle rather than arrive and stop dead.
     val animatedX by animateFloatAsState(
         targetValue = x.toFloat(),
-        animationSpec = spring(dampingRatio = 0.75f, stiffness = Spring.StiffnessHigh),
+        animationSpec = if (reduceAnimation) androidx.compose.animation.core.snap() else
+            spring(dampingRatio = 0.75f, stiffness = Spring.StiffnessHigh),
         label = "tonePadX",
     )
     val animatedY by animateFloatAsState(
         targetValue = y.toFloat(),
-        animationSpec = spring(dampingRatio = 0.75f, stiffness = Spring.StiffnessHigh),
+        animationSpec = if (reduceAnimation) androidx.compose.animation.core.snap() else
+            spring(dampingRatio = 0.75f, stiffness = Spring.StiffnessHigh),
         label = "tonePadY",
     )
 

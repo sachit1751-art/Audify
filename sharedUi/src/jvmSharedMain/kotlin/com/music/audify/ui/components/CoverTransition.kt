@@ -32,6 +32,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.music.audify.ui.player.PlayerSettings
 
 /**
  * Cover -> release page transition (Apple Music style): the tapped card's
@@ -66,6 +68,7 @@ fun Modifier.coverSharedElement(browseId: String?, token: Any? = null): Modifier
     val scope = LocalCoverTransitionScope.current ?: return this
     val visibility = LocalCoverVisibilityScope.current ?: return this
     if (browseId.isNullOrEmpty()) return this
+    val reduceMotion by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
     val active = if (token == null) {
         true
     } else {
@@ -80,7 +83,7 @@ fun Modifier.coverSharedElement(browseId: String?, token: Any? = null): Modifier
         this@coverSharedElement.sharedElement(
             sharedContentState = rememberSharedContentState(key = "cover:$browseId"),
             animatedVisibilityScope = visibility,
-            boundsTransform = { _, _ -> tween(durationMillis = 780, easing = CoverEasing) },
+            boundsTransform = { _, _ -> tween(durationMillis = if (reduceMotion) 0 else 780, easing = CoverEasing) },
         )
     }
 }
@@ -120,9 +123,12 @@ private val CoverEasing = CubicBezierEasing(0.32f, 0.72f, 0f, 1f)
 @Composable
 fun Modifier.enterReveal(delayMs: Int = 0, rise: Dp = 14.dp): Modifier {
     val visibility = LocalCoverVisibilityScope.current ?: return this
+    val reduceMotion by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
     val progress by visibility.transition.animateFloat(
         transitionSpec = {
-            if (targetState == EnterExitState.Visible) {
+            if (reduceMotion) {
+                tween(durationMillis = 0)
+            } else if (targetState == EnterExitState.Visible) {
                 tween(durationMillis = 420, delayMillis = delayMs + 260, easing = FastOutSlowInEasing)
             } else {
                 tween(durationMillis = 160)

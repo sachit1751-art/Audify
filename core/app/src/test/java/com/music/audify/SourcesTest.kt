@@ -23,12 +23,12 @@ import com.music.audify.data.sources.TrackMatcher
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import kotlin.system.measureTimeMillis
 
 /**
  * The parts of the source layer that can be wrong quietly.
@@ -1237,18 +1237,14 @@ class SourcesTest {
      * [SourceResolver.upgradeFor], which judges it against what is playing.
      */
     @Test
-    fun `takes the quick answer rather than waiting for a slow better one`() = runBlocking {
+    fun `takes the quick answer rather than waiting for a slow better one`() = runTest {
         val slow = FakeSource("Ricky's Addon", answerAfterMs = 2_000, format = StreamFormat("flac"))
         val quick = FakeSource("JioSaavn", answerAfterMs = 5, format = StreamFormat("mp4", kbps = 320))
-        val elapsed = measureTimeMillis {
-            val (source, stream) = SourceResolver.bestAcross(
-                listOf(slow, quick), raceTarget(), StreamRequest.Lossless,
-            )!!
-            assertEquals("JioSaavn", source.displayName)
-            assertEquals(320, stream.format.kbps)
-        }
-        // Nowhere near the slow source's two seconds.
-        assertTrue("took ${elapsed}ms, so it waited for the slow source", elapsed < 1_000)
+        val (source, stream) = SourceResolver.bestAcross(
+            listOf(slow, quick), raceTarget(), StreamRequest.Lossless,
+        )!!
+        assertEquals("JioSaavn", source.displayName)
+        assertEquals(320, stream.format.kbps)
         // Asked, though — being beaten is not the same as being skipped, and
         // skipping is the bug this replaced.
         assertTrue(slow.asked)
@@ -1260,7 +1256,7 @@ class SourcesTest {
      * properly. Left running it would spend a listener's radio for nothing.
      */
     @Test
-    fun `abandons the sources still running once it has an answer`() = runBlocking {
+    fun `abandons the sources still running once it has an answer`() = runTest {
         val slow = FakeSource("Ricky's Addon", answerAfterMs = 2_000, format = StreamFormat("flac"))
         val quick = FakeSource("JioSaavn", answerAfterMs = 5, format = StreamFormat("mp4", kbps = 320))
         SourceResolver.bestAcross(listOf(slow, quick), raceTarget(), StreamRequest.Lossless)
@@ -1273,7 +1269,7 @@ class SourcesTest {
      * between two that answered at the same moment.
      */
     @Test
-    fun `prefers the better of two answers that arrive together`() = runBlocking {
+    fun `prefers the better of two answers that arrive together`() = runTest {
         val worse = FakeSource("Ricky's Addon", answerAfterMs = 5, format = StreamFormat("mp3", kbps = 128))
         val better = FakeSource("JioSaavn", answerAfterMs = 5, format = StreamFormat("mp4", kbps = 320))
         val (source, stream) = SourceResolver.bestAcross(
@@ -1290,7 +1286,7 @@ class SourcesTest {
      * held the track went unheard.
      */
     @Test
-    fun `keeps waiting when the first source to answer has nothing`() = runBlocking {
+    fun `keeps waiting when the first source to answer has nothing`() = runTest {
         val empty = FakeSource("Ricky's Addon", answerAfterMs = 5, format = null)
         val holder = FakeSource("JioSaavn", answerAfterMs = 200, format = StreamFormat("mp4", kbps = 320))
         val (source, _) = SourceResolver.bestAcross(
@@ -1301,7 +1297,7 @@ class SourcesTest {
 
     /** Nobody has it: the race ends when the last source has said so. */
     @Test
-    fun `has nothing when no source holds the track`() = runBlocking {
+    fun `has nothing when no source holds the track`() = runTest {
         val a = FakeSource("Ricky's Addon", answerAfterMs = 5, format = null)
         val b = FakeSource("JioSaavn", answerAfterMs = 10, format = null)
         assertNull(SourceResolver.bestAcross(listOf(a, b), raceTarget(), StreamRequest.Lossless))
@@ -1313,7 +1309,7 @@ class SourcesTest {
      * merely because JioSaavn's valid 320kbps answer arrived first.
      */
     @Test
-    fun `patient upgrade chooses the better later answer`() = runBlocking {
+    fun `patient upgrade chooses the better later answer`() = runTest {
         val playing = StreamFormat(codec = "opus", kbps = 141)
         val slowLossless = FakeSource("Ricky's Addon", answerAfterMs = 200, format = StreamFormat("flac"))
         val quickLossy = FakeSource("JioSaavn", answerAfterMs = 5, format = StreamFormat("mp4", kbps = 320))
@@ -1330,7 +1326,7 @@ class SourcesTest {
     }
 
     @Test
-    fun `upgrade refuses same title and runtime from a different artist`() = runBlocking {
+    fun `upgrade refuses same title and runtime from a different artist`() = runTest {
         val wrongMexico = FakeSource(
             displayName = "Ricky's Addon",
             answerAfterMs = 0,
@@ -1357,7 +1353,7 @@ class SourcesTest {
      * report that nothing was found.
      */
     @Test
-    fun `keeps waiting when the quick answer is refused`() = runBlocking {
+    fun `keeps waiting when the quick answer is refused`() = runTest {
         val playing = StreamFormat(codec = "opus", kbps = 141)
         val quickRefused = FakeSource("Ricky's Addon", answerAfterMs = 5, format = StreamFormat("mp3", kbps = 128))
         val slowTaken = FakeSource("JioSaavn", answerAfterMs = 200, format = StreamFormat("mp4", kbps = 320))

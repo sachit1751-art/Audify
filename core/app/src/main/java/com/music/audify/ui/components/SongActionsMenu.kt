@@ -77,6 +77,7 @@ import com.music.audify.data.model.Song
 import com.music.audify.data.model.durationMillis
 import com.music.audify.data.model.artworkAt
 import com.music.audify.data.settings.AppSettings
+import com.music.audify.ui.motion.MotionTokens
 import com.music.audify.data.webdav.WebDavUploads
 import com.music.audify.download.DownloadState
 import com.music.audify.download.Downloads
@@ -223,6 +224,7 @@ fun SongActionsMenu(
     var pickingSpeed by remember { mutableStateOf(false) }
     var moreGroupExpanded by remember(song.videoId) { mutableStateOf(false) }
     var editingSkipSegments by remember(song.videoId) { mutableStateOf(false) }
+    val reduceMotion by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
     if (editingSkipSegments) SkipSegmentsDialog(
         trackId = song.videoId,
         trackTitle = song.title,
@@ -479,7 +481,7 @@ fun SongActionsMenu(
             if (startsGroup()) IosMenuSeparator()
             val moreChevronRotation by animateFloatAsState(
                 targetValue = if (moreGroupExpanded) 90f else 0f,
-                animationSpec = tween(durationMillis = 260),
+                animationSpec = tween(MotionTokens.duration(reduceMotion, MotionTokens.MENU_CHEVRON_MS)),
                 label = "more-chevron-rotation",
             )
             ActionRow(
@@ -503,16 +505,16 @@ fun SongActionsMenu(
                 // lower edge to reveal the rows above it; collapse back down.
                 enter = expandVertically(
                     expandFrom = Alignment.Bottom,
-                    animationSpec = androidx.compose.animation.core.tween(300),
-                ) + fadeIn(animationSpec = androidx.compose.animation.core.tween(180)),
+                    animationSpec = androidx.compose.animation.core.tween(MotionTokens.duration(reduceMotion, MotionTokens.MENU_EXPAND_ENTER_MS)),
+                ) + fadeIn(animationSpec = androidx.compose.animation.core.tween(MotionTokens.duration(reduceMotion, MotionTokens.MENU_FADE_IN_MS))),
                 exit = shrinkVertically(
                     shrinkTowards = Alignment.Bottom,
-                    animationSpec = androidx.compose.animation.core.tween(260),
-                ) + fadeOut(animationSpec = androidx.compose.animation.core.tween(140)),
+                    animationSpec = androidx.compose.animation.core.tween(MotionTokens.duration(reduceMotion, MotionTokens.MENU_EXPAND_EXIT_MS)),
+                ) + fadeOut(animationSpec = androidx.compose.animation.core.tween(MotionTokens.duration(reduceMotion, MotionTokens.MENU_FADE_OUT_MS))),
             ) {
             Column(
                 modifier = Modifier.animateContentSize(
-                    animationSpec = tween(durationMillis = 340),
+                    animationSpec = tween(MotionTokens.duration(reduceMotion, MotionTokens.MENU_CONTENT_MS)),
                 ),
             ) {
             if (showSleepTimer) {
@@ -594,7 +596,7 @@ fun SongActionsMenu(
     CompositionLocalProvider(LocalActionRowStyle provides ActionRowStyle.Menu) {
         Column(
             modifier.fillMaxWidth()
-                .animateContentSize(animationSpec = tween(durationMillis = 340))
+                .animateContentSize(animationSpec = tween(MotionTokens.duration(reduceMotion, MotionTokens.MENU_CONTENT_MS)))
                 .verticalScroll(rememberScrollState()),
         ) {
             // The player's menu has the sleep timer, and swaps its rows for

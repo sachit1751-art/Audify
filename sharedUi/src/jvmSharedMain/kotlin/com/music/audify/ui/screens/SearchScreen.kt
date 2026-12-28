@@ -357,7 +357,7 @@ fun SearchScreen(
                     }
                 }
                 results == null -> if (history.isEmpty()) {
-                    item { SearchWelcomeState() }
+                    item(key = "search:welcome") { Box(Modifier.fillMaxWidth().animateItem()) { SearchWelcomeState() } }
                 } else {
                     recentSearches(
                         history = history,
@@ -460,7 +460,7 @@ fun SearchScreen(
                                 is SearchResult.Browse -> "browse:${row.item.browseId}"
                             }
                             Column(
-                                Modifier.fillMaxWidth().revealOnAppear(
+                                Modifier.fillMaxWidth().animateItem().revealOnAppear(
                                     key = "search:${query.trim().lowercase(Locale.ROOT)}:${section.title}:$index:$revealKey",
                                     seenState = revealSeenState,
                                 ),

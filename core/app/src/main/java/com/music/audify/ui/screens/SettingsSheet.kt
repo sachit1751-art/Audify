@@ -9,6 +9,7 @@ import com.music.audify.playback.sing.SingModelStore
 import com.music.audify.ui.player.SingSupportDialog
 import com.music.audify.ui.player.hasShownSingSupportPrompt
 import com.music.audify.ui.player.markSingSupportPromptShown
+import com.music.audify.ui.motion.MotionTokens
 import com.music.audify.sharedui.resources.Res
 import com.music.audify.sharedui.resources.spotify_logo
 import com.music.audify.sharedui.resources.youtube_music_logo
@@ -3850,6 +3851,7 @@ private fun StorageUsagePanel(
     onSongLimitSelected: (Long) -> Unit,
     onCanvasLimitSelected: (Long) -> Unit,
 ) {
+    val reduceAnimation by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
     val imageLoader = remember(context) { SingletonImageLoader.get(context) }
     var songBytes by remember { mutableStateOf(0L) }
     var songCount by remember { mutableIntStateOf(0) }
@@ -3893,10 +3895,10 @@ private fun StorageUsagePanel(
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     val accent = MaterialTheme.colorScheme.primary
     val borderColor = MaterialTheme.colorScheme.outlineVariant
-    val songTint by animateColorAsState(MaterialTheme.colorScheme.primary, tween(240), label = "storageSongTint")
-    val artworkTint by animateColorAsState(MaterialTheme.colorScheme.tertiary, tween(240), label = "storageArtworkTint")
-    val clipsTint by animateColorAsState(MaterialTheme.colorScheme.secondary, tween(240), label = "storageClipsTint")
-    val trackTint by animateColorAsState(MaterialTheme.colorScheme.surfaceVariant, tween(240), label = "storageTrackTint")
+    val songTint by animateColorAsState(MaterialTheme.colorScheme.primary, tween(MotionTokens.duration(reduceAnimation, MotionTokens.STANDARD_MS)), label = "storageSongTint")
+    val artworkTint by animateColorAsState(MaterialTheme.colorScheme.tertiary, tween(MotionTokens.duration(reduceAnimation, MotionTokens.STANDARD_MS)), label = "storageArtworkTint")
+    val clipsTint by animateColorAsState(MaterialTheme.colorScheme.secondary, tween(MotionTokens.duration(reduceAnimation, MotionTokens.STANDARD_MS)), label = "storageClipsTint")
+    val trackTint by animateColorAsState(MaterialTheme.colorScheme.surfaceVariant, tween(MotionTokens.duration(reduceAnimation, MotionTokens.STANDARD_MS)), label = "storageTrackTint")
 
     @Composable
     fun StorageActionButton(text: String, enabled: Boolean = true, onClick: () -> Unit) {
@@ -3916,7 +3918,7 @@ private fun StorageUsagePanel(
 
     @Composable
     fun CacheRow(checked: Boolean, title: String, detail: String, bytes: Long, onChecked: (Boolean) -> Unit) {
-        Row(modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).animateContentSize(tween(180)).toggleable(value = checked, role = Role.Checkbox, onValueChange = onChecked).padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).animateContentSize(tween(MotionTokens.duration(reduceAnimation, MotionTokens.QUICK_MS))).toggleable(value = checked, role = Role.Checkbox, onValueChange = onChecked).padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Checkbox(checked = checked, onCheckedChange = null)
             Column(Modifier.weight(1f).padding(start = 8.dp)) {
                 Text(title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
@@ -3940,16 +3942,16 @@ private fun StorageUsagePanel(
             modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp))
                 .background(MaterialTheme.colorScheme.surfaceContainerLow)
                 .border(1.dp, borderColor.copy(alpha = 0.22f), RoundedCornerShape(18.dp))
-                .animateContentSize(tween(220)).padding(16.dp),
+                .animateContentSize(tween(MotionTokens.duration(reduceAnimation, MotionTokens.STANDARD_MS))).padding(16.dp),
         ) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Text("Cache used", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                 Text(formatStoredBytes(totalBytes), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             }
             Text("Audio, artwork and animated covers", style = MaterialTheme.typography.bodySmall, color = muted)
-            val songWeight by animateFloatAsState(songBytes.coerceAtLeast(0L).toFloat(), tween(420), label = "songCacheSegment")
-            val artworkWeight by animateFloatAsState(artworkBytes.coerceAtLeast(0L).toFloat(), tween(420), label = "artworkCacheSegment")
-            val clipsWeight by animateFloatAsState(clipBytes.coerceAtLeast(0L).toFloat(), tween(420), label = "clipsCacheSegment")
+            val songWeight by animateFloatAsState(songBytes.coerceAtLeast(0L).toFloat(), tween(MotionTokens.duration(reduceAnimation, MotionTokens.EXPRESSIVE_MS)), label = "songCacheSegment")
+            val artworkWeight by animateFloatAsState(artworkBytes.coerceAtLeast(0L).toFloat(), tween(MotionTokens.duration(reduceAnimation, MotionTokens.EXPRESSIVE_MS)), label = "artworkCacheSegment")
+            val clipsWeight by animateFloatAsState(clipBytes.coerceAtLeast(0L).toFloat(), tween(MotionTokens.duration(reduceAnimation, MotionTokens.EXPRESSIVE_MS)), label = "clipsCacheSegment")
             Row(Modifier.fillMaxWidth().height(10.dp).clip(CircleShape).background(trackTint)) {
                 if (totalBytes > 0L) {
                     if (songBytes > 0) Box(Modifier.weight(songWeight.coerceAtLeast(0.001f)).fillMaxSize().background(songTint))
@@ -3981,7 +3983,7 @@ private fun StorageUsagePanel(
             modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp))
                 .background(MaterialTheme.colorScheme.surfaceContainerLow)
                 .border(1.dp, borderColor.copy(alpha = 0.22f), RoundedCornerShape(18.dp))
-                .animateContentSize(tween(220)).padding(horizontal = 16.dp, vertical = 10.dp),
+                .animateContentSize(tween(MotionTokens.duration(reduceAnimation, MotionTokens.STANDARD_MS))).padding(horizontal = 16.dp, vertical = 10.dp),
         ) {
             Text("Manage cache", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(vertical = 6.dp))
             CacheRow(selectedSongs, "Song audio", "$songCount cached tracks", songBytes) { selectedSongs = it }
@@ -4025,8 +4027,16 @@ private fun StorageUsagePanel(
             Text("Saved downloads and playlists are not affected.", style = MaterialTheme.typography.bodySmall, color = muted)
             AnimatedVisibility(
                 visible = statusMessage != null,
-                enter = fadeIn(tween(180)) + expandVertically(tween(220)),
-                exit = fadeOut(tween(120)) + shrinkVertically(tween(180)),
+                enter = if (reduceAnimation) {
+                    fadeIn(tween(MotionTokens.QUICK_MS))
+                } else {
+                    fadeIn(tween(MotionTokens.STANDARD_MS)) + expandVertically(tween(MotionTokens.STANDARD_MS))
+                },
+                exit = if (reduceAnimation) {
+                    fadeOut(tween(MotionTokens.QUICK_MS))
+                } else {
+                    fadeOut(tween(MotionTokens.QUICK_MS)) + shrinkVertically(tween(MotionTokens.QUICK_MS))
+                },
                 modifier = Modifier.animateContentSize(),
             ) {
                 Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))

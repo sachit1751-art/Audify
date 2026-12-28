@@ -1,10 +1,13 @@
 package com.music.audify.ui.player
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
@@ -78,6 +81,7 @@ internal fun LyricsOffsetSheet(
     modifier: Modifier = Modifier,
     visible: Boolean = true,
 ) {
+    val reduceMotion by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
     val offsetMs by PlayerSettings.lyricsOffsetMs.collectAsStateWithLifecycle()
     val speed by PlayerSettings.lyricsSpeed.collectAsStateWithLifecycle()
     val haptics = rememberHaptics()
@@ -85,7 +89,7 @@ internal fun LyricsOffsetSheet(
     var height by remember { mutableIntStateOf(0) }
     val drawerOffset by animateFloatAsState(
         targetValue = drag,
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        animationSpec = if (reduceMotion) snap() else spring(stiffness = Spring.StiffnessMediumLow),
         label = "lyricsOffsetDrawerOffset",
     )
     val scrimAlpha = if (height > 0) {
@@ -97,7 +101,7 @@ internal fun LyricsOffsetSheet(
     LaunchedEffect(Unit) { shown = true }
     val fade by animateFloatAsState(
         targetValue = if (visible && shown) 1f else 0f,
-        animationSpec = tween(if (visible) 260 else 180),
+        animationSpec = tween(if (reduceMotion) 0 else if (visible) 260 else 180),
         label = "lyricsOffsetScrimFade",
     )
     val reduceDynamicBlur by PlayerSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
@@ -118,8 +122,8 @@ internal fun LyricsOffsetSheet(
     ) {
         AnimatedVisibility(
             visible = shown && visible,
-            enter = slideInVertically(tween(260, easing = FastOutSlowInEasing)) { it },
-            exit = slideOutVertically(tween(180)) { it },
+            enter = if (reduceMotion) fadeIn(tween(0)) else slideInVertically(tween(260, easing = FastOutSlowInEasing)) { it },
+            exit = if (reduceMotion) fadeOut(tween(0)) else slideOutVertically(tween(180)) { it },
         ) {
             Column(
                 modifier = Modifier

@@ -46,6 +46,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import com.music.audify.ui.player.CanvasFrameGrab
 import kotlinx.coroutines.delay
 import androidx.compose.runtime.withFrameNanos
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlin.math.exp
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
@@ -56,6 +57,7 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import coil3.compose.AsyncImagePainter
 import com.music.audify.data.canvas.CanvasArtwork
+import com.music.audify.ui.player.PlayerSettings
 import kotlin.math.PI
 import kotlin.math.max
 import kotlin.math.roundToInt
@@ -373,8 +375,8 @@ private fun startReturn(browseId: String, from: Rect, cornerPx: Float, wash: Col
  * Flies the cover of the card on screen that stands for [browseId], for a tap
  * that did not land on the card itself — the lifted copy in a hold's menu.
  */
-fun startCoverFlightFor(browseId: String?) {
-    if (browseId.isNullOrEmpty()) return
+fun startCoverFlightFor(browseId: String?, animate: Boolean = true) {
+    if (!animate || browseId.isNullOrEmpty()) return
     val token = CoverFlightState.ids.entries.firstOrNull { it.value == browseId }?.key ?: return
     val source = CoverFlightState.sources[token] ?: return
     if (source.bounds.isEmpty) return
@@ -596,6 +598,7 @@ fun rememberCoverFlightTap(
     /** The frame the card's clip is showing at the moment of the tap, if it has one. */
     grabFrame: (() -> ImageBitmap?)? = null,
 ): () -> Unit {
+    val reduceMotion by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
     val latest = rememberUpdatedState(action)
     // Lets a flight back find the card again, which is a new composition after the page closes.
     DisposableEffect(token, browseId) {
@@ -603,7 +606,7 @@ fun rememberCoverFlightTap(
         onDispose { CoverFlightState.ids.remove(token) }
     }
     return {
-        if (!browseId.isNullOrEmpty()) startFlight(browseId, token, grabFrame?.invoke())
+        if (!reduceMotion && !browseId.isNullOrEmpty()) startFlight(browseId, token, grabFrame?.invoke())
         latest.value()
     }
 }

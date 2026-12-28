@@ -1,4 +1,4 @@
-package com.music.audify.ui.screens
+﻿package com.music.audify.ui.screens
 
 import com.music.audify.sharedui.resources.*
 import org.jetbrains.compose.resources.DrawableResource
@@ -37,6 +37,7 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.items
+import androidx.compose.animation.animateContentSize
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -615,7 +616,7 @@ internal fun LibraryGridShelf(
                     item = item,
                     onClick = { onItemClick(item) },
                     onLongPress = { onItemLongPress(item) },
-                    modifier = Modifier.shelfStagger(index).width(SHELF_CARD_WIDTH),
+                    modifier = Modifier.shelfStagger(index).animateItem().width(SHELF_CARD_WIDTH),
                     isPinned = item.browseId != null && item.browseId in pinnedPlaylists,
                 )
             }
@@ -676,7 +677,7 @@ private fun LibraryTwoColumnShelf(
                             item = item,
                             onClick = { onItemClick(item) },
                             onLongPress = { onItemLongPress(item) },
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier.weight(1f).animateContentSize(),
                         )
                     }
                     repeat(2 - rowItems.size) { Spacer(Modifier.weight(1f)) }
@@ -749,7 +750,7 @@ private fun LibraryPinnedGrid(
     onClick: (ShelfItem) -> Unit,
     onLongPress: (ShelfItem) -> Unit,
 ) {
-    Column(Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 20.dp)) {
+    Column(Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 20.dp).animateContentSize()) {
         // A named area, so a freshly pinned playlist is easy to find: without a
         // heading the grid reads as a stray row of covers above "Playlists".
         SectionHeader(title = stringResource(Res.string.pinned))

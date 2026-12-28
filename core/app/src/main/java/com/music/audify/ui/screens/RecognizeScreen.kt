@@ -78,6 +78,9 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import coil3.compose.AsyncImage
 import com.music.audify.recognition.models.Music
+import com.music.audify.data.settings.AppSettings
+import com.music.audify.ui.motion.MotionTokens
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.audify.recognition.repository.RecognitionHistoryEntry
 import com.music.audify.recognition.repository.RecognitionHistoryStore
 import com.music.audify.recognition.repository.ShazamIdentifyRepository
@@ -109,6 +112,7 @@ internal fun RecognizeScreen(
     onResultVisibilityChanged: (Boolean) -> Unit,
 ) {
     val context = LocalContext.current
+    val reduceAnimation by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     val historyStore = remember(context) { RecognitionHistoryStore(context) }
     var state by rememberSaveable { mutableStateOf(RecognitionUiState.Ready) }
@@ -208,11 +212,14 @@ internal fun RecognizeScreen(
             targetState = state,
             modifier = Modifier.weight(1f).fillMaxWidth(),
             transitionSpec = {
-                if (targetState == RecognitionUiState.Result) {
-                    (fadeIn(tween(360)) + slideInVertically(tween(420)) { it / 7 }) togetherWith
-                        fadeOut(tween(180))
+                val resultEnter = MotionTokens.duration(reduceAnimation, MotionTokens.STANDARD_MS)
+                val resultExit = MotionTokens.duration(reduceAnimation, MotionTokens.QUICK_MS)
+                if (targetState == RecognitionUiState.Result && !reduceAnimation) {
+                    (fadeIn(tween(MotionTokens.EXPRESSIVE_MS - 20)) +
+                        slideInVertically(tween(MotionTokens.EXPRESSIVE_MS)) { it / 7 }) togetherWith
+                        fadeOut(tween(resultExit))
                 } else {
-                    fadeIn(tween(220)) togetherWith fadeOut(tween(140))
+                    fadeIn(tween(resultEnter)) togetherWith fadeOut(tween(resultExit))
                 }
             },
             label = "recognition-state",
@@ -222,7 +229,7 @@ internal fun RecognizeScreen(
                     if (hasPermission || ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) identify()
                     else permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
                 })
-                RecognitionUiState.Listening -> RecognitionListening(seconds, onCancel = {
+                RecognitionUiState.Listening -> RecognitionListening(seconds, reduceAnimation, onCancel = {
                     attempt++
                     activeCaptureCancelled.getAndSet(null)?.set(true)
                     runCatching { activeRecorder.getAndSet(null)?.stop() }
@@ -298,9 +305,15 @@ private fun RecognitionReady(onRecognize: () -> Unit) {
 }
 
 @Composable
-private fun RecognitionListening(seconds: Int, onCancel: () -> Unit) {
+private fun RecognitionListening(seconds: Int, reduceAnimation: Boolean, onCancel: () -> Unit) {
     val transition = rememberInfiniteTransition(label = "listening-pulse")
-    val pulse by transition.animateFloat(0.92f, 1.08f, infiniteRepeatable(tween(900), RepeatMode.Reverse), label = "pulse")
+    val animatedPulse by transition.animateFloat(
+        0.92f,
+        1.08f,
+        infiniteRepeatable(tween(MotionTokens.EXPRESSIVE_MS * 2 + 140), RepeatMode.Reverse),
+        label = "pulse",
+    )
+    val pulse = if (reduceAnimation) 1f else animatedPulse
     Column(Modifier.fillMaxSize().padding(28.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
         RecognitionWaveform(isListening = true, pulse = pulse)
         Spacer(Modifier.height(34.dp))

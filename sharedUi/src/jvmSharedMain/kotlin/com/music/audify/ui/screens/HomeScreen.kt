@@ -41,6 +41,8 @@ import kotlin.math.cos
 import kotlin.math.sin
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.BlurEffect
+import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.text.style.TextAlign
 import com.music.audify.ui.components.longPressMenuClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -70,6 +72,9 @@ import com.music.audify.ui.components.SkeletonShimmerHost
 import com.music.audify.ui.components.RevealSeenState
 import com.music.audify.ui.components.rememberRevealSeenState
 import com.music.audify.ui.components.revealOnAppear
+import com.music.audify.ui.player.PlayerSettings
+import com.music.audify.ui.player.renderEffectBlurSupported
+import com.music.audify.ui.motion.MotionTokens
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -90,6 +95,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.StateFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
@@ -607,11 +614,11 @@ private fun androidx.compose.foundation.lazy.LazyListScope.homeLayoutSkeleton(
                 shown++
             }
             key == HOME_SLOT_MOODS -> if (withMoods) {
-                item(key = "skeleton:slot:$key") { ShelfSkeleton(index = position) }
+                item(key = "skeleton:slot:$key", contentType = "skeleton") { ShelfSkeleton(index = position) }
                 shown++
             }
             else -> {
-                item(key = "skeleton:slot:$key") { ShelfSkeleton(index = position) }
+                item(key = "skeleton:slot:$key", contentType = "skeleton") { ShelfSkeleton(index = position) }
                 shown++
             }
         }
@@ -723,7 +730,11 @@ private fun QuickPickTrackRow(
 @Composable
 fun HomeScreen(
     state: UiState<List<HomeShelf>>,
-    providerHeader: ProviderHomeHeader = ProviderHomeHeader(),
+    providerHeaderFlow: StateFlow<ProviderHomeHeader>,
+    homeLayoutFlow: StateFlow<HomeLayout>,
+    loadingMoreFlow: StateFlow<Boolean>,
+    recentlyPlayedLoadingFlow: StateFlow<Boolean>,
+    hideRecentlyPlayed: Boolean = false,
     listState: LazyListState,
     /** The tapped item and the recommendation shelf it came from. */
     onItemClick: (ShelfItem, String) -> Unit,
@@ -748,8 +759,6 @@ fun HomeScreen(
     onItemLongPress: ((ShelfItem) -> Unit)? = null,
     // Explore doesn't page — only Home has a continuation worth following.
     onLoadMore: (() -> Unit)? = null,
-    loadingMore: Boolean = false,
-    recentlyPlayedLoading: Boolean = false,
     /**
      * Whether the feed's first shelf gets the big full-bleed cards. The phone
      * leads with them; on a window as wide as a desktop's they are posters, so
@@ -777,8 +786,10 @@ fun HomeScreen(
     artworkMotion: Boolean = true,
     /** Memutar daftar lagu dari awal; dipakai tombol play di kartu playlist. */
     onPlaySongs: ((List<Song>) -> Unit)? = null,
-    /** The listener's own order and hidden rows. Empty keeps Home's built-in order. */
-    homeLayout: HomeLayout = HomeLayout(),
+    /** Raw, unfiltered feed used only to migrate stable Home shelf keys. */
+    homeLayoutSourceState: UiState<List<HomeShelf>> = state,
+    normalizeHomeLayout: Boolean = false,
+    onHomeLayoutNormalized: ((HomeLayout) -> Unit)? = null,
     /** Swaps the logo and wordmark for a plain [title], without the mark. */
     hideBranding: Boolean = false,
     /** The listener's pinned playlists, as one row above the feed. Null or empty draws nothing. */
@@ -801,6 +812,24 @@ fun HomeScreen(
     onListenTogetherClick: (() -> Unit)? = null,
     onPodcastsClick: ((PodcastProviderShow?) -> Unit)? = null,
 ) {
+    // These values are consumed only by Home. Collect them here rather than in
+    // AudifyApp's root composition so updates cannot invalidate other tabs.
+    val providerHeader by providerHeaderFlow.collectAsStateWithLifecycle()
+    val homeLayout by homeLayoutFlow.collectAsStateWithLifecycle()
+    val loadingMore by loadingMoreFlow.collectAsStateWithLifecycle()
+    val recentlyPlayedLoadingState by recentlyPlayedLoadingFlow.collectAsStateWithLifecycle()
+    val recentlyPlayedLoading = recentlyPlayedLoadingState && !hideRecentlyPlayed
+    // Keep Home-only migration work inside Home's composition. It should not
+    // run while another tab is visible, and uses the raw feed so hidden-shelf
+    // filters cannot change the user's saved ordering.
+    val resolvedHomeLayout = remember(homeLayout, homeLayoutSourceState) {
+        homeLayout.remapShelfKeys((homeLayoutSourceState as? UiState.Success)?.data.orEmpty())
+    }
+    LaunchedEffect(resolvedHomeLayout, homeLayout, normalizeHomeLayout) {
+        if (normalizeHomeLayout && resolvedHomeLayout != homeLayout) {
+            onHomeLayoutNormalized?.invoke(resolvedHomeLayout)
+        }
+    }
     // Top Picks' pictures and motion wait for the feed — see LocalArtworkImages.
     val feedReady = state !is UiState.Loading
     // Home's content is already being revealed by the loading-skeleton swap.
@@ -816,17 +845,23 @@ fun HomeScreen(
     // anywhere else it waits for its slot rather than jump there later.
     // A custom layout draws Top Picks (and its skeleton) in its own slot; only an
     // error page keeps it above the message when the layout puts it first.
-    val topPicksAboveFeed = if (homeLayout.isCustom) {
+    val topPicksAboveFeed = if (resolvedHomeLayout.isCustom) {
         state is UiState.Error &&
-            homeLayout.slots.firstOrNull { !it.hidden }?.key == HOME_SLOT_TOP_PICKS
+            resolvedHomeLayout.slots.firstOrNull { !it.hidden }?.key == HOME_SLOT_TOP_PICKS
     } else {
         true
     }
     // Held from the first frame, so the row's slot never opens up after the feed is drawn.
     val topPicksWaiting = topPicks == null && (topPicksLoading || state is UiState.Loading)
     var homePodcastShows by remember { mutableStateOf<List<PodcastProviderShow>>(emptyList()) }
-    LaunchedEffect(feedReady) {
+    LaunchedEffect(feedReady, listState, onPodcastsClick != null) {
         if (!feedReady || onPodcastsClick == null) return@LaunchedEffect
+        // Podcast discovery is an optional Home tail shelf. Wait until the
+        // listener actually scrolls it into view instead of competing with the
+        // initial Home feed, artwork, and first interaction.
+        snapshotFlow {
+            listState.layoutInfo.visibleItemsInfo.any { it.key == "home-podcasts" }
+        }.first { it }
         val saved = YtMusicRepository.libraryPodcastShows().getOrNull().orEmpty()
         homePodcastShows = saved
         YtMusicRepository.podcastDiscoveryCategories().getOrNull().orEmpty()
@@ -839,10 +874,10 @@ fun HomeScreen(
     fun androidx.compose.foundation.lazy.LazyListScope.addSpeedDialShelf() {
         val shelf = speedDialShelf?.takeIf { it.items.isNotEmpty() }
         if (shelf == null) {
-            if (speedDialLoading) item(key = "speed-dial-loading") { SpeedDialLoadingPlaceholder() }
+            if (speedDialLoading) item(key = "speed-dial-loading", contentType = "skeleton") { SpeedDialLoadingPlaceholder() }
             return
         }
-        item(key = "speed-dial") {
+        item(key = "speed-dial", contentType = "shelf") {
             SpeedDialShelf(
                 shelf = shelf,
                 onItemClick = { onItemClick(it, shelf.title) },
@@ -887,7 +922,7 @@ fun HomeScreen(
             },
         ) {
             if (title != null) {
-                item(key = "home-header") {
+                item(key = "home-header", contentType = "header") {
                     Box(Modifier.fillMaxWidth().revealOnAppear("home:header", revealSeenState, homeRevealEnabled)) {
                         HomeHeader(
                             title = title,
@@ -901,7 +936,7 @@ fun HomeScreen(
                 }
             }
             if (!signedIn && showSignInBanner && onSignIn != null) {
-                item {
+                item(key = "home-sign-in", contentType = "banner") {
                     // Read in this item, so a scroll starting or ending
                     // recomposes the banner alone.
                     SignInBanner(
@@ -916,7 +951,7 @@ fun HomeScreen(
             }
             // Pinned playlists: one tap from Home instead of a trip to Library.
             if (pinnedShelf != null && pinnedShelf.items.isNotEmpty()) {
-                item(key = "pinned-playlists") {
+                item(key = "pinned-playlists", contentType = "shelf") {
                     Box(Modifier.fillMaxWidth().revealOnAppear("home:pinned", revealSeenState, homeRevealEnabled)) {
                         Shelf(
                             shelf = pinnedShelf,
@@ -930,7 +965,7 @@ fun HomeScreen(
                 }
             }
             if (timeAwareShelf != null && timeAwareShelf.items.isNotEmpty()) {
-                item(key = "time-aware-discovery") {
+                item(key = "time-aware-discovery", contentType = "shelf") {
                     Box(Modifier.fillMaxWidth().revealOnAppear("home:time-aware", revealSeenState, homeRevealEnabled)) {
                         Shelf(
                             shelf = timeAwareShelf,
@@ -949,7 +984,7 @@ fun HomeScreen(
                 addSpeedDialShelf()
             }
             if (smartPlaylistItems.isNotEmpty()) {
-                item(key = "smart-playlists") {
+                item(key = "smart-playlists", contentType = "shelf") {
                     Box(Modifier.fillMaxWidth().revealOnAppear("home:smart-playlists", revealSeenState, homeRevealEnabled)) {
                         Shelf(
                             shelf = HomeShelf("Smart Playlists", smartPlaylistItems),
@@ -967,7 +1002,7 @@ fun HomeScreen(
             }
             if (onTopPickClick != null && topPicksAboveFeed) {
                 when {
-                    !topPicks.isNullOrEmpty() -> item(key = "top-picks") {
+                    !topPicks.isNullOrEmpty() -> item(key = "top-picks", contentType = "shelf") {
                         Box(Modifier.fillMaxWidth().revealOnAppear("home:top-picks", revealSeenState, homeRevealEnabled)) {
                             TopPicksShelf(
                                 picks = topPicks,
@@ -981,7 +1016,7 @@ fun HomeScreen(
                 }
             }
             if (state is UiState.Success && providerHeader.shortcuts.isNotEmpty()) {
-                item(key = "provider-home-shortcuts") {
+                item(key = "provider-home-shortcuts", contentType = "shortcut-grid") {
                     ProviderShortcutGrid(
                         shortcuts = providerHeader.shortcuts,
                         onItemClick = { onItemClick(it, "Shortcuts") },
@@ -991,11 +1026,11 @@ fun HomeScreen(
             }
             when (state) {
                 is UiState.Loading -> {
-                    if (homeLayout.isCustom) {
+                    if (resolvedHomeLayout.isCustom) {
                         // Placeholders in the listener's own order, so what loads
                         // lands where its skeleton already stood.
                         homeLayoutSkeleton(
-                            slots = homeLayout.slots.filterNot { it.hidden }.map { it.key },
+                            slots = resolvedHomeLayout.slots.filterNot { it.hidden }.map { it.key },
                             withTopPicks = onTopPickClick != null,
                             withMoods = onMoodClick != null,
                             withRecents = recentlyPlayedLoading,
@@ -1010,7 +1045,7 @@ fun HomeScreen(
                         feedSkeleton(firstIsHero = leadHero)
                     }
                 }
-                is UiState.Error -> item {
+                is UiState.Error -> item(key = "home-error", contentType = "message") {
                     MessageState(state.message, actionLabel = stringResource(Res.string.retry), onAction = onRetry, isError = true)
                 }
                 is UiState.Success -> {
@@ -1033,7 +1068,7 @@ fun HomeScreen(
                         firstIsHero = leadHero,
                         recentsPending = recentlyPlayedLoading,
                         onPlaySongs = onPlaySongs,
-                        homeLayout = homeLayout,
+                        homeLayout = resolvedHomeLayout,
                         onListenTogetherClick = onListenTogetherClick,
                         podcastShows = homePodcastShows,
                         onPodcastsClick = onPodcastsClick,
@@ -1050,8 +1085,8 @@ fun HomeScreen(
                                         onItemLongPress = onItemLongPress,
                                         currentSong = currentSong,
                                         isPlaying = isPlaying,
-                onShuffle = onShuffleSpeedDial,
-                shufflePreviewSongs = speedDialShuffleSongs,
+                                        onShuffle = onShuffleSpeedDial,
+                                        shufflePreviewSongs = speedDialShuffleSongs,
                                     )
                                 }
                             },
@@ -1328,11 +1363,11 @@ private fun androidx.compose.foundation.lazy.LazyListScope.itemsIndexedShelves(
                 shelf != null -> {
                     shelfItem(shelfIndex++, shelf)
                     if (shelfIndex == 1 && speedDialItem != null) {
-                        item(key = "speed-dial") { speedDialItem() }
+                        item(key = "speed-dial", contentType = "shelf") { speedDialItem() }
                     }
                 }
                 key == HOME_SLOT_TOP_PICKS -> if (topPicksItem != null) {
-                    item(key = "top-picks") {
+                    item(key = "top-picks", contentType = "shelf") {
                         Box(Modifier.fillMaxWidth().revealOnAppear("home:top-picks", revealSeenState, revealEnabled)) {
                             topPicksItem()
                         }
@@ -1340,7 +1375,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.itemsIndexedShelves(
                 } else {
                     topPicksSkeleton()
                 }
-                else -> item(key = "find-your-mood") {
+                else -> item(key = "find-your-mood", contentType = "shelf") {
                     Box(Modifier.fillMaxWidth().revealOnAppear("home:find-your-mood", revealSeenState, revealEnabled)) {
                         if (onMoodClick != null) FindYourMoodShelf(onMoodClick, onMoodsShowAll)
                     }
@@ -1352,7 +1387,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.itemsIndexedShelves(
 
     ordered.forEachIndexed { index, shelf ->
         if (index == moodAt && onMoodClick != null) {
-            item(key = "find-your-mood") {
+            item(key = "find-your-mood", contentType = "shelf") {
                 Box(Modifier.fillMaxWidth().revealOnAppear("home:find-your-mood", revealSeenState, revealEnabled)) {
                     FindYourMoodShelf(onMoodClick, onMoodsShowAll)
                 }
@@ -1360,26 +1395,26 @@ private fun androidx.compose.foundation.lazy.LazyListScope.itemsIndexedShelves(
         }
         shelfItem(index, shelf)
         if (index == 0 && speedDialItem != null) {
-            item(key = "speed-dial") { speedDialItem() }
+            item(key = "speed-dial", contentType = "shelf") { speedDialItem() }
         }
     }
     if (moodAt >= ordered.size && onMoodClick != null) {
-        item(key = "find-your-mood") {
+        item(key = "find-your-mood", contentType = "shelf") {
             Box(Modifier.fillMaxWidth().revealOnAppear("home:find-your-mood", revealSeenState, revealEnabled)) {
                 FindYourMoodShelf(onMoodClick, onMoodsShowAll)
             }
         }
     }
     if (ordered.isEmpty() && speedDialItem != null) {
-        item(key = "speed-dial") { speedDialItem() }
+        item(key = "speed-dial", contentType = "shelf") { speedDialItem() }
     }
     if (onPodcastsClick != null) {
-        item(key = "home-listen-together-fallback") {
+        item(key = "home-listen-together-fallback", contentType = "shelf") {
             Box(Modifier.fillMaxWidth().revealOnAppear("home:listen-together", revealSeenState, revealEnabled)) {
                 ListenTogetherShelf(emptyList(), onListenTogetherClick)
             }
         }
-        item(key = "home-podcasts") {
+        item(key = "home-podcasts", contentType = "shelf") {
             Box(Modifier.fillMaxWidth().revealOnAppear("home:podcasts", revealSeenState, revealEnabled)) {
                 HomePodcastsShelf(podcastShows, onPodcastsClick)
             }
@@ -1444,7 +1479,7 @@ private fun HomePodcastsShelf(
             horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             if (shows.isEmpty()) {
-                item(key = "home-podcasts-discover") {
+                item(key = "home-podcasts-discover", contentType = "podcast-card") {
                     Column(
                         modifier = Modifier.width(SHELF_CARD_WIDTH).clickable { onOpen(null) },
                     ) {
@@ -1674,13 +1709,38 @@ internal fun LargePageHeading(
     title: String,
     modifier: Modifier = Modifier,
 ) {
+    val reduceMotion by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
+    var revealed by remember(title) { mutableStateOf(reduceMotion) }
+    LaunchedEffect(title, reduceMotion) { revealed = true }
+    // One progress animation drives blur, opacity, and a small lift. Keeping the
+    // effect in one graphics layer avoids stacking separate alpha/blur layers.
+    val revealProgress = animateFloatAsState(
+        targetValue = if (revealed || reduceMotion) 1f else 0f,
+        animationSpec = tween(
+            durationMillis = MotionTokens.duration(reduceMotion, MotionTokens.BLUR_TEXT_REVEAL_MS),
+            easing = MotionTokens.STANDARD_EASING,
+        ),
+        label = "page-heading-reveal",
+    )
     Text(
         text = title,
         style = MaterialTheme.typography.displayLarge,
         color = MaterialTheme.colorScheme.onBackground,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
-        modifier = modifier.padding(horizontal = PAGE_GUTTER, vertical = 8.dp),
+        modifier = modifier
+            .padding(horizontal = PAGE_GUTTER, vertical = 8.dp)
+            .graphicsLayer {
+                val progress = revealProgress.value.coerceIn(0f, 1f)
+                alpha = 0.18f + (0.82f * progress)
+                translationY = (1f - progress) * 3.dp.toPx()
+                renderEffect = if (renderEffectBlurSupported && progress < 0.999f) {
+                    val radius = 12.dp.toPx() * (1f - progress)
+                    BlurEffect(radius, radius, TileMode.Clamp)
+                } else {
+                    null
+                }
+            },
     )
 }
 
@@ -2283,7 +2343,7 @@ internal fun Shelf(
             contentPadding = PaddingValues(horizontal = PAGE_GUTTER),
             horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            leadingCard?.let { card -> item(key = "leading") { card() } }
+            leadingCard?.let { card -> item(key = "leading", contentType = "leading-card") { card() } }
             itemsIndexed(
                 shelf.items,
                 key = { index, _ -> itemKeys[index] },

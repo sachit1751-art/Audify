@@ -40,13 +40,15 @@ class Presence(
     private val platform: PresencePlatform,
     private val installId: String,
     private val endpoint: String = ENDPOINT,
+    private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
+    private val closeDebounceMs: Long = CLOSE_DEBOUNCE_MS,
 ) {
     private val open = MutableStateFlow(false)
     @Volatile private var announced = false
     @Volatile private var intervalSec = DEFAULT_INTERVAL_SEC
 
     init {
-        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+        scope.launch {
             // collectLatest: a change of state cancels whatever the last one was
             // still doing, so a close cancels the ping loop and a quick reopen
             // cancels a pending close.
@@ -58,7 +60,7 @@ class Presence(
                     }
                 } else if (announced) {
                     // A window flicker or an activity restart is not a close.
-                    delay(CLOSE_DEBOUNCE_MS)
+                    delay(closeDebounceMs)
                     send(open = false)
                 }
             }

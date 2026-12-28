@@ -56,3 +56,11 @@ extra["audifyVersionName"] = "1.9.8.1"
  * beta watch app shows "Update available" as soon as the phone has the release.
  */
 extra["audifyBetaSuffix"] = ""
+
+// Fast, deterministic host-side verification. Device tests and live-provider
+// checks are intentionally separate tasks and never run as part of this gate.
+tasks.register("fastTest") {
+    group = "verification"
+    description = "Runs deterministic JVM unit tests for the app and shared modules."
+    dependsOn(":shared:jvmTest", ":sharedUi:jvmTest", ":app:testProdDebugUnitTest")
+}

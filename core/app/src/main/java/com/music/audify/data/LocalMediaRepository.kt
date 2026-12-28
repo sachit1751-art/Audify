@@ -21,11 +21,16 @@ import com.music.audify.data.settings.AppSettings
 import com.music.audify.download.DownloadStore
 import com.music.audify.download.Downloads
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.coroutines.resume
 import kotlin.coroutines.cancellation.CancellationException
@@ -36,6 +41,11 @@ object LocalMediaRepository {
 
     private const val TAG = "Audify"
     private const val MIN_LOCAL_MUSIC_DURATION_MS = 30_000L
+    private const val MEDIA_STORE_BATCH_SIZE = 300
+    private const val METADATA_CONCURRENCY = 4
+    private const val METADATA_JOB_BATCH_SIZE = 32
+    private const val EXTERNAL_STORAGE_DOCUMENTS_AUTHORITY = "com.android.externalstorage.documents"
+    private val metadataExtractionSemaphore = Semaphore(METADATA_CONCURRENCY)
 
     // `mp4` only ever reaches this list as an audio row — MediaStore files a
     // video .mp4 under Video, not Audio — so it is the audio-only MP4s Dolby
@@ -127,7 +137,7 @@ object LocalMediaRepository {
             return LocalMusicScanResult.Failed(LocalMusicScanIssue.QUERY_FAILED)
         }
         val filterNonMusic = AppSettings.filterNonMusicAudio.value
-        val songs = mutableListOf<Song>()
+        val candidates = mutableListOf<ScannedCandidate>()
         var issue: LocalMusicScanIssue? = null
         fun markIssue(value: LocalMusicScanIssue) { if (issue == null) issue = value }
 
@@ -142,7 +152,9 @@ object LocalMediaRepository {
                 DocumentsContract.Document.COLUMN_DISPLAY_NAME,
                 DocumentsContract.Document.COLUMN_MIME_TYPE,
                 DocumentsContract.Document.COLUMN_LAST_MODIFIED,
+                DocumentsContract.Document.COLUMN_SIZE,
             )
+            LocalMediaDiscoveryMetrics.recordProviderQuery()
             val cursor = try {
                 context.contentResolver.query(children, projection, null, null, null)
             } catch (cancelled: CancellationException) {
@@ -164,14 +176,23 @@ object LocalMediaRepository {
                             val childId = it.getString(0) ?: continue
                             val name = it.getString(1).orEmpty()
                             val mime = it.getString(2).orEmpty()
-                            val modified = it.getLong(3).takeIf { value -> value > 0 }?.div(1_000)
+                            val modifiedMillis = it.getLong(3).takeIf { value -> value > 0 }
+                            val modified = modifiedMillis?.div(1_000)
+                            val size = if (it.isNull(4)) null else it.getLong(4).takeIf { value -> value >= 0 }
                             if (mime == DocumentsContract.Document.MIME_TYPE_DIR) {
                                 val segment = "/${name.lowercase(Locale.ROOT)}/"
                                 if (filterNonMusic && nonMusicPathSegments.contains(segment)) continue
                                 walk(childId, depth + 1)
                             } else if (isAudioFileName(name) || mime.startsWith("audio/")) {
                                 val uri = DocumentsContract.buildDocumentUriUsingTree(tree, childId).toString()
-                                songs.add(buildScannedSong(context, uri, name, ScannedTags(null, null, modified, modified)))
+                                candidates.add(
+                                    ScannedCandidate(
+                                        uri = uri,
+                                        fileName = name,
+                                        tags = ScannedTags(null, null, modified, modified, size, modifiedMillis),
+                                        path = documentIdToPath(childId, tree.authority),
+                                    ),
+                                )
                             }
                         } catch (cancelled: CancellationException) {
                             throw cancelled
@@ -197,6 +218,7 @@ object LocalMediaRepository {
             Log.w(TAG, "Chosen music folder root failed: ${failure.javaClass.simpleName}")
             markIssue(LocalMusicScanIssue.QUERY_FAILED)
         }
+        val songs = resolveScannedCandidates(context, candidates)
         return scanResult(deduplicateSongs(songs).sortedBy { it.title.lowercase(Locale.ROOT) }, issue)
     }
 
@@ -213,29 +235,41 @@ object LocalMediaRepository {
      * downloaded before that field existed.
      */
     suspend fun getDownloadedSongs(context: Context): List<Song> = withContext(Dispatchers.IO) {
+        val scanStartedNanos = System.nanoTime()
+        LocalMediaDiscoveryMetrics.beginScan()
+        try {
         val appDownloads = Downloads.getDownloadedSongs(context)
-        // Download records can retain a file:// URI while Android exposes the
-        // same physical file as content://media/.... Resolve indexed file URIs
-        // to their MediaStore row before comparing them with the device library;
-        // otherwise the Downloads and Local Music scans can publish two rows for
-        // one file when the provider does not expose DATA on the library query.
+        val mediaStoreDownloadsByPath = queryMediaStoreRowsByPaths(
+            context,
+            appDownloads.mapNotNull { song ->
+                val uri = song.localUri?.toUri() ?: return@mapNotNull null
+                when {
+                    uri.scheme == "file" -> uri.path
+                    Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && DocumentsContract.isDocumentUri(context, uri) ->
+                        runCatching { documentIdToPath(DocumentsContract.getDocumentId(uri), uri.authority) }.getOrNull()
+                    else -> null
+                }
+            },
+        )
+        // Download records can retain file:// or SAF document URIs while Android
+        // exposes the same physical file as content://media/.... Resolve known
+        // shared-storage paths in batches before comparing with the device
+        // library, so the Downloads and Local Music scans do not publish aliases.
         val canonicalDownloads = appDownloads.map { song ->
             val uri = song.localUri?.toUri()
             if (uri == null) song else {
-                val canonicalUri = if (
-                    Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
-                    DocumentsContract.isDocumentUri(context, uri)
-                ) {
-                    runCatching { MediaStore.getMediaUri(context, uri) }.getOrNull() ?: uri
-                } else uri
-                val mediaStoreSong = if (canonicalUri.scheme == "file") {
-                    runCatching { mediaStoreRow(context, canonicalUri) }.getOrNull()
-                } else null
+                val physicalPath = when {
+                    uri.scheme == "file" -> uri.path
+                    Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && DocumentsContract.isDocumentUri(context, uri) ->
+                        runCatching { documentIdToPath(DocumentsContract.getDocumentId(uri), uri.authority) }.getOrNull()
+                    else -> null
+                }
+                val mediaStoreSong = physicalPath?.normalizedPath()?.let(mediaStoreDownloadsByPath::get)
                 song.copy(
-                    localUri = mediaStoreSong?.localUri ?: canonicalUri.toString(),
+                    localUri = mediaStoreSong?.localUri ?: uri.toString(),
                     localPath = song.localPath
                         ?: mediaStoreSong?.localPath
-                        ?: uri.takeIf { it.scheme == "file" }?.path,
+                        ?: physicalPath,
                 )
             }
         }
@@ -244,22 +278,16 @@ object LocalMediaRepository {
 
         /** uri to what the media scanner read off that file. */
         val scanned = mutableMapOf<String, ScannedTags>()
+        val extraCandidates = mutableListOf<ScannedCandidate>()
 
-        runCatching {
+        try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 // Files copied in by hand are not in MediaStore until scanned.
                 indexManualDownloads(context)
-                val projection = arrayOf(
-                    MediaStore.Audio.Media._ID,
-                    MediaStore.Audio.Media.DISPLAY_NAME,
-                    MediaStore.Audio.Media.RELATIVE_PATH,
-                    MediaStore.Audio.Media.ALBUM,
-                    MediaStore.Audio.Media.ALBUM_ID,
-                    MediaStore.Audio.Media.DATE_ADDED,
-                    MediaStore.Audio.Media.DATE_MODIFIED,
-                )
+                val projection = AUDIO_PROJECTION
                 val (selection, selectionArgs) = DownloadStore.mediaStoreFolderSelection()
 
+                LocalMediaDiscoveryMetrics.recordProviderQuery()
                 context.contentResolver.query(
                     MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
                     projection,
@@ -267,32 +295,40 @@ object LocalMediaRepository {
                     selectionArgs,
                     null,
                 )?.use { cursor ->
-                    val idCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media._ID)
-                    val nameCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DISPLAY_NAME)
-                    val albumCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ALBUM)
-                    val albumIdCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ALBUM_ID)
-                    val dateAddedCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DATE_ADDED)
-                    val dateModifiedCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DATE_MODIFIED)
-                    val albumArtBaseUri = "content://media/external/audio/albumart".toUri()
+                    val columns = AudioColumns(cursor)
+                    val videoIdByUri = Downloads.saved.value.entries.associate { (id, saved) -> saved to id }
 
                     while (cursor.moveToNext()) {
-                        val id = cursor.getLong(idCol)
-                        val name = cursor.getString(nameCol) ?: continue
-                        val contentUri = ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, id).toString()
-                        val albumId = cursor.getLong(albumIdCol)
+                        val name = cursor.getString(columns.displayName).orEmpty()
+                        val song = columns.song(cursor, videoIdByUri)
+                        val contentUri = song.localUri ?: continue
                         val tags = ScannedTags(
-                            albumName = cursor.getString(albumCol).cleanTag(),
-                            artworkUrl = if (albumId > 0) {
-                                ContentUris.withAppendedId(albumArtBaseUri, albumId).toString()
-                            } else {
-                                null
-                            },
-                            dateAddedSeconds = cursor.getLong(dateAddedCol),
-                            dateModifiedSeconds = cursor.getLong(dateModifiedCol),
+                            albumName = song.albumName,
+                            artworkUrl = song.thumbnailUrl,
+                            dateAddedSeconds = song.localDateAddedSeconds,
+                            dateModifiedSeconds = song.localDateModifiedSeconds,
+                            sizeBytes = if (cursor.isNull(columns.size)) null else cursor.getLong(columns.size),
                         )
                         scanned[contentUri] = tags
                         if (contentUri !in knownUris && isAudioFileName(name)) {
-                            extraSongs.add(buildSongFromUri(context, contentUri, name, tags))
+                            val needsContainerMetadata =
+                                cursor.getString(columns.title).cleanTag() == null ||
+                                    cursor.getString(columns.artist).cleanTag() == null ||
+                                    cursor.getString(columns.album).cleanTag() == null ||
+                                    cursor.getLong(columns.duration) <= 0L
+                            if (needsContainerMetadata) {
+                                extraCandidates.add(
+                                    ScannedCandidate(
+                                        uri = contentUri,
+                                        fileName = name,
+                                        tags = tags,
+                                        path = song.localPath,
+                                        forceMetadataExtraction = true,
+                                    ),
+                                )
+                            } else {
+                                extraSongs.add(song)
+                            }
                         }
                     }
                 }
@@ -305,6 +341,7 @@ object LocalMediaRepository {
                 )
                 if (folder.exists() && folder.isDirectory) {
                     folder.listFiles()?.forEach { file ->
+                        currentCoroutineContext().ensureActive()
                         if (file.isFile && isAudioFileName(file.name)) {
                             val uriStr = Uri.fromFile(file).toString()
                             if (uriStr !in knownUris) {
@@ -322,13 +359,23 @@ object LocalMediaRepository {
                     }
                 }
             }
-        }.onFailure { Log.w(TAG, "Failed scanning Music/${DownloadStore.FOLDER} directory: ${it.message}") }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: Exception) {
+            Log.w(TAG, "Failed scanning Music/${DownloadStore.FOLDER} directory: ${failure.message}")
+        }
+        extraSongs.addAll(resolveScannedCandidates(context, extraCandidates, resolveMediaStoreRows = false))
 
         // The folder the person chose for downloads is not a MediaStore path, so
         // whatever they put in it by hand is read through the document tree.
-        val treeSongs = runCatching { scanDownloadFolder(context, knownUris) }
-            .onFailure { Log.w(TAG, "Failed scanning chosen download folder: ${it.message}") }
-            .getOrDefault(emptyList())
+        val treeSongs = try {
+            scanDownloadFolder(context, knownUris)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: Exception) {
+            Log.w(TAG, "Failed scanning chosen download folder: ${failure.message}")
+            emptyList()
+        }
 
         val filled = canonicalDownloads.map { song ->
             val uri = song.localUri ?: return@map song
@@ -341,6 +388,10 @@ object LocalMediaRepository {
         }
 
         deduplicateSongs(filled + extraSongs + treeSongs)
+        } finally {
+            flushMetadataCache(context)
+            LocalMediaDiscoveryMetrics.finishScan(scanStartedNanos)
+        }
     }
 
     /**
@@ -352,6 +403,16 @@ object LocalMediaRepository {
         val artworkUrl: String?,
         val dateAddedSeconds: Long?,
         val dateModifiedSeconds: Long?,
+        val sizeBytes: Long? = null,
+        val modifiedMillis: Long? = dateModifiedSeconds?.times(1_000),
+    )
+
+    private data class ScannedCandidate(
+        val uri: String,
+        val fileName: String,
+        val tags: ScannedTags,
+        val path: String?,
+        val forceMetadataExtraction: Boolean = false,
     )
 
     /**
@@ -372,6 +433,7 @@ object LocalMediaRepository {
         if (files.isEmpty()) return
         val indexed = HashSet<String>()
         val (selection, selectionArgs) = DownloadStore.mediaStoreFolderSelection()
+        LocalMediaDiscoveryMetrics.recordProviderQuery()
         context.contentResolver.query(
             MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
             arrayOf(MediaStore.Audio.Media.DISPLAY_NAME),
@@ -404,10 +466,11 @@ object LocalMediaRepository {
      * Matching by filename is deliberately avoided: two different folders can
      * legitimately contain different tracks with the same filename.
      */
-    private fun scanDownloadFolder(
+    private suspend fun scanDownloadFolder(
         context: Context,
         knownUris: Set<String>,
     ): List<Song> {
+        val scanContext = currentCoroutineContext()
         // The selected folder remains part of the user's local library even
         // when new downloads are switched back to app-private storage.
         val raw = AppSettings.downloadFolderUri.value
@@ -422,7 +485,7 @@ object LocalMediaRepository {
             .filter { it.startsWith("content://") && it.contains("/document/") }
             .mapNotNull { runCatching { DocumentsContract.getDocumentId(it.toUri()) }.getOrNull() }
             .toSet()
-        val songs = mutableListOf<Song>()
+        val candidates = mutableListOf<ScannedCandidate>()
 
         fun walk(documentId: String, depth: Int) {
             if (depth > 12) return
@@ -432,26 +495,124 @@ object LocalMediaRepository {
                 DocumentsContract.Document.COLUMN_DISPLAY_NAME,
                 DocumentsContract.Document.COLUMN_MIME_TYPE,
                 DocumentsContract.Document.COLUMN_LAST_MODIFIED,
+                DocumentsContract.Document.COLUMN_SIZE,
             )
+            LocalMediaDiscoveryMetrics.recordProviderQuery()
             context.contentResolver.query(children, projection, null, null, null)?.use { cursor ->
                 while (cursor.moveToNext()) {
+                    scanContext.ensureActive()
                     val childId = cursor.getString(0) ?: continue
                     val name = cursor.getString(1).orEmpty()
                     val mime = cursor.getString(2).orEmpty()
-                    val modified = cursor.getLong(3).takeIf { it > 0 }?.div(1_000)
+                    val modifiedMillis = cursor.getLong(3).takeIf { it > 0 }
+                    val modified = modifiedMillis?.div(1_000)
+                    val size = if (cursor.isNull(4)) null else cursor.getLong(4).takeIf { it >= 0 }
                     if (mime == DocumentsContract.Document.MIME_TYPE_DIR) {
                         walk(childId, depth + 1)
                     } else if (isAudioFileName(name) || mime.startsWith("audio/")) {
                         if (childId in knownDocIds) continue
                         val uri = DocumentsContract.buildDocumentUriUsingTree(tree, childId).toString()
-                        songs.add(buildScannedSong(context, uri, name, ScannedTags(null, null, modified, modified)))
+                        candidates.add(
+                            ScannedCandidate(
+                                uri = uri,
+                                fileName = name,
+                                tags = ScannedTags(null, null, modified, modified, size, modifiedMillis),
+                                path = documentIdToPath(childId, tree.authority),
+                            ),
+                        )
                     }
                 }
             }
         }
 
         walk(DocumentsContract.getTreeDocumentId(tree), 0)
-        return songs
+        return resolveScannedCandidates(context, candidates)
+    }
+
+    /** Resolve SAF files against MediaStore in bounded batches, then extract only misses. */
+    private suspend fun resolveScannedCandidates(
+        context: Context,
+        candidates: List<ScannedCandidate>,
+        resolveMediaStoreRows: Boolean = true,
+    ): List<Song> {
+        if (candidates.isEmpty()) return emptyList()
+        // SAF-only access must stay scoped to the persisted tree grant. In that
+        // mode querying MediaStore would either fail or broaden the permission
+        // boundary, so retain the provider URI and read its own tags instead.
+        val canonicalRows = if (resolveMediaStoreRows && hasStoragePermission(context)) {
+            queryMediaStoreRowsByPaths(context, candidates.mapNotNull { it.path })
+        } else {
+            emptyMap()
+        }
+        return coroutineScope {
+            candidates.chunked(METADATA_JOB_BATCH_SIZE).flatMap { batch ->
+                batch.map { candidate ->
+                    async(Dispatchers.IO) {
+                        metadataExtractionSemaphore.withPermit {
+                            currentCoroutineContext().ensureActive()
+                            val canonical = if (candidate.forceMetadataExtraction) null
+                            else candidate.path?.normalizedPath()?.let(canonicalRows::get)
+                            buildScannedSong(context, candidate.uri, candidate.fileName, candidate.tags, canonical).copy(
+                                localPath = canonical?.localPath ?: candidate.path,
+                            ).also {
+                                currentCoroutineContext().ensureActive()
+                            }
+                        }
+                    }
+                }.awaitAll()
+            }
+        }
+    }
+
+    /**
+     * One MediaStore query per 300 known paths. Unknown SAF/provider URIs are
+     * deliberately left for the per-file metadata fallback, not per-file SQL.
+     */
+    private suspend fun queryMediaStoreRowsByPaths(context: Context, paths: List<String>): Map<String, Song> {
+        if (!hasStoragePermission(context) || paths.isEmpty()) return emptyMap()
+        // Keep the provider's original path spelling in SQL arguments (paths
+        // on removable media can be case-sensitive); normalize only the map key.
+        val uniquePaths = paths.filter(String::isNotBlank).distinctBy { it.normalizedPath() }
+        val videoIdByUri = Downloads.saved.value.entries.associate { (id, saved) -> saved to id }
+        val rows = HashMap<String, Song>(uniquePaths.size)
+        localMediaPathBatches(uniquePaths, MEDIA_STORE_BATCH_SIZE).forEach { batch ->
+            currentCoroutineContext().ensureActive()
+            runCatching {
+                LocalMediaDiscoveryMetrics.recordProviderQuery()
+                context.contentResolver.query(
+                    MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
+                    AUDIO_PROJECTION,
+                    "${MediaStore.Audio.Media.DATA} IN (${List(batch.size) { "?" }.joinToString(",")})",
+                    batch.toTypedArray(),
+                    null,
+                )?.use { cursor ->
+                    val columns = AudioColumns(cursor)
+                    while (cursor.moveToNext()) {
+                        val song = columns.song(cursor, videoIdByUri)
+                        song.localPath?.normalizedPath()?.let { rows[it] = song }
+                    }
+                }
+            }.onFailure { failure ->
+                if (failure is CancellationException) throw failure
+                Log.w(TAG, "Batched MediaStore resolution failed: ${failure.javaClass.simpleName}")
+            }
+        }
+        return rows
+    }
+
+    /** Convert standard DocumentsProvider IDs to the corresponding shared-storage path. */
+    private fun documentIdToPath(documentId: String, authority: String?): String? {
+        if (authority != EXTERNAL_STORAGE_DOCUMENTS_AUTHORITY) return null
+        if (documentId.startsWith("raw:")) {
+            return documentId.removePrefix("raw:").takeIf(String::isNotBlank)
+        }
+        val separator = documentId.indexOf(':')
+        if (separator <= 0) return null
+        val volume = documentId.substring(0, separator)
+        val relative = documentId.substring(separator + 1).trimStart('/')
+        if (relative.isBlank()) return null
+        val root = if (volume.equals("primary", ignoreCase = true)) "/storage/emulated/0" else "/storage/$volume"
+        return "$root/$relative"
     }
 
     /** What MediaStore writes into a column it has nothing for. */
@@ -472,6 +633,9 @@ object LocalMediaRepository {
      * API distinguishes an empty library from a provider failure or a partial scan.
      */
     suspend fun getLocalMusicScan(context: Context): LocalMusicScanResult = withContext(Dispatchers.IO) {
+        val scanStartedNanos = System.nanoTime()
+        LocalMediaDiscoveryMetrics.beginScan()
+        try {
         val base = if (!hasStoragePermission(context)) {
             if (hasFolderAccess(context)) scanChosenFolder(context)
             else LocalMusicScanResult.Failed(LocalMusicScanIssue.ACCESS_UNAVAILABLE)
@@ -500,6 +664,10 @@ object LocalMediaRepository {
             is LocalMusicScanResult.Complete -> LocalMusicScanResult.Complete(deduplicateSongs(expanded))
             is LocalMusicScanResult.Partial -> LocalMusicScanResult.Partial(deduplicateSongs(expanded), base.issue)
             is LocalMusicScanResult.Failed -> if (expanded.isEmpty()) base else LocalMusicScanResult.Partial(deduplicateSongs(expanded), base.issue)
+        }
+        } finally {
+            flushMetadataCache(context)
+            LocalMediaDiscoveryMetrics.finishScan(scanStartedNanos)
         }
     }
 
@@ -551,6 +719,7 @@ object LocalMediaRepository {
             add("%Music/${DownloadStore.FOLDER}/%")
         }.toTypedArray()
         val cursor = try {
+            LocalMediaDiscoveryMetrics.recordProviderQuery()
             context.contentResolver.query(
                 MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
                 AUDIO_PROJECTION,
@@ -655,6 +824,7 @@ object LocalMediaRepository {
         MediaStore.Audio.Media.DATE_ADDED,
         MediaStore.Audio.Media.DATE_MODIFIED,
         MediaStore.Audio.Media.TRACK,
+        MediaStore.Audio.Media.SIZE,
     )
 
     /**
@@ -676,6 +846,7 @@ object LocalMediaRepository {
         val dateAdded = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DATE_ADDED)
         val dateModified = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DATE_MODIFIED)
         val track = cursor.getColumnIndex(MediaStore.Audio.Media.TRACK)
+        val size = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.SIZE)
 
         fun song(cursor: Cursor, videoIdByUri: Map<String, String>): Song {
             val rowId = cursor.getLong(id)
@@ -784,11 +955,14 @@ object LocalMediaRepository {
     suspend fun songFromUri(context: Context, uri: Uri): Song = withContext(Dispatchers.IO) {
         mediaStoreRow(context, uri)?.let { return@withContext it }
         val name = runCatching {
+            LocalMediaDiscoveryMetrics.recordProviderQuery()
             context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
                 if (cursor.moveToFirst()) cursor.getString(0) else null
             }
         }.getOrNull() ?: uri.lastPathSegment?.substringAfterLast('/') ?: "Audio"
-        buildSongFromUri(context, uri.toString(), name)
+        buildSongFromUri(context, uri.toString(), name).also {
+            flushMetadataCache(context)
+        }
     }
 
     /** The MediaStore row behind [uri], when there is one this app may read. */
@@ -806,6 +980,7 @@ object LocalMediaRepository {
                 Triple(MediaStore.getMediaUri(context, uri) ?: return@runCatching null, null, null)
             else -> return@runCatching null
         }
+        LocalMediaDiscoveryMetrics.recordProviderQuery()
         resolver.query(target, AUDIO_PROJECTION, selection, args, null)?.use { cursor ->
             if (!cursor.moveToFirst()) return@use null
             val videoIdByUri = Downloads.saved.value.entries.associate { (id, saved) -> saved to id }
@@ -814,18 +989,17 @@ object LocalMediaRepository {
     }.getOrNull()
 
     /**
-     * Prefer MediaStore's canonical row whenever a SAF/file URI refers to an
-     * indexed device file. This collapses provider-specific URI aliases onto
-     * the same localUri + localPath used by the main device scan. Files not
-     * indexed by MediaStore remain readable through their original URI.
+     * Use a row already resolved by the bounded batch query. Never issue an
+     * individual MediaStore query here: unresolved SAF/provider URIs are read
+     * through their granted URI and keep their own identity.
      */
     private fun buildScannedSong(
         context: Context,
         uri: String,
         fileName: String,
         scanned: ScannedTags,
+        canonical: Song? = null,
     ): Song {
-        val canonical = runCatching { mediaStoreRow(context, uri.toUri()) }.getOrNull()
         if (canonical != null) return canonical.copy(
             albumName = canonical.albumName ?: scanned.albumName,
             thumbnailUrl = canonical.thumbnailUrl ?: scanned.artworkUrl,
@@ -920,31 +1094,54 @@ object LocalMediaRepository {
         fileName: String,
         scanned: ScannedTags? = null,
     ): Song {
-        var title = fileName.substringBeforeLast(".")
-        var artist = "Unknown Artist"
-        var albumName: String? = null
-        var durationText: String? = null
-        var trackNumber: Int? = null
-
-        runCatching {
-            val retriever = MediaMetadataRetriever()
+        val file = runCatching { uriStr.toUri() }.getOrNull()
+            ?.takeIf { it.scheme == "file" }
+            ?.path
+            ?.let(::File)
+        val modifiedMillis = scanned?.modifiedMillis
+            ?: file?.lastModified()?.takeIf { it > 0 }
+        val sizeBytes = scanned?.sizeBytes ?: file?.length()
+        val cache = runCatching { LocalMediaMetadataCache.get(context) }.getOrNull()
+        val cached = cache?.get(uriStr, modifiedMillis, sizeBytes)
+        val metadata = if (cached != null) {
+            LocalMediaDiscoveryMetrics.recordCacheHit()
+            cached
+        } else {
+            LocalMediaDiscoveryMetrics.recordMetadataExtraction()
+            LocalMediaDiscoveryMetrics.extractionStarted()
             try {
-                retriever.setDataSource(context, uriStr.toUri())
-                val metaTitle = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_TITLE)
-                val metaArtist = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ARTIST)
-                val metaAlbum = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ALBUM)
-                val metaDur = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull()
-                val metaTrack = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_CD_TRACK_NUMBER)
-
-                if (!metaTitle.isNullOrBlank()) title = metaTitle
-                if (!metaArtist.isNullOrBlank()) artist = metaArtist
-                albumName = metaAlbum.cleanTag()
-                if (metaDur != null && metaDur > 0) durationText = formatDuration(metaDur)
-                trackNumber = trackNumberFromTag(metaTrack)
+                val extraction = runCatching {
+                    val retriever = MediaMetadataRetriever()
+                    try {
+                        retriever.setDataSource(context, uriStr.toUri())
+                        LocalMediaMetadata(
+                            title = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_TITLE)?.takeIf(String::isNotBlank),
+                            artist = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ARTIST)?.takeIf(String::isNotBlank),
+                            album = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ALBUM).cleanTag(),
+                            durationMs = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)
+                                ?.toLongOrNull()?.takeIf { it > 0 },
+                            trackNumber = trackNumberFromTag(
+                                retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_CD_TRACK_NUMBER),
+                            ),
+                        )
+                    } finally {
+                        retriever.release()
+                    }
+                }
+                val extracted = extraction.getOrDefault(LocalMediaMetadata(null, null, null, null, null))
+                if (extraction.isSuccess) {
+                    cache?.put(uriStr, modifiedMillis, sizeBytes, extracted)
+                }
+                extracted
             } finally {
-                retriever.release()
+                LocalMediaDiscoveryMetrics.extractionFinished()
             }
         }
+        val title = metadata.title?.takeIf(String::isNotBlank) ?: fileName.substringBeforeLast(".")
+        val artist = metadata.artist?.takeIf(String::isNotBlank) ?: "Unknown Artist"
+        val albumName = metadata.album
+        val durationText = metadata.durationMs?.let(::formatDuration)
+        val trackNumber = metadata.trackNumber
 
         return Song(
             videoId = uriStr,
@@ -958,6 +1155,12 @@ object LocalMediaRepository {
             localDateModifiedSeconds = scanned?.dateModifiedSeconds,
             trackNumber = trackNumber,
         )
+    }
+
+    /** Cache persistence is best-effort; a preference failure must not fail discovery. */
+    private fun flushMetadataCache(context: Context) {
+        runCatching { LocalMediaMetadataCache.get(context).flush() }
+            .onFailure { failure -> Log.w(TAG, "Local metadata cache could not be persisted: ${failure.javaClass.simpleName}") }
     }
 
     /**
