@@ -43,6 +43,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.NorthWest
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.HorizontalDivider
@@ -66,6 +67,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -186,6 +188,7 @@ fun SearchScreen(
     onExploreRetry: () -> Unit = {},
     /** Whether the search field has focus; the categories give way to recent searches once it does. */
     fieldFocused: Boolean = true,
+    onFieldFocusChange: (Boolean) -> Unit = {},
     /** Applied to the scrolling list; the app uses it to record the list as a blur source. */
     listModifier: Modifier = Modifier,
     /** Applied to the fixed header; the app uses it to draw the blurred list behind the header. */
@@ -258,6 +261,7 @@ fun SearchScreen(
                     onQueryChange = onQueryChange,
                     onSubmit = onSubmit,
                     focusRequester = focusRequester,
+                    onFocusChange = onFieldFocusChange,
                     placeholder = if (searchingLibrary) {
                         stringResource(Res.string.search_library_hint)
                     } else if (searchingAddons) {
@@ -353,7 +357,7 @@ fun SearchScreen(
                     }
                 }
                 results == null -> if (history.isEmpty()) {
-                    item { MessageState(stringResource(Res.string.search_empty), containerColor = Color.Transparent) }
+                    item { SearchWelcomeState() }
                 } else {
                     recentSearches(
                         history = history,
@@ -539,6 +543,112 @@ private fun PlaylistSearchCard(item: BrowseItem, onClick: () -> Unit, onLongPres
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@Composable
+private fun SearchWelcomeState() {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = PAGE_GUTTER, end = PAGE_GUTTER, top = 44.dp, bottom = 32.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(172.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            // Offset sleeve gives the record some depth without turning the
+            // empty state into another giant search glyph.
+            Box(
+                Modifier
+                    .size(104.dp)
+                    .rotate(-12f)
+                    .background(MaterialTheme.colorScheme.tertiaryContainer, RoundedCornerShape(18.dp))
+                    .align(Alignment.Center),
+            ) {
+                Box(
+                    Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(12.dp)
+                        .size(12.dp)
+                        .background(MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.35f), CircleShape),
+                )
+            }
+            Box(
+                Modifier
+                    .size(112.dp)
+                    .align(Alignment.Center)
+                    .background(MaterialTheme.colorScheme.surfaceContainerHighest, CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                Box(
+                    Modifier
+                        .size(78.dp)
+                        .background(MaterialTheme.colorScheme.outline.copy(alpha = 0.18f), CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Box(
+                        Modifier
+                            .size(34.dp)
+                            .background(MaterialTheme.colorScheme.primary, CircleShape),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.MusicNote,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onPrimary,
+                            modifier = Modifier.size(19.dp),
+                        )
+                    }
+                }
+            }
+            Box(
+                Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(top = 17.dp, end = 17.dp)
+                    .size(38.dp)
+                    .background(MaterialTheme.colorScheme.secondaryContainer, CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.MusicNote,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                    modifier = Modifier.size(19.dp),
+                )
+            }
+            Row(
+                Modifier
+                    .align(Alignment.BottomStart)
+                    .padding(start = 16.dp, bottom = 22.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                listOf(12.dp, 22.dp, 16.dp, 28.dp, 14.dp).forEach { barHeight ->
+                    Box(
+                        Modifier
+                            .width(4.dp)
+                            .height(barHeight)
+                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.72f), RoundedCornerShape(4.dp)),
+                    )
+                }
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+        Text(
+            text = "A soundtrack for every moment",
+            style = MaterialTheme.typography.titleLarge,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        Spacer(Modifier.height(8.dp))
+        Text(
+            text = "Your next favourite is closer than you think.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
         )
     }
 }

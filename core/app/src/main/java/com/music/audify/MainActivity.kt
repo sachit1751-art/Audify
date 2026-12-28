@@ -159,14 +159,12 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
 import com.music.audify.neko.engine.ANekoTouchRelay
 import com.music.audify.neko.engine.ANekoSkinRuntime
 import androidx.compose.ui.platform.LocalResources
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.platform.ViewConfiguration
@@ -355,8 +353,6 @@ import com.music.audify.ui.components.BottomTab
 import com.music.audify.ui.components.FLOATING_BAR_MAX_WIDTH
 import com.music.audify.ui.components.FloatingBottomBar
 import com.music.audify.ui.components.GlassNavBar
-import com.music.audify.ui.components.ChristmasSnowfallLayer
-import com.music.audify.ui.components.ChristmasSnowRidge
 import com.music.audify.ui.components.floatingtabbar.rememberFloatingTabBarScrollConnection
 import com.music.audify.ui.components.FrostedTopBar
 import com.music.audify.ui.components.LastfmLoginAlert
@@ -390,6 +386,8 @@ import com.music.audify.ui.screens.LocalMixCoverBackground
 import com.music.audify.ui.components.OrganicFluidBackground
 import com.music.audify.ui.screens.MostPlayedArt
 import com.music.audify.ui.components.SearchField
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import com.music.audify.sharedui.resources.Res as SharedRes
 import com.music.audify.sharedui.resources.search_hint
 import com.music.audify.sharedui.resources.search_addons_hint
@@ -3189,7 +3187,8 @@ private fun AudifyApp(
                     AppDestination.PrimaryTab(togetherTabIndex)
                 visibleEntry != null -> AppDestination.Route(visibleEntry)
                 detail != null -> AppDestination.Release(detail.browseId)
-                selectedTab in TAB_HOME..TAB_LIBRARY || (selectedTab == TAB_SEARCH && showSearchTab) -> AppDestination.PrimaryTab(selectedTab)
+                selectedTab in TAB_HOME..TAB_LIBRARY -> AppDestination.PrimaryTab(selectedTab)
+                selectedTab == TAB_SEARCH && showSearchTab -> AppDestination.Tab(TAB_SEARCH)
                 else -> AppDestination.Tab(selectedTab)
             }
             val pageTransitionState = remember {
@@ -3210,6 +3209,11 @@ private fun AudifyApp(
             }
             val tabPageDragCommands = remember { Channel<TabPageDragCommand>(Channel.UNLIMITED) }
 
+            fun destinationForBarIndex(index: Int): AppDestination = when {
+                showSearchTab && index == searchBarIndex(true) -> AppDestination.Tab(TAB_SEARCH)
+                else -> AppDestination.PrimaryTab(index)
+            }
+
             suspend fun seekPageForTabPosition(
                 position: Float,
                 startDestination: AppDestination,
@@ -3228,7 +3232,7 @@ private fun AudifyApp(
                     val exactDest = if (step.fromIndex == tabPageDragStartIndex) {
                         startDestination
                     } else {
-                        AppDestination.PrimaryTab(step.fromIndex)
+                        destinationForBarIndex(step.fromIndex)
                     }
                     pageTransitionState.snapTo(exactDest)
                     return
@@ -3239,14 +3243,14 @@ private fun AudifyApp(
                     val anchorDest = if (step.fromIndex == tabPageDragStartIndex) {
                         startDestination
                     } else {
-                        AppDestination.PrimaryTab(step.fromIndex)
+                        destinationForBarIndex(step.fromIndex)
                     }
                     pageTransitionState.snapTo(anchorDest)
                 }
 
                 pageTransitionState.seekTo(
                     fraction = step.fraction,
-                    targetState = AppDestination.PrimaryTab(step.toIndex),
+                    targetState = destinationForBarIndex(step.toIndex),
                 )
             }
 
@@ -3268,7 +3272,7 @@ private fun AudifyApp(
                                 command.velocityTabsPerSecond.takeIf { it.isFinite() } ?: 0f,
                             )
                             pageTransitionState.animateTo(
-                                AppDestination.PrimaryTab(command.targetIndex),
+                                destinationForBarIndex(command.targetIndex),
                                 animationSpec = spring(
                                     dampingRatio = 0.86f,
                                     stiffness = (520f + swipeSpeed * 80f).coerceIn(520f, 900f),
@@ -3294,15 +3298,6 @@ private fun AudifyApp(
                 AppRoute.Settings in navigator -> settingsTabIndex
                 showListenTogetherTab && AppRoute.ListenTogether in navigator -> togetherTabIndex
                 else -> null
-            }
-
-            // Shared seasonal chrome for the five primary destinations.
-            // Keep it attached to this app shell so it survives tab transitions.
-            val christmasDecorationsVisible = detail == null && selectedMoodGenre == null && when (route) {
-                null -> selectedTab in TAB_HOME..TAB_LIBRARY
-                AppRoute.ListenTogether, AppRoute.Settings -> true
-                is AppRoute.SettingsSection, is AppRoute.SettingsChoice -> true
-                else -> false
             }
 
             LaunchedEffect(currentPageDestination, tabPageDragActive) {
@@ -3402,8 +3397,14 @@ private fun AudifyApp(
                                     else -> false
                                 }
                                 val settingsPageSwap = initial.isSettingsDestination() && target.isSettingsDestination()
-                                val searchTabSwap = tabSwap &&
-                                    (initialTabIndex == TAB_SEARCH || targetTabIndex == TAB_SEARCH)
+                                fun AppDestination.isSearchDestination(): Boolean = when (this) {
+                                    is AppDestination.PrimaryTab -> index == TAB_SEARCH
+                                    is AppDestination.Tab -> index == TAB_SEARCH
+                                    else -> false
+                                }
+                                val searchTabSwap = initial.isSearchDestination() || target.isSearchDestination()
+                                    val searchToRecognize = initial.isSearchDestination() &&
+                                        (target as? AppDestination.Route)?.entry?.route == AppRoute.Recognize
                                 fun AppDestination.isShowAll() =
                                     (this as? AppDestination.Route)?.entry?.route is AppRoute.LibraryShowAll
                                 val libraryShowAllSwap = (initial.isShowAll() && target == libraryTab) ||
@@ -3422,10 +3423,23 @@ private fun AudifyApp(
                                     }
                                     val direction = if (forward) 1 else -1
                                     if (searchTabSwap) {
-                                        // Search builds a heavier result/input tree than the other tabs.
-                                        // Avoid translating two full-width pages at once on entry/exit.
-                                        fadeIn(tween(110, easing = MotionTokens.STANDARD_EASING)) togetherWith
-                                            fadeOut(tween(90, easing = MotionTokens.STANDARD_EASING))
+                                        if (searchToRecognize) {
+                                            (fadeIn(tween(320, easing = MotionTokens.STANDARD_EASING)) +
+                                                scaleIn(
+                                                    animationSpec = tween(380, easing = MotionTokens.STANDARD_EASING),
+                                                    initialScale = 0.94f,
+                                                )) togetherWith
+                                                (fadeOut(tween(180, easing = MotionTokens.STANDARD_EASING)) +
+                                                    scaleOut(
+                                                        animationSpec = tween(260, easing = MotionTokens.STANDARD_EASING),
+                                                        targetScale = 1.025f,
+                                                    ))
+                                        } else {
+                                            // Search builds a heavier result/input tree than the other tabs.
+                                            // Avoid translating two full-width pages at once on entry/exit.
+                                            fadeIn(tween(110, easing = MotionTokens.STANDARD_EASING)) togetherWith
+                                                fadeOut(tween(90, easing = MotionTokens.STANDARD_EASING))
+                                        }
                                     } else {
                                         (fadeIn(tween(
                                             MotionTokens.NAVIGATION_FADE_MS,
@@ -4376,6 +4390,7 @@ private fun AudifyApp(
                                         onCategoryClick = viewModel::openMoodGenre,
                                         onExploreRetry = viewModel::loadExplore,
                                         fieldFocused = searchFieldFocused,
+                                        onFieldFocusChange = { searchFieldFocused = it },
                                         searchingLibrary = searchSource == SearchSource.LIBRARY,
                                         libraryResults = libraryResults,
                                         searchingAddons = searchSource == SearchSource.ADDONS,
@@ -4468,27 +4483,11 @@ private fun AudifyApp(
                             }
                         }
                     }
-                    if (christmasDecorationsVisible) {
-                        ChristmasSnowRidge(
-                            modifier = Modifier
-                                .align(Alignment.TopCenter)
-                                .statusBarsPadding()
-                                .fillMaxWidth()
-                                .height(20.dp),
-                            alpha = 0.98f,
-                        )
-                    }
                     pageTransitionContent()
 
                     CoverFlightLayer()
                 }
 
-                if (christmasDecorationsVisible) {
-                    ChristmasSnowfallLayer(
-                        modifier = Modifier.fillMaxSize(),
-                        animate = appMotion && !reducePlayerMotion,
-                    )
-                }
 
                 val isDetailVisible = detail != null &&
                     (detail.type == BrowseType.ALBUM ||
@@ -4656,9 +4655,12 @@ private fun AudifyApp(
                             val keyboard = LocalSoftwareKeyboardController.current
                             LaunchedEffect(searchFocusRequested) {
                                 if (searchFocusRequested) {
-                                    searchFieldFocus.requestFocus()
-                                    keyboard?.show()
-                                    searchFocusRequested = false
+                                    delay(700L)
+                                    if (searchFocusRequested && selectedTab == TAB_SEARCH) {
+                                        searchFieldFocus.requestFocus()
+                                        keyboard?.show()
+                                        searchFocusRequested = false
+                                    }
                                 }
                             }
                             SearchField(
@@ -4934,7 +4936,7 @@ private fun AudifyApp(
                             onTabDragProgress = onTabDragProgress,
                             onTabDragEnd = onTabDragEnd,
                             onTabDragCancel = onTabDragCancel,
-                            showChristmasSnow = christmasDecorationsVisible,
+                            showChristmasSnow = false,
                             searchSeparate = false,
                             scrollConnection = navBarScroll,
                             song = player.song,
@@ -4999,7 +5001,7 @@ private fun AudifyApp(
                         onTabDragProgress = onTabDragProgress,
                         onTabDragEnd = onTabDragEnd,
                         onTabDragCancel = onTabDragCancel,
-                        showChristmasSnow = christmasDecorationsVisible,
+                        showChristmasSnow = false,
                         // Neko is a persistent navigation companion, not a
                         // paused-player decoration. Keep it visible while music plays.
                         // The full-screen ANeko runtime below owns the companion sprite.
@@ -6845,10 +6847,23 @@ private fun NewYearGreetingDialog(onDismiss: () -> Unit) {
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(
-                text = "✦  ✨  🎆  ✨  ✦",
-                style = MaterialTheme.typography.headlineMedium,
+                text = "✦",
+                style = MaterialTheme.typography.titleLarge,
                 color = MaterialTheme.colorScheme.primary,
             )
+            Box(
+                modifier = Modifier
+                    .padding(top = 2.dp, bottom = 4.dp)
+                    .size(58.dp)
+                    .clip(RoundedCornerShape(percent = 50))
+                    .background(MaterialTheme.colorScheme.primaryContainer),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = "🎆",
+                    style = MaterialTheme.typography.headlineSmall,
+                )
+            }
             Spacer(Modifier.height(8.dp))
             Text(
                 text = "Happy New Year!",
@@ -6913,7 +6928,7 @@ private fun StudyBreakNoticeDialog(onDismiss: () -> Unit) {
             )
             Spacer(Modifier.height(16.dp))
             Text(
-                text = "I've got exams coming up, so I'll be taking a short break from development to focus on them. During this time, updates, issue fixes and replies may take a little longer than usual.\n\nAudify isn't going anywhere. The app will remain available, and this is only a pause in development — not a goodbye. I'll be back working on improvements as soon as my exams are over.\n\nThank you for your patience, support and for being part of the Audify community. See you very soon!",
+                text = "I've got exams coming up, so I'll be taking a short break from development to focus on them. During this time, updates, issue fixes and replies may take a little longer than usual.\n\nThank you for your patience, support and for being part of the Audify community. See you very soon!",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,

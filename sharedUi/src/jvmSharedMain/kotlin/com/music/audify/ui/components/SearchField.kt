@@ -29,10 +29,12 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.platform.LocalFocusManager
@@ -42,10 +44,13 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.Alignment
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import kotlinx.coroutines.launch
 
 /**
  * True where a search field sits on a surface its host draws — the top bar's
@@ -81,6 +86,8 @@ fun SearchField(
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
     val hostedByTopBar = LocalSearchFieldOnSurface.current
+    val submitRotation = remember { Animatable(0f) }
+    val submitScope = rememberCoroutineScope()
     // The top bar's accessory is only 44dp tall. Keep its controls at the
     // compact 1.9.5 dimensions instead of letting 48dp standalone touch targets
     // overflow the accessory and distort its pill silhouette.
@@ -95,8 +102,15 @@ fun SearchField(
     // Both ways of saying "search this" do the same two things, so they're
     // written once here rather than twice.
     val submit = {
-        onSubmit()
-        focusManager.clearFocus()
+        if (query.isNotBlank()) {
+            submitScope.launch {
+                submitRotation.snapTo(0f)
+                submitRotation.animateTo(360f, animationSpec = tween(durationMillis = 420))
+                submitRotation.snapTo(0f)
+            }
+            onSubmit()
+            focusManager.clearFocus()
+        }
     }
     Row(
         modifier = modifier
@@ -136,7 +150,14 @@ fun SearchField(
                 Icons.Rounded.Search,
                 contentDescription = stringResource(Res.string.search),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(if (hostedByTopBar) 20.dp else 22.dp),
+                modifier = Modifier
+                    .size(if (hostedByTopBar) 20.dp else 22.dp)
+                    .graphicsLayer {
+                        rotationZ = submitRotation.value
+                        val pulse = 1f + (kotlin.math.sin(Math.toRadians(submitRotation.value.toDouble())) * 0.12f).toFloat()
+                        scaleX = pulse
+                        scaleY = pulse
+                    },
             )
         }
         Spacer(Modifier.width(4.dp))

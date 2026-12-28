@@ -47,7 +47,11 @@ internal fun hasPlaylistSongIdentity(videoId: String?, localUri: String?, localP
     !videoId.isNullOrBlank() || !localUri.isNullOrBlank() || !localPath.isNullOrBlank()
 
 internal fun mergeImportedSongs(existing: LocalPlaylist, imported: List<Song>): LocalPlaylist {
-    return existing.copy(songs = distinctPlaylistSongs(existing.songs + imported))
+    // New additions lead the running order; preserve the order within both groups.
+    val newSongs = imported.filterNot { candidate ->
+        existing.songs.any { current -> samePlaylistSong(current, candidate) }
+    }
+    return existing.copy(songs = distinctPlaylistSongs(newSongs + existing.songs))
 }
 
 data class LocalPlaylist(
@@ -175,7 +179,7 @@ object LocalPlaylistStore {
     /** Adds [song] unless the playlist already holds it; true when it went in. */
     suspend fun addSong(id: String, song: Song): Boolean = addSongs(id, listOf(song)) > 0
 
-    /** Appends the tracks the playlist does not hold yet and returns how many went in. */
+    /** Adds new tracks at the top of the running order and returns how many went in. */
     suspend fun addSongs(id: String, songs: List<Song>): Int = mutate { current ->
         val cleanId = id.removePrefix("local:playlist:").removePrefix("VL")
         val existing = current.firstOrNull { it.id == cleanId || it.id == id || it.browseId == id }

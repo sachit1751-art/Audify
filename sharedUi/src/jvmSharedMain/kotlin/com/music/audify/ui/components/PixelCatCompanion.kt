@@ -320,6 +320,7 @@ class PixelCatController(
     private var nextBlinkMs = clockMs() + nextBlinkDelayMs()
     private var nextIdleMessageMs = clockMs() + nextIdleMessageDelayMs(firstMessage = true)
     private var petCount = 0
+    private var doublePetCount = 0
     private var sleepRequested = true
     private var speechUntilMs = 0L
     private var activePriority = 0
@@ -674,6 +675,9 @@ class PixelCatController(
         isReturningToProgress = false
         val wasSleeping = sleepRequested || pose == PixelCatPose.SLEEP
         sleepRequested = false
+        // A second tap supersedes a delayed wake-up emote from the first tap.
+        pendingPetPose = null
+        pendingPetAtMs = 0L
         lastActivityMs = now
         scheduleNextBlink(now)
         // Every sprite-backed playful emote is reachable by tapping the cat;
@@ -682,8 +686,10 @@ class PixelCatController(
         petCount += 1
         val duration = PET_EMOTE_DURATION_MS
         if (emote == PixelCatPose.MUSIC_DANCE) scheduleNextBlink(now + duration)
-        speechText = listOf("Hehe!", "That tickles!", "Hey!", "More pets?")[petCount % 4]
-        speechUntilMs = now + duration
+        speechText = PET_DIALOGUES[(petCount - 1) % PET_DIALOGUES.size]
+        // Keep the bubble around long enough to read, while refreshing it on
+        // every tap so repeated petting always gets a fresh response.
+        speechUntilMs = now + 2_400L
         activePriority = 100
         if (wasSleeping) {
             pendingPetPose = emote
@@ -706,7 +712,7 @@ class PixelCatController(
         sleepRequested = false
         lastActivityMs = now
         scheduleNextBlink(now + DANCE_DURATION_MS)
-        speechText = "Dance break!"
+        speechText = DANCE_DIALOGUES[doublePetCount++ % DANCE_DIALOGUES.size]
         speechUntilMs = now + DANCE_DURATION_MS
         activePriority = 100
         startTransient(PixelCatPose.MUSIC_DANCE, DANCE_DURATION_MS, basePose(), now)
@@ -856,6 +862,32 @@ class PixelCatController(
             PixelCatPose.BLEP,
             PixelCatPose.PAW_WAVE,
             PixelCatPose.SURPRISED,
+        )
+        val PET_DIALOGUES = listOf(
+            "Hehe! You found my favourite button. 🐾",
+            "Human detected. Initiating purr protocol.",
+            "One pet? I think you owe me three.",
+            "I was totally not napping. Nope.",
+            "Boop received. Happiness levels rising!",
+            "Is this what being famous feels like?",
+            "You tap, I sparkle. Fair deal?",
+            "Tiny paws, enormous playlist opinions.",
+            "I shall remember this kindness.",
+            "Again! My tail wasn't ready.",
+            "Your music taste gets a paw of approval.",
+            "Breaking news: local cat demands attention.",
+            "I could get used to this royal treatment.",
+            "Psst... queue one more good song.",
+            "That was a premium-grade head pat.",
+            "I am 99% fluff and 1% mischief.",
+            "A little tap for you, a big day for Neko.",
+            "Okay, now we're officially friends. 🐱",
+        )
+        val DANCE_DIALOGUES = listOf(
+            "Dance floor? I thought you'd never ask!",
+            "Tiny paws. Massive dance energy.",
+            "DJ, give me the bouncy track!",
+            "Look at these moves. Meow-sterclass!",
         )
     }
 

@@ -77,6 +77,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.snapshotFlow
@@ -1021,7 +1022,10 @@ fun DetailScreen(
             // into the list above — see [DetailPage.suggestedSongs].
             if (suggested.isNotEmpty()) {
                 item(key = "suggested-heading") {
-                    SectionHeading(stringResource(R.string.suggested), palette)
+                    SectionHeading(
+                        if (page.type == BrowseType.PLAYLIST) "More songs to add" else stringResource(R.string.suggested),
+                        palette,
+                    )
                 }
                 val isSuggestedCurrent = playingRowMatcher(suggested, currentSong)
                 itemsIndexed(
@@ -1118,27 +1122,29 @@ fun DetailScreen(
                             .align(Alignment.TopCenter)
                             .padding(top = topBarContentPadding(), start = PAGE_GUTTER, end = PAGE_GUTTER)
                             .fillMaxWidth()
-                            .height(48.dp)
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(MaterialTheme.colorScheme.surfaceVariant)
-                            .padding(horizontal = 12.dp),
+                            .shadow(12.dp, RoundedCornerShape(18.dp))
+                            .clip(RoundedCornerShape(18.dp))
+                            .background(MaterialTheme.colorScheme.surface)
+                            .padding(start = 16.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
-                        Text(
-                            text = "${selectedSongIds.size} selected",
-                            style = MaterialTheme.typography.titleSmall,
-                            modifier = Modifier.weight(1f),
-                        )
-                        Text(
-                            text = when {
-                                loadingAllSongs -> "Loading…"
-                                allSelected -> "Clear"
-                                else -> "Select all"
-                            },
-                            color = MaterialTheme.colorScheme.primary,
-                            style = MaterialTheme.typography.labelLarge,
-                            modifier = Modifier.clickable {
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                text = "${selectedSongIds.size} selected",
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
+                            Text(
+                                text = "Add tracks to another playlist",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                            )
+                        }
+                        TextButton(
+                            enabled = !loadingAllSongs,
+                            onClick = {
                                 if (allSelected) {
                                     selectedSongsById = emptyMap()
                                 } else if (!loadingAllSongs) {
@@ -1158,25 +1164,32 @@ fun DetailScreen(
                                     }
                                 }
                             },
-                        )
-                        Text(
-                            text = "Add",
-                            color = MaterialTheme.colorScheme.primary,
-                            style = MaterialTheme.typography.labelLarge,
-                            modifier = Modifier.clickable {
+                        ) {
+                            Text(when {
+                                loadingAllSongs -> "Loading…"
+                                allSelected -> "Clear"
+                                else -> "Select all"
+                            })
+                        }
+                        TextButton(
+                            enabled = selectedSongIds.isNotEmpty(),
+                            onClick = {
                                 val selected = selectedSongsById.values.toList()
                                 if (selected.isNotEmpty()) onBulkAddSongs.invoke(selected)
                                 selectedSongsById = emptyMap()
                             },
-                        )
-                        Icon(
-                            imageVector = Icons.Rounded.Close,
-                            contentDescription = "Clear selection",
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier
-                                .size(20.dp)
-                                .clickable { selectedSongsById = emptyMap() },
-                        )
+                        ) {
+                            Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text("Add")
+                        }
+                        IconButton(onClick = { selectedSongsById = emptyMap() }) {
+                            Icon(
+                                imageVector = Icons.Rounded.Close,
+                                contentDescription = "Clear selection",
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                     }
                 }
 

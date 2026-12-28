@@ -1238,20 +1238,25 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 val fresh = batch.filterNot { it.videoId in existingIds }
                 alreadyThere += batch.size - fresh.size
                 if (fresh.isEmpty()) return@forEach
+                var playlistAdded = 0
                 // Keep provider edit requests bounded. A single bad chunk does
                 // not discard the successful chunks or hide the partial result.
                 fresh.chunked(50).forEach { chunk ->
                     YtMusicRepository.addToPlaylist(playlist.playlistId, chunk.map { it.videoId }).fold(
                         onSuccess = { entryIds ->
                             added += chunk.size
+                            playlistAdded += chunk.size
                             libraryStale = true
-                            chunk.forEach { song ->
+                            chunk.asReversed().forEach { song ->
                                 appendToOpenPlaylist(playlist.browseId, song, entryIds[song.videoId])
                             }
                         },
                         onFailure = { failed += chunk.size },
                     )
                 }
+                // YouTube appends by default. Reorder the newly added entries
+                // to the front so Audify's add action has consistent semantics.
+                if (playlistAdded > 0) movePlaylistEntriesToTop(playlist, fresh)
             }
             onResult(added, alreadyThere, failed)
         }
@@ -1278,7 +1283,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             if (song.videoId in definition.includedSongIds) return AddOutcome.ALREADY_THERE
             com.music.audify.data.playlist.SmartPlaylistStore.save(
                 definition.copy(
-                    includedSongIds = (definition.includedSongIds + song.videoId)
+                    includedSongIds = (listOf(song.videoId) + definition.includedSongIds)
                         .distinct().take(com.music.audify.data.playlist.SmartPlaylistEngine.MAX_TRACKS),
                 ),
             )
@@ -1300,6 +1305,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         return YtMusicRepository.addToPlaylist(playlist.playlistId, listOf(song.videoId)).fold(
             onSuccess = { added ->
                 libraryStale = true
+                movePlaylistEntriesToTop(playlist, listOf(song))
                 // The playlist's page may be open behind the picker — it is
                 // reachable from a row's own menu on it — so the track goes
                 // into it for the same reason [addSuggestedSong] does.
@@ -1308,6 +1314,21 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             },
             onFailure = { AddOutcome.FAILED },
         )
+    }
+
+    private suspend fun movePlaylistEntriesToTop(playlist: UserPlaylist, songs: List<Song>) {
+        runCatching {
+            val entries = YtMusicRepository.playlistEntries(playlist.browseId).getOrThrow()
+            val addedIds = songs.mapTo(HashSet()) { it.videoId }
+            val reordered = entries.filter { it.videoId in addedIds } + entries.filterNot { it.videoId in addedIds }
+            if (reordered.size == entries.size && reordered != entries) {
+                YtMusicRepository.reorderPlaylist(
+                    playlist.playlistId,
+                    entries.mapNotNull { it.setVideoId },
+                    reordered.mapNotNull { it.setVideoId },
+                ).getOrThrow()
+            }
+        }
     }
 
     /**
@@ -1548,6 +1569,15 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             YtMusicRepository.addToPlaylist(playlistId, listOf(song.videoId)).fold(
                 onSuccess = { added ->
                     libraryStale = true
+                    movePlaylistEntriesToTop(
+                        UserPlaylist(
+                            playlistId = playlistId,
+                            title = _detailStack.value.firstOrNull { it.browseId == browseId }?.title.orEmpty(),
+                            subtitle = "",
+                            thumbnailUrl = null,
+                        ),
+                        listOf(song),
+                    )
                     _detailStack.value = _detailStack.value.map { page ->
                         if (page.browseId != browseId) {
                             page
@@ -1593,9 +1623,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             if (songs.any { it.videoId == song.videoId }) return@map page
             page.copy(
                 songs = UiState.Success(
-                    songs + added.copy(
+                    listOf(added.copy(
                         thumbnailUrl = added.thumbnailUrl ?: page.thumbnailUrl,
-                    ),
+                    )) + songs,
                 ),
             )
         }

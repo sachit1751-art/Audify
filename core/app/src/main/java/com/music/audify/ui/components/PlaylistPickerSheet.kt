@@ -191,32 +191,38 @@ fun PlaylistPickerSheet(
                     offline = offline,
                 )
             } else {
-                SheetTopBar(
-                    leadingIcon = SfIcons.Close,
-                    leadingDescription = stringResource(R.string.close),
-                    onLeading = { closeAfter {} },
-                    confirmDescription = if (selected.isEmpty()) {
-                        stringResource(R.string.add_to_playlist)
-                    } else {
-                        pluralStringResource(R.plurals.add_to_playlists_count, selected.size, selected.size)
-                    },
-                    confirmEnabled = selected.isNotEmpty(),
-                    onConfirm = { closeAfter { onAdd(playlists.filter { it.playlistId in selected }) } },
-                    title = {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 8.dp, end = 20.dp, top = 4.dp, bottom = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    IconButton(onClick = { closeAfter {} }) {
+                        Icon(
+                            SfIcons.Close,
+                            contentDescription = stringResource(R.string.close),
+                            tint = MaterialTheme.colorScheme.onBackground,
+                        )
+                    }
+                    Column(Modifier.weight(1f).padding(start = 8.dp)) {
                         Text(
                             text = stringResource(
                                 if (song != null || selectionCount > 0) R.string.add_to_playlist else R.string.your_playlists,
-                            ) + if (selectionCount > 0) " · $selectionCount tracks" else "",
+                            ),
                             style = MaterialTheme.typography.titleLarge,
                             color = MaterialTheme.colorScheme.onBackground,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier
-                                .weight(1f)
-                                .padding(start = 8.dp),
                         )
-                    },
-                )
+                        if (selectionCount > 0) {
+                            Text(
+                                text = "$selectionCount tracks selected",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
                 // Lagu yang sedang ditambahkan, sebagai kartu.
                 if (song != null) {
                     SheetTrackHeader(
@@ -227,12 +233,7 @@ fun PlaylistPickerSheet(
                             .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)),
                     )
                 } else if (selectionCount > 0) {
-                    Text(
-                        text = "Add $selectionCount selected tracks",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = 22.dp, vertical = 12.dp),
-                    )
+                    Spacer(Modifier.height(4.dp))
                 }
 
                 NewPlaylistRow(onClick = { creating = true })
@@ -286,24 +287,40 @@ fun PlaylistPickerSheet(
                                 )
                             }
                         }
-                        // Tombol di bawah: dekat jempol, muncul begitu ada yang dipilih.
-                        if (selected.isNotEmpty()) {
+                        HorizontalDivider(
+                            thickness = 0.5.dp,
+                            color = MaterialTheme.colorScheme.outlineVariant,
+                        )
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(MaterialTheme.colorScheme.surface)
+                                .navigationBarsPadding()
+                                .padding(horizontal = 20.dp, vertical = 14.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
                             Button(
-                                onClick = { closeAfter { onAdd(playlists.filter { it.playlistId in selected }) } },
-                                shape = RoundedCornerShape(26.dp),
+                                onClick = {
+                                    closeAfter { onAdd(playlists.filter { it.playlistId in selected }) }
+                                },
+                                enabled = selected.isNotEmpty() && !closing,
+                                shape = RoundedCornerShape(18.dp),
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = 22.dp, vertical = 12.dp)
-                                    .height(52.dp),
+                                    .height(56.dp),
                             ) {
-                                Text(
-                                    text = pluralStringResource(
-                                        R.plurals.add_to_playlists_count,
-                                        selected.size,
-                                        selected.size,
-                                    ),
-                                    style = MaterialTheme.typography.titleMedium,
-                                )
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Text(
+                                        text = if (selectionCount > 0) "Add $selectionCount tracks" else stringResource(R.string.add_to_playlist),
+                                        style = MaterialTheme.typography.titleMedium,
+                                    )
+                                    if (selected.isNotEmpty()) {
+                                        Text(
+                                            text = "to ${selected.size} ${if (selected.size == 1) "playlist" else "playlists"}",
+                                            style = MaterialTheme.typography.labelSmall,
+                                        )
+                                    }
+                                }
                             }
                         }
                         Spacer(Modifier.navigationBarsPadding())

@@ -10,12 +10,12 @@ class PlaylistImportCommitTest {
     private fun song(id: String) = Song(id, "Track $id", "Artist", null)
 
     @Test
-    fun `merge keeps existing order and appends only new video ids once`() {
+    fun `merge puts new tracks first and preserves order without duplicates`() {
         val existing = LocalPlaylist("local-1", "Mix", listOf(song("a"), song("b")))
 
         val merged = mergeImportedSongs(existing, listOf(song("b"), song("c"), song("c"), song("d")))
 
-        assertEquals(listOf("a", "b", "c", "d"), merged.songs.map { it.videoId })
+        assertEquals(listOf("c", "d", "a", "b"), merged.songs.map { it.videoId })
         assertEquals(listOf("a", "b"), existing.songs.map { it.videoId })
     }
 
@@ -25,7 +25,7 @@ class PlaylistImportCommitTest {
 
         val merged = mergeImportedSongs(existing, listOf(song("b"), song("c"), song("c")))
 
-        assertEquals(listOf("a", "b", "c"), merged.songs.map { it.videoId })
+        assertEquals(listOf("c", "a", "b"), merged.songs.map { it.videoId })
     }
 
     @Test

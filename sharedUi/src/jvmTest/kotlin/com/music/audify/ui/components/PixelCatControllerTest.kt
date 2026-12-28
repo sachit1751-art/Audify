@@ -233,6 +233,42 @@ class PixelCatControllerTest {
     }
 
     @Test
+    fun everyPetShowsANewDialogueAndKeepsItVisibleLongEnoughToRead() {
+        var now = 1L
+        val cat = PixelCatController(clockMs = { now }, emoteRoll = { 0 })
+
+        cat.onPet()
+        val firstMessage = cat.speechText
+        assertTrue(!firstMessage.isNullOrBlank())
+
+        now += 500L
+        cat.onPet()
+        val secondMessage = cat.speechText
+        assertTrue(!secondMessage.isNullOrBlank())
+        assertNotEquals(firstMessage, secondMessage)
+
+        now += 2_399L
+        cat.tick()
+        assertEquals(secondMessage, cat.speechText)
+        now += 1L
+        cat.tick()
+        assertEquals(null, cat.speechText)
+    }
+
+    @Test
+    fun repeatedDoubleTapsRotateDanceDialogue() {
+        var now = 1L
+        val cat = PixelCatController(clockMs = { now }, emoteRoll = { 0 })
+
+        cat.onDoublePet()
+        val firstMessage = cat.speechText
+        now += 500L
+        cat.onDoublePet()
+
+        assertNotEquals(firstMessage, cat.speechText)
+    }
+
+    @Test
     fun doubleTapStartsAFullDanceAndReturnsToTheCurrentBasePose() {
         var now = 1L
         val cat = PixelCatController(clockMs = { now }, emoteRoll = { 0 })
@@ -582,11 +618,12 @@ class PixelCatControllerTest {
         val cat = PixelCatController(clockMs = { now }, emoteRoll = { 0 })
 
         cat.onDoublePet()
-        assertEquals("Dance break!", cat.speechText)
+        val danceMessage = cat.speechText
+        assertTrue(!danceMessage.isNullOrBlank())
         cat.onPlaybackChanged(true)
 
         assertEquals(PixelCatPose.MUSIC_DANCE, cat.pose)
-        assertEquals("Dance break!", cat.speechText)
+        assertEquals(danceMessage, cat.speechText)
     }
 
     @Test
