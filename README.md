@@ -12,7 +12,8 @@ Your way.</h1>
 
 <p align="center">
   An open-source music player for Android, Android TV, Wear OS and desktop.<br>
-  Discover music, build your library, and make every listening session your own.
+  Discover music, build your library, and make every listening session your own.<br>
+    Made for listeners on phone, TV, watch, and desktop.
 </p>
 
 <p align="center">
