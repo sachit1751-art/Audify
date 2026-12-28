@@ -780,6 +780,11 @@ Project: AUDIFY
     <string name="scrobble_primary_artist_only_subtitle">Utiliser le premier artiste si plusieurs sont crédités</string>
 
     <string name="select_all">Tout sélectionner</string>
+    <string name="deselect_all">Tout désélectionner</string>
+    <string name="loading_all_songs">Chargement de tous les morceaux…</string>
+    <string name="show_search_tab">Utiliser Rechercher à la place d’Explorer</string>
+    <string name="show_search_tab_subtitle">Remplace Explorer dans la barre de navigation par un accès direct à la recherche</string>
+    <string name="bulk_playlist_add_summary">%1$d ajoutés · %2$d déjà présents · %3$d échecs</string>
 <string name="sort_date_added_oldest">Date d\'ajout (plus anciens)</string>
 
     <string name="sort_date_added_toggle">Date d\'ajout</string>

@@ -72,6 +72,11 @@ Project: AUDIFY
     <string name="scrobbling">การสโครบเบิล</string>
     <string name="now_playing">กำลังเล่น</string>
     <string name="select_all">เลือกทั้งหมด</string>
+    <string name="deselect_all">ยกเลิกการเลือกทั้งหมด</string>
+    <string name="loading_all_songs">กำลังโหลดเพลงทั้งหมด…</string>
+    <string name="show_search_tab">ใช้ค้นหาแทนสำรวจ</string>
+    <string name="show_search_tab_subtitle">แทนที่สำรวจในแถบนำทางด้วยการค้นหาที่แตะครั้งเดียว</string>
+    <string name="bulk_playlist_add_summary">%1$d เพิ่มแล้ว · %2$d มีอยู่แล้ว · %3$d ล้มเหลว</string>
     <string name="password">รหัสผ่าน</string>
     <string name="username">ชื่อผู้ใช้</string>
     <string name="login_failed">เข้าสู่ระบบไม่สำเร็จ</string>

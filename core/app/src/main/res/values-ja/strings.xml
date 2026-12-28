@@ -751,6 +751,11 @@ Project: AUDIFY
     <string name="scrobble_primary_artist_only_subtitle">曲に複数のアーティストがクレジットされている場合は最初のアーティストを使用します</string>
 
     <string name="select_all">すべて選択</string>
+    <string name="deselect_all">すべての選択を解除</string>
+    <string name="loading_all_songs">すべての曲を読み込み中…</string>
+    <string name="show_search_tab">「探索」の代わりに「検索」を使用</string>
+    <string name="show_search_tab_subtitle">ナビゲーションバーの「探索」を、1回のタップで検索できる項目に置き換えます</string>
+    <string name="bulk_playlist_add_summary">%1$d 件追加 · %2$d 件追加済み · %3$d 件失敗</string>
 
     <string name="sort_date_added_oldest">追加日（古い順）</string>
 

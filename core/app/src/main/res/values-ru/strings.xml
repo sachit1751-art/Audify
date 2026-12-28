@@ -784,6 +784,11 @@ Project: AUDIFY
     <string name="scrobble_primary_artist_only_subtitle">Использовать первого исполнителя при наличии нескольких</string>
 
     <string name="select_all">Выбрать все</string>
+    <string name="deselect_all">Снять выделение со всех</string>
+    <string name="loading_all_songs">Загрузка всех песен…</string>
+    <string name="show_search_tab">Использовать «Поиск» вместо «Обзор»</string>
+    <string name="show_search_tab_subtitle">Заменяет вкладку «Обзор» в панели навигации поиском в одно касание</string>
+    <string name="bulk_playlist_add_summary">%1$d добавлено · %2$d уже есть · %3$d не удалось добавить</string>
 <string name="sort_date_added_oldest">Дата добавления (сначала старые)</string>
 
     <string name="sort_date_added_toggle">Дата добавления</string>

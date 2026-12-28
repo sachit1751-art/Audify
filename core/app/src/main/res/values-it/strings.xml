@@ -97,6 +97,11 @@ Project: AUDIFY
     <string name="scrobbling">Scrobbling</string>
     <string name="now_playing">In riproduzione</string>
     <string name="select_all">Seleziona tutto</string>
+    <string name="deselect_all">Deseleziona tutto</string>
+    <string name="loading_all_songs">Caricamento di tutti i brani…</string>
+    <string name="show_search_tab">Usa Cerca al posto di Esplora</string>
+    <string name="show_search_tab_subtitle">Sostituisce Esplora nella barra di navigazione con la ricerca disponibile con un tocco</string>
+    <string name="bulk_playlist_add_summary">%1$d aggiunti · %2$d già presenti · %3$d non riusciti</string>
     <string name="password">Password</string>
     <string name="username">Nome utente</string>
     <string name="login_failed">Accesso non riuscito</string>

@@ -746,6 +746,11 @@ Project: AUDIFY
     <string name="scrobble_primary_artist_only_subtitle">当曲目包含多位艺人时，仅使用第一位</string>
 
     <string name="select_all">全选</string>
+    <string name="deselect_all">取消全选</string>
+    <string name="loading_all_songs">正在加载所有歌曲…</string>
+    <string name="show_search_tab">使用“搜索”替代“探索”</string>
+    <string name="show_search_tab_subtitle">将导航栏中的“探索”替换为一键搜索</string>
+    <string name="bulk_playlist_add_summary">%1$d 首已添加 · %2$d 首已存在 · %3$d 首失败</string>
 <string name="sort_date_added_oldest">添加日期（最旧优先）</string>
 
     <string name="sort_date_added_toggle">添加日期</string>

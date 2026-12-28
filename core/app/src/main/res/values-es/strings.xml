@@ -775,6 +775,11 @@ Project: AUDIFY
     <string name="convert_to_audio">Convertir a audio</string>
     <string name="convert_to_video">Convertir a video</string>
 <string name="select_all">Seleccionar todo</string>
+<string name="deselect_all">Deseleccionar todo</string>
+<string name="loading_all_songs">Cargando todas las canciones…</string>
+<string name="show_search_tab">Usar Buscar en lugar de Explorar</string>
+<string name="show_search_tab_subtitle">Reemplaza Explorar en la barra de navegación por una búsqueda con un toque</string>
+<string name="bulk_playlist_add_summary">%1$d añadidas · %2$d ya estaban · %3$d fallidas</string>
 
     <string name="subscribe">Suscribirse</string>
 

@@ -764,6 +764,11 @@ Project: AUDIFY
     <string name="scrobble_primary_artist_only_subtitle">कई कलाकार होने पर पहले कलाकार का उपयोग करें</string>
 
     <string name="select_all">सभी चुनें</string>
+    <string name="deselect_all">सभी का चयन हटाएँ</string>
+    <string name="loading_all_songs">सभी गाने लोड हो रहे हैं…</string>
+    <string name="show_search_tab">Explore की जगह Search का उपयोग करें</string>
+    <string name="show_search_tab_subtitle">नेविगेशन बार में Explore की जगह एक टैप में Search उपलब्ध कराता है</string>
+    <string name="bulk_playlist_add_summary">%1$d जोड़े गए · %2$d पहले से मौजूद · %3$d विफल</string>
 <string name="sort_date_added_oldest">जोड़े जाने की तारीख (पुराने पहले)</string>
 
     <string name="sort_date_added_toggle">जोड़े जाने की तारीख</string>

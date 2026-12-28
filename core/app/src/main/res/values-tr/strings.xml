@@ -76,6 +76,11 @@ Project: AUDIFY
     <string name="scrobbling">Scrobbling</string>
     <string name="now_playing">Şu an çalıyor</string>
     <string name="select_all">Tümünü seç</string>
+    <string name="deselect_all">Tümünün seçimini kaldır</string>
+    <string name="loading_all_songs">Tüm şarkılar yükleniyor…</string>
+    <string name="show_search_tab">Keşfet yerine Ara'yı kullan</string>
+    <string name="show_search_tab_subtitle">Alt gezinme çubuğundaki Keşfet sekmesini tek dokunuşla arama ile değiştirir</string>
+    <string name="bulk_playlist_add_summary">%1$d eklendi · %2$d zaten mevcut · %3$d başarısız</string>
     <string name="password">Parola</string>
     <string name="username">Kullanıcı adı</string>
     <string name="login_failed">Giriş başarısız oldu</string>
