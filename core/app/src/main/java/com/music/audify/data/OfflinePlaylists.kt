@@ -165,10 +165,17 @@ object OfflinePlaylists {
     }
 
     fun remove(browseId: String, song: Song) {
+        removeSongs(browseId, listOf(song))
+    }
+
+    /** Removes a batch of device-file tracks from one offline playlist. */
+    fun removeSongs(browseId: String, songs: List<Song>) {
+        if (songs.isEmpty()) return
         val id = browseId.removePrefix(PREFIX)
-        val key = song.localUri ?: return
+        val keys = songs.mapNotNullTo(HashSet()) { it.localUri }
+        if (keys.isEmpty()) return
         mutate { list ->
-            list.map { if (it.id == id) it.copy(songs = it.songs.filterNot { s -> s.localUri == key }) else it }
+            list.map { if (it.id == id) it.copy(songs = it.songs.filterNot { song -> song.localUri in keys }) else it }
         }
     }
 

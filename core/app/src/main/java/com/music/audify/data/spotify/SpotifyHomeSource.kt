@@ -8,6 +8,7 @@ import com.music.audify.data.canvas.SpotifyToken
 import com.music.audify.data.DebugLog as Log
 import com.music.audify.data.settings.AppSettings
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -216,21 +217,36 @@ internal object SpotifyHomeSource {
     internal suspend fun matchTrackCached(
         track: SpotifyTrack,
         onFailure: ((Throwable) -> Unit)? = null,
-    ): com.music.audify.data.model.Song? {
-        matches[track.id]?.let { return it }
+    ): com.music.audify.data.model.Song? = matchTrackCachedResult(track, onFailure).getOrNull()
+
+    /** Keeps a temporary search failure distinct from a genuine no-match result. */
+    internal suspend fun matchTrackCachedResult(
+        track: SpotifyTrack,
+        onFailure: ((Throwable) -> Unit)? = null,
+    ): kotlin.Result<com.music.audify.data.model.Song?> {
+        matches[track.id]?.let { return kotlin.Result.success(it) }
         return matchLocks.getOrPut(track.id) { Mutex() }.withLock {
-            matches[track.id]?.let { return@withLock it }
-            val match = runCatching { SpotifyImporter.matchTrack(track) }
+            matches[track.id]?.let { return@withLock kotlin.Result.success(it) }
+            val matchResult = try {
+                kotlin.Result.success(SpotifyImporter.matchTrack(track))
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                kotlin.Result.failure(failure)
+            }
+            matchResult
                 .onFailure {
                     Log.w("SpotifyHome", "YouTube Music matching failed for '${track.title}': ${it.message}", it)
                     onFailure?.invoke(it)
                 }
-                .getOrNull() ?: return@withLock null
+            val match = matchResult.getOrNull()
+            if (matchResult.isFailure) return@withLock kotlin.Result.failure(matchResult.exceptionOrNull()!!)
+            match ?: return@withLock kotlin.Result.success(null)
             // Spotify's album artwork is the catalogue's canonical cover and
             // is normally larger than the thumbnail returned by a search hit.
             val resolved = match.copy(thumbnailUrl = track.imageUrl ?: match.thumbnailUrl)
             matches[track.id] = resolved
-            resolved
+            kotlin.Result.success(resolved)
         }
     }
 

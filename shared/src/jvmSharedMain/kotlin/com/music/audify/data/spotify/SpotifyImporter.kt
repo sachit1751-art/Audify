@@ -1,6 +1,7 @@
 package com.music.audify.data.spotify
 
 import com.music.audify.data.Http
+import com.music.audify.data.DebugLog
 import com.music.audify.data.YtMusicRepository
 import com.music.audify.data.model.SearchFilter
 import com.music.audify.data.model.SearchResult
@@ -10,7 +11,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
@@ -28,6 +32,15 @@ data class SpotifyImportTrack(
     val artist: String,
 )
 
+/** A temporary YouTube Music search block; the caller can retry after [retryAfterMs]. */
+class SpotifySearchRateLimitedException(
+    val retryAfterMs: Long,
+    cause: Throwable? = null,
+) : IllegalStateException(
+    "YouTube Music temporarily rate-limited Spotify matching. Retry after ${retryAfterMs / 1000}s.",
+    cause,
+)
+
 object SpotifyImporter {
 
     private const val USER_AGENT =
@@ -37,6 +50,17 @@ object SpotifyImporter {
         ignoreUnknownKeys = true
         isLenient = true
     }
+
+    // Spotify playlists may contain hundreds of tracks. Searching them all in
+    // parallel makes Innertube look like automated traffic and Google answers
+    // with HTTP 403. One shared queue and a minimum gap keep every Spotify
+    // matching surface (Home, detail pages, imports and previews) within the
+    // same request budget.
+    private val spotifySearchMutex = Mutex()
+    private var lastSpotifySearchAtMs = 0L
+    private var spotifySearchBlockedUntilMs = 0L
+    private const val SPOTIFY_SEARCH_MIN_GAP_MS = 1_200L
+    private const val SPOTIFY_SEARCH_403_COOLDOWN_MS = 60_000L
 
     /** A Spotify playlist id is 22 base-62 characters. */
     private val PLAYLIST_ID = Regex("""[A-Za-z0-9]{22}""")
@@ -151,10 +175,7 @@ object SpotifyImporter {
      */
     suspend fun matchTrack(track: SpotifyTrack): Song? {
         val query = listOf(track.title, track.artist).filter { it.isNotBlank() }.joinToString(" ")
-        val candidates = YtMusicRepository.search(query, SearchFilter.SONGS).getOrNull()
-            ?.filterIsInstance<SearchResult.Track>()
-            ?.map { it.song }
-            .orEmpty()
+        val candidates = searchYouTubeMusicCandidates(query)
         return TrackMatcher.best(
             candidates,
             TrackMatcher.Target(
@@ -165,6 +186,77 @@ object SpotifyImporter {
             ),
         ) ?: candidates.firstOrNull()
     }
+
+    /**
+     * Returns playable song candidates for every Spotify matching path.
+     *
+     * YouTube Music can put the best result in a promoted `TopTrack` card on
+     * either search surface. The filtered Songs page can also omit a result
+     * that appears on the mixed All page, so use All as a fallback whenever
+     * Songs produced no song candidates. This is shared by detail matching,
+     * bulk imports and the import preview to keep their behavior identical.
+     */
+    suspend fun searchYouTubeMusicCandidates(query: String): List<Song> {
+        if (query.isBlank()) return emptyList()
+
+        val songs = matchCandidates(searchSpotifyPage(query, SearchFilter.SONGS))
+        if (songs.isNotEmpty()) return songs
+
+        val all = matchCandidates(searchSpotifyPage(query, SearchFilter.ALL))
+        if (all.isNotEmpty()) return all
+
+        DebugLog.w("SpotifyMatcher", "No YouTube Music song candidates for Spotify query '$query'")
+        return emptyList()
+    }
+
+    private suspend fun searchSpotifyPage(query: String, filter: SearchFilter): List<SearchResult> =
+        spotifySearchMutex.withLock {
+            val now = System.currentTimeMillis()
+            val cooldownRemaining = (spotifySearchBlockedUntilMs - now).coerceAtLeast(0L)
+            if (cooldownRemaining > 0L) {
+                throw SpotifySearchRateLimitedException(cooldownRemaining)
+            }
+
+            val spacingRemaining = (lastSpotifySearchAtMs + SPOTIFY_SEARCH_MIN_GAP_MS - now)
+                .coerceAtLeast(0L)
+            if (spacingRemaining > 0L) delay(spacingRemaining)
+
+            val result = YtMusicRepository.search(query, filter)
+            lastSpotifySearchAtMs = System.currentTimeMillis()
+            val failure = result.exceptionOrNull()
+            if (failure != null) {
+                val message = failure.message.orEmpty()
+                if (message.contains("403") || message.contains("429")) {
+                    spotifySearchBlockedUntilMs = System.currentTimeMillis() + SPOTIFY_SEARCH_403_COOLDOWN_MS
+                    DebugLog.w(
+                        "SpotifyMatcher",
+                        "YouTube Music rate-limited Spotify matching; pausing searches for " +
+                            "${SPOTIFY_SEARCH_403_COOLDOWN_MS / 1000}s.",
+                        failure,
+                    )
+                    throw SpotifySearchRateLimitedException(SPOTIFY_SEARCH_403_COOLDOWN_MS, failure)
+                }
+                throw failure
+            }
+            result.getOrThrow()
+        }
+
+    /**
+     * YouTube can return the first song as a promoted card (`TopTrack`) rather
+     * than an ordinary list row (`Track`). Spotify matching must consider both:
+     * dropping the card-only response made perfectly playable songs look absent.
+     */
+    internal fun matchCandidates(results: List<SearchResult>): List<Song> = results.mapNotNull { result ->
+        when (result) {
+            is SearchResult.TopTrack -> result.song
+            is SearchResult.Track -> result.song
+            is SearchResult.Browse -> null
+        }
+    }
+
+    /** Uses the mixed All page only when the filtered Songs page has no tracks. */
+    internal fun matchCandidates(results: List<SearchResult>, fallback: List<SearchResult>): List<Song> =
+        matchCandidates(results).ifEmpty { matchCandidates(fallback) }
 
     /** Tracks the embed page lists before it cuts off. */
     private const val EMBED_TRACK_LIMIT = 100
@@ -254,8 +346,7 @@ object SpotifyImporter {
                         "${track.title} ${track.artist}".trim()
                     }
 
-                    val searchResult = YtMusicRepository.search(query, SearchFilter.SONGS).getOrNull()
-                    val candidates = searchResult?.filterIsInstance<SearchResult.Track>()?.map { it.song }.orEmpty()
+                    val candidates = searchYouTubeMusicCandidates(query)
 
                     val target = TrackMatcher.Target(
                         title = track.title,

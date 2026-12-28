@@ -191,13 +191,19 @@ object LocalPlaylistStore {
     }
 
     suspend fun removeSong(id: String, song: Song) {
+        removeSongs(id, listOf(song))
+    }
+
+    /** Removes the selected entries in one serialized playlist mutation. */
+    suspend fun removeSongs(id: String, songs: List<Song>) {
+        if (songs.isEmpty()) return
         mutate { current ->
             val cleanId = id.removePrefix("local:playlist:").removePrefix("VL")
             val existing = current.firstOrNull { it.id == cleanId || it.id == id || it.browseId == id }
                 ?: return@mutate current to Unit
             val updated = current.map {
                 if (it.id == existing.id) it.copy(songs = it.songs.filterNot { candidate ->
-                    samePlaylistSong(candidate, song)
+                    songs.any { selected -> samePlaylistSong(candidate, selected) }
                 }) else it
             }
             updated to Unit

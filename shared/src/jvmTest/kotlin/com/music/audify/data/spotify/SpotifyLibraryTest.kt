@@ -2,6 +2,10 @@
 // Project: AUDIFY
 package com.music.audify.data.spotify
 
+import com.music.audify.data.model.BrowseItem
+import com.music.audify.data.model.BrowseType
+import com.music.audify.data.model.SearchResult
+import com.music.audify.data.model.Song
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import kotlin.test.Test
@@ -120,5 +124,36 @@ class SpotifyLibraryTest {
         assertNull(SpotifyImporter.extractPlaylistId("ftp://open.spotify.com/playlist/$id"))
         assertNull(SpotifyImporter.extractPlaylistId("https://open.spotify.com/playlist/short"))
         assertNull(SpotifyImporter.extractPlaylistId(""))
+    }
+
+    @Test
+    fun spotifyMatchingIncludesPromotedTopTrackAndOrdinaryTrackRows() {
+        val promoted = Song("promoted", "Counting Stars", "OneRepublic", null)
+        val ordinary = Song("ordinary", "Blinding Lights", "The Weeknd", null)
+        val browse = BrowseItem(
+            browseId = "MPREb_album",
+            title = "Album",
+            subtitle = "Artist",
+            thumbnailUrl = null,
+            type = BrowseType.ALBUM,
+        )
+
+        assertEquals(
+            listOf(promoted, ordinary),
+            SpotifyImporter.matchCandidates(
+                listOf(
+                    SearchResult.TopTrack(promoted),
+                    SearchResult.Browse(browse),
+                    SearchResult.Track(ordinary),
+                ),
+            ),
+        )
+        assertEquals(
+            listOf(promoted),
+            SpotifyImporter.matchCandidates(
+                emptyList(),
+                listOf(SearchResult.TopTrack(promoted), SearchResult.Browse(browse)),
+            ),
+        )
     }
 }

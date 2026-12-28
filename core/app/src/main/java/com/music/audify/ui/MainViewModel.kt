@@ -1193,15 +1193,20 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    /** Adds a selected batch to each destination with one provider request per playlist. */
+    /**
+     * Adds a selected batch to each destination. Device playlists retain local
+     * tracks, while YouTube Music receives only valid video IDs in bounded,
+     * sequential batches. Existing entries are not duplicated.
+     */
     fun addSongsToPlaylists(
         playlists: List<UserPlaylist>,
         songs: List<Song>,
         onResult: (added: Int, alreadyThere: Int, failed: Int) -> Unit = { _, _, _ -> },
     ) {
-        val batch = songs.distinctBy { it.videoId }.filter { it.videoId.isNotBlank() }
-        if (playlists.isEmpty() || batch.isEmpty()) return
-        val (local, remote) = playlists.distinctBy { it.playlistId }.partition {
+        val incoming = songs.distinctBy { it.localUri ?: it.videoId }
+        val destinations = playlists.distinctBy { it.playlistId }
+        if (destinations.isEmpty() || incoming.isEmpty()) return
+        val (local, remote) = destinations.partition {
             it.playlistId.startsWith("sp_local_") || it.playlistId.startsWith("smart_")
         }
         if (remote.isNotEmpty() && !requireSignIn()) return
@@ -1209,54 +1214,102 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             var added = 0
             var alreadyThere = 0
             var failed = 0
+
             local.forEach { playlist ->
-                if (playlist.playlistId.startsWith("smart_")) {
-                    batch.forEach { song ->
-                        when (addToLocalPlaylist(playlist, song)) {
-                            AddOutcome.ADDED -> added++
-                            AddOutcome.ALREADY_THERE -> alreadyThere++
-                            AddOutcome.FAILED -> failed++
+                try {
+                    if (playlist.playlistId.startsWith("smart_")) {
+                        val smartSongs = incoming.filter { song ->
+                            song.videoId.isNotBlank() &&
+                                !song.videoId.startsWith(SPOTIFY_PENDING_PREFIX) &&
+                                !song.videoId.startsWith(SPOTIFY_MISSING_PREFIX) &&
+                                !song.videoId.startsWith("content://") &&
+                                !song.videoId.startsWith("file://")
                         }
+                        val id = playlist.playlistId.removePrefix("smart_")
+                        val definition = com.music.audify.data.playlist.SmartPlaylistStore.definitions.value
+                            .firstOrNull { it.id == id }
+                        if (definition == null) {
+                            failed += incoming.size
+                        } else {
+                            val ids = smartSongs.map { it.videoId }.distinct()
+                            val known = definition.includedSongIds.toSet()
+                            val alreadySelected = smartSongs.size - ids.size
+                            val existingCount = ids.count(known::contains)
+                            val candidates = ids.filterNot(known::contains)
+                            val fresh = candidates.take(
+                                (com.music.audify.data.playlist.SmartPlaylistEngine.MAX_TRACKS - known.size).coerceAtLeast(0),
+                            )
+                            com.music.audify.data.playlist.SmartPlaylistStore.save(
+                                definition.copy(includedSongIds = (fresh + definition.includedSongIds).distinct()),
+                            )
+                            added += fresh.size
+                            alreadyThere += alreadySelected + existingCount
+                            failed += (incoming.size - smartSongs.size) + (candidates.size - fresh.size)
+                        }
+                    } else if (com.music.audify.data.spotify.LocalPlaylistStore.getPlaylist(playlist.playlistId) == null) {
+                        failed += incoming.size
+                    } else {
+                        val localAdded = com.music.audify.data.spotify.LocalPlaylistStore.addSongs(playlist.playlistId, incoming)
+                        added += localAdded
+                        alreadyThere += (incoming.size - localAdded).coerceAtLeast(0)
                     }
-                } else if (com.music.audify.data.spotify.LocalPlaylistStore.getPlaylist(playlist.playlistId) == null) {
-                    failed += batch.size
-                } else {
-                    val localAdded = com.music.audify.data.spotify.LocalPlaylistStore.addSongs(playlist.playlistId, batch)
-                    added += localAdded
-                    alreadyThere += batch.size - localAdded
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    failed += incoming.size
                 }
             }
             remote.forEach { playlist ->
-                // An open detail page may only contain its first continuation
-                // page. Read the complete destination before filtering so a
-                // track already present near the end is not duplicated.
-                val known = YtMusicRepository.allSongs(playlist.browseId).getOrElse {
-                    failed += batch.size
-                    return@forEach
+                try {
+                    val playableCandidates = incoming.filter { song ->
+                        song.videoId.isNotBlank() &&
+                            !song.videoId.startsWith(SPOTIFY_PENDING_PREFIX) &&
+                            !song.videoId.startsWith(SPOTIFY_MISSING_PREFIX) &&
+                            !song.videoId.startsWith("content://") &&
+                            !song.videoId.startsWith("file://")
+                    }
+                    failed += incoming.size - playableCandidates.size
+                    val batch = playableCandidates.distinctBy { it.videoId }
+                    // Two selected rows can reference the same video. Submit it
+                    // once per destination rather than duplicating the entry.
+                    alreadyThere += playableCandidates.size - batch.size
+                    if (batch.isEmpty()) return@forEach
+
+                    // The open page may contain only its first continuation.
+                    // Read the complete destination before filtering.
+                    val known = YtMusicRepository.allSongs(playlist.browseId).getOrElse {
+                        failed += batch.size
+                        return@forEach
+                    }
+                    val existingIds = known.mapTo(HashSet()) { it.videoId }
+                    val fresh = batch.filterNot { it.videoId in existingIds }
+                    alreadyThere += batch.size - fresh.size
+                    if (fresh.isEmpty()) return@forEach
+
+                    var playlistAdded = 0
+                    // Keep provider edit requests bounded. A failed chunk does
+                    // not discard successes from the other chunks.
+                    fresh.chunked(50).forEach { chunk ->
+                        YtMusicRepository.addToPlaylist(playlist.playlistId, chunk.map { it.videoId }).fold(
+                            onSuccess = { entryIds ->
+                                added += chunk.size
+                                playlistAdded += chunk.size
+                                libraryStale = true
+                                chunk.asReversed().forEach { song ->
+                                    appendToOpenPlaylist(playlist.browseId, song, entryIds[song.videoId])
+                                }
+                            },
+                            onFailure = { failed += chunk.size },
+                        )
+                    }
+                    // YouTube appends by default; the app's add action places
+                    // new entries at the top across its local and remote lists.
+                    if (playlistAdded > 0) movePlaylistEntriesToTop(playlist, fresh)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    failed += incoming.size
                 }
-                val existingIds = known.mapTo(HashSet()) { it.videoId }
-                val fresh = batch.filterNot { it.videoId in existingIds }
-                alreadyThere += batch.size - fresh.size
-                if (fresh.isEmpty()) return@forEach
-                var playlistAdded = 0
-                // Keep provider edit requests bounded. A single bad chunk does
-                // not discard the successful chunks or hide the partial result.
-                fresh.chunked(50).forEach { chunk ->
-                    YtMusicRepository.addToPlaylist(playlist.playlistId, chunk.map { it.videoId }).fold(
-                        onSuccess = { entryIds ->
-                            added += chunk.size
-                            playlistAdded += chunk.size
-                            libraryStale = true
-                            chunk.asReversed().forEach { song ->
-                                appendToOpenPlaylist(playlist.browseId, song, entryIds[song.videoId])
-                            }
-                        },
-                        onFailure = { failed += chunk.size },
-                    )
-                }
-                // YouTube appends by default. Reorder the newly added entries
-                // to the front so Audify's add action has consistent semantics.
-                if (playlistAdded > 0) movePlaylistEntriesToTop(playlist, fresh)
             }
             onResult(added, alreadyThere, failed)
         }
@@ -1343,22 +1396,53 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         cover: android.net.Uri? = null,
         onCreated: ((UserPlaylist) -> Unit)? = null,
         onFailed: ((Throwable) -> Unit)? = null,
+    ) = createPlaylist(
+        title = title,
+        privacy = privacy,
+        songs = listOfNotNull(song),
+        cover = cover,
+        onCreated = onCreated,
+        onFailed = onFailed,
+    )
+
+    /** Creates a playlist with every selected track in its initial contents. */
+    fun createPlaylist(
+        title: String,
+        privacy: PlaylistPrivacy,
+        songs: List<Song>,
+        cover: android.net.Uri? = null,
+        onCreated: ((UserPlaylist) -> Unit)? = null,
+        onFailed: ((Throwable) -> Unit)? = null,
     ) {
         val name = title.trim().ifBlank { text(R.string.new_playlist) }
+        val seedSongs = songs.distinctBy { it.localUri ?: it.videoId }
+        val videoIds = seedSongs.map { it.videoId }
+            .filter { id ->
+                id.isNotBlank() &&
+                    !id.startsWith(SPOTIFY_PENDING_PREFIX) &&
+                    !id.startsWith(SPOTIFY_MISSING_PREFIX) &&
+                    !id.startsWith("content://") &&
+                    !id.startsWith("file://")
+            }
+            .distinct()
         viewModelScope.launch {
             when (val result = createPlaylistWithLocalFallback(
-                signedIn = authStore.isSignedIn,
+                // A YouTube playlist can only be seeded with YouTube video IDs.
+                // Keep mixed/local-only selections intact in a device playlist
+                // rather than sending content URIs or Spotify placeholders to
+                // YouTube as if they were video IDs.
+                signedIn = authStore.isSignedIn && (seedSongs.isEmpty() || videoIds.size == seedSongs.size),
                 createRemote = {
                     YtMusicRepository.createPlaylist(
                         title = name,
                         privacy = privacy,
-                        videoIds = listOfNotNull(song?.videoId),
+                        videoIds = videoIds,
                     )
                 },
                 saveLocal = {
                     val local = com.music.audify.data.spotify.LocalPlaylistStore.savePlaylist(
                         name,
-                        listOfNotNull(song),
+                        seedSongs,
                     )
                     val savedCover = cover?.let { selected ->
                         runCatching {
@@ -1395,8 +1479,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                         // surfaces that draw it leave a blank one out, so an
                         // unseeded playlist gets a card of just its name rather
                         // than a guess at what the feed will call it.
-                        subtitle = if (song != null) "1 song" else "",
-                        thumbnailUrl = coverUrl ?: song?.thumbnailUrl,
+                        subtitle = if (seedSongs.isEmpty()) "" else getApplication<Application>().resources
+                            .getQuantityString(R.plurals.song_count_plural, seedSongs.size, seedSongs.size),
+                        thumbnailUrl = coverUrl ?: seedSongs.firstNotNullOfOrNull { it.thumbnailUrl },
                     )
                     // Drawn from what was just sent rather than waited for: the
                     // library feed does not have this playlist yet, and the
@@ -1517,16 +1602,25 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
      * row out from under the reader rather than waiting for a re-fetch.
      */
     fun removeFromPlaylist(browseId: String, song: Song) {
-        val setVideoId = song.setVideoId ?: return
+        removeFromPlaylist(browseId, listOf(song))
+    }
+
+    /** Removes a batch of exact playlist entries, preserving duplicate-track identity. */
+    fun removeFromPlaylist(browseId: String, songs: List<Song>) {
+        val entries = songs.mapNotNull { song ->
+            song.setVideoId?.let { it to song.videoId }
+        }.distinct()
+        if (entries.isEmpty()) return
         if (!requireSignIn()) return
         val playlistId = browseId.removePrefix("VL")
         viewModelScope.launch {
             YtMusicRepository.removeFromPlaylist(
                 playlistId,
-                listOf(setVideoId to song.videoId),
+                entries,
             ).fold(
                 onSuccess = {
                     libraryStale = true
+                    val removedSetVideoIds = entries.mapTo(HashSet()) { it.first }
                     _detailStack.value = _detailStack.value.map { page ->
                         val songs = (page.songs as? UiState.Success)?.data
                         if (page.browseId != browseId || songs == null) {
@@ -1534,7 +1628,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                         } else {
                             page.copy(
                                 songs = UiState.Success(
-                                    songs.filterNot { it.setVideoId == setVideoId },
+                                    songs.filterNot { it.setVideoId in removedSetVideoIds },
                                 ),
                             )
                         }
@@ -4313,9 +4407,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
      * Its metadata and shelves are Spotify's; its playable track rows are
      * resolved through the existing YouTube Music matcher.
      */
-    private suspend fun matchSpotifyTrackCached(track: SpotifyTrack): Song? {
-        return SpotifyHomeSource.matchTrackCached(track)
-    }
+    private suspend fun matchSpotifyTrackCached(track: SpotifyTrack): Result<Song?> =
+        SpotifyHomeSource.matchTrackCachedResult(track)
 
     private fun openSpotifyCataloguePage(
         browseId: String,
@@ -4392,9 +4485,20 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     launch {
                         gate.withPermit {
                             if (!isOpen()) return@withPermit
-                            val match = matchSpotifyTrackCached(track)
-                            val resolved = match?.copy(thumbnailUrl = match.thumbnailUrl ?: track.imageUrl)
-                                ?: track.asPendingSong().copy(videoId = SPOTIFY_MISSING_PREFIX + track.id)
+                            val matchResult = matchSpotifyTrackCached(track)
+                            val match = matchResult.getOrNull()
+                            val resolved = when {
+                                match != null -> match.copy(thumbnailUrl = match.thumbnailUrl ?: track.imageUrl)
+                                matchResult.isFailure -> {
+                                    Log.w(
+                                        "SpotifyPage",
+                                        "Keeping '${track.title}' pending after a YouTube Music search failure",
+                                        matchResult.exceptionOrNull(),
+                                    )
+                                    track.asPendingSong()
+                                }
+                                else -> track.asPendingSong().copy(videoId = SPOTIFY_MISSING_PREFIX + track.id)
+                            }
                             update { current ->
                                 val rows = (current.songs as? UiState.Success<List<Song>>)?.data ?: return@update current
                                 if (index !in rows.indices) current else current.copy(
@@ -4471,11 +4575,20 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     launch {
                         gate.withPermit {
                             if (!open()) return@withPermit
-                            val match = matchSpotifyTrackCached(track)
-                            val found = match?.copy(thumbnailUrl = match.thumbnailUrl ?: track.imageUrl)
-                                ?: track.asPendingSong().let {
-                                    it.copy(videoId = SPOTIFY_MISSING_PREFIX + track.id)
+                            val matchResult = matchSpotifyTrackCached(track)
+                            val match = matchResult.getOrNull()
+                            val found = when {
+                                match != null -> match.copy(thumbnailUrl = match.thumbnailUrl ?: track.imageUrl)
+                                matchResult.isFailure -> {
+                                    Log.w(
+                                        "SpotifyPage",
+                                        "Keeping '${track.title}' pending after a YouTube Music search failure",
+                                        matchResult.exceptionOrNull(),
+                                    )
+                                    track.asPendingSong()
                                 }
+                                else -> track.asPendingSong().copy(videoId = SPOTIFY_MISSING_PREFIX + track.id)
+                            }
                             _detailStack.value = _detailStack.value.map { page ->
                                 val list = (page.songs as? UiState.Success<List<Song>>)?.data
                                 if (page.browseId == browseId && list != null && index < list.size) {
@@ -4919,21 +5032,36 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                         }
                         if (tracks.isEmpty()) throw IllegalStateException("This Spotify collection has no playable tracks")
                         val gate = Semaphore(SPOTIFY_MATCH_PARALLELISM)
-                        coroutineScope<List<Song>> {
+                        val matchResults = coroutineScope {
                             tracks.map { track ->
                                 async {
                                     gate.withPermit { matchSpotifyTrackCached(track) }
                                 }
-                            }.awaitAll().filterNotNull()
-                        }.ifEmpty {
-                            throw IllegalStateException("Spotify returned ${tracks.size} tracks, but none could be matched to YouTube Music. Try again or open the collection to inspect unavailable tracks.")
+                            }.awaitAll()
                         }
+                        matchResults.firstOrNull { it.isFailure }?.exceptionOrNull()?.let { throw it }
+                        val matched = matchResults.mapNotNull { it.getOrNull() }
+                        if (matched.isEmpty()) {
+                            throw IllegalStateException(
+                                "Spotify tracks could not be matched to playable YouTube Music tracks. Retry the collection and select again.",
+                            )
+                        }
+                        matched
                     }
                     else -> when (val local = localPageState(browseId)) {
                         is UiState.Success -> local.data
                         is UiState.Error -> throw IllegalStateException(local.message)
                         UiState.Loading -> throw IllegalStateException(text(R.string.no_tracks_here))
-                        null -> YtMusicRepository.allSongs(browseId).getOrThrow()
+                        null -> if (browseId.startsWith("VL") || browseId.startsWith("PL")) {
+                            // Playlist entries can legitimately repeat the same
+                            // recording. Preserve each set-video-id so Select
+                            // All can remove each selected entry independently.
+                            YtMusicRepository.playlistEntries(browseId).getOrElse {
+                                YtMusicRepository.allSongs(browseId).getOrThrow()
+                            }
+                        } else {
+                            YtMusicRepository.allSongs(browseId).getOrThrow()
+                        }
                     }
                 }
             }

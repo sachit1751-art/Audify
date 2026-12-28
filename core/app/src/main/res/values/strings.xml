@@ -267,6 +267,8 @@ Project: AUDIFY
   <string name="scrobbling">Scrobbling</string>
   <string name="now_playing">Now playing</string>
   <string name="select_all">Select all</string>
+  <string name="deselect_all">Deselect all</string>
+  <string name="loading_all_songs">Loading all songs…</string>
   <string name="password">Password</string>
   <string name="username">Username</string>
   <string name="login_failed">Login failed</string>
@@ -888,6 +890,7 @@ Project: AUDIFY
   <string name="song_added_to_queue">Song added to queue</string>
   <string name="song_added_to_playlist">Added to playlist</string>
   <string name="song_already_in_playlist">Already in playlist</string>
+  <string name="bulk_playlist_add_summary">%1$d added · %2$d already there · %3$d failed</string>
   <plurals name="add_to_playlists_count">
     <item quantity="one">Add to %1$d playlist</item>
     <item quantity="other">Add to %1$d playlists</item>

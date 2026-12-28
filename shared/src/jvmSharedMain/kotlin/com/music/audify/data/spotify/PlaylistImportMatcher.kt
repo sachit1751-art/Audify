@@ -59,6 +59,11 @@ object PlaylistImportMatcher {
                         Result.success(search(queryOf(entry)))
                     } catch (cancelled: CancellationException) {
                         throw cancelled
+                    } catch (rateLimited: SpotifySearchRateLimitedException) {
+                        // A temporary YouTube Music block is not evidence that
+                        // this playlist row has no matching song. Abort the
+                        // preview so the caller can show a retryable failure.
+                        throw rateLimited
                     } catch (failure: Exception) {
                         Result.failure(failure)
                     }

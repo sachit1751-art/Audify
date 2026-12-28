@@ -206,6 +206,8 @@ import com.music.audify.data.model.SearchFilter
 import com.music.audify.data.model.SearchResult
 import com.music.audify.data.model.ShelfItem
 import com.music.audify.data.model.Song
+import com.music.audify.data.model.SPOTIFY_MISSING_PREFIX
+import com.music.audify.data.model.SPOTIFY_PENDING_PREFIX
 import com.music.audify.data.playlist.rankSpeedDialTracks
 import com.music.audify.data.model.isUnresolvedSpotify
 import com.music.audify.data.model.isVisibleWithExplicitFilter
@@ -1243,10 +1245,11 @@ private fun AudifyApp(
     }
     var linksLoading by remember { mutableStateOf(false) }
     var playlistTarget by remember { mutableStateOf<Song?>(null) }
+    var playlistTargetSongs by remember { mutableStateOf<List<Song>?>(null) }
     var creatingPlaylist by remember { mutableStateOf(false) }
     var addSongsPlaylist by remember { mutableStateOf<UserPlaylist?>(null) }
-    var bulkAddSongs by remember { mutableStateOf<List<Song>?>(null) }
     var offlinePlaylistTarget by remember { mutableStateOf<Song?>(null) }
+    var offlinePlaylistTargetSongs by remember { mutableStateOf<List<Song>?>(null) }
     var creatingOfflinePlaylist by remember { mutableStateOf(false) }
     var showSpotifyImportDialog by remember { mutableStateOf(false) }
     var browseActions by remember { mutableStateOf<BrowseTarget?>(null) }
@@ -3885,6 +3888,22 @@ private fun AudifyApp(
                                         )
                                     }
                                     val reordering = reorderTarget?.takeIf { it.browseId == page.browseId }
+                                    val removeSelectedFromPage: ((List<Song>) -> Unit)? = when {
+                                        viewModel.editablePlaylist(page.browseId) != null -> {
+                                            { selected -> viewModel.removeFromPlaylist(page.browseId, selected) }
+                                        }
+                                        com.music.audify.data.spotify.LocalPlaylistStore.getPlaylist(page.browseId) != null -> {
+                                            { selected ->
+                                                scope.launch {
+                                                    com.music.audify.data.spotify.LocalPlaylistStore.removeSongs(page.browseId, selected)
+                                                }
+                                            }
+                                        }
+                                        OfflinePlaylists.isOfflinePlaylist(page.browseId) -> {
+                                            { selected -> OfflinePlaylists.removeSongs(page.browseId, selected) }
+                                        }
+                                        else -> null
+                                    }
                                     LaunchedEffect(page.browseId) {
                                         if (!page.browseId.startsWith("local:playlist:smart_")) {
                                             viewModel.resolvePlaylistOwnership(page.browseId)
@@ -3941,6 +3960,52 @@ private fun AudifyApp(
                                         onAddSuggested = { song -> viewModel.addSuggestedSong(page.browseId, song) },
                                         onRetry = { viewModel.retryDetail(page.browseId) },
                                         onLoadMore = viewModel::loadMoreDetail,
+                                        onDownloadSelected = if (OfflinePlaylists.isOfflinePlaylist(page.browseId)) {
+                                            null
+                                        } else {
+                                            { selected ->
+                                                startDownload(
+                                                    selected.filterNot {
+                                                        it.videoId.startsWith(SPOTIFY_PENDING_PREFIX) ||
+                                                            it.videoId.startsWith(SPOTIFY_MISSING_PREFIX)
+                                                    },
+                                                    null,
+                                                )
+                                            }
+                                        },
+                                        onAddSelectedToPlaylist = { selected ->
+                                            if (selected.isNotEmpty()) {
+                                                val deviceFiles = selected.all { song ->
+                                                    song.localUri != null &&
+                                                        (song.videoId.startsWith("content://") || song.videoId.startsWith("file://"))
+                                                }
+                                                if (deviceFiles) {
+                                                    playlistTargetSongs = null
+                                                    playlistTarget = null
+                                                    offlinePlaylistTargetSongs = selected
+                                                    offlinePlaylistTarget = null
+                                                } else {
+                                                    offlinePlaylistTargetSongs = null
+                                                    offlinePlaylistTarget = null
+                                                    playlistTarget = null
+                                                    playlistTargetSongs = selected
+                                                    viewModel.loadPlaylists()
+                                                }
+                                            }
+                                        },
+                                        onRemoveSelectedFromPlaylist = removeSelectedFromPage,
+                                        onLoadAllSongs = if (page.type == BrowseType.ARTIST) null else { onResult ->
+                                            viewModel.collectSongs(page.browseId, page.thumbnailUrl) { result ->
+                                                result.exceptionOrNull()?.let { failure ->
+                                                    Toast.makeText(
+                                                        context,
+                                                        failure.message ?: "Could not load all songs",
+                                                        Toast.LENGTH_LONG,
+                                                    ).show()
+                                                }
+                                                onResult(result)
+                                            }
+                                        },
                                         onAddSongs = if (localPlaylists.any { it.browseId == page.browseId }) {
                                             {
                                                 addSongsPlaylist = localPlaylists.firstOrNull { it.browseId == page.browseId }
@@ -3965,22 +4030,6 @@ private fun AudifyApp(
                                                         subtitle = "",
                                                         thumbnailUrl = page.thumbnailUrl,
                                                     )
-                                            }
-                                        } else {
-                                            null
-                                        },
-                                        onBulkAddSongs = if ((signedIn || localPlaylists.isNotEmpty()) && page.type == BrowseType.PLAYLIST && !page.browseId.contains("smart_")) {
-                                            { selected -> bulkAddSongs = selected }
-                                        } else {
-                                            null
-                                        },
-                                        onLoadAllSongs = if (signedIn && page.type == BrowseType.PLAYLIST &&
-                                            !page.browseId.startsWith("local:") && !page.browseId.contains("smart_")) {
-                                            { onSuccess, onFailure ->
-                                                viewModel.loadAllPlaylistSongs(page.browseId, onSuccess) { failure ->
-                                                    onFailure(failure)
-                                                    Toast.makeText(context, failure.message ?: "Could not load the full playlist", Toast.LENGTH_LONG).show()
-                                                }
                                             }
                                         } else {
                                             null
@@ -5256,8 +5305,10 @@ private fun AudifyApp(
                 onAddToPlaylist = {
                     songActions = null
                     if (song.localUri != null && (song.videoId.startsWith("content://") || song.videoId.startsWith("file://"))) {
+                        offlinePlaylistTargetSongs = null
                         offlinePlaylistTarget = song
                     } else {
+                        playlistTargetSongs = null
                         viewModel.loadPlaylists()
                         playlistTarget = song
                     }
@@ -5626,12 +5677,14 @@ private fun AudifyApp(
                 }
             }
 
-            if (playlistTarget != null || creatingPlaylist || bulkAddSongs != null) {
+            if (playlistTarget != null || playlistTargetSongs != null || creatingPlaylist) {
                 val target = playlistTarget
+                val targetSongs = playlistTargetSongs ?: listOfNotNull(target)
+                val batchSelection = playlistTargetSongs != null
                 val dismiss = {
                     playlistTarget = null
+                    playlistTargetSongs = null
                     creatingPlaylist = false
-                    bulkAddSongs = null
                 }
                 val localChoices = remember(localPlaylists) {
                     localPlaylists.map { lp ->
@@ -5651,97 +5704,71 @@ private fun AudifyApp(
                     playlists = playlists + localChoices,
                     loading = playlistsLoading,
                     song = target,
-                    selectionCount = bulkAddSongs?.size ?: 0,
-                    startCreating = target == null && bulkAddSongs == null,
+                    songs = targetSongs,
+                    selectionCount = if (batchSelection) targetSongs.size else 0,
+                    startCreating = targetSongs.isEmpty(),
                     onDismiss = dismiss,
                     onAdd = { picked ->
-                        target?.let { song ->
-                            viewModel.addToPlaylists(picked, song) { added, alreadyThere, failed ->
+                        if (targetSongs.isNotEmpty()) {
+                            val report = { added: Int, alreadyThere: Int, failed: Int ->
                                 showQueueNotice(
                                     when {
-                                        added > 1 -> resources.getQuantityString(
-                                            R.plurals.added_to_playlists_notice, added, added,
+                                        targetSongs.size == 1 && added > 0 && failed == 0 -> songAddedToPlaylistMessage
+                                        targetSongs.size == 1 && added == 0 && alreadyThere > 0 && failed == 0 -> songAlreadyInPlaylistMessage
+                                        targetSongs.size == 1 && added == 0 -> failedMessage
+                                        else -> resources.getString(
+                                            R.string.bulk_playlist_add_summary,
+                                            added,
+                                            alreadyThere,
+                                            failed,
                                         )
-                                        added == 1 -> songAddedToPlaylistMessage
-                                        alreadyThere > 0 && failed == 0 ->
-                                            songAlreadyInPlaylistMessage
-                                        else -> failedMessage
                                     },
                                 )
                             }
-                        } ?: bulkAddSongs?.let { selected ->
-                            viewModel.addSongsToPlaylists(picked, selected) { added, alreadyThere, failed ->
-                                showQueueNotice(
-                                    when {
-                                        failed > 0 && added > 0 -> "Added $added tracks; $failed failed."
-                                        failed > 0 -> "Could not add $failed tracks."
-                                        added > 0 -> "Added $added tracks to your playlists."
-                                        alreadyThere > 0 -> "All selected tracks are already in those playlists."
-                                        else -> failedMessage
-                                    },
-                                )
+                            if (targetSongs.size == 1 && !batchSelection) {
+                                viewModel.addToPlaylists(picked, targetSongs.single(), report)
+                            } else {
+                                viewModel.addSongsToPlaylists(picked, targetSongs, report)
                             }
                         }
                     },
                     onCreate = { title, privacy, cover ->
-                        val selectedBatch = bulkAddSongs
-                        if (target == null && selectedBatch != null) {
-                            viewModel.createPlaylistWithVideoIds(
-                                title = title,
-                                privacy = privacy,
-                                videoIds = selectedBatch.map { it.videoId },
-                                songs = selectedBatch,
-                                onResult = { browseId, createdTitle, savedLocally ->
-                                    catController.onPlaylistCreated(createdTitle)
-                                    showQueueNotice(
-                                        if (savedLocally) "Playlist saved on this device."
-                                        else "Created online playlist with ${selectedBatch.size} tracks.",
-                                    )
-                                    browseId?.let { id ->
-                                        viewModel.openDetail(id, createdTitle, "${selectedBatch.size} songs", null, BrowseType.PLAYLIST)
-                                    }
-                                },
-                                onFailure = { failure ->
-                                    Toast.makeText(context, failure.message ?: "Could not create playlist", Toast.LENGTH_LONG).show()
-                                },
-                            )
-                        } else {
-                            viewModel.createPlaylist(
-                                title,
-                                privacy,
-                                target,
-                                cover,
-                                onFailed = { failure ->
-                                    Toast.makeText(context, failure.message ?: "Could not create playlist", Toast.LENGTH_LONG).show()
-                                },
-                                onCreated = { created ->
-                                    catController.onPlaylistCreated(created.title)
-                                    if (created.playlistId.startsWith("sp_local_")) {
-                                        Toast.makeText(context, "Playlist saved on this device. Sign in to sync it to YouTube Music.", Toast.LENGTH_LONG).show()
-                                    } else {
-                                        Toast.makeText(context, "Playlist created in YouTube Music.", Toast.LENGTH_SHORT).show()
-                                    }
-                                    if (target == null) {
-                                        viewModel.openDetail(
-                                            created.browseId,
-                                            created.title,
-                                            created.subtitle,
-                                            created.thumbnailUrl,
-                                            BrowseType.PLAYLIST,
-                                        )
-                                        addSongsPlaylist = created
-                                    }
-                                },
-                            )
-                        }
+                        viewModel.createPlaylist(
+                            title = title,
+                            privacy = privacy,
+                            songs = targetSongs,
+                            cover = cover,
+                            onFailed = { failure ->
+                                Toast.makeText(context, failure.message ?: "Could not create playlist", Toast.LENGTH_LONG).show()
+                            },
+                            onCreated = { created ->
+                                catController.onPlaylistCreated(created.title)
+                                if (created.playlistId.startsWith("sp_local_")) {
+                                    Toast.makeText(context, "Playlist saved on this device. Sign in to sync it to YouTube Music.", Toast.LENGTH_LONG).show()
+                                } else {
+                                    Toast.makeText(context, "Playlist created in YouTube Music.", Toast.LENGTH_SHORT).show()
+                                }
+                                viewModel.openDetail(
+                                    created.browseId,
+                                    created.title,
+                                    created.subtitle,
+                                    created.thumbnailUrl,
+                                    BrowseType.PLAYLIST,
+                                )
+                                if (targetSongs.isEmpty()) {
+                                    addSongsPlaylist = created
+                                }
+                            },
+                        )
                     },
                 )
             }
-
-            if (offlinePlaylistTarget != null || creatingOfflinePlaylist) {
+            if (offlinePlaylistTarget != null || offlinePlaylistTargetSongs != null || creatingOfflinePlaylist) {
                 val target = offlinePlaylistTarget
+                val targetSongs = offlinePlaylistTargetSongs ?: listOfNotNull(target)
                 val dismiss = {
                     offlinePlaylistTarget = null
+                    offlinePlaylistTargetSongs = null
                     creatingOfflinePlaylist = false
                 }
                 val choices = remember(offlinePlaylists) {
@@ -5763,12 +5790,13 @@ private fun AudifyApp(
                     playlists = choices,
                     loading = false,
                     song = target,
-                    startCreating = target == null,
+                    songs = targetSongs,
+                    startCreating = targetSongs.isEmpty(),
                     offline = true,
                     onDismiss = dismiss,
                     onAdd = { picked ->
-                        target?.let { song ->
-                            val result = OfflinePlaylists.add(picked.mapTo(HashSet()) { it.playlistId }, listOf(song))
+                        if (targetSongs.isNotEmpty()) {
+                            val result = OfflinePlaylists.add(picked.mapTo(HashSet()) { it.playlistId }, targetSongs)
                             showQueueNotice(
                                 when {
                                     result.added > 1 -> resources.getQuantityString(
@@ -5782,8 +5810,9 @@ private fun AudifyApp(
                         }
                     },
                     onCreate = { title, _, _ ->
-                        OfflinePlaylists.create(title, listOfNotNull(target))
-                        if (target != null) showQueueNotice(songAddedToPlaylistMessage)
+                        OfflinePlaylists.create(title, targetSongs)
+                        if (targetSongs.size == 1) showQueueNotice(songAddedToPlaylistMessage)
+                        else if (targetSongs.size > 1) showQueueNotice(resources.getString(R.string.bulk_playlist_add_summary, targetSongs.size, 0, 0))
                     },
                 )
             }

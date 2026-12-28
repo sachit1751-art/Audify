@@ -20,9 +20,13 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
 import com.music.audify.ui.components.liquidGlassRim
+import com.music.audify.ui.components.LocalLiquidGlassEnabled
+import com.music.audify.ui.components.glassContentColor
+import com.music.audify.ui.components.isGlassSupported
 import com.music.audify.ui.components.continuous
 import com.music.audify.ui.components.FadingText
 import com.music.audify.ui.components.longPressMenuClickable
@@ -64,15 +68,18 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Check
 import com.music.audify.data.model.LibraryState
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.StarBorder
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -435,10 +442,14 @@ fun DetailScreen(
     onAddSongs: (() -> Unit)? = null,
     /** Fetches one more provider page when the reader reaches the end of loaded tracks. */
     onLoadMore: (String) -> Unit = {},
-    /** Opens the destination picker for a batch selected from a local playlist. */
-    onBulkAddSongs: ((List<Song>) -> Unit)? = null,
-    /** Loads every continuation page when Select all is used on a remote playlist. */
-    onLoadAllSongs: (((List<Song>) -> Unit, (Throwable) -> Unit) -> Unit)? = null,
+    /** Downloads a batch selected from this page. */
+    onDownloadSelected: ((List<Song>) -> Unit)? = null,
+    /** Opens the destination-playlist picker for the selected batch. */
+    onAddSelectedToPlaylist: ((List<Song>) -> Unit)? = null,
+    /** Removes the selected entries when this page is an editable playlist. */
+    onRemoveSelectedFromPlaylist: ((List<Song>) -> Unit)? = null,
+    /** Loads every entry before Select All, including continuations not yet scrolled into view. */
+    onLoadAllSongs: (((Result<List<Song>>) -> Unit) -> Unit)? = null,
 ) {
     val rawSongs = (page.songs as? UiState.Success)?.data.orEmpty()
     // A folder keeps its own sort — the one its top bar menu sets — rather
@@ -565,27 +576,37 @@ fun DetailScreen(
     val suggested = remember(page.suggestedSongs, query) {
         page.suggestedSongs.matching(query).map { it.value }
     }
+    var selectedSongsByKey by remember(page.browseId) { mutableStateOf(emptyMap<String, Song>()) }
+    var selectionUniverse by remember(page.browseId) { mutableStateOf<List<Song>?>(null) }
+    var loadingAllForSelection by remember(page.browseId) { mutableStateOf(false) }
+    val selectedSongKeys = selectedSongsByKey.keys
+    val selectionMode = selectedSongsByKey.isNotEmpty()
+    val selectedSongs = selectedSongsByKey.values.toList()
+    val allSongsSelected = (selectionUniverse ?: queue).let { available ->
+        available.isNotEmpty() && available.all { it.detailSelectionKey() in selectedSongKeys }
+    }
+    val setSongSelected: (Song, Boolean) -> Unit = { song, selected ->
+        val key = song.detailSelectionKey()
+        selectedSongsByKey = if (selected) selectedSongsByKey + (key to song) else selectedSongsByKey - key
+    }
+    val toggleSongSelected: (Song) -> Unit = { song ->
+        setSongSelected(song, song.detailSelectionKey() !in selectedSongKeys)
+    }
 
     // A device folder's tab and Downloads selection. The selection answers
     // Back before the search does: it is registered after it, so it is asked
     // first while it is on.
     val folderState = folder?.state
-    val bulkSelectionEnabled = onBulkAddSongs != null && page.type == BrowseType.PLAYLIST
-    var selectedSongsById by remember(page.browseId) { mutableStateOf(emptyMap<String, Song>()) }
-    var loadingAllSongs by remember(page.browseId) { mutableStateOf(false) }
-    val selectedSongIds = selectedSongsById.keys
-    val selectingSongs = selectedSongsById.isNotEmpty()
-    fun toggleSelectedSong(song: Song) {
-        selectedSongsById = if (song.videoId in selectedSongIds) selectedSongsById - song.videoId
-        else selectedSongsById + (song.videoId to song)
-    }
-    BackHandler(enabled = selectingSongs) { selectedSongsById = emptyMap() }
     val folderGroups = if (folder != null && folderState != null) {
         rememberLocalFolderGroups(page.browseId, folder, folderState.tab, rawSongs, query)
     } else {
         emptyList()
     }
     BackHandler(enabled = folderState?.selecting == true) { folderState?.clear() }
+    BackHandler(enabled = selectionMode && folder == null) {
+        selectedSongsByKey = emptyMap()
+        selectionUniverse = null
+    }
 
     // What marks a row as already downloaded, tinted from the sleeve like the
     // rest of the page. Null on any page that is itself a reading of this
@@ -921,8 +942,15 @@ fun DetailScreen(
                                             CompactSongRow(
                                                 song = song,
                                                 palette = palette,
-                                                onClick = { onSongClick(top, top.indexOf(song)) },
-                                                onLongPress = { onSongLongPress(song) },
+                                                onClick = {
+                                                    if (selectionMode) toggleSongSelected(song)
+                                                    else onSongClick(top, top.indexOf(song))
+                                                },
+                                                onLongPress = { toggleSongSelected(song) },
+                                                onMore = { onSongLongPress(song) },
+                                                selected = song.detailSelectionKey() in selectedSongKeys,
+                                                selectionMode = selectionMode,
+                                                onSelectionChange = { setSongSelected(song, it) },
                                                 downloadedTint = downloadedTint,
                                                 isCurrent = isCurrentRow(song),
                                                 isPlaying = isCurrentRow(song) && isPlaying,
@@ -962,15 +990,20 @@ fun DetailScreen(
                                 song.copy(thumbnailUrl = song.thumbnailUrl ?: page.thumbnailUrl)
                             },
                             onClick = {
-                                if (selectingSongs) toggleSelectedSong(song) else onSongClick(queue, position)
+                                if (selectionMode) toggleSongSelected(song)
+                                else onSongClick(queue, position)
                             },
-                            onLongPress = {
-                                if (bulkSelectionEnabled) toggleSelectedSong(song) else onSongLongPress(song)
-                            },
-                            onSwipeToQueue = { onSongSwipe(song) },
-                            rowBackground = if (song.videoId in selectedSongIds) {
-                                MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
-                            } else Color.Transparent,
+                            onLongPress = { toggleSongSelected(song) },
+                            // Keep the trailing action node mounted while the
+                            // long-press switches into selection mode. SongRow
+                            // hides and disables it without removing it from
+                            // the active pointer-input tree.
+                            onMore = { if (!selectionMode) onSongLongPress(song) },
+                            // Keep the swipe container mounted as selection starts. Removing it
+                            // during the long-press gesture changes the pointer-input tree before
+                            // Compose has finished dispatching that gesture.
+                            onSwipeToQueue = { if (!selectionMode) onSongSwipe(song) },
+                            rowBackground = Color.Transparent,
                             // The track's place on the release, not its place in
                             // what the filter — or a sort — left standing.
                             trackNumber = originalTrackNumbers[song.videoId].takeIf { numbered },
@@ -983,6 +1016,10 @@ fun DetailScreen(
                             isCurrent = isCurrent,
                             isPlaying = isCurrent && isPlaying,
                             activeTint = palette.accent,
+                            selected = song.detailSelectionKey() in selectedSongKeys,
+                            selectionMode = selectionMode,
+                            onSelectionChange = { setSongSelected(song, it) },
+                            selectionCapable = true,
                         )
                         if (position < matches.lastIndex) {
                             HorizontalDivider(
@@ -1115,82 +1152,63 @@ fun DetailScreen(
                             .padding(top = topBarContentPadding(), start = PAGE_GUTTER, end = PAGE_GUTTER),
                     )
                 }
-                if (selectingSongs && bulkSelectionEnabled) {
-                    val allSelected = queue.isNotEmpty() && queue.all { it.videoId in selectedSongIds }
-                    Row(
+                if (folder == null && selectionMode) {
+                    DetailSongSelectionBar(
+                        selectedCount = selectedSongs.size,
+                        allSelected = allSongsSelected,
+                        onToggleAll = {
+                            if (allSongsSelected) {
+                                selectedSongsByKey = emptyMap()
+                                selectionUniverse = null
+                            } else {
+                                if (onLoadAllSongs != null && query.isBlank()) {
+                                    if (!loadingAllForSelection) {
+                                        loadingAllForSelection = true
+                                        onLoadAllSongs { result ->
+                                            loadingAllForSelection = false
+                                            result.onSuccess { all ->
+                                                selectionUniverse = all
+                                                selectedSongsByKey = all.associateBy { it.detailSelectionKey() }
+                                            }
+                                        }
+                                    }
+                                } else {
+                                    selectionUniverse = queue
+                                    selectedSongsByKey = selectedSongsByKey + queue.associateBy { it.detailSelectionKey() }
+                                }
+                            }
+                        },
+                        onDownload = {
+                            val batch = selectedSongs
+                            selectedSongsByKey = emptyMap()
+                            selectionUniverse = null
+                            onDownloadSelected?.invoke(batch)
+                            Unit
+                        }.takeIf { onDownloadSelected != null },
+                        onAddToPlaylist = {
+                            val batch = selectedSongs
+                            selectedSongsByKey = emptyMap()
+                            selectionUniverse = null
+                            onAddSelectedToPlaylist?.invoke(batch)
+                            Unit
+                        }.takeIf { onAddSelectedToPlaylist != null },
+                        onRemoveFromPlaylist = onRemoveSelectedFromPlaylist?.let { remove ->
+                            {
+                                val batch = selectedSongs
+                                selectedSongsByKey = emptyMap()
+                                selectionUniverse = null
+                                remove(batch)
+                            }
+                        },
+                        onClear = {
+                            selectedSongsByKey = emptyMap()
+                            selectionUniverse = null
+                        },
+                        loadingAll = loadingAllForSelection,
                         modifier = Modifier
                             .align(Alignment.TopCenter)
-                            .padding(top = topBarContentPadding(), start = PAGE_GUTTER, end = PAGE_GUTTER)
-                            .fillMaxWidth()
-                            .shadow(12.dp, RoundedCornerShape(18.dp))
-                            .clip(RoundedCornerShape(18.dp))
-                            .background(MaterialTheme.colorScheme.surface)
-                            .padding(start = 16.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        Column(Modifier.weight(1f)) {
-                            Text(
-                                text = "${selectedSongIds.size} selected",
-                                style = MaterialTheme.typography.titleSmall,
-                                color = MaterialTheme.colorScheme.onSurface,
-                            )
-                            Text(
-                                text = "Add tracks to another playlist",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                            )
-                        }
-                        TextButton(
-                            enabled = !loadingAllSongs,
-                            onClick = {
-                                if (allSelected) {
-                                    selectedSongsById = emptyMap()
-                                } else if (!loadingAllSongs) {
-                                    if (onLoadAllSongs == null) {
-                                        selectedSongsById = songs.associateBy { it.videoId }
-                                    } else {
-                                        loadingAllSongs = true
-                                        onLoadAllSongs.invoke(
-                                            { all ->
-                                                selectedSongsById = all.associateBy { it.videoId }
-                                                loadingAllSongs = false
-                                            },
-                                            {
-                                                loadingAllSongs = false
-                                            },
-                                        )
-                                    }
-                                }
-                            },
-                        ) {
-                            Text(when {
-                                loadingAllSongs -> "Loading…"
-                                allSelected -> "Clear"
-                                else -> "Select all"
-                            })
-                        }
-                        TextButton(
-                            enabled = selectedSongIds.isNotEmpty(),
-                            onClick = {
-                                val selected = selectedSongsById.values.toList()
-                                if (selected.isNotEmpty()) onBulkAddSongs.invoke(selected)
-                                selectedSongsById = emptyMap()
-                            },
-                        ) {
-                            Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(4.dp))
-                            Text("Add")
-                        }
-                        IconButton(onClick = { selectedSongsById = emptyMap() }) {
-                            Icon(
-                                imageVector = Icons.Rounded.Close,
-                                contentDescription = "Clear selection",
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
+                            .padding(top = topBarContentPadding(), start = PAGE_GUTTER, end = PAGE_GUTTER),
+                    )
                 }
 
     }
@@ -2610,6 +2628,10 @@ private fun CompactSongRow(
     palette: ArtworkPalette,
     onClick: () -> Unit,
     onLongPress: () -> Unit,
+    onMore: () -> Unit,
+    selected: Boolean,
+    selectionMode: Boolean,
+    onSelectionChange: (Boolean) -> Unit,
     downloadedTint: Color? = null,
     isCurrent: Boolean = false,
     isPlaying: Boolean = false,
@@ -2617,10 +2639,17 @@ private fun CompactSongRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .longPressMenuClickable(onClick = onClick, onLongClick = onLongPress)
+            .combinedClickable(onClick = onClick, onLongClick = onLongPress)
             .padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        if (selectionMode) {
+            Checkbox(
+                checked = selected,
+                onCheckedChange = onSelectionChange,
+                modifier = Modifier.padding(end = 4.dp),
+            )
+        }
         Box(Modifier.trackArtSize(48.dp, song.isVideo)) {
             AsyncImage(
                 model = if (song.isVideo) song.thumbnailUrl else song.artworkAt(ROW_ART_PX),
@@ -2652,8 +2681,164 @@ private fun CompactSongRow(
         if (downloadedTint != null) {
             DownloadedBadge(song.videoId, downloadedTint)
         }
-        RowMoreButton(onClick = onLongPress, tint = palette.onBackgroundVariant)
+        if (!selectionMode) RowMoreButton(onClick = onMore, tint = palette.onBackgroundVariant)
     }
+}
+
+/**
+ * Shared selection controls for ordinary playlist, album and provider pages.
+ * Actions are supplied by the page owner so downloads and playlist edits keep
+ * using the same source-aware services as the rest of the app.
+ */
+@Composable
+private fun DetailSongSelectionBar(
+    selectedCount: Int,
+    allSelected: Boolean,
+    onToggleAll: () -> Unit,
+    onDownload: (() -> Unit)?,
+    onAddToPlaylist: (() -> Unit)?,
+    onRemoveFromPlaylist: (() -> Unit)?,
+    loadingAll: Boolean,
+    onClear: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val shape = RoundedCornerShape(28.dp)
+    // This bar lives inside the page's recorded backdrop, so it must not use
+    // liquidGlass() (which samples that same layer and can recurse in RenderThread).
+    // The lightweight variant keeps the translucent tint and rim without
+    // sampling/blur/refraction, so the selection UI still belongs with the app's glass.
+    val useGlass = LocalLiquidGlassEnabled.current && isGlassSupported()
+    val foreground = if (useGlass) glassContentColor() else MaterialTheme.colorScheme.onSurface
+    val accent = if (useGlass) foreground else MaterialTheme.colorScheme.primary
+    val muted = foreground.copy(alpha = 0.66f)
+
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(58.dp)
+            .lightweightLiquidGlass(
+                shape = shape,
+                fallbackColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.97f),
+            )
+            .animateContentSize(tween(180))
+            .padding(horizontal = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(36.dp)
+                .clip(CircleShape)
+                .background(foreground.copy(alpha = 0.08f))
+                .clickable(role = Role.Button, onClick = onClear),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                Icons.Rounded.Close,
+                contentDescription = stringResource(R.string.cancel),
+                tint = muted,
+                modifier = Modifier.size(18.dp),
+            )
+        }
+
+        Spacer(Modifier.width(8.dp))
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.Center,
+        ) {
+            Text(
+                text = selectedCount.toString(),
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                color = foreground,
+                maxLines = 1,
+            )
+            Text(
+                text = stringResource(R.string.audify_selected),
+                style = MaterialTheme.typography.labelSmall,
+                color = muted,
+                maxLines = 1,
+            )
+        }
+
+        TextButton(
+            onClick = onToggleAll,
+            enabled = !loadingAll,
+            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
+        ) {
+            Text(
+                text = stringResource(
+                    when {
+                        loadingAll -> R.string.loading_all_songs
+                        allSelected -> R.string.deselect_all
+                        else -> R.string.select_all
+                    },
+                ),
+                color = accent,
+                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                maxLines = 1,
+            )
+        }
+
+        onDownload?.let { action ->
+            DetailSelectionActionButton(
+                icon = Icons.Rounded.Download,
+                description = stringResource(R.string.download),
+                tint = accent,
+                enabled = selectedCount > 0,
+                onClick = action,
+            )
+        }
+        onAddToPlaylist?.let { action ->
+            DetailSelectionActionButton(
+                icon = Icons.AutoMirrored.Rounded.PlaylistAdd,
+                description = stringResource(R.string.add_to_playlist),
+                tint = accent,
+                enabled = selectedCount > 0,
+                onClick = action,
+            )
+        }
+        onRemoveFromPlaylist?.let { action ->
+            DetailSelectionActionButton(
+                icon = Icons.Rounded.Delete,
+                description = stringResource(R.string.remove_from_playlist),
+                tint = MaterialTheme.colorScheme.error,
+                enabled = selectedCount > 0,
+                onClick = action,
+            )
+        }
+    }
+}
+
+@Composable
+private fun DetailSelectionActionButton(
+    icon: ImageVector,
+    description: String,
+    tint: Color,
+    enabled: Boolean,
+    onClick: () -> Unit,
+) {
+    Box(
+        modifier = Modifier
+            .padding(start = 3.dp)
+            .size(36.dp)
+            .clip(CircleShape)
+            .background(tint.copy(alpha = if (enabled) 0.13f else 0.05f))
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = description,
+            tint = tint.copy(alpha = if (enabled) 1f else 0.38f),
+            modifier = Modifier.size(18.dp),
+        )
+    }
+}
+
+/** Playlist rows may contain the same recording more than once. */
+private fun Song.detailSelectionKey(): String = when {
+    setVideoId != null -> "entry:$setVideoId:$videoId"
+    localUri != null -> "local:$localUri"
+    else -> "song:$videoId"
 }
 
 /**

@@ -511,7 +511,7 @@ object YtMusicRepository {
      * the listener reaches the end of the list.
      */
     suspend fun searchPage(query: String, filter: SearchFilter, anonymous: Boolean = true): Result<SearchPage> =
-        call("search:${filter.name}") {
+        call("search:${filter.name}", refreshSessionOnRejected = !anonymous) {
             InnertubeParser.parseSearchPage(
                 Innertube.search(query, filter.params, anonymous),
                 includeVideos = filter == SearchFilter.VIDEOS,
@@ -1542,14 +1542,24 @@ object YtMusicRepository {
 
     private const val HISTORY_MEMO_MS = 120_000L
 
-    private suspend fun <T> call(label: String, block: suspend () -> T): Result<T> =
+    private suspend fun <T> call(
+        label: String,
+        refreshSessionOnRejected: Boolean = true,
+        block: suspend () -> T,
+    ): Result<T> =
         withContext(Dispatchers.IO) {
             runCatching { block() }.recoverCatching { failure ->
                 // Context cookies can rotate while a process is alive. Refresh
                 // once and retry; never loop or silently sign the listener out.
-                val rejected = failure.message?.contains("401") == true ||
-                    failure.message?.contains("403") == true ||
-                    failure.message?.contains("rejected", true) == true
+                // Anonymous search is deliberately independent from the active
+                // account cookie. Google also uses HTTP 403 for automated-query
+                // throttling, so refreshing a signed-in session cannot fix that
+                // response and only adds another request to the blocked endpoint.
+                val rejected = refreshSessionOnRejected && (
+                    failure.message?.contains("401") == true ||
+                        failure.message?.contains("403") == true ||
+                        failure.message?.contains("rejected", true) == true
+                    )
                 if (!rejected || Innertube.cookie == null) throw failure
                 Log.w(TAG, "$label rejected; refreshing active session context once")
                 Innertube.refreshSessionScope()

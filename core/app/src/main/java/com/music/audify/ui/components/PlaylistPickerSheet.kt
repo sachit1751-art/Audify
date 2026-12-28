@@ -137,10 +137,13 @@ fun PlaylistPickerSheet(
     onCreate: (String, PlaylistPrivacy, Uri?) -> Unit,
     onDismiss: () -> Unit,
     song: Song? = null,
+    /** A batch may be added to the same destinations in one confirmation. */
+    songs: List<Song> = emptyList(),
     selectionCount: Int = 0,
     startCreating: Boolean = false,
     offline: Boolean = false,
 ) {
+    val targetSongs = remember(songs, song) { songs.ifEmpty { listOfNotNull(song) } }
     var creating by remember { mutableStateOf(startCreating) }
     // By id rather than by value: the list is re-fetched under an open sheet,
     // and a refreshed row must stay ticked.
@@ -207,7 +210,7 @@ fun PlaylistPickerSheet(
                     Column(Modifier.weight(1f).padding(start = 8.dp)) {
                         Text(
                             text = stringResource(
-                                if (song != null || selectionCount > 0) R.string.add_to_playlist else R.string.your_playlists,
+                                if (targetSongs.isNotEmpty()) R.string.add_to_playlist else R.string.your_playlists,
                             ),
                             style = MaterialTheme.typography.titleLarge,
                             color = MaterialTheme.colorScheme.onBackground,
@@ -224,9 +227,9 @@ fun PlaylistPickerSheet(
                     }
                 }
                 // Lagu yang sedang ditambahkan, sebagai kartu.
-                if (song != null) {
+                if (targetSongs.size == 1) {
                     SheetTrackHeader(
-                        song,
+                        targetSongs.single(),
                         modifier = Modifier
                             .padding(horizontal = 16.dp, vertical = 8.dp)
                             .clip(RoundedCornerShape(16.dp))

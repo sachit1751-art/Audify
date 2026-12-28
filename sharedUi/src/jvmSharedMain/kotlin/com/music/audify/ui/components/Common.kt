@@ -9,6 +9,7 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.background
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -44,6 +45,7 @@ import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.SwipeToDismissBox
@@ -395,6 +397,12 @@ fun SongRow(
     activeTint: Color = MaterialTheme.colorScheme.primary,
     /** True while a Downloads row belongs to the current multi-selection. */
     selected: Boolean = false,
+    /** Shows a checkbox on every row while a list is in multi-select mode. */
+    selectionMode: Boolean = false,
+    /** Receives the checkbox's new checked state. */
+    onSelectionChange: ((Boolean) -> Unit)? = null,
+    /** Uses a lightweight long-press gesture instead of the lifted menu capture on selectable lists. */
+    selectionCapable: Boolean = false,
     /**
      * Leads the artist line with the tier the row's source offered — Lossless,
      * Hi-Res Lossless, Dolby Atmos, High quality — for lists where rows from
@@ -424,6 +432,7 @@ fun SongRow(
             onClick = onClick,
             onLongPress = onLongPress,
             onMore = onMore ?: onLongPress,
+            moreEnabled = !selectionMode,
             modifier = if (onSwipeToQueue != null) Modifier.background(rowBackground) else modifier,
             trackNumber = trackNumber,
             subtitleColor = subtitleColor,
@@ -432,6 +441,9 @@ fun SongRow(
             isPlaying = isPlaying,
             activeTint = activeTint,
             selected = selected,
+            selectionMode = selectionMode,
+            onSelectionChange = onSelectionChange,
+            selectionCapable = selectionCapable,
             showSourceQuality = showSourceQuality,
             trailing = trailing,
             hideArtistOf = hideArtistOf,
@@ -734,6 +746,7 @@ private fun SongRowContent(
     onClick: () -> Unit,
     onLongPress: (() -> Unit)?,
     onMore: (() -> Unit)?,
+    moreEnabled: Boolean = true,
     modifier: Modifier = Modifier,
     trackNumber: Int? = null,
     subtitleColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -742,6 +755,9 @@ private fun SongRowContent(
     isPlaying: Boolean = false,
     activeTint: Color = MaterialTheme.colorScheme.primary,
     selected: Boolean = false,
+    selectionMode: Boolean = false,
+    onSelectionChange: ((Boolean) -> Unit)? = null,
+    selectionCapable: Boolean = false,
     showSourceQuality: Boolean = false,
     trailing: (@Composable () -> Unit)? = null,
     hideArtistOf: String? = null,
@@ -759,6 +775,18 @@ private fun SongRowContent(
     // has no match: shown, but not something a tap or a menu can act on.
     val matching = song.isMatchPending
     val unavailable = song.isMatchMissing
+    val rowGesture = if (selectionCapable) {
+        Modifier.combinedClickable(
+            onClick = onClick,
+            onLongClick = onLongPress,
+        )
+    } else {
+        Modifier.longPressMenuClickable(
+            onClick = onClick,
+            onLongClick = onLongPress,
+            liftPadding = PaddingValues(horizontal = PAGE_GUTTER),
+        )
+    }
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -768,15 +796,18 @@ private fun SongRowContent(
                 drawRect(activeBackground.value)
                 drawContent()
             }
-            .longPressMenuClickable(
-                onClick = onClick,
-                onLongClick = onLongPress,
-                liftPadding = PaddingValues(horizontal = PAGE_GUTTER),
-            )
+            .then(rowGesture)
             .contextClick(onMore ?: onLongPress)
             .padding(horizontal = PAGE_GUTTER, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        if (selectionMode && onSelectionChange != null) {
+            Checkbox(
+                checked = selected,
+                onCheckedChange = onSelectionChange,
+                modifier = Modifier.padding(end = 4.dp),
+            )
+        }
         if (trackNumber != null) {
             // Centred between the screen edge and the title (see
             // [TRACK_NUMBER_WIDTH]). Same height as the artwork, so rows stay
@@ -867,7 +898,7 @@ private fun SongRowContent(
         if (downloadedTint != null) {
             DownloadedBadge(song.videoId, downloadedTint)
         }
-        if (selected) {
+        if (selected && !selectionMode) {
             Spacer(Modifier.width(8.dp))
             Icon(
                 Icons.Rounded.CheckCircle,
@@ -914,7 +945,7 @@ private fun SongRowContent(
             trailing()
         }
         // Same sheet the long-press opens, for anyone who doesn't think to hold.
-        if (onMore != null && !matching && !unavailable) {
+        if (onMore != null && moreEnabled && !matching && !unavailable) {
             RowMoreButton(onClick = onMore, tint = subtitleColor)
         }
     }
@@ -932,6 +963,7 @@ fun RowMoreButton(
     modifier: Modifier = Modifier,
     tint: Color = MaterialTheme.colorScheme.onSurfaceVariant,
     iconSize: Dp = 20.dp,
+    enabled: Boolean = true,
 ) {
     Box(
         modifier = modifier
@@ -940,7 +972,7 @@ fun RowMoreButton(
             .size(AudifyDimensions.minimumTouchTarget)
             .menuAnchor()
             .clip(CircleShape)
-            .clickable(role = Role.Button, onClick = onClick),
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Icon(

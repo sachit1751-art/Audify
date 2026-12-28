@@ -48,10 +48,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.audify.R
-import com.music.audify.data.YtMusicRepository
 import com.music.audify.data.model.PlaylistPrivacy
-import com.music.audify.data.model.SearchFilter
-import com.music.audify.data.model.SearchResult
 import com.music.audify.data.model.Song
 import com.music.audify.data.spotify.LocalPlaylistStore
 import com.music.audify.data.spotify.PlaylistFileImporter
@@ -142,8 +139,7 @@ fun SpotifyImportAlert(
             search = { query ->
                 val searchQuery = listOf(query, effectiveLanguage).filterNotNull()
                     .filter(String::isNotBlank).joinToString(" ")
-                YtMusicRepository.search(searchQuery, SearchFilter.SONGS).getOrNull()
-                    ?.filterIsInstance<SearchResult.Track>()?.map { it.song }.orEmpty()
+                SpotifyImporter.searchYouTubeMusicCandidates(searchQuery)
             },
             onProgress = { done, total ->
                 if (done == total || done % 5 == 0) {
