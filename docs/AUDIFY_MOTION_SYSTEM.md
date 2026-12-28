@@ -53,9 +53,9 @@ The work is complete when the major app flows use the shared motion contract, pl
 ### Validation completed
 
 - `:sharedUi:jvmTest` passed.
-- `:app:compileProdDebugKotlin` passed (Gradle reported the task up-to-date in the combined validation run).
+- `:app:compileProdDebugKotlin` was force-run and **failed** on unrelated existing worktree errors: unresolved `R.string.bulk_playlist_add_summary` in `MainActivity.kt`, missing `SpotifyImporter.searchYouTubeMusicCandidates` in `SpotifyImportAlert.kt`, and `SongItem` parameter mismatches plus unresolved string symbols in `DetailScreen.kt`. These are outside the motion changes and need separate reconciliation.
 - `:tv:compileProdDebugKotlin` passed.
-- `:wearos:compileProdDebugKotlin` passed (task up-to-date).
+- `:wearos:compileProdDebugKotlin` was checked and reported up-to-date; no Wear source was recompiled in that run.
 - `git diff --check` passed.
 
 ### Still outstanding before calling the system complete
