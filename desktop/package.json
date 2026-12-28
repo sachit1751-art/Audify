@@ -1,0 +1,171 @@
+{
+  "name": "@audify/client",
+  "version": "1.9.8+1",
+  "desktopVersion": "1.9.8.1",
+  "type": "module",
+  "private": true,
+  "description": "Audify Music Player",
+  "author": {
+    "name": "hkamori",
+    "email": "dev@tryliner.fun"
+  },
+  "desktopName": "audify",
+  "main": "dist-electron/main.js",
+  "scripts": {
+    "dev": "vite",
+    "dev:staging": "vite --mode staging",
+    "build": "tsc -b \u0026\u0026 vite build",
+    "lint": "oxlint --deny-warnings",
+    "lint:fix": "oxlint --fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "check": "pnpm lint \u0026\u0026 pnpm format:check \u0026\u0026 pnpm contract:check \u0026\u0026 pnpm build \u0026\u0026 pnpm test",
+    "contract:sync": "node scripts/sync-contract.mjs",
+    "contract:check": "node scripts/check-api-contract.mjs",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "electron:build": "tsc -b \u0026\u0026 vite build \u0026\u0026 electron-builder",
+    "electron:build:linux": "tsc -b \u0026\u0026 vite build \u0026\u0026 electron-builder --linux",
+    "electron:build:win": "tsc -b \u0026\u0026 vite build \u0026\u0026 electron-builder --win",
+    "electron:build:staging": "tsc -b \u0026\u0026 vite build --mode staging \u0026\u0026 electron-builder --win --publish never -c.appId=com.audify.desktop.staging -c.productName=\"Audify Staging\" -c.nsis.shortcutName=\"Audify Staging\"",
+    "electron:build:mac": "tsc -b \u0026\u0026 vite build \u0026\u0026 electron-builder --mac"
+  },
+  "build": {
+    "appId": "com.audify.desktop",
+    "productName": "Audify",
+    "executableName": "audify",
+    "artifactName": "${productName}-${version}-${arch}.${ext}",
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "tryliner",
+        "repo": "desktop"
+      }
+    ],
+    "directories": {
+      "output": "release"
+    },
+    "protocols": [
+      {
+        "name": "Audify",
+        "schemes": [
+          "audify"
+        ]
+      }
+    ],
+    "files": [
+      "dist/**/*",
+      "dist-electron/**/*"
+    ],
+    "linux": {
+      "executableName": "audify",
+      "syncDesktopName": true,
+      "maintainer": "hkamori \u003cdev@tryliner.fun\u003e",
+      "icon": "build/icons",
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "category": "Audio"
+    },
+    "deb": {
+      "packageName": "audify",
+      "artifactName": "audify_${version}_${arch}.${ext}"
+    },
+    "appImage": {
+      "artifactName": "Audify-${version}.${ext}"
+    },
+    "win": {
+      "executableName": "audify",
+      "icon": "build/icon.ico",
+      "target": [
+        "nsis"
+      ]
+    },
+    "nsis": {
+      "artifactName": "Audify-Setup-1.9.8.1.${ext}",
+      "allowToChangeInstallationDirectory": true,
+      "oneClick": false
+    },
+    "mac": {
+      "icon": "build/icon-mac.png",
+      "category": "public.app-category.music",
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "x64",
+            "arm64"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "x64",
+            "arm64"
+          ]
+        }
+      ]
+    }
+  },
+  "dependencies": {
+    "@braccato/parsers": "^0.4.0",
+    "@fontsource-variable/inter": "^5.3.0",
+    "@fontsource-variable/pixelify-sans": "^5.3.0",
+    "@fontsource-variable/playfair": "^5.3.0",
+    "@fontsource/comic-neue": "^5.3.0",
+    "@fontsource/libre-barcode-128-text": "^5.3.0",
+    "@fontsource/rubik-broken-fax": "^5.3.0",
+    "@mingcute/react": "^1.4.1",
+    "@solar-icons/react": "^1.1.1",
+    "@tanstack/react-virtual": "^3.14.22",
+    "@xhayper/discord-rpc": "^1.5.1",
+    "bgutils-js": "4.0.3",
+    "clsx": "^2.1.1",
+    "electron-updater": "^6.8.11",
+    "framer-motion": "^14.7.1",
+    "googlevideo": "5.0.1",
+    "hash-wasm": "4.12.0",
+    "lottie-web": "^5.13.0",
+    "meriyah": "7.4.0",
+    "morphicons": "^2.0.2",
+    "music-metadata": "^11.16.1",
+    "next-themes": "^0.4.6",
+    "react": "19.3.1",
+    "react-apple-emojis": "^3.0.0",
+    "react-dom": "19.3.1",
+    "react-icons": "^5.6.0",
+    "react-router-dom": "^7.18.4",
+    "tailwind-merge": "^3.7.0",
+    "uqr": "0.1.3",
+    "youtubei.js": "18.3.0",
+    "zustand": "^5.0.16"
+  },
+  "devDependencies": {
+    "@iconify-json/akar-icons": "^1.2.7",
+    "@iconify-json/basil": "^1.2.4",
+    "@iconify-json/ph": "^1.2.2",
+    "@audify/soundcloud": "workspace:*",
+    "@audify/ytmusic": "workspace:*",
+    "@svgr/core": "^8.1.0",
+    "@svgr/plugin-jsx": "^8.1.0",
+    "@tailwindcss/vite": "^4.3.3",
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "@vitejs/plugin-react": "^6.1.2",
+    "electron": "^44.9.3",
+    "electron-builder": "^26.18.0",
+    "jsdom": "^30.1.3",
+    "oxlint": "^1.89.0",
+    "prettier": "^3.9.10",
+    "tailwindcss": "^4",
+    "typescript": "^5",
+    "unplugin-icons": "^24.0.0",
+    "vite": "^8.3.5",
+    "vite-plugin-electron": "^1.1.2",
+    "vite-plugin-electron-renderer": "^1.0.0",
+    "vitest": "^4.1.9"
+  }
+}
