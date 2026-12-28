@@ -74,6 +74,9 @@ Project: AUDIFY
     <string name="scrobbling">Scrobbling</string>
     <string name="now_playing">Đang phát</string>
     <string name="select_all">Chọn tất cả</string>
+    <string name="deselect_all">Bỏ chọn tất cả</string>
+    <string name="loading_all_songs">Đang tải tất cả bài hát…</string>
+    <string name="bulk_playlist_add_summary">Đã thêm %1$d · Đã có %2$d · Thất bại %3$d</string>
     <string name="password">Mật khẩu</string>
     <string name="username">Tên người dùng</string>
     <string name="login_failed">Đăng nhập thất bại</string>

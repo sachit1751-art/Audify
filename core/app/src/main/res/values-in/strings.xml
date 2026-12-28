@@ -965,6 +965,10 @@
 
     <string name="select_all">Pilih semua</string>
 
+    <string name="deselect_all">Batalkan semua pilihan</string>
+    <string name="loading_all_songs">Memuat semua lagu…</string>
+    <string name="bulk_playlist_add_summary">%1$d ditambahkan · %2$d sudah ada · %3$d gagal</string>
+
     <string name="selected_account">Akun terpilih</string>
 
     
