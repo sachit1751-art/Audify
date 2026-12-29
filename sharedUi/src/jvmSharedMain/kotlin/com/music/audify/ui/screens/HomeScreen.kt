@@ -1674,11 +1674,9 @@ private fun HomeTitle(title: String, hideBranding: Boolean, modifier: Modifier =
     val logoHeight = with(LocalDensity.current) { (style.fontSize * LOGO_TO_FONT).toDp() }
     Column(modifier = modifier.padding(horizontal = PAGE_GUTTER, vertical = 8.dp)) {
         if (hideBranding) {
-            Text(
-                text = title,
-                style = style,
-                color = MaterialTheme.colorScheme.onBackground,
-                maxLines = 1,
+            LargePageHeading(
+                title = title,
+                contentPadding = PaddingValues(0.dp),
                 modifier = Modifier.padding(bottom = 8.dp),
             )
         } else {
@@ -1705,9 +1703,14 @@ private fun HomeTitle(title: String, hideBranding: Boolean, modifier: Modifier =
 
 /** Shared large heading for root tabs and pushed catalogue pages. */
 @Composable
-internal fun LargePageHeading(
+fun LargePageHeading(
     title: String,
     modifier: Modifier = Modifier,
+    color: Color = MaterialTheme.colorScheme.onBackground,
+    textAlign: TextAlign = TextAlign.Start,
+    maxLines: Int = 1,
+    style: androidx.compose.ui.text.TextStyle = MaterialTheme.typography.displayLarge,
+    contentPadding: PaddingValues = PaddingValues(horizontal = PAGE_GUTTER, vertical = 8.dp),
 ) {
     val reduceMotion by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
     var revealed by remember(title) { mutableStateOf(reduceMotion) }
@@ -1724,12 +1727,13 @@ internal fun LargePageHeading(
     )
     Text(
         text = title,
-        style = MaterialTheme.typography.displayLarge,
-        color = MaterialTheme.colorScheme.onBackground,
-        maxLines = 1,
+        style = style,
+        color = color,
+        textAlign = textAlign,
+        maxLines = maxLines,
         overflow = TextOverflow.Ellipsis,
         modifier = modifier
-            .padding(horizontal = PAGE_GUTTER, vertical = 8.dp)
+            .padding(contentPadding)
             .graphicsLayer {
                 val progress = revealProgress.value.coerceIn(0f, 1f)
                 alpha = 0.18f + (0.82f * progress)

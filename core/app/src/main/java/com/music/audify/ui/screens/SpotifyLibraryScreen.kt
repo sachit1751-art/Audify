@@ -123,11 +123,7 @@ fun SpotifyLibraryScreen(
                         modifier = Modifier.size(44.dp),
                     )
                     Spacer(Modifier.width(14.dp))
-                    Text(
-                        text = stringResource(R.string.spotify),
-                        style = MaterialTheme.typography.displayLarge,
-                        color = MaterialTheme.colorScheme.onBackground,
-                    )
+                    LargePageHeading(stringResource(R.string.spotify), modifier = Modifier.weight(1f), contentPadding = PaddingValues(0.dp))
                 }
             }
             if (cookie.isBlank()) {

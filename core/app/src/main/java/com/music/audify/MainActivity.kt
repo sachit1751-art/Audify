@@ -3369,7 +3369,7 @@ private fun AudifyApp(
             }
 
             CoverFlightHost(Modifier.weight(1f).fillMaxHeight(), overlay = false) {
-                Box(
+                BoxWithConstraints(
                     Modifier
                         .fillMaxSize()
                         .hazeSource(hazeState)
@@ -3381,6 +3381,11 @@ private fun AudifyApp(
                             },
                         ),
                 ) {
+                    val responsivePageMaxWidth = if (maxWidth >= 700.dp) {
+                        minOf(maxWidth * 0.9f, 1200.dp)
+                    } else {
+                        maxWidth
+                    }
                     val pageTransitionContent: @Composable () -> Unit = {
                         pageTransition.AnimatedContent(
                             contentKey = { it.key },
@@ -3461,7 +3466,7 @@ private fun AudifyApp(
                                             ),
                                         ) { direction * when {
                                             tabSwap -> it
-                                            settingsPageSwap -> it / 12
+                                            settingsPageSwap -> it / 4
                                             else -> it / 28
                                         } }) togetherWith
                                             (fadeOut(tween(
@@ -3474,13 +3479,16 @@ private fun AudifyApp(
                                                 ),
                                         ) { -direction * when {
                                             tabSwap -> it
-                                            settingsPageSwap -> it / 12
+                                            settingsPageSwap -> it / 4
                                             else -> it / 28
                                         } })
                                     }
                                 }
                             },
                             modifier = Modifier
+                                .widthIn(max = responsivePageMaxWidth)
+                                .fillMaxSize()
+                                .align(Alignment.TopCenter)
                                 .nestedScroll(pageScrollConnection)
                                 .then(
                                     if (glassActive && !glassPreviewPage) {

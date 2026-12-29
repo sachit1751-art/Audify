@@ -2,7 +2,6 @@ import { useState } from "react";
 import { LockLine, MailLine } from "@mingcute/react";
 import { useTranslation } from "@/languages";
 import { useAuthStore } from "@/features/auth";
-import { ProviderSignInButtons } from "@/features/auth/ui/ProviderSignInButtons";
 import { SettingRow, SettingSection } from "../controls";
 import { AccountConfirmDialog } from "./AccountConfirmDialog";
 import { AccountDeleteDialog } from "./AccountDeleteDialog";
@@ -56,12 +55,10 @@ export function AccountTab({ searchQuery }: { searchQuery?: string }) {
             description={t("settings.profile.not_signed_in")}
             searchQuery={searchQuery}
           />
-          <div className="px-[12px] pb-[12px]">
-            <ProviderSignInButtons
-              disabled={false}
-              onSignedIn={() => undefined}
-            />
-          </div>
+          <p className="m-0 px-[12px] pb-[12px] text-caption leading-[1.5] text-text-tertiary">
+            An Audify account is optional and is not needed to listen to music.
+            Connect Spotify or YouTube Music from the Music services section.
+          </p>
         </SettingSection>
       </div>
     );

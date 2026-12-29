@@ -94,7 +94,7 @@ describe("withOpenCors on an edge refusal", () => {
     const { responseHeaders, statusLine } = withOpenCors(
       {
         "access-control-allow-origin": ["http://localhost:5173"],
-      "access-control-allow-headers": ["authorization,x-liner-platform"],
+        "access-control-allow-headers": ["authorization,x-liner-platform"],
       },
       "OPTIONS",
       true,

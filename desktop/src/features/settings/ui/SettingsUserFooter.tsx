@@ -61,15 +61,17 @@ export function SettingsUserFooter({ onClose }: SettingsUserFooterProps) {
             {handle}
           </span>
         </span>
-        <button
-          type="button"
-          onClick={requestSignOut}
-          title={signOutLabel}
-          aria-label={signOutLabel}
-          className="flex h-[30px] w-[30px] shrink-0 cursor-pointer items-center justify-center rounded-control border-0 bg-transparent p-0 text-text-tertiary transition-colors hover:bg-red-500/10 hover:text-red-500"
-        >
-          <ExitLine size={16} />
-        </button>
+        {user ? (
+          <button
+            type="button"
+            onClick={requestSignOut}
+            title={signOutLabel}
+            aria-label={signOutLabel}
+            className="flex h-[30px] w-[30px] shrink-0 cursor-pointer items-center justify-center rounded-control border-0 bg-transparent p-0 text-text-tertiary transition-colors hover:bg-red-500/10 hover:text-red-500"
+          >
+            <ExitLine size={16} />
+          </button>
+        ) : null}
       </div>
       <SignOutDialog
         open={asking}

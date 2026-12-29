@@ -20,7 +20,7 @@ enum class AppIcon(
     val previewRes: Int,
     val manifestEnabled: Boolean = false,
 ) {
-    Default("LauncherDefault", R.mipmap.ic_launcher_audify_retro, R.string.app_icon_default, R.drawable.launcher_art_audify_retro, manifestEnabled = true),
+    Default("LauncherDefault", R.mipmap.ic_launcher_audify_retro, R.string.app_icon_default, R.drawable.audify_icon, manifestEnabled = true),
     LiquidGlass("LauncherGlassLight", R.mipmap.ic_liquid_glass, R.string.app_icon_liquid_glass, R.drawable.ic_launcher_foreground),
     Frequency("LauncherFrequency", R.mipmap.ic_launcher_frequency, R.string.app_icon_frequency, R.drawable.launcher_art_frequency),
     Festival("LauncherFestival", R.mipmap.ic_launcher_festival, R.string.app_icon_festival, R.drawable.launcher_art_festival),

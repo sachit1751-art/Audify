@@ -75,6 +75,7 @@ import {
 import { UpdateModal, UpdateToastBridge } from "@/features/updater";
 import { YoutubeSignInNotice } from "@/features/youtube-auth";
 import { HumanCheckNotice } from "@/features/human-check";
+import { ProviderSetupScreen } from "@/features/auth/ui/ProviderSetupScreen";
 
 interface AppFrameProps {
   children: React.ReactNode;
@@ -209,6 +210,7 @@ const AppOverlays = memo(function AppOverlays() {
       {/* cloudflare's check when the edge challenges an api call after sign-in;
           the login page mounts its own */}
       <HumanCheckNotice />
+      <ProviderSetupScreen />
       <UpdateToastBridge />
     </>
   );

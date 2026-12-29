@@ -1,6 +1,6 @@
 # cli
 
-Audify's command line: control a running Audify from a terminal or a script. 
+Audify's command line: control a running Audify from a terminal or a script.
 It is the same `audify` binary the app starts from, so there is nothing else to install.
 
 ```sh
@@ -11,28 +11,28 @@ audify search crescent shaped depression | fzf | awk '{print $NF}' | xargs audif
 
 ## Commands
 
-| Command | What it does |
-|---|---|
-| `audify` | Start Audify, or bring the running one to the front |
-| `audify <file\|link>...` | Play files, or open a provider's link, as a file manager's "Open With" does |
-| `audify play` / `pause` / `toggle` | Resume, pause, or switch between the two |
-| `audify play <file\|link>...` | Play now; the rest of the queue carries on after |
-| `audify play -s <query> [-t TYPE]` | Find the best hit of a search and play it now |
-| `audify next` / `prev` | Skip to the next track, or go back to the previous one |
-| `audify seek <0-100\|TIME\|±STEP>` | Jump to a percent of the current track, a time such as `1:30`, or a step such as `+10` |
-| `audify current` | Print what plays now as JSON, or `null` when nothing is loaded |
-| `audify watch [--position]` | Print what plays again on every change, one line of JSON each, until stopped |
-| `audify volume [N\|+N\|-N]` | Print the volume, set it from 0 to 100, or step it |
-| `audify shuffle [on\|off\|toggle]` | Print shuffle, or switch it |
-| `audify repeat [off\|all\|one]` | Print repeat, or set it |
-| `audify add <file\|link>...` | Queue after the tracks queued by hand |
-| `audify play-next <file\|link>...` | Queue right after the current track |
-| `audify add -s <query> [-t TYPE]` | Queue the best hit of a search, the one `search` lists first |
-| `audify search <query> [-t TYPE] [-n N]` | Search the current provider |
-| `audify providers` | List the providers and which one is current |
-| `audify provider [slug]` | Print the current provider, or switch to one that has an account |
-| `audify completions <shell>` | Print a completion script for bash, zsh, fish, elvish or PowerShell |
-| `audify -v` | Print the version |
+| Command                                  | What it does                                                                           |
+| ---------------------------------------- | -------------------------------------------------------------------------------------- |
+| `audify`                                 | Start Audify, or bring the running one to the front                                    |
+| `audify <file\|link>...`                 | Play files, or open a provider's link, as a file manager's "Open With" does            |
+| `audify play` / `pause` / `toggle`       | Resume, pause, or switch between the two                                               |
+| `audify play <file\|link>...`            | Play now; the rest of the queue carries on after                                       |
+| `audify play -s <query> [-t TYPE]`       | Find the best hit of a search and play it now                                          |
+| `audify next` / `prev`                   | Skip to the next track, or go back to the previous one                                 |
+| `audify seek <0-100\|TIME\|±STEP>`       | Jump to a percent of the current track, a time such as `1:30`, or a step such as `+10` |
+| `audify current`                         | Print what plays now as JSON, or `null` when nothing is loaded                         |
+| `audify watch [--position]`              | Print what plays again on every change, one line of JSON each, until stopped           |
+| `audify volume [N\|+N\|-N]`              | Print the volume, set it from 0 to 100, or step it                                     |
+| `audify shuffle [on\|off\|toggle]`       | Print shuffle, or switch it                                                            |
+| `audify repeat [off\|all\|one]`          | Print repeat, or set it                                                                |
+| `audify add <file\|link>...`             | Queue after the tracks queued by hand                                                  |
+| `audify play-next <file\|link>...`       | Queue right after the current track                                                    |
+| `audify add -s <query> [-t TYPE]`        | Queue the best hit of a search, the one `search` lists first                           |
+| `audify search <query> [-t TYPE] [-n N]` | Search the current provider                                                            |
+| `audify providers`                       | List the providers and which one is current                                            |
+| `audify provider [slug]`                 | Print the current provider, or switch to one that has an account                       |
+| `audify completions <shell>`             | Print a completion script for bash, zsh, fish, elvish or PowerShell                    |
+| `audify -v`                              | Print the version                                                                      |
 
 `TYPE` is `song`, `album`, `artist` or `playlist`; `-s` takes a song unless told otherwise. `audify <command> --help` describes each one.
 
@@ -142,12 +142,12 @@ quits. With nothing reading its lines any more, as after `| head -1`, it ends at
 
 ### Exit codes
 
-| Code | Meaning |
-|---|---|
-| 0 | Done |
-| 1 | Audify refused the command, or did not answer |
-| 2 | The command line is wrong; nothing was sent |
-| 3 | Audify is not running |
+| Code | Meaning                                       |
+| ---- | --------------------------------------------- |
+| 0    | Done                                          |
+| 1    | Audify refused the command, or did not answer |
+| 2    | The command line is wrong; nothing was sent   |
+| 3    | Audify is not running                         |
 
 A command never starts Audify: with none running it exits with 3.
 
@@ -177,11 +177,11 @@ print, exit with its code         ◀── reply ───
 The socket is the one that keeps Audify to a single instance. It lives where only your account
 can reach it:
 
-| Platform | Socket |
-|---|---|
-| Linux | `$XDG_RUNTIME_DIR/audify.sock`, or `$XDG_RUNTIME_DIR/app/<id>/` in Flatpak |
-| macOS | the per-user temporary folder |
-| Windows | the named pipe `audify.sock`, open to your account only |
+| Platform | Socket                                                                     |
+| -------- | -------------------------------------------------------------------------- |
+| Linux    | `$XDG_RUNTIME_DIR/audify.sock`, or `$XDG_RUNTIME_DIR/app/<id>/` in Flatpak |
+| macOS    | the per-user temporary folder                                              |
+| Windows  | the named pipe `audify.sock`, open to your account only                    |
 
 A debug build uses `audify-dev.sock`, so it never talks to an installed Audify.
 
@@ -213,13 +213,13 @@ a file manager's launch still uses.
 
 ## Layout
 
-| File | What it holds |
-|---|---|
-| `args.rs` | The clap command line, kept apart from the protocol types and turned into a `CommandType` |
-| `commands.rs` | `CommandType`, and the `Request` sent over the socket |
-| `wire.rs` | The envelope, `Reply`, the answer types and `Failure` |
-| `run.rs` | Sending a request, printing the answer, exit codes |
-| `item.rs` | Telling paths from links, and `file://` URIs |
+| File          | What it holds                                                                             |
+| ------------- | ----------------------------------------------------------------------------------------- |
+| `args.rs`     | The clap command line, kept apart from the protocol types and turned into a `CommandType` |
+| `commands.rs` | `CommandType`, and the `Request` sent over the socket                                     |
+| `wire.rs`     | The envelope, `Reply`, the answer types and `Failure`                                     |
+| `run.rs`      | Sending a request, printing the answer, exit codes                                        |
+| `item.rs`     | Telling paths from links, and `file://` URIs                                              |
 
 Outside this crate:
 

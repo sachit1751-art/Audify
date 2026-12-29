@@ -1,6 +1,7 @@
 # Local music documentation
 
 ## How does local music library work
+
 1. Multiple folders can be added; the library is built from every folder's tracks together.
 2. `Track` identity is the file system path. `Artist` is a normalized string, `Album` a normalized
    `(album_artist, name)` pair, or `(folder, name)` when the tags name no album artist.
@@ -16,7 +17,7 @@
    different features still make one album. Such an album is credited to the artists every track
    shares after splitting on `,`, `;`, `feat.`, `ft.` and `featuring`, or `Various Artists`.
 7. No incremental index — every scan (startup, add/remove folder, Rescan) rebuilds `Scanned` from
-   scratch. Folders are merged *before* grouping, so an artist/album split across folders still
+   scratch. Folders are merged _before_ grouping, so an artist/album split across folders still
    merges into one entry.
 
 ## Playback
@@ -30,7 +31,7 @@ still be recovered from the audio frames even when the tag itself is unreadable.
 
 Some taggers (gamerip tools, at least one seen: `#gamemp3s`) write a `WXXX` frame with no encoding
 byte — a raw URL where the encoding + description should be. `lofty` and `symphonia` both abort the
-*whole* tag over that one frame. `id3.rs` is a minimal, hand-rolled reader that trusts each frame's
+_whole_ tag over that one frame. `id3.rs` is a minimal, hand-rolled reader that trusts each frame's
 declared size and skips anything it doesn't need, so one bad frame no longer costs every other,
 well-formed one.
 

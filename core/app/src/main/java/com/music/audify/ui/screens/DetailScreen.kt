@@ -1852,20 +1852,13 @@ private fun ArtistHeader(
             }
             }
         }
-        if (!logoShown) Text(
-            text = page.title,
-            style = MaterialTheme.typography.displayLarge,
+        if (!logoShown) LargePageHeading(
+            title = page.title,
             color = palette.onBackground,
             textAlign = TextAlign.Center,
             maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .enterReveal(500)
-                // Bottom is half the top inset — the stats pills (or, absent
-                // those, the action row) sit closer under the name than the
-                // name sits under the artwork.
-                .padding(start = HEADER_GUTTER, end = HEADER_GUTTER, top = 14.dp, bottom = 7.dp),
+            contentPadding = PaddingValues(start = HEADER_GUTTER, end = HEADER_GUTTER, top = 14.dp, bottom = 7.dp),
+            modifier = Modifier.align(Alignment.BottomCenter),
         )
     }
 }

@@ -5,10 +5,7 @@
   "type": "module",
   "private": true,
   "description": "Audify Music Player",
-  "author": {
-    "name": "hkamori",
-    "email": "dev@tryliner.fun"
-  },
+  "author": "Audify",
   "desktopName": "audify",
   "main": "dist-electron/main.js",
   "scripts": {
@@ -60,7 +57,6 @@
     "linux": {
       "executableName": "audify",
       "syncDesktopName": true,
-      "maintainer": "hkamori \u003cdev@tryliner.fun\u003e",
       "icon": "build/icons",
       "target": [
         "AppImage",

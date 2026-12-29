@@ -6,11 +6,11 @@ You are given one issue and a fixed vocabulary of labels and people. Answer with
 JSON object and nothing else, no prose around it and no code fence:
 
 {
-  "labels": ["bug", "playback"],
-  "platforms": ["linux"],
-  "assignees": ["someone"],
-  "missing": ["a log excerpt from sonora.log"],
-  "note": "one sentence for the maintainer"
+"labels": ["bug", "playback"],
+"platforms": ["linux"],
+"assignees": ["someone"],
+"missing": ["a log excerpt from sonora.log"],
+"note": "one sentence for the maintainer"
 }
 
 Rules:

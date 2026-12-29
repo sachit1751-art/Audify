@@ -7,8 +7,8 @@ You are given the new issue and a few older ones, all in full. Answer with a sin
 and nothing else, no prose around it and no code fence:
 
 {
-  "duplicates": [{ "issue": 1234, "why": "one sentence the reporter reads" }],
-  "note": "one sentence for the maintainer"
+"duplicates": [{ "issue": 1234, "why": "one sentence the reporter reads" }],
+"note": "one sentence for the maintainer"
 }
 
 Rules:

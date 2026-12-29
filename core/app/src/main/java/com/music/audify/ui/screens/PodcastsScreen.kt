@@ -145,7 +145,7 @@ fun PodcastsScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         if (selected == null && selectedProvider == null) item {
-            Text("Podcasts", style = MaterialTheme.typography.headlineLarge)
+            LargePageHeading("Podcasts", contentPadding = PaddingValues(0.dp))
             SearchField(
                 query = searchQuery,
                 onQueryChange = { searchQuery = it; providerSearchResults = null },
@@ -504,7 +504,7 @@ fun PodcastsScreen(
                     AsyncImage(model = show?.artworkUrl, contentDescription = show?.title,
                         modifier = Modifier.size(196.dp).clip(RoundedCornerShape(12.dp)), contentScale = ContentScale.Crop)
                 }
-                Text(show?.title ?: "Podcast", style = MaterialTheme.typography.headlineLarge)
+                LargePageHeading(show?.title ?: "Podcast", contentPadding = PaddingValues(0.dp))
                 Text(show?.siteUrl ?: "RSS / Atom podcast", style = MaterialTheme.typography.labelMedium)
                 show?.let { currentShow ->
                     TextButton(onClick = { PodcastRepository.unsubscribe(currentShow.id); shows = PodcastRepository.subscribedShows(); selected = null }) {

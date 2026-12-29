@@ -29,7 +29,9 @@ export interface AudifyPlaylistSearchResultItem {
 }
 
 export type MixedSearchAllItem =
-  ApiSearchItem | AudifyProfileSearchResultItem | AudifyPlaylistSearchResultItem;
+  | ApiSearchItem
+  | AudifyProfileSearchResultItem
+  | AudifyPlaylistSearchResultItem;
 
 export interface UseSearchAllOptions {
   enabled: boolean;

@@ -48,7 +48,11 @@ class MonochromeSource(
 
     /** Runs Monochrome's own Turnstile check immediately after the user opts in. */
     suspend fun prepareSession(): Boolean = withContext(Dispatchers.IO) {
-        session(forceRenew = true) != null
+        // Keep a valid persisted session instead of clearing it whenever the
+        // source is enabled again. This prevents unnecessary Turnstile prompts
+        // across app updates and routine source reinitialization.
+        // session() renews only when the server-issued session has expired.
+        session() != null
     }
 
     override suspend fun health(): SourceHealth = withContext(Dispatchers.IO) {

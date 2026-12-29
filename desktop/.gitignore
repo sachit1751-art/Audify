@@ -1,5 +1,12 @@
 /target
 /result
+/node_modules
+/dist
+/dist-electron
+/release
+/tsconfig.tsbuildinfo
+/debug.log
+/renderer.log
 /.claude
 /.direnv
 /vendor

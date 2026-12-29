@@ -11,6 +11,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.background
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -22,8 +23,14 @@ import com.music.audify.ui.player.MeshGradientBackground
 import com.music.audify.ui.player.WelcomeMeshPalettes
 import com.music.audify.ui.player.cyclingMeshPalette
 import androidx.compose.foundation.clickable
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.Canvas
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.geometry.CornerRadius
@@ -739,6 +746,45 @@ private object SwipeRubber {
     val far = Animatable(0f)
 }
 
+@Composable
+private fun SongSelectionCheckboxSlot(
+    visible: Boolean,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+) {
+    val slotWidth by animateDpAsState(
+        targetValue = if (visible) 48.dp else 0.dp,
+        animationSpec = tween(240, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+        label = "song selection slot width",
+    )
+    Box(
+        modifier = Modifier
+            .width(slotWidth)
+            .height(48.dp)
+            .clipToBounds(),
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        AnimatedVisibility(
+            visible = visible,
+            enter = fadeIn(tween(170)) + scaleIn(
+                animationSpec = spring(dampingRatio = 0.72f, stiffness = 520f),
+                initialScale = 0.78f,
+                transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0.5f),
+            ),
+            exit = fadeOut(tween(110)) + scaleOut(
+                animationSpec = tween(110),
+                targetScale = 0.82f,
+                transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0.5f),
+            ),
+        ) {
+            Checkbox(
+                checked = checked,
+                onCheckedChange = onCheckedChange,
+            )
+        }
+    }
+}
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun SongRowContent(
@@ -801,11 +847,11 @@ private fun SongRowContent(
             .padding(horizontal = PAGE_GUTTER, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (selectionMode && onSelectionChange != null) {
-            Checkbox(
+        if (onSelectionChange != null) {
+            SongSelectionCheckboxSlot(
+                visible = selectionMode,
                 checked = selected,
                 onCheckedChange = onSelectionChange,
-                modifier = Modifier.padding(end = 4.dp),
             )
         }
         if (trackNumber != null) {

@@ -61,7 +61,7 @@
     try {
       if (value) sessionStorage.setItem(COOKIE, value);
       else value = sessionStorage.getItem(COOKIE);
-    } catch (error) {
+    } catch {
       // A page that refuses storage still works on its first load.
     }
     return value;
@@ -102,12 +102,13 @@
   function holding(name) {
     try {
       var value = window[name];
-      if (!value || typeof value !== "object" || value.window === value) return null;
+      if (!value || typeof value !== "object" || value.window === value)
+        return null;
       for (var key in value) {
         var inner = value[key];
         if (inner && typeof inner.wpc === "function") return inner.wpc;
       }
-    } catch (error) {
+    } catch {
       // A cross-origin frame, or a getter that refuses to be read.
     }
     return null;
@@ -146,7 +147,7 @@
   // scripts walking `window` never come across it.
   try {
     Object.defineProperty(window, "audifyPoToken", { value: mint });
-  } catch (error) {
+  } catch {
     // The first binding still gets its answer. Later ones time out on the host's side.
   }
 

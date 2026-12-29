@@ -13,8 +13,8 @@ import {
 } from "../lib/classify";
 
 const font = { fontFamily: "var(--font-sf)" } as const;
-const DISCORD_URL = "https://discord.gg/liner";
-const TELEGRAM_URL = "https://t.me/liner_app";
+const DISCORD_URL = "https://github.com/sachit1751-art/Audify/discussions";
+const TELEGRAM_URL = "https://github.com/sachit1751-art/Audify/discussions";
 
 const openExternal = (url: string) =>
   window.open(url, "_blank", "noopener,noreferrer");

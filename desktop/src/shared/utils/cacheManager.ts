@@ -329,7 +329,10 @@ export async function getStorageAnalytics(): Promise<StorageAnalytics> {
 
   let localBytes = 0;
   let localCount = 0;
-  if (typeof window !== "undefined" && window.audifyElectron?.localTracksUsage) {
+  if (
+    typeof window !== "undefined" &&
+    window.audifyElectron?.localTracksUsage
+  ) {
     try {
       const usage = await window.audifyElectron.localTracksUsage();
       localBytes = usage.bytes;
@@ -342,7 +345,10 @@ export async function getStorageAnalytics(): Promise<StorageAnalytics> {
   let sharedBytes = 0;
   let sharedCount = 0;
   let freeBytes: number | undefined;
-  if (typeof window !== "undefined" && window.audifyElectron?.savedTracksUsage) {
+  if (
+    typeof window !== "undefined" &&
+    window.audifyElectron?.savedTracksUsage
+  ) {
     try {
       const claimedIds = useSavedTracksStore
         .getState()

@@ -186,7 +186,9 @@ describe("DiscordRpcManager", () => {
     const first = mocks.setActivity.mock.calls[0][0] as {
       buttons: { label: string }[];
     };
-    expect(first.buttons.map((b) => b.label)).not.toContain("My Audify profile");
+    expect(first.buttons.map((b) => b.label)).not.toContain(
+      "My Audify profile",
+    );
     manager.updateSettings({ showProfileLink: true });
     manager.updateState(playing("b"));
     await vi.advanceTimersByTimeAsync(5_000);

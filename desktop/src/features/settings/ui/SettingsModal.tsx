@@ -31,6 +31,7 @@ import {
   OverlayTab,
   DiscordTab,
   YoutubeTab,
+  ProviderConnectionsTab,
 } from "./tabs";
 import { SettingsSidebar, type SettingsNavIconProps } from "./SettingsSidebar";
 
@@ -41,6 +42,7 @@ type TabId =
   | "Overlay"
   | "Discord"
   | "Youtube"
+  | "Services"
   | "Appearance"
   | "Storage"
   | "About";
@@ -52,6 +54,7 @@ const TAB_ICONS: Record<TabId, React.ComponentType<SettingsNavIconProps>> = {
   Overlay: Widget5,
   Discord: DiscordFill,
   Youtube: YoutubeFill,
+  Services: YoutubeFill,
   Appearance: Palette,
   Storage: Database,
   About: InfoCircle,
@@ -64,7 +67,7 @@ const TAB_GROUPS: { labelKey: TabGroupKey; ids: TabId[] }[] = [
   { labelKey: "account", ids: ["Account"] },
   { labelKey: "player", ids: ["Playback", "Shortcuts"] },
   { labelKey: "interface", ids: ["Appearance", "Overlay"] },
-  { labelKey: "integrations", ids: ["Youtube", "Discord"] },
+  { labelKey: "integrations", ids: ["Services", "Youtube", "Discord"] },
   { labelKey: "application", ids: ["Storage", "About"] },
 ];
 
@@ -303,7 +306,7 @@ export default function SettingsModal() {
 
   const signedIn = useAuthStore((state) => state.status === "authenticated");
   const [activeTab, setActiveTab] = useState<TabId>(
-    signedIn ? "Account" : "Playback",
+    signedIn ? "Account" : "Services",
   );
   const [searchQuery, setSearchQuery] = useState("");
 
@@ -337,6 +340,7 @@ export default function SettingsModal() {
     Overlay: t("settings.tabs.overlay") || "Overlay",
     Discord: t("settings.tabs.discord") || "Discord RPC",
     Youtube: t("settings.tabs.youtube") || "YouTube",
+    Services: "Music services",
     Appearance: t("settings.tabs.appearance"),
     Storage: t("settings.tabs.storage"),
     About: t("settings.tabs.about"),
@@ -357,6 +361,7 @@ export default function SettingsModal() {
     Youtube:
       t("settings.youtube.description") ||
       "Sign in to your YouTube account to prevent playback errors.",
+    Services: "Connect Spotify and YouTube Music without an Audify account.",
     Appearance: t("settings.theme.description"),
     Storage: t("settings.storage.description"),
     About: t("settings.about.tagline"),
@@ -374,6 +379,7 @@ export default function SettingsModal() {
       Overlay: "settings.tabs.overlay",
       Discord: "settings.tabs.discord",
       Youtube: "settings.tabs.youtube",
+      Services: "Music services",
       Appearance: "settings.theme.title",
       Storage: "settings.tabs.storage",
       About: "settings.tabs.about",
@@ -386,6 +392,7 @@ export default function SettingsModal() {
       Overlay: "settings.overlay.description",
       Discord: "settings.discord.description",
       Youtube: "settings.youtube.description",
+      Services: "Connect Spotify and YouTube Music",
       Appearance: "settings.theme.description",
       Storage: "settings.storage.description",
       About: "settings.about.tagline",
@@ -513,6 +520,7 @@ export default function SettingsModal() {
               {activeTab === "Youtube" && (
                 <YoutubeTab searchQuery={searchQuery} />
               )}
+              {activeTab === "Services" && <ProviderConnectionsTab />}
               {activeTab === "Appearance" && (
                 <AppearanceTab searchQuery={searchQuery} />
               )}

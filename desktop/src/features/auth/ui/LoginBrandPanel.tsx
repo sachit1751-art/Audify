@@ -1,6 +1,6 @@
 import { MenuSelect } from "@/shared/ui";
 import { useTranslation, LOCALE_OPTIONS } from "@/languages";
-import logo from "@/assets/logo.svg";
+import logo from "@/assets/audify-icon.png";
 import { DitheredAudifyArt } from "./DitheredAudifyArt";
 
 export function LoginBrandPanel() {
@@ -14,10 +14,10 @@ export function LoginBrandPanel() {
         <img
           src={logo}
           alt="Audify"
-          width={45}
-          height={35}
+          width={28}
+          height={28}
           draggable={false}
-          className="theme-logo h-[24px] w-auto object-contain select-none"
+          className="theme-logo h-[28px] w-[28px] object-contain select-none"
         />
       </div>
 

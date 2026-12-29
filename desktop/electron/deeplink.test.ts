@@ -3,18 +3,20 @@ import { findDeeplinkArg, parseDeeplink } from "./deeplink";
 
 describe("parseDeeplink", () => {
   it("accepts real share targets", () => {
-    expect(parseDeeplink("audify://artist?id=UCGtGpOIGHfRu1KYL9pi-mNQ")).toEqual(
-      {
-        type: "artist",
-        id: "UCGtGpOIGHfRu1KYL9pi-mNQ",
-      },
-    );
+    expect(
+      parseDeeplink("audify://artist?id=UCGtGpOIGHfRu1KYL9pi-mNQ"),
+    ).toEqual({
+      type: "artist",
+      id: "UCGtGpOIGHfRu1KYL9pi-mNQ",
+    });
     expect(parseDeeplink("audify://album?id=MPREb_xCxkOKReFZv")).toEqual({
       type: "album",
       id: "MPREb_xCxkOKReFZv",
     });
     expect(
-      parseDeeplink("audify://playlist?id=VLPLD8jNKEyHYB2DHh5vXSI4USLFo29vzUYl"),
+      parseDeeplink(
+        "audify://playlist?id=VLPLD8jNKEyHYB2DHh5vXSI4USLFo29vzUYl",
+      ),
     ).toEqual({ type: "playlist", id: "VLPLD8jNKEyHYB2DHh5vXSI4USLFo29vzUYl" });
     expect(parseDeeplink("audify://track?id=RGdkabupfPI")).toEqual({
       type: "track",
@@ -76,7 +78,9 @@ describe("parseDeeplink", () => {
     expect(
       parseDeeplink("audify://artist?id=ABaaaaaaaaaaaaaaaaaaaaaa"),
     ).toBeNull();
-    expect(parseDeeplink("audify://artist?id=UCaaa/../../../../etc")).toBeNull();
+    expect(
+      parseDeeplink("audify://artist?id=UCaaa/../../../../etc"),
+    ).toBeNull();
     expect(parseDeeplink("not a url")).toBeNull();
   });
 

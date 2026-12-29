@@ -41,6 +41,7 @@ import {
 } from "./netdiag.js";
 import { TouchBarManager } from "./touchbar.js";
 import { registerAuthSessionIpc } from "./auth-session-ipc.js";
+import { registerSpotifyAuthIpc } from "./spotify-auth-ipc.js";
 import { ThumbarController } from "./thumbar.js";
 import { OverlayManager } from "./overlay.js";
 import { detectCompositor } from "./compositor/index.js";
@@ -1401,6 +1402,7 @@ if (!gotTheLock) {
     onTrusted("edge:set-key", (_event, key: unknown) => setEdgeKey(key));
 
     const authSessions = registerAuthSessionIpc();
+    registerSpotifyAuthIpc();
     overlayManager?.bindAuthSource(
       () => Boolean(authSessions.get()),
       (listener) => authSessions.onChange(() => listener()),

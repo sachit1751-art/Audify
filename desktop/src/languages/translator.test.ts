@@ -17,7 +17,10 @@ const mockDict: TranslationDict = {
 
 describe("flatten", () => {
   it("flattens nested object with prefix", () => {
-    const result = flatten({ name: "Audify", nested: { key: "val" } }, "common");
+    const result = flatten(
+      { name: "Audify", nested: { key: "val" } },
+      "common",
+    );
     expect(result).toEqual({
       "common.name": "Audify",
       "common.nested.key": "val",

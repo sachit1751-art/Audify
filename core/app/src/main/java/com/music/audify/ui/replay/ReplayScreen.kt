@@ -66,6 +66,7 @@ import com.music.audify.data.stats.ArtistFacts
 import com.music.audify.data.stats.ReplayPeriod
 import com.music.audify.data.stats.ReplaySummary
 import com.music.audify.ui.components.PAGE_GUTTER
+import com.music.audify.ui.screens.LargePageHeading
 import com.music.audify.ui.components.ShimmerBox
 import com.music.audify.ui.icons.AudifyIcons
 import com.music.audify.ui.player.MeshGradientBackground
@@ -273,11 +274,10 @@ private fun Heading(state: ReplayState, onPeriodChange: (ReplayPeriod) -> Unit, 
     val textColor = if (dark) Color.White else Color.Black
     Column(Modifier.padding(horizontal = PAGE_GUTTER + 4.dp)) {
         Spacer(Modifier.height(48.dp))
-        Text(
-            text = stringResource(R.string.replay),
-            style = MaterialTheme.typography.displayLarge,
-            fontWeight = FontWeight.W800,
+        LargePageHeading(
+            title = stringResource(R.string.replay),
             color = textColor,
+            contentPadding = PaddingValues(0.dp),
         )
         Text(
             text = state.summary?.localizedLabel(context) ?: state.period.localizedChip(context),

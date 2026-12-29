@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { useTheme } from "next-themes";
-import logo from "@/assets/logo.svg";
+import logo from "@/assets/audify-icon.png";
 
 interface IconLayout {
   canvas: number;
@@ -14,7 +14,7 @@ const FULL_BLEED: IconLayout = {
   canvas: 512,
   inset: 0,
   radius: 112,
-  logo: { x: 112, y: 144, width: 288, height: 224 },
+  logo: { x: 112, y: 112, width: 288, height: 288 },
   shadow: false,
 };
 
@@ -22,7 +22,7 @@ const MAC_DOCK: IconLayout = {
   canvas: 1024,
   inset: 100,
   radius: 185,
-  logo: { x: 280.25, y: 331.75, width: 463.5, height: 360.5 },
+  logo: { x: 280.25, y: 280.25, width: 463.5, height: 463.5 },
   shadow: true,
 };
 

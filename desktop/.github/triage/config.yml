@@ -37,7 +37,8 @@ platforms:
 
 people:
   nolight132:
-    areas: [question, spotify, ui, lyrics, player, playback, packaging, settings, ci]
+    areas:
+      [question, spotify, ui, lyrics, player, playback, packaging, settings, ci]
     hardware: [linux, pipewire, wayland, niri]
 
   zxsleebu:

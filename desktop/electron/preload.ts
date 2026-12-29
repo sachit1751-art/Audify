@@ -108,6 +108,12 @@ export interface AudifyElectronApi {
       next: { accessToken: string; refreshToken: string } | null,
     ) => Promise<StoredAuthSession | null>;
   };
+  spotifyAuth?: {
+    status: () => Promise<boolean>;
+    connect: () => Promise<boolean>;
+    disconnect: () => Promise<boolean>;
+    onChange: (cb: (connected: boolean) => void) => () => void;
+  };
   onDeeplink: (cb: (target: DeeplinkTarget) => void) => () => void;
   takeDeeplink: () => Promise<DeeplinkTarget | null>;
   diagnoseNetwork: (hosts: string[]) => Promise<MainNetResult>;
@@ -291,6 +297,16 @@ const api: AudifyElectronApi = {
   youtubeAuthSession: {
     get: () => ipcRenderer.sendSync("youtube-auth:get-session") ?? null,
     set: (next) => ipcRenderer.invoke("youtube-auth:set-session", next),
+  },
+  spotifyAuth: {
+    status: () => ipcRenderer.invoke("spotify-auth:status"),
+    connect: () => ipcRenderer.invoke("spotify-auth:connect"),
+    disconnect: () => ipcRenderer.invoke("spotify-auth:disconnect"),
+    onChange: (cb) => {
+      const listener = (_event: unknown, connected: boolean) => cb(connected);
+      ipcRenderer.on("spotify-auth:changed", listener);
+      return () => ipcRenderer.removeListener("spotify-auth:changed", listener);
+    },
   },
   diagnoseNetwork: (hosts) => ipcRenderer.invoke("net:diagnose", hosts),
   probeNetwork: (options) => ipcRenderer.invoke("net:probe", options),

@@ -2,7 +2,7 @@ id: io.github.nolight132.audify
 branch: stable
 
 runtime: org.gnome.Platform
-runtime-version: '50'
+runtime-version: "50"
 sdk: org.gnome.Sdk
 sdk-extensions:
   - org.freedesktop.Sdk.Extension.rust-stable
@@ -44,7 +44,7 @@ modules:
       append-path: /usr/lib/sdk/rust-stable/bin
       env:
         CARGO_HOME: /run/build/audify/cargo
-        CARGO_NET_OFFLINE: 'true'
+        CARGO_NET_OFFLINE: "true"
     sources:
       # Use source from GitHub:
       #- type: git
@@ -55,15 +55,15 @@ modules:
       - type: dir
         path: ..
         skip:
-        - .git
-        - .direnv
-        - .flatpak-builder
-        - target
-        - dist
-        - result
-        - vendor
-        - flatpak/flatpak
-        - flatpak/flatpak-repo
+          - .git
+          - .direnv
+          - .flatpak-builder
+          - target
+          - dist
+          - result
+          - vendor
+          - flatpak/flatpak
+          - flatpak/flatpak-repo
 
       # Sources to build with Cargo:
       - cargo-sources.json

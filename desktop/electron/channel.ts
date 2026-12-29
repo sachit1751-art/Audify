@@ -11,9 +11,14 @@ const DEV_PROFILE = /^[\w-]{1,32}$/;
 
 export function useChannelData(app: App): void {
   if (IS_STAGING) {
-    app.setPath("userData", path.join(app.getPath("appData"), "Audify Staging"));
+    app.setPath(
+      "userData",
+      path.join(app.getPath("appData"), "Audify Staging"),
+    );
   }
-  const profile = (process.env.AUDIFY_PROFILE ?? process.env.LINER_PROFILE)?.trim();
+  const profile = (
+    process.env.AUDIFY_PROFILE ?? process.env.LINER_PROFILE
+  )?.trim();
   if (!app.isPackaged && profile && DEV_PROFILE.test(profile)) {
     // its own data folder: its own sign-in, storage and single instance lock
     app.setPath("userData", `${app.getPath("userData")} (${profile})`);
