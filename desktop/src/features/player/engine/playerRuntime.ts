@@ -4,7 +4,6 @@ import { log } from "@/shared/utils/logger";
 import { audifyDb, audioCache } from "@/shared/storage";
 import { isStandaloneAudioFile } from "@/shared/storage/audioFormat";
 import type { Track } from "@/shared/types";
-import { markAudifyStreamFailed } from "@/shared/media/audify/audifyPlayback";
 import { isLocalTrackId } from "@/shared/media/local";
 import { isSavedTrack } from "@/shared/media/saved";
 import { pitchShifter } from "./pitchShifter";
@@ -87,8 +86,6 @@ export class PlayerRuntime {
   // source stays attached (paused) until the next one is ready, so this can lag
   // currentTrackId for a moment.
   private attachedTrackId: string | null = null;
-  // the attached source is a presigned r2 url (not a blob, not youtube)
-  private attachedFromAudify = false;
   private preloadingTrackId: string | null = null;
   private preloadingPromise: Promise<void> | null = null;
   private preloadAbortController: AbortController | null = null;
@@ -498,10 +495,6 @@ export class PlayerRuntime {
       );
       log("red", "audio", `error (code ${code}): ${message}`);
 
-      if (this.attachedFromAudify) {
-        this.attachedFromAudify = false;
-        markAudifyStreamFailed(`media error ${code}`);
-      }
 
       if (this.activeBlobUrl) {
         URL.revokeObjectURL(this.activeBlobUrl);
@@ -671,7 +664,6 @@ export class PlayerRuntime {
     if (this.activeBlobUrl) URL.revokeObjectURL(this.activeBlobUrl);
     this.activeBlobUrl = url;
     this.audio.src = url;
-    this.attachedFromAudify = false;
     this.applyPlaybackRateAndPitch();
     const settle = () => {
       this.isResetting = false;
@@ -728,7 +720,6 @@ export class PlayerRuntime {
     this.audio.src = url;
     this.activeBlobUrl = isBlob ? url : null;
     this.attachedTrackId = trackId;
-    this.attachedFromAudify = false;
     if (previousBlob && previousBlob !== url) URL.revokeObjectURL(previousBlob);
   }
 
@@ -1004,7 +995,6 @@ export class PlayerRuntime {
       this.releaseStream();
       const url = stream.blob ? URL.createObjectURL(stream.blob) : stream.url;
       this.attachSource(url, Boolean(stream.blob), track.id);
-      this.attachedFromAudify = Boolean(stream.fromAudify);
       this.releaseActiveStream = stream.release ?? null;
       this.watchFullSource(track.id, stream);
       this.audio.volume = 0;
@@ -1227,17 +1217,10 @@ export class PlayerRuntime {
     if (stream.blob) return stream.blob;
     if (stream.completed) return stream.completed;
     const startedAt = performance.now();
-    let bytes: Uint8Array<ArrayBuffer> | null;
-    try {
-      bytes = await downloadAudioBytes(stream.url, {
-        contentLength: stream.contentLength,
-        signal,
-      });
-    } catch (error) {
-      if (stream.fromAudify && !signal.aborted)
-        markAudifyStreamFailed(`download: ${String(error)}`);
-      throw error;
-    }
+    const bytes = await downloadAudioBytes(stream.url, {
+      contentLength: stream.contentLength,
+      signal,
+    });
     if (!bytes || signal.aborted) return null;
     const mimeType = stream.mimeType || "audio/webm";
     if (!mimeType.startsWith("audio/") && !mimeType.startsWith("video/"))

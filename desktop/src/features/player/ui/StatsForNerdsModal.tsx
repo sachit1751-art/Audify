@@ -47,10 +47,6 @@ function formatSourceLine(stats: PlayerNerdStats): string {
   } else if (stats.source === "youtube") {
     parts.push("youtube", stats.clientName ?? "innertube");
     parts.push(stats.youtubeSignedIn ? "tv-auth:fallback" : "anon");
-  } else if (stats.source === "r2") {
-    parts.push("r2", "presigned");
-  } else if (stats.source === "soundcloud") {
-    parts.push("soundcloud", "stream");
   } else if (stats.source === "local") {
     parts.push("local", "file");
   } else {
@@ -91,9 +87,7 @@ function formatMysteryText(stats: PlayerNerdStats): string {
       ? "yt-tv"
       : stats.source === "youtube"
         ? "yt"
-        : stats.source === "soundcloud"
-          ? "sc"
-          : (stats.source ?? "none");
+        : (stats.source ?? "none");
   const cur = stats.currentTimeSec.toFixed(2);
   const dur = stats.durationSec > 0 ? stats.durationSec.toFixed(2) : "0.00";
   const bStart = stats.bufferedStartSec.toFixed(2);

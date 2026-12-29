@@ -3,12 +3,9 @@ import type {
   TvAudioStream,
   TvProgressiveAudioStream,
 } from "@/shared/youtube";
-import type { ResolvedSoundCloudStream } from "@/shared/media/soundcloud";
-import type { AudifyAudioStream } from "@/shared/media/audify/audifyPlayback";
 import type { Track } from "@/shared/types";
 
-export type PlaybackSource =
-  "r2" | "youtube" | "youtube-tv" | "soundcloud" | "local";
+export type PlaybackSource = "youtube" | "youtube-tv" | "local";
 
 interface PlaybackStreamFormat {
   mimeType: string;
@@ -30,7 +27,6 @@ export interface UrlPlaybackStream extends PlaybackStreamFormat {
   completed?: Promise<Blob>;
   needsFullSource?: () => boolean;
   release?: () => void;
-  fromAudify?: boolean;
 }
 
 export interface BufferedPlaybackStream extends PlaybackStreamFormat {
@@ -40,7 +36,6 @@ export interface BufferedPlaybackStream extends PlaybackStreamFormat {
   completed?: undefined;
   needsFullSource?: undefined;
   release?: undefined;
-  fromAudify?: undefined;
 }
 
 export type PlaybackStream = UrlPlaybackStream | BufferedPlaybackStream;
@@ -103,47 +98,5 @@ export function fromTvProgressiveStream(
     needsFullSource: stream.needsFullSource,
     release: stream.release,
     ...(stream.contentLength ? { contentLength: stream.contentLength } : {}),
-  };
-}
-
-export function fromSoundCloudStream(
-  stream: ResolvedSoundCloudStream,
-): PlaybackStream {
-  const format = {
-    source: "soundcloud" as const,
-    mimeType: stream.mimeType,
-    codec: stream.codec,
-    bitrate: stream.bitrate,
-  };
-  if (stream.blob) {
-    return {
-      ...format,
-      blob: stream.blob,
-      expiresAtMs: null,
-      contentLength: stream.contentLength,
-    };
-  }
-  return {
-    ...format,
-    url: stream.url,
-    expiresAtMs: toTimestamp(stream.expiresAt),
-    ...(stream.contentLength ? { contentLength: stream.contentLength } : {}),
-  };
-}
-
-export function fromAudifyStream(
-  stream: AudifyAudioStream,
-  track: PlayableTrack,
-): PlaybackStream {
-  const seconds = track.durationMs ? track.durationMs / 1000 : 0;
-  return {
-    url: stream.url,
-    source: "r2",
-    mimeType: stream.mimeType,
-    codec: stream.codec ?? "opus",
-    fromAudify: true,
-    bitrate: seconds > 0 ? Math.round((stream.size * 8) / seconds) : 0,
-    expiresAtMs: toTimestamp(stream.expiresAt),
-    ...(stream.size ? { contentLength: stream.size } : {}),
   };
 }

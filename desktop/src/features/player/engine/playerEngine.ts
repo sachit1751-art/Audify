@@ -11,7 +11,6 @@ import {
   RADIO_QUEUE_SIZE,
   WAVE_CONTEXT_PREFIX,
   isRadioContext,
-  isWaveContext,
   shouldRefillRadio,
   similarBatchSize,
 } from "./radioMode";
@@ -160,9 +159,7 @@ function lyricsHint(track: Track): LyricsHint {
 }
 
 function radioSourceLabel(source: RadioSource): string {
-  return source === "liner"
-    ? "Audify radio"
-    : `${source.toUpperCase()} radio (fallback)`;
+  return source === "youtube" ? "YouTube Music radio" : "radio";
 }
 
 // reports each listen to the api (POST playback events): it feeds the user's history and stats
@@ -1596,23 +1593,12 @@ class PlayerEngine {
     let items: ApiRadioTrack[];
     let source: RadioSource;
     try {
-      if (isWaveContext(currentState.playbackContext)) {
-        items = (
-          await api.getWave({
-            ...this.waveOptions,
-            exclude: historyIds.slice(-300),
-            k: batch,
-          })
-        ).items;
-        source = "liner";
-      } else {
-        const response = await api.getRadio(seedTrackId, {
-          history: historyIds.slice(-20),
-          k: batch,
-        });
-        items = response.items;
-        source = response.source;
-      }
+      const response = await api.getRadio(seedTrackId, {
+        history: historyIds.slice(-20),
+        k: batch,
+      });
+      items = response.items;
+      source = response.source;
     } catch (error) {
       log(
         "yellow",

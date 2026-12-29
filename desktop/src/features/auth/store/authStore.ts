@@ -40,7 +40,7 @@ export type AuthState = {
 };
 
 export const useAuthStore = create<AuthState>((set) => ({
-  status: "initializing",
+  status: "anonymous",
   user: null,
   initialize: async () => {
     const stored = getAuthSession();

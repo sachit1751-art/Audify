@@ -2,10 +2,8 @@ import { log, type LogColor } from "@/shared/utils/logger";
 import type { PlaybackSource, PlaybackStream } from "./playbackStream";
 
 const SOURCE_COLORS: Record<PlaybackSource, LogColor> = {
-  r2: "yellow",
   youtube: "red",
   "youtube-tv": "magenta",
-  soundcloud: "blue",
   local: "gray",
 };
 

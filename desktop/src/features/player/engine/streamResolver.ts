@@ -6,11 +6,6 @@ import {
   resolveTvAudioStream,
   toVideoId,
 } from "@/shared/youtube";
-import {
-  resolveSoundCloudStream,
-  toSoundCloudTrackId,
-} from "@/shared/media/soundcloud";
-import { resolveAudifyStream } from "@/shared/media/audify/audifyPlayback";
 import { isLocalTrackId, localTrackAudioUrl } from "@/shared/media/local";
 import { savedAudioUrl, savedTrackRecord } from "@/shared/media/saved";
 import { isAbortError } from "@/shared/utils/abort";
@@ -18,8 +13,6 @@ import { log } from "@/shared/utils/logger";
 import { rememberStreamOrigin } from "./nowPlayingLog";
 import {
   fromInnertubeStream,
-  fromAudifyStream,
-  fromSoundCloudStream,
   fromTvProgressiveStream,
   fromTvStream,
   type PlayableTrack,
@@ -104,31 +97,6 @@ async function resolveYoutubeStandIn(
   return stream;
 }
 
-async function resolveSoundCloud(
-  track: PlayableTrack,
-  progressive: boolean,
-  signal?: AbortSignal,
-): Promise<PlaybackStream> {
-  try {
-    return fromSoundCloudStream(
-      await resolveSoundCloudStream(track.id, { signal }),
-    );
-  } catch (soundCloudError) {
-    if (isAbortError(soundCloudError, signal)) throw soundCloudError;
-    log(
-      "yellow",
-      "playback",
-      `soundcloud resolution failed, searching youtube: ${String(soundCloudError)}`,
-    );
-    try {
-      return await resolveYoutubeStandIn(track, progressive, signal);
-    } catch (standInError) {
-      if (isAbortError(standInError, signal)) throw standInError;
-      throw soundCloudError;
-    }
-  }
-}
-
 async function resolveYoutubeTrack(
   track: PlayableTrack,
   rowVideoId: string,
@@ -145,13 +113,6 @@ async function resolveYoutubeTrack(
       `album row ${rowVideoId} is a ${track.audioVariant}, playing the song ${songId}`,
     );
   const videoId = songId ?? rowVideoId;
-  const audifyStream = await resolveAudifyStream(videoId, signal);
-  if (audifyStream) {
-    log("cyan", "playback", `resolved Audify audio (r2) for "${track.title}"`);
-    const stream = fromAudifyStream(audifyStream, track);
-    stream.resolvedVideoId = videoId;
-    return stream;
-  }
   return resolveYoutubeAudio(videoId, progressive, signal);
 }
 
@@ -190,8 +151,6 @@ async function resolveStream(
       bitrate: 0,
     };
   const resolve = (bounded: AbortSignal | undefined) => {
-    if (toSoundCloudTrackId(track.id))
-      return resolveSoundCloud(track, progressive, bounded);
     const videoId = toVideoId(track.id);
     if (videoId)
       return resolveYoutubeTrack(track, videoId, progressive, bounded);

@@ -66,7 +66,7 @@ async function fromNetwork(
     return {
       audio,
       mimeType: stream.mimeType || stream.blob?.type || "audio/webm",
-      source: stream.fromAudify ? "liner" : "network",
+      source: "network",
     };
   } finally {
     stream.release?.();

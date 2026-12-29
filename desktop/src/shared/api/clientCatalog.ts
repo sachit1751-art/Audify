@@ -1,15 +1,5 @@
-import { innertubeCatalog } from "@/shared/youtube";
-import {
-  isSoundCloudCatalogId,
-  isSoundCloudUrl,
-  resolveSoundCloudUrl,
-  soundcloudCatalog,
-} from "@/shared/media/soundcloud";
-import { withSoundCloudTracks } from "./catalogSearch";
-import {
-  isSameRecording,
-  recordingProfile,
-} from "@/shared/media/matching/sameRecording";
+﻿import { innertubeCatalog } from "@/shared/youtube";
+import { isSameRecording, recordingProfile } from "@/shared/media/matching/sameRecording";
 import type {
   SearchResult,
   AlbumDetails,
@@ -24,9 +14,7 @@ import type {
 
 type TrackResult = Extract<SearchResult, { type: "track" }>;
 
-export function withoutRepeatedRecordings(
-  items: SearchResult[],
-): SearchResult[] {
+export function withoutRepeatedRecordings(items: SearchResult[]): SearchResult[] {
   const kept: TrackResult[] = [];
   return items.filter((item) => {
     if (item.type !== "track") return true;
@@ -37,77 +25,31 @@ export function withoutRepeatedRecordings(
   });
 }
 
-// the catalog lives only on the client: youtube music (@audify/ytmusic) and soundcloud
-// (@audify/soundcloud) from the user's own connection; the api reads nothing but liked, added
-// and played tracks by id. Soundcloud ids (`sc:`, `sc_user_`, `sc_playlist_`) go to soundcloud,
-// everything else goes to youtube music.
+// YouTube Music is the sole online catalog and playback source.
 export const clientCatalog = {
   async search(query: string, type: SearchType): Promise<SearchResponse> {
-    if (isSoundCloudUrl(query))
-      return { items: await resolveSoundCloudUrl(query, type).catch(() => []) };
-    return withSoundCloudTracks(
-      query,
-      type,
-      innertubeCatalog
-        .search(query, type)
-        .then((items) => ({ items: withoutRepeatedRecordings(items) })),
-    );
+    return { items: withoutRepeatedRecordings(await innertubeCatalog.search(query, type)) };
   },
-
   getTrack(id: string): Promise<TrackDetails> {
-    return isSoundCloudCatalogId(id)
-      ? soundcloudCatalog.getTrack(id)
-      : innertubeCatalog.getTrack(id);
+    return innertubeCatalog.getTrack(id);
   },
-
-  /**
-   * Many tracks by id, read in batches from where each lives (soundcloud `/tracks?ids=`, youtube
-   * music `music/get_queue`, 50 per request). Keyed by id; a track neither answers for is missing.
-   */
   async getTracks(ids: string[]): Promise<Map<string, Track>> {
-    const soundcloudIds = ids.filter(isSoundCloudCatalogId);
-    const youtubeIds = ids.filter((id) => !isSoundCloudCatalogId(id));
-    const [fromSoundCloud, fromYouTube] = await Promise.all([
-      soundcloudIds.length > 0
-        ? soundcloudCatalog.getTracks(soundcloudIds).catch(() => [])
-        : [],
-      youtubeIds.length > 0
-        ? innertubeCatalog.getTracks(youtubeIds).catch(() => [])
-        : [],
-    ]);
-    return new Map(
-      [...fromSoundCloud, ...fromYouTube].map((track) => [track.id, track]),
-    );
+    const tracks = await innertubeCatalog.getTracks(ids.filter((id) => !id.startsWith("sc:"))).catch(() => []);
+    return new Map(tracks.map((track) => [track.id, track]));
   },
-
   getRadio(id: string, k: number | undefined): Promise<RadioResponse> {
-    return isSoundCloudCatalogId(id)
-      ? soundcloudCatalog.getRadio(id, k)
-      : innertubeCatalog.getRadio(id, { k });
+    return innertubeCatalog.getRadio(id, { k });
   },
-
   getAlbum(id: string): Promise<AlbumDetails> {
-    return isSoundCloudCatalogId(id)
-      ? soundcloudCatalog.getAlbum(id)
-      : innertubeCatalog.getAlbum(id);
+    return innertubeCatalog.getAlbum(id);
   },
-
-  async getArtistImage(id: string): Promise<string | undefined> {
-    const image = isSoundCloudCatalogId(id)
-      ? soundcloudCatalog.getArtistImage(id)
-      : innertubeCatalog.getArtistImage(id);
-    return image.catch(() => undefined);
+  getArtistImage(id: string): Promise<string | undefined> {
+    return innertubeCatalog.getArtistImage(id).catch(() => undefined);
   },
-
   getArtist(id: string): Promise<ArtistDetails> {
-    return isSoundCloudCatalogId(id)
-      ? soundcloudCatalog.getArtist(id)
-      : innertubeCatalog.getArtist(id);
+    return innertubeCatalog.getArtist(id);
   },
-
   getPlaylist(id: string): Promise<CatalogPlaylistDetails> {
-    return isSoundCloudCatalogId(id)
-      ? soundcloudCatalog.getPlaylist(id)
-      : innertubeCatalog.getPlaylist(id);
+    return innertubeCatalog.getPlaylist(id);
   },
 };

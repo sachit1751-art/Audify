@@ -8259,7 +8259,6 @@ class PlaybackService : MediaLibraryService() {
      * a foreground-service-backed media session.
      */
     override fun onTaskRemoved(rootIntent: Intent?) {
-        super.onTaskRemoved(rootIntent)
         if (AppSettings.stopOnTaskRemoved.value) {
             // A receiver left playing with nothing on the phone to drive it
             // would run out its few queued tracks and stop on its own anyway;
@@ -8269,7 +8268,38 @@ class PlaybackService : MediaLibraryService() {
             // playing on its own out of a service that is on its way out.
             eachPlayer { it.stop() }
             stopSelf()
+            return
         }
+
+        // Media3's default onTaskRemoved() pauses every session and stops this
+        // service whenever its notification manager does not currently report
+        // foreground playback. During a dual-player crossfade, adoptPlayer()
+        // replaces the session's ForwardingPlayer at the exact handoff point;
+        // the notification/foreground update can lag that replacement. If the
+        // user swipes the task in that narrow window, calling super first lets
+        // Media3 tear down both decks even though the active deck is still
+        // playing. The resulting notification removal also makes the later
+        // startForeground attempt illegal once the app is backgrounded.
+        //
+        // The actual session player is the source of truth for audible intent
+        // here. Preserve an active/transitioning session and let Media3's
+        // normal player/notification callbacks complete the handoff. Only
+        // delegate to Media3's stop policy when playback is genuinely idle.
+        val sessionPlayer = mediaSession?.player
+        val playbackIntended = sessionPlayer?.playWhenReady == true &&
+            sessionPlayer.playbackState != Player.STATE_IDLE &&
+            sessionPlayer.playbackState != Player.STATE_ENDED
+        val transitionActive = crossfade?.isTransitioning() == true
+        if (playbackIntended || transitionActive) {
+            Log.i(
+                "AudifyPlayback",
+                "onTaskRemoved: preserving active playback; foreground=$isPlaybackOngoing " +
+                    "playing=${sessionPlayer?.isPlaying} transition=$transitionActive",
+            )
+            return
+        }
+
+        super.onTaskRemoved(rootIntent)
     }
 
 
