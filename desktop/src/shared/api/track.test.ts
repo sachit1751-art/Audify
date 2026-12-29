@@ -88,7 +88,7 @@ describe("toClientTrack", () => {
     const { createRoot } = await import("react-dom/client");
     const { default: ArtistLink } =
       await import("../../features/artist/ui/ArtistLink");
-    const { MemoryRouter } = await import("react-router-dom");
+    const { MemoryRouter, useLocation } = await import("react-router-dom");
     const { act } = await import("react");
 
     const container = document.createElement("div");
@@ -97,7 +97,7 @@ describe("toClientTrack", () => {
 
     let currentLocation = "";
     function LocationProbe() {
-      const location = (require("react-router-dom") as any).useLocation();
+      const location = useLocation();
       currentLocation = location.pathname + location.search;
       return null;
     }
@@ -126,20 +126,22 @@ describe("toClientTrack", () => {
       button.dispatchEvent(new MouseEvent("click", { bubbles: true }));
     });
 
-    expect(currentLocation).toBe("/artist?id=UCECJhbsxgI5hWFz8EU0TY-g");
+    await vi.waitFor(() =>
+      expect(currentLocation).toBe("/artist?id=UCECJhbsxgI5hWFz8EU0TY-g"),
+    );
 
     await act(async () => {
       root.unmount();
     });
     document.body.removeChild(container);
     // the first test pays for the cold import of the artist link graph
-  }, 20_000);
+  }, 60_000);
 
   async function renderArtistLink(name: string) {
     const { createRoot } = await import("react-dom/client");
     const { default: ArtistLink } =
       await import("../../features/artist/ui/ArtistLink");
-    const { MemoryRouter } = await import("react-router-dom");
+    const { MemoryRouter, useLocation } = await import("react-router-dom");
     const { act } = await import("react");
 
     const container = document.createElement("div");
@@ -147,7 +149,7 @@ describe("toClientTrack", () => {
     const root = createRoot(container);
     const location = { current: "" };
     function LocationProbe() {
-      const current = (require("react-router-dom") as any).useLocation();
+      const current = useLocation();
       location.current = current.pathname + current.search;
       return null;
     }
@@ -165,6 +167,7 @@ describe("toClientTrack", () => {
 
     const click = async () => {
       const button = container.querySelector("[role='button']") as HTMLElement;
+      expect(button).not.toBeNull();
       await act(async () => {
         button.dispatchEvent(new MouseEvent("click", { bubbles: true }));
       });
@@ -195,7 +198,9 @@ describe("toClientTrack", () => {
     await view.click();
 
     expect(search).toHaveBeenCalledWith("The Beatles", "artist");
-    expect(view.location.current).toBe("/artist?id=UCbeatles");
+    await vi.waitFor(() =>
+      expect(view.location.current).toBe("/artist?id=UCbeatles"),
+    );
     await view.cleanup();
     search.mockRestore();
   });
@@ -207,8 +212,10 @@ describe("toClientTrack", () => {
     const view = await renderArtistLink("Nobody Known");
     await view.click();
 
+    await vi.waitFor(() =>
+      expect(view.container.querySelector("[role='button']")).toBeNull(),
+    );
     expect(view.location.current).toBe("/");
-    expect(view.container.querySelector("[role='button']")).toBeNull();
     expect(view.container.textContent).toBe("Nobody Known");
     await view.cleanup();
     search.mockRestore();

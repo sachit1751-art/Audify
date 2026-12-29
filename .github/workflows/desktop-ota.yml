@@ -68,6 +68,16 @@ jobs:
         working-directory: desktop
         run: pnpm install --frozen-lockfile
 
+      - name: Require the production Windows signing certificate
+        if: steps.version.outputs.publish == 'true'
+        shell: pwsh
+        env:
+          CSC_LINK: ${{ secrets.WINDOWS_CERTIFICATE }}
+        run: |
+          if (-not $env:CSC_LINK) {
+            throw "Set the WINDOWS_CERTIFICATE GitHub secret to a PFX file path or base64-encoded PFX before publishing a production installer."
+          }
+
       - name: Build Audify desktop
         if: steps.version.outputs.publish == 'true'
         working-directory: desktop
@@ -77,6 +87,23 @@ jobs:
         if: steps.version.outputs.publish == 'true'
         working-directory: desktop
         run: pnpm exec electron-builder --win nsis --x64 --publish never
+        env:
+          CSC_LINK: ${{ secrets.WINDOWS_CERTIFICATE }}
+          CSC_KEY_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
+
+      - name: Verify the installer signature
+        if: steps.version.outputs.publish == 'true'
+        shell: pwsh
+        working-directory: desktop
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          $installer = "release/Audify-Setup-$env:VERSION.exe"
+          $signature = Get-AuthenticodeSignature $installer
+          if ($signature.Status -ne "Valid") {
+            throw "Refusing to publish unsigned or invalid installer '$installer': $($signature.StatusMessage)"
+          }
+          Write-Host "Verified Windows installer signature: $($signature.SignerCertificate.Subject)"
 
       - name: Publish Windows installer to the main Audify release
         if: steps.version.outputs.publish == 'true'
@@ -97,7 +124,14 @@ jobs:
 
           $releaseUrl = "https://github.com/$env:REPOSITORY/releases/download/$env:TAG/Audify-Setup-$env:VERSION.exe"
           $yaml = Get-Content -Raw $manifest
-          $yaml = [regex]::Replace($yaml, '(?m)^\s*url:.*$', "    url: $releaseUrl")
+          $urlPattern = '(?m)^(\s*-\s*url:\s*).+$'
+          if (-not [regex]::IsMatch($yaml, $urlPattern)) {
+            throw "Could not find electron-builder's files[].url entry in $manifest."
+          }
+          $yaml = [regex]::Replace($yaml, $urlPattern, ('$1' + $releaseUrl), 1)
+          if (-not $yaml.Contains("- url: $releaseUrl")) {
+            throw "The OTA manifest does not point to the versioned GitHub release asset."
+          }
           Set-Content -Path $manifest -Value $yaml -NoNewline
 
           gh release create $env:TAG $installer $blockmap --repo $env:REPOSITORY --title "Audify for Windows $env:VERSION" --notes "Audify Windows desktop installer and OTA update assets. This desktop release is separate from Android release versioning."

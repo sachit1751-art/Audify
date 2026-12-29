@@ -64,10 +64,9 @@ describe("provider-only playback", () => {
     const stream = await resolvePlaybackStream(track("sc:7"));
 
     expect(mocks.searchRaw).toHaveBeenCalled();
-    expect(mocks.resolveDirectAudioStream).toHaveBeenCalledWith(
-      "4NRXx6U8ABQ",
-      { signal: undefined },
-    );
+    expect(mocks.resolveDirectAudioStream).toHaveBeenCalledWith("4NRXx6U8ABQ", {
+      signal: undefined,
+    });
     expect(stream).toMatchObject({
       url: directStream.url,
       source: "youtube",
@@ -80,9 +79,8 @@ describe("provider-only playback", () => {
 
     await resolvePlaybackStream(track("dQw4w9WgXcQ"));
 
-    expect(mocks.resolveDirectAudioStream).toHaveBeenCalledWith(
-      "dQw4w9WgXcQ",
-      { signal: undefined },
-    );
+    expect(mocks.resolveDirectAudioStream).toHaveBeenCalledWith("dQw4w9WgXcQ", {
+      signal: undefined,
+    });
   });
 });

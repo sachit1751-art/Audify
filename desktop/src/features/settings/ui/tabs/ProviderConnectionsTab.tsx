@@ -12,7 +12,8 @@ export function ProviderConnectionsTab() {
   const showYoutubeSignIn = useYoutubeSignInStore((state) => state.show);
 
   const refresh = async () => {
-    const bridge: SpotifyBridge | undefined = window.audifyElectron?.spotifyAuth;
+    const bridge: SpotifyBridge | undefined =
+      window.audifyElectron?.spotifyAuth;
     setSpotify(bridge ? await bridge.status().catch(() => false) : false);
     setYoutube(isYoutubeSignedIn());
   };
@@ -21,7 +22,8 @@ export function ProviderConnectionsTab() {
     void refresh();
     const update = () => void refresh();
     window.addEventListener("youtube-auth:changed", update);
-    const stopSpotify = window.audifyElectron?.spotifyAuth?.onChange(setSpotify);
+    const stopSpotify =
+      window.audifyElectron?.spotifyAuth?.onChange(setSpotify);
     return () => {
       window.removeEventListener("youtube-auth:changed", update);
       stopSpotify?.();
@@ -71,7 +73,8 @@ export function ProviderConnectionsTab() {
         onAction={() => void youtubeAction()}
       />
       <p className="m-0 mt-[8px] text-caption leading-[1.5] text-text-tertiary">
-        These are music-service connections. They do not create or require an Audify account.
+        These are music-service connections. They do not create or require an
+        Audify account.
       </p>
     </div>
   );

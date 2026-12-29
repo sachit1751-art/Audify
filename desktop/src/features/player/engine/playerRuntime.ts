@@ -495,7 +495,6 @@ export class PlayerRuntime {
       );
       log("red", "audio", `error (code ${code}): ${message}`);
 
-
       if (this.activeBlobUrl) {
         URL.revokeObjectURL(this.activeBlobUrl);
         this.activeBlobUrl = null;

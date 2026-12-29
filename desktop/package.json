@@ -1,7 +1,7 @@
 {
   "name": "@audify/client",
-  "version": "1.9.9",
-  "desktopVersion": "1.9.9",
+  "version": "1.9.10",
+  "desktopVersion": "1.9.10",
   "type": "module",
   "private": true,
   "description": "Audify Music Player",

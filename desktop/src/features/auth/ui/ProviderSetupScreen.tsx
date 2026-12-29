@@ -5,7 +5,10 @@ import { useYoutubeSignInStore } from "@/features/youtube-auth";
 import WindowControls from "@/features/navigation/ui/WindowControls";
 import Button from "@/shared/ui/Button";
 import LoginBrandPanel from "./LoginBrandPanel";
-import { ProviderConnectionCard, ProviderConnectionStatus } from "./ProviderConnectionCard";
+import {
+  ProviderConnectionCard,
+  ProviderConnectionStatus,
+} from "./ProviderConnectionCard";
 
 const SEEN_KEY = "audify_provider_setup_seen_v2";
 
@@ -22,8 +25,12 @@ export function ProviderSetupScreen() {
     } catch {
       // Setup is optional when browser storage is unavailable.
     }
-    void window.audifyElectron?.spotifyAuth?.status().then(setSpotify).catch(() => undefined);
-    const stopSpotify = window.audifyElectron?.spotifyAuth?.onChange(setSpotify);
+    void window.audifyElectron?.spotifyAuth
+      ?.status()
+      .then(setSpotify)
+      .catch(() => undefined);
+    const stopSpotify =
+      window.audifyElectron?.spotifyAuth?.onChange(setSpotify);
     const updateYoutube = () => setYoutube(isYoutubeSignedIn());
     window.addEventListener("youtube-auth:changed", updateYoutube);
     return () => {
@@ -79,15 +86,22 @@ export function ProviderSetupScreen() {
                     <p className="mb-[8px] text-[10px] font-[650] uppercase tracking-[0.16em] text-text-tertiary">
                       Welcome to Audify
                     </p>
-                    <h1 id="provider-setup-title" className="m-0 text-[25px] font-[650] leading-[1.12] tracking-[-0.035em] text-text-primary">
+                    <h1
+                      id="provider-setup-title"
+                      className="m-0 text-[25px] font-[650] leading-[1.12] tracking-[-0.035em] text-text-primary"
+                    >
                       Connect your music.
                     </h1>
                     <p className="m-0 mt-[8px] max-w-[340px] text-[12px] leading-[1.55] text-text-tertiary">
-                      Bring your music services into one place. Connect either service, both, or skip this step and explore Audify.
+                      Bring your music services into one place. Connect either
+                      service, both, or skip this step and explore Audify.
                     </p>
                   </div>
 
-                  <div className="flex flex-col gap-[10px]" aria-label="Music services">
+                  <div
+                    className="flex flex-col gap-[10px]"
+                    aria-label="Music services"
+                  >
                     <ProviderConnectionCard
                       provider="spotify"
                       connected={spotify}
@@ -112,14 +126,24 @@ export function ProviderSetupScreen() {
 
                   <div className="mt-[22px] flex flex-col gap-[9px]">
                     <Button type="button" onClick={finish} className="w-full">
-                      {spotify || youtube ? "Continue to Audify" : "Explore Audify"}
+                      {spotify || youtube
+                        ? "Continue to Audify"
+                        : "Explore Audify"}
                     </Button>
-                    <Button type="button" variant="ghost" onClick={finish} className="w-full text-[12px] text-text-tertiary">
-                      {spotify || youtube ? "Not now" : "Continue without connecting"}
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      onClick={finish}
+                      className="w-full text-[12px] text-text-tertiary"
+                    >
+                      {spotify || youtube
+                        ? "Not now"
+                        : "Continue without connecting"}
                     </Button>
                   </div>
                   <p className="m-0 mt-[13px] text-center text-[10px] leading-[1.5] text-text-tertiary">
-                    No Audify account is required. You can manage these connections later in Settings → Music services.
+                    No Audify account is required. You can manage these
+                    connections later in Settings → Music services.
                   </p>
                 </div>
               </main>
@@ -130,4 +154,3 @@ export function ProviderSetupScreen() {
     </AnimatePresence>
   );
 }
-

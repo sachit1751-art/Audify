@@ -56,13 +56,19 @@ export function ProviderConnectionCard({
         onClick={onAction}
         className="min-w-[92px] shrink-0 px-[12px] text-[11px] font-[600]"
       >
-        {busy ? "Please wait…" : actionLabel ?? (connected ? "Connected" : "Connect")}
+        {busy
+          ? "Please wait…"
+          : (actionLabel ?? (connected ? "Connected" : "Connect"))}
       </Button>
     </div>
   );
 }
 
-export function ProviderConnectionStatus({ children }: { children: ReactNode }) {
+export function ProviderConnectionStatus({
+  children,
+}: {
+  children: ReactNode;
+}) {
   return (
     <div className="mt-[13px] flex items-center gap-[7px] text-[11px] leading-[16px] text-text-secondary">
       <CheckCircleFill size={14} className="shrink-0 text-text-secondary" />

@@ -1,5 +1,8 @@
 ﻿import { innertubeCatalog } from "@/shared/youtube";
-import { isSameRecording, recordingProfile } from "@/shared/media/matching/sameRecording";
+import {
+  isSameRecording,
+  recordingProfile,
+} from "@/shared/media/matching/sameRecording";
 import type {
   SearchResult,
   AlbumDetails,
@@ -14,7 +17,9 @@ import type {
 
 type TrackResult = Extract<SearchResult, { type: "track" }>;
 
-export function withoutRepeatedRecordings(items: SearchResult[]): SearchResult[] {
+export function withoutRepeatedRecordings(
+  items: SearchResult[],
+): SearchResult[] {
   const kept: TrackResult[] = [];
   return items.filter((item) => {
     if (item.type !== "track") return true;
@@ -28,13 +33,19 @@ export function withoutRepeatedRecordings(items: SearchResult[]): SearchResult[]
 // YouTube Music is the sole online catalog and playback source.
 export const clientCatalog = {
   async search(query: string, type: SearchType): Promise<SearchResponse> {
-    return { items: withoutRepeatedRecordings(await innertubeCatalog.search(query, type)) };
+    return {
+      items: withoutRepeatedRecordings(
+        await innertubeCatalog.search(query, type),
+      ),
+    };
   },
   getTrack(id: string): Promise<TrackDetails> {
     return innertubeCatalog.getTrack(id);
   },
   async getTracks(ids: string[]): Promise<Map<string, Track>> {
-    const tracks = await innertubeCatalog.getTracks(ids.filter((id) => !id.startsWith("sc:"))).catch(() => []);
+    const tracks = await innertubeCatalog
+      .getTracks(ids.filter((id) => !id.startsWith("sc:")))
+      .catch(() => []);
     return new Map(tracks.map((track) => [track.id, track]));
   },
   getRadio(id: string, k: number | undefined): Promise<RadioResponse> {

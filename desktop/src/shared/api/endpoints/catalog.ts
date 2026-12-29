@@ -21,7 +21,10 @@ export const catalogApi = {
   getTrack(id: string): Promise<TrackDetails> {
     return clientCatalog.getTrack(id);
   },
-  async getRadio(id: string, options?: { history?: string[]; k?: number }): Promise<RadioResult> {
+  async getRadio(
+    id: string,
+    options?: { history?: string[]; k?: number },
+  ): Promise<RadioResult> {
     const excluded = new Set(options?.history ?? []);
     const response = await clientCatalog.getRadio(id, options?.k);
     return {

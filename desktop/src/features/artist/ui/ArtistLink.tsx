@@ -7,11 +7,7 @@ import {
 } from "react";
 import { useStableNavigate } from "@/shared/hooks/useStableNavigate";
 import type { TrackArtist } from "@/shared/types";
-import {
-  cachedArtistIdByName,
-  isArtistId,
-  resolveArtistIdByName,
-} from "../lib/artistResolver";
+import { isArtistId, resolveArtistIdByName } from "../lib/artistResolver";
 
 function ArtistName({
   name,
@@ -23,9 +19,10 @@ function ArtistName({
   onNavigate?: () => void;
 }) {
   const navigate = useStableNavigate();
-  const [unresolved, setUnresolved] = useState(
-    () => !artistId && cachedArtistIdByName(name) === null,
-  );
+  // Keep an unresolved name interactive so the first click/hover can populate
+  // the artist-id cache. Hiding the control while the cache is empty made the
+  // resolver unreachable for names that had never been seen before.
+  const [unresolved, setUnresolved] = useState(false);
 
   const open = useCallback(async () => {
     const targetId = artistId ?? (await resolveArtistIdByName(name));
