@@ -35,8 +35,10 @@ jobs:
           }
 
           $tag = "desktop-v$version"
-          gh release view $tag --repo $env:GITHUB_REPOSITORY *> $null
-          if ($LASTEXITCODE -eq 0) {
+          $tags = gh release list --repo $env:GITHUB_REPOSITORY --limit 100 --json tagName --jq '.[].tagName'
+          if ($LASTEXITCODE -ne 0) { throw "Could not list existing Audify releases." }
+
+          if ($tags -contains $tag) {
             "publish=false" >> $env:GITHUB_OUTPUT
             Write-Host "Desktop release $tag already exists; no duplicate release will be made."
           } else {
