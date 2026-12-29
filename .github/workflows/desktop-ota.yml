@@ -1,0 +1,113 @@
+name: Publish Audify Windows OTA
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "desktop/**"
+      - ".github/workflows/desktop-ota.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: audify-windows-ota
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: windows-latest
+    steps:
+      - name: Check out main Audify repository
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Read desktop version and skip an existing release
+        id: version
+        shell: pwsh
+        run: |
+          $package = Get-Content -Raw desktop/package.json | ConvertFrom-Json
+          $version = [string]$package.version
+          if ($version -notmatch '^\d+\.\d+\.\d+$') {
+            throw "Desktop version '$version' must use stable MAJOR.MINOR.PATCH SemVer."
+          }
+
+          $tag = "desktop-v$version"
+          gh release view $tag --repo $env:GITHUB_REPOSITORY *> $null
+          if ($LASTEXITCODE -eq 0) {
+            "publish=false" >> $env:GITHUB_OUTPUT
+            Write-Host "Desktop release $tag already exists; no duplicate release will be made."
+          } else {
+            "publish=true" >> $env:GITHUB_OUTPUT
+            "version=$version" >> $env:GITHUB_OUTPUT
+            "tag=$tag" >> $env:GITHUB_OUTPUT
+          }
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+      - name: Set up pnpm
+        if: steps.version.outputs.publish == 'true'
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.8.1
+
+      - name: Set up Node.js
+        if: steps.version.outputs.publish == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: desktop/pnpm-lock.yaml
+
+      - name: Install desktop dependencies
+        if: steps.version.outputs.publish == 'true'
+        working-directory: desktop
+        run: pnpm install --frozen-lockfile
+
+      - name: Build Audify desktop
+        if: steps.version.outputs.publish == 'true'
+        working-directory: desktop
+        run: pnpm run build
+
+      - name: Build Windows installer and OTA metadata
+        if: steps.version.outputs.publish == 'true'
+        working-directory: desktop
+        run: pnpm exec electron-builder --win nsis --x64 --publish never
+
+      - name: Publish Windows installer to the main Audify release
+        if: steps.version.outputs.publish == 'true'
+        shell: pwsh
+        working-directory: desktop
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+          TAG: ${{ steps.version.outputs.tag }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          $installer = "release/Audify-Setup-$env:VERSION.exe"
+          $blockmap = "$installer.blockmap"
+          $manifest = "release/latest.yml"
+          foreach ($file in @($installer, $blockmap, $manifest)) {
+            if (-not (Test-Path $file)) { throw "Required OTA artifact missing: $file" }
+          }
+
+          $releaseUrl = "https://github.com/$env:REPOSITORY/releases/download/$env:TAG/Audify-Setup-$env:VERSION.exe"
+          $yaml = Get-Content -Raw $manifest
+          $yaml = [regex]::Replace($yaml, '(?m)^\s*url:.*$', "    url: $releaseUrl")
+          Set-Content -Path $manifest -Value $yaml -NoNewline
+
+          gh release create $env:TAG $installer $blockmap --repo $env:REPOSITORY --title "Audify for Windows $env:VERSION" --notes "Audify Windows desktop installer and OTA update assets. This desktop release is separate from Android release versioning."
+          if ($LASTEXITCODE -ne 0) { throw "Failed to create the Windows desktop release." }
+
+          New-Item -ItemType Directory -Force -Path ../../desktop-updates | Out-Null
+          Copy-Item $manifest ../../desktop-updates/latest.yml -Force
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add ../../desktop-updates/latest.yml
+          git commit -m "chore(desktop): publish Windows OTA manifest $env:VERSION"
+          if ($LASTEXITCODE -ne 0) { throw "Failed to commit the Windows OTA manifest." }
+          git push origin HEAD:main
+          if ($LASTEXITCODE -ne 0) { throw "Failed to publish the Windows OTA manifest." }
