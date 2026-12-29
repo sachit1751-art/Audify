@@ -101,12 +101,12 @@ jobs:
           gh release create $env:TAG $installer $blockmap --repo $env:REPOSITORY --title "Audify for Windows $env:VERSION" --notes "Audify Windows desktop installer and OTA update assets. This desktop release is separate from Android release versioning."
           if ($LASTEXITCODE -ne 0) { throw "Failed to create the Windows desktop release." }
 
-          New-Item -ItemType Directory -Force -Path ../../desktop-updates | Out-Null
-          Copy-Item $manifest ../../desktop-updates/latest.yml -Force
+          New-Item -ItemType Directory -Force -Path ../desktop-updates | Out-Null
+          Copy-Item $manifest ../desktop-updates/latest.yml -Force
 
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add ../../desktop-updates/latest.yml
+          git add ../desktop-updates/latest.yml
           git commit -m "chore(desktop): publish Windows OTA manifest $env:VERSION"
           if ($LASTEXITCODE -ne 0) { throw "Failed to commit the Windows OTA manifest." }
           git push origin HEAD:main
