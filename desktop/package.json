@@ -38,10 +38,8 @@
     "artifactName": "${productName}-${version}-${arch}.${ext}",
     "publish": [
       {
-        "provider": "github",
-        "owner": "sachit1751-art",
-        "repo": "Audify-Desktop",
-        "releaseType": "release"
+        "provider": "generic",
+        "url": "https://raw.githubusercontent.com/sachit1751-art/Audify/main/desktop-updates/"
       }
     ],
     "directories": {
