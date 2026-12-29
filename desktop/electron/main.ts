@@ -1762,10 +1762,7 @@ if (!gotTheLock) {
       try {
         const result = await autoUpdater.checkForUpdates();
         return {
-          available: Boolean(
-            result?.updateInfo?.version &&
-            result.updateInfo.version !== app.getVersion(),
-          ),
+          available: result?.isUpdateAvailable === true,
           version: result?.updateInfo?.version,
           releaseNotes:
             typeof result?.updateInfo?.releaseNotes === "string"
