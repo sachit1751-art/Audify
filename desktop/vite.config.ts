@@ -11,16 +11,10 @@ import { contentSecurityPolicyPlugin } from "./vite.csp.ts";
 export default defineConfig(({ command, mode }) => {
   const channel =
     process.env.AUDIFY_CHANNEL ??
-    process.env.LINER_CHANNEL ??
     loadEnv(mode, process.cwd(), ["AUDIFY_CHANNEL"]).AUDIFY_CHANNEL ??
-    loadEnv(mode, process.cwd(), ["LINER_CHANNEL"]).LINER_CHANNEL ??
     "production";
   if (command === "serve") {
-    const devEnv = loadEnv(mode, process.cwd(), [
-      "AUDIFY_",
-      "LINER_",
-      "VITE_API_URL",
-    ]);
+    const devEnv = loadEnv(mode, process.cwd(), ["AUDIFY_", "VITE_API_URL"]);
     for (const name of ["VITE_API_URL"]) {
       if (devEnv[name] && !process.env[name]) process.env[name] = devEnv[name];
     }

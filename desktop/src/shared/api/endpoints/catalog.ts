@@ -13,7 +13,7 @@ export type RadioSource = "youtube";
 export type RadioResult = RadioResponse & { source: RadioSource };
 
 // Catalog discovery and radio are resolved directly through YouTube Music.
-// No Liner radio endpoint or telemetry request is involved.
+// Catalog requests are served directly by the configured catalog provider.
 export const catalogApi = {
   search(q: string, type: SearchType = "all"): Promise<SearchResponse> {
     return clientCatalog.search(q, type);

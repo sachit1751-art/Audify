@@ -261,7 +261,7 @@ export function setupStorageLocation() {
     }
     const chosen = picked.filePaths[0];
     const target =
-      path.basename(chosen).toLowerCase() === "liner"
+      path.basename(chosen).toLowerCase() === "audify"
         ? chosen
         : path.join(chosen, "Audify");
     const result = await plan(target);

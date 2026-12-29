@@ -940,7 +940,7 @@ if (!gotTheLock) {
         let userAgentOverride: string | undefined;
         for (const [name, value] of Object.entries(details.requestHeaders)) {
           const lower = name.toLowerCase();
-          if (lower === "x-liner-user-agent") {
+          if (lower === "x-audify-user-agent") {
             userAgentOverride = value;
           } else if (lower !== "origin" && lower !== "referer") {
             requestHeaders[name] = value;

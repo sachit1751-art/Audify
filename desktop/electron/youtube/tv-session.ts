@@ -2,7 +2,7 @@ import { createMinter, readChallenge, type MinterEntry } from "./botguard";
 
 const TV_USER_AGENT =
   "Mozilla/5.0 (ChromiumStylePlatform) Cobalt/25.lts.30.1034943-gold (unlike Gecko), Unknown_TV_Unknown_0/Unknown (Unknown, Unknown)";
-const TV_HEADERS = { "x-liner-user-agent": TV_USER_AGENT };
+const TV_HEADERS = { "x-audify-user-agent": TV_USER_AGENT };
 const TV_API_KEY = "AIzaSyDyT5W0Jh49F30Pqqtyfdf7pDLFKLJoAnw";
 
 export interface TvSession {

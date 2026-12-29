@@ -1,8 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
-const configuredApiDir =
-  process.env.AUDIFY_API_DIR ?? process.env.LINER_API_DIR;
+const configuredApiDir = process.env.AUDIFY_API_DIR;
 const apiDir = resolve(configuredApiDir ?? "../api");
 const source = resolve(apiDir, "contract/api.generated.ts");
 const target = resolve("src/shared/contracts/api.generated.ts");

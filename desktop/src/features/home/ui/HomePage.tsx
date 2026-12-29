@@ -1,8 +1,8 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import PopularTracksSection from "./PopularTracksSection";
 import DailyMixesSection from "./DailyMixesSection";
 import MyWaveHero, { MyWaveBackdrop } from "./MyWaveHero";
-import HomePageSkeleton, { MixesSectionSkeleton } from "./HomePageSkeleton";
+import { MixesSectionSkeleton } from "./HomePageSkeleton";
 import { usePopularTracksAllTime } from "../hooks/usePopularTracks";
 import { useListeningNow } from "../hooks/useListeningNow";
 import ListeningNowSection from "./ListeningNowSection";
@@ -40,8 +40,8 @@ function HomeFeed({ onRetry }: { onRetry: () => void }) {
     albumsLoading ||
     savedLoading;
 
-  const isReady = !isDataLoading;
   const nothingLoaded =
+    !isDataLoading &&
     !mixesLoading &&
     !hasMixes &&
     popularAlbums.length === 0 &&
@@ -49,24 +49,13 @@ function HomeFeed({ onRetry }: { onRetry: () => void }) {
     !recentlyPlayed?.length &&
     !popularTracksAllTime?.length &&
     mostSaved.length === 0;
-  const [skeletonExited, setSkeletonExited] = useState(() => !isDataLoading);
-
-  useEffect(() => {
-    if (isReady && !skeletonExited) {
-      const timer = setTimeout(() => {
-        setSkeletonExited(true);
-      }, 400);
-      return () => clearTimeout(timer);
-    }
-  }, [isReady, skeletonExited]);
-
   return (
     // the header only sits on the right now, so the feed starts at the top:
     // the 36px "Your Mixes" row is centred on the sidebar logo (16px + 23px / 2)
     <div className="relative h-full w-full overflow-y-auto overflow-x-hidden bg-transparent pt-[10px] pb-(--page-inset-bottom)">
-      {isReady && !nothingLoaded && <MyWaveBackdrop />}
+      {!nothingLoaded && <MyWaveBackdrop />}
       <div className="relative z-1 grid grid-cols-1 items-start w-full">
-        {isReady && nothingLoaded && (
+        {nothingLoaded && (
           <div className="col-start-1 row-start-1 flex min-h-[60vh] w-full flex-col items-center justify-center gap-[6px] px-[24px] text-center">
             <span className="text-title font-[600] text-text-primary">
               {t("home.load_failed")}
@@ -84,7 +73,7 @@ function HomeFeed({ onRetry }: { onRetry: () => void }) {
           </div>
         )}
 
-        {isReady && !nothingLoaded && (
+        {!nothingLoaded && (
           <div className="col-start-1 row-start-1 w-full pb-[16px]">
             <MyWaveHero />
             {mixesLoading ? (
@@ -144,21 +133,6 @@ function HomeFeed({ onRetry }: { onRetry: () => void }) {
                 headingMarginTop="mt-[22px]"
               />
             )}
-          </div>
-        )}
-
-        {!skeletonExited && (
-          <div
-            className={`col-start-1 row-start-1 w-full z-10 transition-opacity duration-300 ease-out ${
-              isReady
-                ? "opacity-0 pointer-events-none"
-                : "opacity-100 pointer-events-auto"
-            }`}
-            onTransitionEnd={(event) => {
-              if (event.target === event.currentTarget) setSkeletonExited(true);
-            }}
-          >
-            <HomePageSkeleton />
           </div>
         )}
       </div>

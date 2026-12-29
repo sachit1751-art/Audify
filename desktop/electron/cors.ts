@@ -9,8 +9,8 @@ const CORS_HEADERS = new Set([
 
 const PREFLIGHT_STATUS_LINE = "HTTP/1.1 200 OK";
 
-// the liner api, covers proxy and share links, on the old and the new domain
-const LINER_DOMAINS = ["tryliner.fun", "liner.wtf"];
+// Backend API, cover proxy and share-link hosts retained for existing services.
+const BACKEND_DOMAINS = ["tryliner.fun", "liner.wtf"];
 
 function onDomain(host: string, domains: readonly string[]): boolean {
   return domains.some(
@@ -21,7 +21,7 @@ function onDomain(host: string, domains: readonly string[]): boolean {
 // hosts the renderer calls cross-origin (fetch, <audio crossorigin>, cors images
 // for the webgl/canvas cover effects). each entry also matches its subdomains.
 const OPEN_CORS_DOMAINS = [
-  ...LINER_DOMAINS,
+  ...BACKEND_DOMAINS,
   // innertube, tv oauth, player js, audio streams, thumbnails and avatars
   "youtube.com",
   "googlevideo.com",
@@ -44,7 +44,7 @@ const OPEN_CORS_DOMAINS = [
   "mzstatic.com",
   // artist avatars
   "genius.com",
-  // presigned liner audio urls
+  // presigned object-storage audio URLs
   "r2.cloudflarestorage.com",
   // google fonts from index.html
   "fonts.googleapis.com",
@@ -72,7 +72,7 @@ export function keepsOwnCors(url: string, allowLoopback = false): boolean {
     return false;
   }
   if (allowLoopback && LOOPBACK_HOSTS.has(host)) return true;
-  return onDomain(host, LINER_DOMAINS);
+  return onDomain(host, BACKEND_DOMAINS);
 }
 
 export type ResponseHeaders = Record<string, string[]>;
@@ -100,9 +100,9 @@ const EDGE_EXPOSED_HEADERS = [
   "x-liner-instance",
 ];
 
-// what the renderer sends to the liner api beyond the cors-safelisted headers, used when the
+// what the renderer sends beyond the cors-safelisted headers, used when the
 // server's answer does not echo the requested ones (an edge refusal of the preflight)
-const APP_REQUEST_HEADERS = "authorization, content-type, x-liner-user-agent";
+const APP_REQUEST_HEADERS = "authorization, content-type, x-audify-user-agent";
 
 function credentialedPreflight(
   headers: ResponseHeaders | undefined,

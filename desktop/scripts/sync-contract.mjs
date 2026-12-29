@@ -3,9 +3,7 @@
 import { copyFileSync, existsSync } from "node:fs";
 import { resolve } from "node:path";
 
-const apiDir = resolve(
-  process.env.AUDIFY_API_DIR ?? process.env.LINER_API_DIR ?? "../api",
-);
+const apiDir = resolve(process.env.AUDIFY_API_DIR ?? "../api");
 const source = resolve(apiDir, "contract/api.generated.ts");
 const target = resolve("src/shared/contracts/api.generated.ts");
 

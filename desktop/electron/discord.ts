@@ -55,7 +55,6 @@ export const AUDIFY_DISCORD_APPLICATION_ID = "1561339119617974362";
 function builtInApplicationId(): string {
   return (
     process.env.AUDIFY_DISCORD_CLIENT_ID?.trim() ||
-    process.env.LINER_DISCORD_CLIENT_ID?.trim() ||
     AUDIFY_DISCORD_APPLICATION_ID
   );
 }
@@ -442,7 +441,7 @@ export class DiscordRpcManager {
         }
       }
 
-      // Action buttons linking to song or tryliner.fun (Discord allows up to 2 buttons)
+      // Action buttons linking to the shared song page (Discord allows up to 2 buttons)
       const buttons: Array<{ label: string; url: string }> = [];
 
       if (this.settings.showButton && track.id) {
