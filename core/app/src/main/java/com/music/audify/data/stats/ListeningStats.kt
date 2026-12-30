@@ -405,6 +405,110 @@ object ListeningStats {
         )
     }
 
+    /**
+     * Lifetime listening facts used by local gamification.
+     *
+     * This deliberately reads the existing monthly aggregates rather than
+     * introducing a second play counter. Older buckets already contain total
+     * track time, qualified plays, distinct entities and day totals; the latter
+     * are the only source used to reconstruct streaks.
+     */
+    suspend fun gamificationSnapshot(): GamificationListeningSnapshot = withContext(Dispatchers.IO) {
+        if (!ready) return@withContext GamificationListeningSnapshot.EMPTY
+        flushAndAwait()
+
+        var totalMs = 0L
+        var totalPlays = 0L
+        val tracks = linkedSetOf<String>()
+        val artists = linkedSetOf<String>()
+        val albums = linkedSetOf<String>()
+        val dailyMs = sortedMapOf<LocalDate, Long>()
+        val hourlyMs = MutableList(24) { 0L }
+        val dailyArtists = mutableMapOf<LocalDate, MutableSet<String>>()
+        val dailyAlbums = mutableMapOf<LocalDate, MutableSet<String>>()
+        val dailyTracks = mutableMapOf<LocalDate, MutableSet<String>>()
+        val dailyPlays = mutableMapOf<LocalDate, Long>()
+
+        months().forEach { month ->
+            val bucket = read(month.toString()) ?: return@forEach
+            bucket.tracks.forEach { track ->
+                if (track.id.isNotBlank()) tracks += track.id
+                totalMs += track.ms.coerceAtLeast(0L)
+                totalPlays += track.plays.coerceAtLeast(0).toLong()
+                track.days.forEach { (dateKey, stats) ->
+                    val date = runCatching { LocalDate.parse(dateKey) }.getOrNull() ?: return@forEach
+                    if (stats.ms > 0L) dailyTracks.getOrPut(date) { linkedSetOf() } += track.id
+                    if (stats.plays > 0) dailyPlays[date] = (dailyPlays[date] ?: 0L) + stats.plays
+                }
+            }
+            bucket.artists.forEach { entry ->
+                val key = entry.name.trim().lowercase(Locale.ROOT)
+                key.takeIf(String::isNotEmpty)?.let(artists::add)
+                entry.days.forEach { (dateKey, stats) ->
+                    val date = runCatching { LocalDate.parse(dateKey) }.getOrNull() ?: return@forEach
+                    if (stats.ms > 0L && key.isNotEmpty()) dailyArtists.getOrPut(date) { linkedSetOf() } += key
+                }
+            }
+            bucket.albums.forEach { entry ->
+                val key = albumKey(entry.id, entry.name, entry.sub.orEmpty())
+                key.takeIf(String::isNotEmpty)?.let(albums::add)
+                entry.days.forEach { (dateKey, stats) ->
+                    val date = runCatching { LocalDate.parse(dateKey) }.getOrNull() ?: return@forEach
+                    if (stats.ms > 0L && key.isNotEmpty()) dailyAlbums.getOrPut(date) { linkedSetOf() } += key
+                }
+            }
+            repeat(24) { hour -> hourlyMs[hour] += bucket.hours.getOrElse(hour) { 0L }.coerceAtLeast(0L) }
+            // StoredBucket.days is the legacy-compatible daily total. It is
+            // keyed by day-of-month, so the containing bucket supplies month.
+            bucket.days.forEach { (day, ms) ->
+                val date = runCatching { month.atDay(day) }.getOrNull() ?: return@forEach
+                if (ms > 0L) dailyMs[date] = (dailyMs[date] ?: 0L) + ms
+            }
+        }
+
+        val activeDays = dailyMs.filterValues { it > 0L }.keys
+        val today = LocalDate.now()
+        val latest = activeDays.maxOrNull()
+        val currentAnchor = when {
+            latest == today || latest == today.minusDays(1) -> latest
+            else -> null
+        }
+        var currentStreak = 0
+        currentAnchor?.let { anchor ->
+            var cursor = anchor
+            while (cursor in activeDays) {
+                currentStreak++
+                cursor = cursor.minusDays(1)
+            }
+        }
+        var longestStreak = 0
+        var run = 0
+        var previous: LocalDate? = null
+        activeDays.sorted().forEach { date ->
+            run = if (previous?.plusDays(1) == date) run + 1 else 1
+            longestStreak = maxOf(longestStreak, run)
+            previous = date
+        }
+
+        GamificationListeningSnapshot(
+            totalListenedMs = totalMs,
+            qualifiedPlays = totalPlays,
+            distinctTracks = tracks.size,
+            distinctArtists = artists.size,
+            distinctAlbums = albums.size,
+            dailyListenedMs = dailyMs,
+            hourlyListenedMs = hourlyMs,
+            dailyDistinctArtists = dailyArtists.mapValues { it.value.size },
+            dailyDistinctAlbums = dailyAlbums.mapValues { it.value.size },
+            dailyDistinctTracks = dailyTracks.mapValues { it.value.size },
+            dailyQualifiedPlays = dailyPlays,
+            currentStreakDays = currentStreak,
+            longestStreakDays = longestStreak,
+            firstListeningDate = activeDays.minOrNull(),
+            lastListeningDate = latest,
+        )
+    }
+
     /** Every month with a file, oldest first. */
     fun months(): List<YearMonth> {
         if (!ready) return emptyList()
@@ -1015,6 +1119,47 @@ data class ListeningTrackSnapshot(
     val listenedMs: Long,
     val lastPlayedAtEpochMs: Long?,
 )
+
+/** Real, locally retained listening facts; no inferred or generated activity. */
+data class GamificationListeningSnapshot(
+    val totalListenedMs: Long,
+    val qualifiedPlays: Long,
+    val distinctTracks: Int,
+    val distinctArtists: Int,
+    val distinctAlbums: Int,
+    val dailyListenedMs: Map<LocalDate, Long>,
+    val hourlyListenedMs: List<Long>,
+    val dailyDistinctArtists: Map<LocalDate, Int>,
+    val dailyDistinctAlbums: Map<LocalDate, Int>,
+    val dailyDistinctTracks: Map<LocalDate, Int>,
+    val dailyQualifiedPlays: Map<LocalDate, Long>,
+    val currentStreakDays: Int,
+    val longestStreakDays: Int,
+    val firstListeningDate: LocalDate?,
+    val lastListeningDate: LocalDate?,
+) {
+    val totalListeningMinutes: Long get() = totalListenedMs / 60_000L
+
+    companion object {
+        val EMPTY = GamificationListeningSnapshot(
+            totalListenedMs = 0L,
+            qualifiedPlays = 0L,
+            distinctTracks = 0,
+            distinctArtists = 0,
+            distinctAlbums = 0,
+            dailyListenedMs = emptyMap(),
+            hourlyListenedMs = List(24) { 0L },
+            dailyDistinctArtists = emptyMap(),
+            dailyDistinctAlbums = emptyMap(),
+            dailyDistinctTracks = emptyMap(),
+            dailyQualifiedPlays = emptyMap(),
+            currentStreakDays = 0,
+            longestStreakDays = 0,
+            firstListeningDate = null,
+            lastListeningDate = null,
+        )
+    }
+}
 
 /** How far back a Replay reaches. */
 enum class ReplayPeriod(val chip: String) {

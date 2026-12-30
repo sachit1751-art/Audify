@@ -146,6 +146,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
@@ -1053,6 +1054,8 @@ fun NowPlayingScreen(
     onLiveCanvasChanged: (Boolean) -> Unit = {},
     singOverlay: @Composable () -> Unit = {},
     modifier: Modifier = Modifier,
+    /** A host-derived XP hint; null while paused or private listening is active. */
+    ambientXpLabel: String? = null,
 ) {
     val density = LocalDensity.current
     val haptics = rememberHaptics()
@@ -4809,6 +4812,17 @@ fun NowPlayingScreen(
                                             startDelayMillis = if (titleOverflowing) MARQUEE_ARTIST_STAGGER_MS else 0L,
                                             onOpenArtist = onOpenArtist,
                                         )
+                                        if (ambientXpLabel != null) {
+                                            Text(
+                                                text = ambientXpLabel,
+                                                color = Color(0xFFB8B8BC),
+                                                fontSize = 10.sp,
+                                                fontWeight = FontWeight.SemiBold,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                                modifier = Modifier.padding(top = 1.dp),
+                                            )
+                                        }
                                     }
                                 }
                             }

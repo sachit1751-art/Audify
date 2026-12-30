@@ -1,0 +1,110 @@
+package com.music.audify.ui.gamification
+
+import com.music.audify.data.stats.GamificationListeningSnapshot
+import java.time.LocalDate
+
+/** Pure projections over Audify's existing local listening aggregates. */
+data class GamificationAchievement(
+    val id: String,
+    val title: String,
+    val description: String,
+    val progress: Long,
+    val target: Long,
+    val unit: String,
+) {
+    val unlocked: Boolean get() = progress >= target
+    val fraction: Float get() = (progress.toDouble() / target.coerceAtLeast(1L)).toFloat().coerceIn(0f, 1f)
+}
+
+data class GamificationQuest(
+    val id: String,
+    val title: String,
+    val description: String,
+    val progress: Long,
+    val target: Long,
+    val unit: String,
+) {
+    val completed: Boolean get() = progress >= target
+    val fraction: Float get() = (progress.toDouble() / target.coerceAtLeast(1L)).toFloat().coerceIn(0f, 1f)
+}
+
+data class GamificationProfile(
+    val xp: Long,
+    val level: Int,
+    val xpIntoLevel: Long,
+    val xpForNextLevel: Long,
+    val achievements: List<GamificationAchievement>,
+    val dailyQuests: List<GamificationQuest>,
+    val weeklyQuests: List<GamificationQuest>,
+    val identity: String,
+    val identityDescription: String,
+    val snapshot: GamificationListeningSnapshot,
+) {
+    val unlockedAchievements: Int get() = achievements.count(GamificationAchievement::unlocked)
+    val completedQuests: Int get() = dailyQuests.count(GamificationQuest::completed) + weeklyQuests.count(GamificationQuest::completed)
+}
+
+/**
+ * XP is intentionally deterministic: one XP per recorded listening minute.
+ * Quest rewards are displayed as potential rewards, not added to lifetime XP,
+ * until Audify has a durable quest-completion ledger.
+ */
+fun buildGamificationProfile(snapshot: GamificationListeningSnapshot, today: LocalDate = LocalDate.now()): GamificationProfile {
+    val midnightBonusMinutes = snapshot.hourlyListenedMs.take(5).sum() / 60_000L
+    val xp = snapshot.totalListeningMinutes + midnightBonusMinutes
+    val level = (xp / XP_PER_LEVEL + 1L).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+    val intoLevel = xp % XP_PER_LEVEL
+    val todayMinutes = snapshot.dailyListenedMs[today].orZero() / 60_000L
+    val weekStart = today.with(java.time.DayOfWeek.MONDAY)
+    val weekMinutes = snapshot.dailyListenedMs
+        .filterKeys { it >= weekStart && it <= today }
+        .values.sumOf { it.coerceAtLeast(0L) } / 60_000L
+    val activeDaysThisWeek = snapshot.dailyListenedMs.count { (date, ms) ->
+        date >= weekStart && date <= today && ms > 0L
+    }.toLong()
+    val midnightMinutes = midnightBonusMinutes
+
+    val achievements = listOf(
+        GamificationAchievement("night-owl", "Night Owl", "Listen for 50 hours between midnight and 5 AM.", midnightMinutes, 3_000, "minutes"),
+        GamificationAchievement("century", "Century club", "Complete 100 qualified plays.", snapshot.qualifiedPlays, 100, "plays"),
+        GamificationAchievement("collector", "Track collector", "Listen to 100 different tracks.", snapshot.distinctTracks.toLong(), 100, "tracks"),
+        GamificationAchievement("crate-digger", "Crate digger", "Discover 25 different artists.", snapshot.distinctArtists.toLong(), 25, "artists"),
+        GamificationAchievement("week-streak", "7-Day Flame", "Keep a daily listening streak for seven days.", snapshot.longestStreakDays.toLong(), 7, "days"),
+        GamificationAchievement("month-streak", "Unstoppable", "Reach a 30-day unbroken listening streak.", snapshot.longestStreakDays.toLong(), 30, "days"),
+    )
+    val daily = listOf(
+        GamificationQuest("daily-minutes", "Listen for 30 mins", "Spend 30 minutes listening today.", todayMinutes, 30, "min"),
+        GamificationQuest("daily-artists", "Listen to 3 artists", "Listen to three different artists today.", (snapshot.dailyDistinctArtists[today] ?: 0).toLong(), 3, "artists"),
+        GamificationQuest("daily-tracks", "Listen to 5 tracks", "Complete five different tracks today.", (snapshot.dailyDistinctTracks[today] ?: 0).toLong(), 5, "tracks"),
+    )
+    val weekly = listOf(
+        GamificationQuest("weekly-minutes", "A week in sound", "Listen for 180 minutes this week.", weekMinutes, 180, "min"),
+        GamificationQuest("weekly-days", "Keep the rhythm", "Listen on three different days this week.", activeDaysThisWeek, 3, "days"),
+    )
+
+    val peakHour = snapshot.hourlyListenedMs.withIndex().maxByOrNull { it.value }?.takeIf { it.value > 0L }?.index
+    val (identity, identityDescription) = when (peakHour ?: -1) {
+        in 22..23, in 0..4 -> "Night listener" to "Your listening history peaks late at night."
+        in 5..10 -> "Early listener" to "Your listening history starts early in the day."
+        in 11..16 -> "Daytime listener" to "Your listening history is strongest during the day."
+        in 17..21 -> "Evening listener" to "Your listening history peaks in the evening."
+        else -> "Listener in progress" to "Your listening identity will emerge as more listening is recorded."
+    }
+
+    return GamificationProfile(
+        xp = xp,
+        level = level,
+        xpIntoLevel = intoLevel,
+        xpForNextLevel = XP_PER_LEVEL,
+        achievements = achievements,
+        dailyQuests = daily,
+        weeklyQuests = weekly,
+        identity = identity,
+        identityDescription = identityDescription,
+        snapshot = snapshot,
+    )
+}
+
+private fun Long?.orZero(): Long = this ?: 0L
+
+private const val XP_PER_LEVEL = 500L

@@ -24,6 +24,7 @@ sealed interface AppRoute {
     data object ListenTogether : AppRoute
     data object Equalizer : AppRoute
     data object Replay : AppRoute
+    data object Gamification : AppRoute
     data object History : AppRoute
     data object Recognize : AppRoute
     data object RecognitionHistory : AppRoute

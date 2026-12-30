@@ -263,6 +263,7 @@ import com.music.audify.ui.screens.HistoryScreen
 import com.music.audify.ui.screens.RecognizeScreen
 import com.music.audify.ui.screens.RecognitionHistoryScreen
 import com.music.audify.ui.screens.LibraryReplayEntry
+import com.music.audify.ui.screens.LibraryGamificationEntry
 import com.music.audify.ui.screens.SmartPlaylistsScreen
 import com.music.audify.ui.screens.rememberSmartPlaylistShelfItems
 import com.music.audify.ui.screens.SMART_PLAYLIST_BROWSE_PREFIX
@@ -468,6 +469,7 @@ import com.music.audify.ui.replay.ReplayStories
 import com.music.audify.ui.replay.ReplayStoryPage
 import com.music.audify.ui.replay.formatListening
 import com.music.audify.ui.replay.rememberReplayState
+import com.music.audify.ui.gamification.GamificationScreen
 import com.music.audify.ui.theme.AudifyTheme
 import com.music.audify.ui.theme.rememberArtworkPalette
 import com.music.audify.data.canvas.AppleArtistArtRepository
@@ -2955,6 +2957,11 @@ private fun AudifyApp(
             windowHeight = windowHeight,
             menuOpen = { songActions != null && menuFromPlayer && songMenuOrigin == null },
             onLiveCanvasChanged = { playerLiveCanvas = it },
+            ambientXpLabel = if (player.isPlaying && !AppSettings.incognitoMode.value) {
+                if (java.time.LocalTime.now().hour in 0..4) "2× XP · Midnight Hour" else "XP earned while listening"
+            } else {
+                null
+            },
             singOverlay = {
                 if (showSingSheet) SingControlSheet(displayedSong) { showSingSheet = false }
             },
@@ -3605,6 +3612,11 @@ private fun AudifyApp(
                                         contentPadding = listPadding,
                                         listState = replayListState,
                                         landingPage = replayLandingPage,
+                                    )
+                                } else if (pageRoute == AppRoute.Gamification) {
+                                    GamificationScreen(
+                                        contentPadding = listPadding,
+                                        onBack = { navigator.pop() },
                                     )
                                 } else if (pageRoute is AppRoute.Podcasts) {
                                     com.music.audify.ui.screens.PodcastsScreen(
@@ -4514,6 +4526,9 @@ private fun AudifyApp(
                                                 },
                                             )
                                         },
+                                        gamification = {
+                                            LibraryGamificationEntry(onClick = { navigator.push(AppRoute.Gamification) })
+                                        },
                                         onSignIn = { webSession = WebSessionMode.SIGN_IN },
                                         onRetry = viewModel::loadLibrary,
                                         refreshing = MainViewModel.Feed.LIBRARY in refreshing,
@@ -4643,6 +4658,7 @@ private fun AudifyApp(
                         AppRoute.SharedWithMe -> "Shared with me"
                         AppRoute.EqualizerPresets -> stringResource(R.string.equalizer_preset)
                         AppRoute.Replay -> stringResource(R.string.replay)
+                        AppRoute.Gamification -> "Your listening journey"
                         is AppRoute.Podcasts -> "Podcasts"
                         null -> when {
                             detail != null && detailActiveShelf != null -> detailActiveShelf.title

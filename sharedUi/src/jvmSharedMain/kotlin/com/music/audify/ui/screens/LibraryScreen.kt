@@ -116,6 +116,8 @@ fun LibraryScreen(
      * their placeholders while the history is read, or nothing at all.
      */
     replay: @Composable () -> Unit,
+    /** Opens the local listening progression page. */
+    gamification: @Composable () -> Unit = {},
     onSignIn: () -> Unit,
     onRetry: () -> Unit,
     refreshing: Boolean,
@@ -373,6 +375,7 @@ fun LibraryScreen(
                     }
                 }
                 item(key = "replay") { replay() }
+                item(key = "gamification-entry") { gamification() }
             }
             // The pinned-playlist grid is the destination of an explicit pin
             // action, not an optional shelf. Older/custom layouts can contain
