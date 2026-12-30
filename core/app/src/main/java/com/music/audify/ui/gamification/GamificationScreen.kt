@@ -1,9 +1,11 @@
 package com.music.audify.ui.gamification
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -13,7 +15,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -25,6 +29,15 @@ import androidx.compose.material.icons.rounded.LocalFireDepartment
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.TaskAlt
 import androidx.compose.material3.Card
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
@@ -43,6 +56,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -58,12 +72,12 @@ import java.time.format.TextStyle
 import java.util.Locale
 
 private enum class GamificationSection(val label: String) {
-    OVERVIEW("Overview"), QUESTS("Quests"), ACHIEVEMENTS("Achievements"), STREAKS("Streaks"), IDENTITY("Identity"),
+    OVERVIEW("Overview"), QUESTS("Quests"), ACHIEVEMENTS("Achievements"), STREAKS("Streaks"),
 }
 
 private val Canvas = Color(0xFF09090B)
-private val Panel = Color(0xFF111113)
-private val Raised = Color(0xFF18181B)
+private val Panel = Color(0xCC111113)
+private val Raised = Color(0xD918181B)
 private val Hairline = Color(0xFF27272A)
 private val Primary = Color(0xFFFAFAFA)
 private val Secondary = Color(0xFFA1A1AA)
@@ -90,24 +104,9 @@ fun GamificationScreen(
 
     val profile = snapshot?.let(::buildGamificationProfile)
     Column(
-        modifier = modifier.fillMaxSize().background(Canvas).verticalScroll(rememberScrollState())
+        modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState())
             .padding(top = contentPadding.calculateTopPadding(), bottom = contentPadding.calculateBottomPadding()),
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 20.dp, top = 16.dp, bottom = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Surface(onClick = onBack, shape = CircleShape, color = Raised, modifier = Modifier.size(42.dp)) {
-                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back", tint = Primary, modifier = Modifier.padding(10.dp))
-            }
-            Spacer(Modifier.width(14.dp))
-            Column(Modifier.weight(1f)) {
-                Text("AUDIFY · LISTENER HUB", color = Secondary, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.8.sp)
-                Text("Listener Hub", color = Primary, fontSize = 25.sp, fontWeight = FontWeight.Bold)
-            }
-            Icon(Icons.Rounded.MusicNote, contentDescription = null, tint = Secondary, modifier = Modifier.size(22.dp))
-        }
-
         if (profile == null) {
             Column(Modifier.fillMaxWidth().padding(top = 72.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 CircularProgressIndicator(color = Primary)
@@ -123,12 +122,17 @@ fun GamificationScreen(
 
         LevelCard(profile)
         SectionPicker(selected = section, onSelect = { section = it })
-        when (section) {
-            GamificationSection.OVERVIEW -> OverviewSection(profile)
-            GamificationSection.QUESTS -> QuestsSection(profile)
-            GamificationSection.ACHIEVEMENTS -> AchievementsSection(profile, onSelect = { selectedAchievement = it })
-            GamificationSection.STREAKS -> StreaksSection(profile)
-            GamificationSection.IDENTITY -> IdentitySection(profile)
+        AnimatedContent(
+            targetState = section,
+            transitionSpec = { (fadeIn(tween(180)) + androidx.compose.animation.slideInVertically(tween(180)) { it / 40 }) togetherWith fadeOut(tween(120)) },
+            label = "listenerHubSection",
+        ) { activeSection ->
+            when (activeSection) {
+                GamificationSection.OVERVIEW -> OverviewSection(profile)
+                GamificationSection.QUESTS -> QuestsSection(profile)
+                GamificationSection.ACHIEVEMENTS -> AchievementsSection(profile, onSelect = { selectedAchievement = it })
+                GamificationSection.STREAKS -> StreaksSection(profile)
+            }
         }
         Text(
             "All progress is calculated from listening recorded on this device. Private listening is not counted.",
@@ -166,7 +170,7 @@ private fun EmptyListenerState(onBack: () -> Unit) {
         Text("Meet Neko, your listening companion", color = Primary, fontSize = 20.sp, fontWeight = FontWeight.Bold, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(top = 20.dp))
         Text("Earn XP, unlock achievements, and build streaks naturally by listening to music. Your progress starts with your first recorded session.", color = Secondary, fontSize = 13.sp, lineHeight = 19.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(top = 10.dp))
         Text("LEVEL 1  ·  0 XP  ·  0 DAY STREAK", color = Secondary, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp, modifier = Modifier.padding(top = 24.dp))
-        TextButton(onClick = onBack, modifier = Modifier.padding(top = 12.dp)) { Text("Back to Library", color = Primary) }
+        TextButton(onClick = onBack, modifier = Modifier.padding(top = 12.dp)) { Text("Back to Home", color = Primary) }
     }
 }
 
@@ -310,23 +314,39 @@ private fun QuestCard(quest: GamificationQuest) {
 
 @Composable
 private fun AchievementsSection(profile: GamificationProfile, onSelect: (GamificationAchievement) -> Unit) {
-    Column(Modifier.padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-        Text("${profile.unlockedAchievements} UNLOCKED · ${profile.achievements.size - profile.unlockedAchievements} TO GO", color = Secondary, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
-        profile.achievements.forEach { achievement ->
-            Card(colors = CardDefaults.cardColors(containerColor = if (achievement.unlocked) Raised else Panel), shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth().clickable { onSelect(achievement) }) {
-                Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Surface(shape = CircleShape, color = if (achievement.unlocked) Color(0xFF303033) else Hairline, modifier = Modifier.size(38.dp)) {
-                        Icon(Icons.Rounded.EmojiEvents, null, tint = if (achievement.unlocked) Primary else Muted, modifier = Modifier.padding(9.dp))
+    Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text("${profile.unlockedAchievements} UNLOCKED  |  ${profile.achievements.size - profile.unlockedAchievements} TO GO", color = Secondary, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+        profile.achievements.chunked(2).forEach { pair ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                pair.forEach { achievement ->
+                    val interaction = remember(achievement.id) { MutableInteractionSource() }
+                    val pressed by interaction.collectIsPressedAsState()
+                    val pressScale by animateFloatAsState(
+                        targetValue = if (pressed) .975f else 1f,
+                        animationSpec = spring(stiffness = 650f),
+                        label = "achievementPress",
+                    )
+                    Card(
+                        colors = CardDefaults.cardColors(containerColor = if (achievement.unlocked) Raised else Panel),
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier.weight(1f).heightIn(min = 164.dp)
+                            .graphicsLayer { scaleX = pressScale; scaleY = pressScale }
+                            .clickable(interactionSource = interaction, indication = null) { onSelect(achievement) }
+                            .animateContentSize(),
+                    ) {
+                        Column(Modifier.fillMaxWidth().padding(13.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                            Surface(shape = CircleShape, color = if (achievement.unlocked) Color(0xFF303033) else Hairline, modifier = Modifier.size(34.dp)) {
+                                Icon(Icons.Rounded.EmojiEvents, null, tint = if (achievement.unlocked) Primary else Muted, modifier = Modifier.padding(8.dp))
+                            }
+                            Text(achievement.title, color = Primary, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, maxLines = 2, minLines = 2, overflow = TextOverflow.Ellipsis)
+                            Text(achievement.description, color = Secondary, fontSize = 10.sp, lineHeight = 14.sp, maxLines = 3, minLines = 3, overflow = TextOverflow.Ellipsis)
+                            Spacer(Modifier.weight(1f))
+                            LinearProgressIndicator(progress = achievement.fraction, modifier = Modifier.fillMaxWidth().height(4.dp), color = Primary, trackColor = Hairline)
+                            Text(if (achievement.unlocked) "UNLOCKED" else "${achievement.progress.coerceAtMost(achievement.target)}/${achievement.target} ${achievement.unit}", color = Secondary, fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                        }
                     }
-                    Spacer(Modifier.width(12.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(achievement.title, color = Primary, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
-                        Text(achievement.description, color = Secondary, fontSize = 11.sp)
-                        LinearProgressIndicator(progress = achievement.fraction, modifier = Modifier.fillMaxWidth().padding(top = 8.dp).height(4.dp), color = Primary, trackColor = Hairline)
-                    }
-                    Spacer(Modifier.width(10.dp))
-                    Text(if (achievement.unlocked) "UNLOCKED" else "${achievement.progress.coerceAtMost(achievement.target)}/${achievement.target}", color = Secondary, fontSize = 9.sp, fontWeight = FontWeight.Bold)
                 }
+                if (pair.size == 1) Spacer(Modifier.weight(1f))
             }
         }
     }

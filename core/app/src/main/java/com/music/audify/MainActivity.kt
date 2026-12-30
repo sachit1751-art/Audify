@@ -1133,7 +1133,7 @@ private fun AudifyApp(
                 else -> "library"
             },
         )
-        if (selectedTab == TAB_EXPLORE || selectedTab == TAB_SEARCH) viewModel.onExploreShown()
+        if (selectedTab == TAB_SEARCH) viewModel.onExploreShown()
     }
     var showNowPlaying by remember { mutableStateOf(false) }
     androidx.compose.runtime.SideEffect { VolumeHud.suppressed = showNowPlaying }
@@ -1774,7 +1774,6 @@ private fun AudifyApp(
     val currentFeed = when {
         route != null || detail != null -> null
         selectedTab == TAB_HOME -> MainViewModel.Feed.HOME
-        selectedTab == TAB_EXPLORE -> MainViewModel.Feed.EXPLORE
         selectedTab == TAB_LIBRARY -> MainViewModel.Feed.LIBRARY
         else -> null
     }
@@ -1782,7 +1781,10 @@ private fun AudifyApp(
         if (currentFeed == MainViewModel.Feed.HOME) viewModel.onHomeShown()
         if (currentFeed == MainViewModel.Feed.LIBRARY) viewModel.onLibraryShown()
     }
-    LaunchedEffect(selectedTab) { cancelCoverFlight() }
+    LaunchedEffect(selectedTab) {
+        cancelCoverFlight()
+        if (selectedTab == TAB_EXPLORE) viewModel.closeMoodGenre()
+    }
 
     val scrolled by remember(currentListState) {
         derivedStateOf {
@@ -1867,7 +1869,7 @@ private fun AudifyApp(
     }
 
     val homeLabel = stringResource(R.string.home)
-    val exploreLabel = stringResource(R.string.explore)
+    val exploreLabel = "Listener Hub"
     val libraryLabel = stringResource(R.string.library)
     val searchLabel = stringResource(R.string.search)
     val settingsLabel = stringResource(R.string.settings)
@@ -4217,104 +4219,10 @@ private fun AudifyApp(
                                         onPodcastsClick = { show -> navigator.push(AppRoute.Podcasts(show)) },
                                         smartPlaylistItems = rememberSmartPlaylistShelfItems(),
                                     )
-                                    TAB_EXPLORE -> {
-                                        AnimatedContent(
-                                            targetState = selectedMoodGenre,
-                                            contentKey = { it?.let { mood -> "${mood.browseId}|${mood.params}" } ?: "explore-grid" },
-                                            transitionSpec = {
-                                                if (reducePlayerMotion) {
-                                                    EnterTransition.None togetherWith ExitTransition.None
-                                                } else if (targetState != null) {
-                                                    // The destination settles in place; only a short, low-distance
-                                                    // lift and scale cue signals that the category opened.
-                                                    (fadeIn(tween(MotionTokens.CATEGORY_FADE_MS)) +
-                                                        slideInVertically(
-                                                            animationSpec = tween(
-                                                                MotionTokens.CATEGORY_TRANSITION_MS,
-                                                                easing = MotionTokens.STANDARD_EASING,
-                                                            ),
-                                                        ) { it / 18 } +
-                                                        scaleIn(
-                                                            initialScale = .985f,
-                                                            animationSpec = tween(
-                                                                MotionTokens.CATEGORY_TRANSITION_MS,
-                                                                easing = MotionTokens.STANDARD_EASING,
-                                                            ),
-                                                        )) togetherWith
-                                                        (fadeOut(tween(MotionTokens.CATEGORY_EXIT_MS)) + slideOutVertically(
-                                                            animationSpec = tween(
-                                                                MotionTokens.CATEGORY_EXIT_MS,
-                                                                easing = MotionTokens.STANDARD_EASING,
-                                                            ),
-                                                        ) { -it / 24 })
-                                                } else {
-                                                    (fadeIn(tween(MotionTokens.CATEGORY_FADE_MS)) + slideInVertically(
-                                                        animationSpec = tween(
-                                                            MotionTokens.CATEGORY_TRANSITION_MS,
-                                                            easing = MotionTokens.STANDARD_EASING,
-                                                        ),
-                                                    ) { -it / 24 }) togetherWith
-                                                        (fadeOut(tween(MotionTokens.CATEGORY_EXIT_MS)) +
-                                                            slideOutVertically(
-                                                                animationSpec = tween(
-                                                                    MotionTokens.CATEGORY_EXIT_MS,
-                                                                    easing = MotionTokens.STANDARD_EASING,
-                                                                ),
-                                                            ) { it / 18 } +
-                                                            scaleOut(
-                                                                targetScale = .985f,
-                                                                animationSpec = tween(
-                                                                    MotionTokens.CATEGORY_EXIT_MS,
-                                                                    easing = MotionTokens.STANDARD_EASING,
-                                                                ),
-                                                            ))
-                                                }
-                                            },
-                                            label = "exploreMoodPageTransition",
-                                        ) { category ->
-                                            if (category != null) MoodGenrePlaylistsScreen(
-                                            title = category.title,
-                                            state = moodGenreShelves,
-                                            listState = moodGenreListState,
-                                            onItemClick = { item ->
-                                                item.videoId?.let { videoId ->
-                                                    playRadio(
-                                                        Song(
-                                                            videoId = videoId,
-                                                            title = item.title,
-                                                            artist = InnertubeParser.artistFromSubtitle(item.subtitle),
-                                                            thumbnailUrl = item.thumbnailUrl,
-                                                            isVideo = item.isVideo,
-                                                        ),
-                                                        QueueSource(
-                                                            category.title,
-                                                            PlaybackSourceType.EXPLORE,
-                                                            category.browseId,
-                                                        ),
-                                                    )
-                                                } ?: item.browseId?.let { browseId ->
-                                                    viewModel.openDetail(
-                                                        browseId = browseId,
-                                                        title = item.title,
-                                                        subtitle = item.subtitle,
-                                                        thumbnailUrl = item.thumbnailUrl,
-                                                    )
-                                                }
-                                            },
-                                            onRetry = { viewModel.openMoodGenre(category) },
-                                            contentPadding = listPadding,
-                                            ) else ExploreScreen(
-                                        moodState = exploreState,
-                                        onCategoryClick = viewModel::openMoodGenre,
-                                        listState = exploreListState,
-                                        onRetry = viewModel::loadExplore,
-                                        refreshing = MainViewModel.Feed.EXPLORE in refreshing,
-                                        onRefresh = { viewModel.refresh(MainViewModel.Feed.EXPLORE) },
-                                        pullState = explorePull,
+                                    TAB_EXPLORE -> GamificationScreen(
                                         contentPadding = listPadding,
-                                            )
-                                        }
-                                    }
+                                        onBack = { selectedTab = TAB_HOME },
+                                    )
                                     TAB_SEARCH -> selectedMoodGenre?.let { category ->
                                         MoodGenrePlaylistsScreen(
                                             title = category.title,
@@ -4526,9 +4434,7 @@ private fun AudifyApp(
                                                 },
                                             )
                                         },
-                                        gamification = {
-                                            LibraryGamificationEntry(onClick = { navigator.push(AppRoute.Gamification) })
-                                        },
+                                        gamification = {},
                                         onSignIn = { webSession = WebSessionMode.SIGN_IN },
                                         onRetry = viewModel::loadLibrary,
                                         refreshing = MainViewModel.Feed.LIBRARY in refreshing,
