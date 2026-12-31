@@ -12,6 +12,8 @@ import com.music.audify.data.TrackLog
 import com.music.audify.data.model.Song
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -42,6 +44,7 @@ class MonochromeSource(
         EncryptedPrefs.open(appContext, "monochrome_source", "monochrome_source_plain")
     }
     private val json = Json { ignoreUnknownKeys = true }
+    private val sessionMutex = Mutex()
     // Match the client identity used by Mochy's Monochrome integration.
     private val userAgent = "Mochy/10.3.1 (Android ${Build.VERSION.RELEASE})"
     private val rateLimitedUntil = ConcurrentHashMap<String, Long>()
@@ -75,9 +78,9 @@ class MonochromeSource(
         // deployments that answer an unauthenticated request with 403 instead.
         var heldSession = session() ?: return@withContext emptyList()
         var response = httpRequest(url, session = heldSession)
-        if (response?.code == 401) {
+        if (response?.code == 401 || response?.code == 403) {
             response?.close()
-            heldSession = session(forceRenew = true) ?: return@withContext emptyList()
+            heldSession = session(forceRenew = true, rejectedSession = heldSession) ?: return@withContext emptyList()
             response = httpRequest(url, session = heldSession)
         }
         if (response?.code == 429) {
@@ -123,9 +126,9 @@ class MonochromeSource(
         // 403 rather than 401, so a reactive-only check never opened Turnstile.
         var heldSession = session() ?: return@withContext null
         var playResponse = httpRequest(playUrl, session = heldSession)
-        if (playResponse?.code == 401) {
+        if (playResponse?.code == 401 || playResponse?.code == 403) {
             playResponse?.close()
-            heldSession = session(forceRenew = true) ?: return@withContext null
+            heldSession = session(forceRenew = true, rejectedSession = heldSession) ?: return@withContext null
             playResponse = httpRequest(playUrl, session = heldSession)
         }
         if (playResponse?.code == 429) {
@@ -165,11 +168,20 @@ class MonochromeSource(
     }
 
     /** Obtain and persist a short-lived Conductor session after the site's own Turnstile check. */
-    private suspend fun session(forceRenew: Boolean = false): String? {
+    private suspend fun session(
+        forceRenew: Boolean = false,
+        rejectedSession: String? = null,
+    ): String? = sessionMutex.withLock {
         val now = System.currentTimeMillis() / 1000
-        if (forceRenew) prefs.edit { remove(KEY_SESSION); remove(KEY_EXPIRES) }
         val saved = prefs.getString(KEY_SESSION, null)
         val expires = prefs.getLong(KEY_EXPIRES, 0L)
+        // Another concurrent request may already have replaced the credential
+        // that this request was rejected with. Reuse that newer session rather
+        // than launching a second Turnstile challenge.
+        if (forceRenew && !rejectedSession.isNullOrBlank() && saved != null &&
+            saved != rejectedSession && expires > now + RENEW_AHEAD_SECONDS
+        ) return@withLock saved
+        if (forceRenew) prefs.edit { remove(KEY_SESSION); remove(KEY_EXPIRES) }
         if (saved != null && expires > now + RENEW_AHEAD_SECONDS) return saved
 
         val token = MonochromeCheckActivity.requestToken(appContext) ?: return null
@@ -185,7 +197,7 @@ class MonochromeSource(
             putString(KEY_SESSION, value)
             putLong(KEY_EXPIRES, expiry)
         }
-        return value
+        value
     }
 
     private fun httpRequest(
@@ -234,7 +246,10 @@ class MonochromeSource(
         const val SESSION_URL = "$BASE/session"
         const val KEY_SESSION = "session"
         const val KEY_EXPIRES = "session_expires"
-        const val RENEW_AHEAD_SECONDS = 30 * 60L
+        // Refresh close to expiry, not 30 minutes early. Short-lived provider
+        // sessions otherwise look expired immediately and trigger Turnstile
+        // again on ordinary searches/playback.
+        const val RENEW_AHEAD_SECONDS = 2 * 60L
         const val NO_SESSION_SECONDS = 40 * 60L
     }
 }

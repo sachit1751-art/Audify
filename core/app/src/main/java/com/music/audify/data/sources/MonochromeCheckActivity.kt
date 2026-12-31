@@ -129,6 +129,21 @@ class MonochromeCheckActivity : Activity() {
             }
         }
         card.addView(retryText, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        // Draw the native verification shell first. WebView provider startup can
+        // block the main thread on a cold launch; delaying construction by one
+        // frame lets the user see an intentional loading state immediately.
+        val webWidth = (resources.displayMetrics.widthPixels - dp(36)).coerceAtLeast(dp(1)).coerceAtMost(dp(300))
+        val webHeight = dp(65)
+        val webPlaceholder = View(this)
+        card.addView(webPlaceholder, LinearLayout.LayoutParams(webWidth, webHeight))
+        root.addView(card, FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT,
+            Gravity.CENTER,
+        ).apply { leftMargin = dp(18); rightMargin = dp(18) })
+        setContentView(root)
+        main.postDelayed({
+        if (isFinishing || isDestroyed) return@postDelayed
         val page = WebView(this).apply {
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
@@ -210,18 +225,8 @@ class MonochromeCheckActivity : Activity() {
             }
         }
         webView = page
-        // Keep the challenge fully inside the dialog on narrow devices. The
-        // card has 18dp outer margins, leaving screenWidth - 36dp for WebView.
-        val webWidth = (resources.displayMetrics.widthPixels - dp(36)).coerceAtLeast(dp(1)).coerceAtMost(dp(300))
-        val webHeight = dp(65)
+        card.removeView(webPlaceholder)
         card.addView(page, LinearLayout.LayoutParams(webWidth, webHeight))
-        root.addView(card, FrameLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT,
-            ViewGroup.LayoutParams.WRAP_CONTENT,
-            Gravity.CENTER,
-        ).apply { leftMargin = dp(18); rightMargin = dp(18) })
-        setContentView(root)
-        main.post(timerTick)
         // Mochy lays out its WebView at the challenge's actual card dimensions
         // before loading. Turnstile can fail to render or request interaction
         // when the view is left unmeasured at an arbitrary full-screen size.
@@ -232,6 +237,8 @@ class MonochromeCheckActivity : Activity() {
         page.layout(0, 0, webWidth, webHeight)
         page.loadUrl(CHECK_URL)
         main.postDelayed(pollToken, 400L)
+        }, 32L)
+        main.post(timerTick)
     }
 
     private fun finishWith(token: String?) {
