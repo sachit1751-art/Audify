@@ -35,6 +35,60 @@ class GamificationModelTest {
         assertEquals(3L, profile.weeklyQuests.last().progress)
     }
 
+    @Test
+    fun milestoneFeedbackReportsOnlyNewProgressTransitions() {
+        val baseline = buildGamificationProfile(snapshot(totalListenedMs = 60L * 60_000L), LocalDate.of(2026, 12, 30))
+        val updated = baseline.copy(
+            level = baseline.level + 1,
+            achievements = baseline.achievements.map { achievement ->
+                if (achievement.id == "century") achievement.copy(progress = achievement.target) else achievement
+            },
+            dailyQuests = baseline.dailyQuests.map { quest ->
+                if (quest.id == "daily-minutes") quest.copy(progress = quest.target) else quest
+            },
+        )
+
+        val feedback = buildGamificationMilestoneFeedback(baseline, updated)
+
+        assertEquals(
+            "Level ${updated.level} reached · Achievement unlocked: Century club · Quest completed: Listen for 30 mins",
+            feedback?.message,
+        )
+        assertEquals(GamificationMilestoneKind.LEVEL_UP, feedback?.kind)
+    }
+
+    @Test
+    fun milestoneFeedbackIsAbsentWhenNothingNewWasCompleted() {
+        val profile = buildGamificationProfile(snapshot(totalListenedMs = 60L * 60_000L), LocalDate.of(2026, 12, 30))
+
+        assertEquals(null, buildGamificationMilestoneFeedback(profile, profile))
+    }
+
+    @Test
+    fun achievementAndQuestFeedbackAreClassifiedByTheHighestPriorityTransition() {
+        val baseline = buildGamificationProfile(snapshot(totalListenedMs = 60L * 60_000L), LocalDate.of(2026, 12, 30))
+        val achievementUnlocked = baseline.copy(
+            achievements = baseline.achievements.map { achievement ->
+                if (achievement.id == "century") achievement.copy(progress = achievement.target) else achievement
+            },
+        )
+        val questCompleted = baseline.copy(
+            dailyQuests = baseline.dailyQuests.map { quest ->
+                if (quest.id == "daily-minutes") quest.copy(progress = quest.target) else quest
+            },
+        )
+
+        assertEquals(
+            GamificationMilestoneKind.ACHIEVEMENT,
+            buildGamificationMilestoneFeedback(baseline, achievementUnlocked)?.kind,
+        )
+        assertEquals(
+            GamificationMilestoneKind.QUEST,
+            buildGamificationMilestoneFeedback(baseline, questCompleted)?.kind,
+        )
+        assertEquals(null, buildGamificationMilestoneFeedback(achievementUnlocked, achievementUnlocked))
+    }
+
     private fun snapshot(
         totalListenedMs: Long = 0L,
         hourly: List<Long> = List(24) { 0L },

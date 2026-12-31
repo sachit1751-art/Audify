@@ -5,6 +5,7 @@ import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -44,8 +45,10 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.PrimaryScrollableTabRow
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -53,8 +56,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -75,6 +80,8 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.music.audify.data.settings.AppSettings
 import com.music.audify.data.stats.GamificationListeningSnapshot
 import com.music.audify.data.stats.ListeningStats
+import com.music.audify.ui.components.LocalPixelCatController
+import com.music.audify.ui.components.PixelCatPose
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import java.time.DayOfWeek
@@ -91,6 +98,8 @@ private enum class GamificationSection(val label: String) {
     OVERVIEW("Overview"), QUESTS("Quests"), ACHIEVEMENTS("Achievements"), STREAKS("Streaks"), ABOUT("About"),
 }
 
+private data class MilestoneSnackbarEvent(val id: Long, val message: String)
+
 @Composable
 fun GamificationScreen(
     contentPadding: PaddingValues,
@@ -102,30 +111,89 @@ fun GamificationScreen(
     var retryKey by remember { mutableStateOf(0) }
     var section by rememberSaveable { mutableStateOf(GamificationSection.OVERVIEW) }
     var selectedAchievement by remember { mutableStateOf<GamificationAchievement?>(null) }
+    var milestoneEvent by remember { mutableStateOf<MilestoneSnackbarEvent?>(null) }
+    var milestoneEventId by remember { mutableLongStateOf(0L) }
+    var lastProcessedProfile by remember { mutableStateOf<GamificationProfile?>(null) }
+    val snackbarHostState = remember { SnackbarHostState() }
+    val pixelCatController = LocalPixelCatController.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val reduceMotion by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
+    val currentPixelCatController by rememberUpdatedState(pixelCatController)
+    val currentReduceMotion by rememberUpdatedState(reduceMotion)
 
     LaunchedEffect(lifecycle, retryKey) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             while (true) {
                 try {
-                    snapshot = ListeningStats.gamificationSnapshot()
-                    loadFailed = false
+                    val nextSnapshot = ListeningStats.gamificationSnapshot()
+                    if (snapshot != nextSnapshot) snapshot = nextSnapshot
+                    if (loadFailed) loadFailed = false
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (_: Exception) {
-                    loadFailed = true
+                    if (!loadFailed) loadFailed = true
                 }
                 delay(30_000L)
             }
         }
     }
 
+    LaunchedEffect(snapshot, lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            val currentSnapshot = snapshot ?: return@repeatOnLifecycle
+            val currentProfile = buildGamificationProfile(currentSnapshot)
+            val previousProfile = lastProcessedProfile
+            // Advance the baseline before dispatching effects so lifecycle restarts cannot replay it.
+            lastProcessedProfile = currentProfile
+            if (previousProfile != null) {
+                val feedback = buildGamificationMilestoneFeedback(previousProfile, currentProfile)
+                if (feedback != null) {
+                    if (!currentReduceMotion) {
+                        val reaction = when (feedback.kind) {
+                            GamificationMilestoneKind.LEVEL_UP -> Triple(
+                                PixelCatPose.MUSIC_DANCE,
+                                "Level ${currentProfile.level}! That's a new milestone!",
+                                3_000L,
+                            )
+                            GamificationMilestoneKind.ACHIEVEMENT -> Triple(
+                                PixelCatPose.PAW_WAVE,
+                                feedback.message.substringBefore(" · ") + "!",
+                                3_000L,
+                            )
+                            GamificationMilestoneKind.QUEST -> Triple(
+                                PixelCatPose.ALERT,
+                                feedback.message.substringBefore(" · ") + "!",
+                                2_600L,
+                            )
+                        }
+                        currentPixelCatController?.react(
+                            nextPose = reaction.first,
+                            message = reaction.second,
+                            durationMs = reaction.third,
+                            priority = 80,
+                        )
+                    }
+                    milestoneEventId += 1L
+                    milestoneEvent = MilestoneSnackbarEvent(milestoneEventId, feedback.message)
+                }
+            }
+        }
+    }
+
+    LaunchedEffect(milestoneEvent?.id, lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            val event = milestoneEvent ?: return@repeatOnLifecycle
+            snackbarHostState.showSnackbar(event.message)
+            if (milestoneEvent?.id == event.id) milestoneEvent = null
+        }
+    }
+
     val profile = snapshot?.let(::buildGamificationProfile)
-    Column(
-        modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState())
-            .padding(top = contentPadding.calculateTopPadding(), bottom = contentPadding.calculateBottomPadding()),
-    ) {
+    Box(modifier = modifier.fillMaxSize()) {
+      Column(
+          modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+              .padding(top = contentPadding.calculateTopPadding(), bottom = contentPadding.calculateBottomPadding()),
+      ) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp)) {
             Text("Listener Hub", color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
         }
@@ -172,6 +240,12 @@ fun GamificationScreen(
                 GamificationSection.ABOUT -> AboutSection()
             }
         }
+      }
+      SnackbarHost(
+          hostState = snackbarHostState,
+          modifier = Modifier.align(Alignment.BottomCenter)
+              .padding(start = 16.dp, end = 16.dp, bottom = contentPadding.calculateBottomPadding() + 12.dp),
+      )
     }
     selectedAchievement?.let { achievement ->
         AlertDialog(

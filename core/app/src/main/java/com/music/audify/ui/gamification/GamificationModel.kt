@@ -44,6 +44,54 @@ data class GamificationProfile(
     val completedQuests: Int get() = dailyQuests.count(GamificationQuest::completed) + weeklyQuests.count(GamificationQuest::completed)
 }
 
+enum class GamificationMilestoneKind { LEVEL_UP, ACHIEVEMENT, QUEST }
+
+data class GamificationMilestoneFeedback(
+    val message: String,
+    val kind: GamificationMilestoneKind,
+)
+
+/** Reports only progress transitions observed during the current Listener Hub session. */
+fun buildGamificationMilestoneFeedback(
+    previous: GamificationProfile,
+    current: GamificationProfile,
+): GamificationMilestoneFeedback? {
+    val messages = buildList {
+        if (current.level > previous.level) add("Level ${current.level} reached")
+
+        val previouslyUnlocked = previous.achievements.asSequence()
+            .filter(GamificationAchievement::unlocked)
+            .map(GamificationAchievement::id)
+            .toSet()
+        val newlyUnlocked = current.achievements.filter {
+            it.unlocked && it.id !in previouslyUnlocked
+        }
+        when (newlyUnlocked.size) {
+            1 -> add("Achievement unlocked: ${newlyUnlocked.single().title}")
+            in 2..Int.MAX_VALUE -> add("${newlyUnlocked.size} achievements unlocked")
+        }
+
+        val previouslyCompleted = (previous.dailyQuests + previous.weeklyQuests)
+            .asSequence().filter(GamificationQuest::completed).map(GamificationQuest::id).toSet()
+        val newlyCompleted = (current.dailyQuests + current.weeklyQuests).filter {
+            it.completed && it.id !in previouslyCompleted
+        }
+        when (newlyCompleted.size) {
+            1 -> add("Quest completed: ${newlyCompleted.single().title}")
+            in 2..Int.MAX_VALUE -> add("${newlyCompleted.size} quests completed")
+        }
+    }
+    if (messages.isEmpty()) return null
+    val kind = when {
+        current.level > previous.level -> GamificationMilestoneKind.LEVEL_UP
+        current.achievements.any { achievement ->
+            achievement.unlocked && previous.achievements.none { it.id == achievement.id && it.unlocked }
+        } -> GamificationMilestoneKind.ACHIEVEMENT
+        else -> GamificationMilestoneKind.QUEST
+    }
+    return GamificationMilestoneFeedback(messages.joinToString(" · "), kind)
+}
+
 /**
  * XP is intentionally deterministic: one XP per recorded listening minute.
  * Quest rewards are displayed as potential rewards, not added to lifetime XP,
