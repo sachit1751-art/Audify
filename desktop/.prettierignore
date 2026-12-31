@@ -1,8 +1,0 @@
-node_modules
-dist
-dist-electron
-release
-pnpm-lock.yaml
-src/assets/animations
-src/shared/contracts/api.generated.ts
-src/languages/locales/*.json

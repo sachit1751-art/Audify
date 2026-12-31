@@ -76,6 +76,10 @@ import androidx.media3.session.MediaSessionService
 import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionError
 import androidx.media3.session.SessionResult
+import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.ProcessLifecycleOwner
 import com.google.common.collect.ImmutableList
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
@@ -1003,6 +1007,41 @@ class PlaybackService : MediaLibraryService() {
     private var serviceLyrics: List<LyricLine>? = null
     private var lastPublishedSubtitle: String? = null
     private var lyricsTickerJob: Job? = null
+    private var playbackRulesTickerJob: Job? = null
+
+    /** True only while an Audify activity is visible; playback itself outlives this. */
+    @Volatile
+    private var appInForeground = ProcessLifecycleOwner.get().lifecycle.currentState
+        .isAtLeast(Lifecycle.State.STARTED)
+
+    private val appLifecycleObserver = object : DefaultLifecycleObserver {
+        override fun onStart(owner: LifecycleOwner) {
+            appInForeground = true
+            val active = player ?: return
+            // Lyrics are presentation state, not playback state. Restore them
+            // on return even when the listener has paused the track.
+            loadLyricsForCurrentTrack()
+            if (active.isPlaying) {
+                startPlaybackRulesTicker()
+                startLyricsTicker()
+                lookForBetterCopy(active)
+            }
+        }
+
+        override fun onStop(owner: LifecycleOwner) {
+            appInForeground = false
+            // Lyrics are a foreground presentation feature. Do not keep fetching
+            // them or running a second decoder to prove quality upgrades while
+            // the listener is using another app. Audio and transition work stay on.
+            serviceLyricsJob?.cancel()
+            serviceLyricsJob = null
+            serviceLyrics = null
+            stopLyricsTicker()
+            upgradeJob?.cancel()
+            upgradeJob = null
+            upgradeFor = null
+        }
+    }
 
     /**
      * Everything the service books against the player it is currently on.
@@ -1098,6 +1137,7 @@ class PlaybackService : MediaLibraryService() {
             // on advancing through a song that has stopped — and finishes it.
             if (isPlaying) {
                 pushDiscordPresence(exoPlayer)
+                startPlaybackRulesTicker()
                 startLyricsTicker()
             } else {
                 if (AppSettings.discordHideWhenPaused.value) {
@@ -1108,6 +1148,7 @@ class PlaybackService : MediaLibraryService() {
                     pushDiscordPresence(exoPlayer, paused = true)
                 }
                 stopLyricsTicker()
+                stopPlaybackRulesTicker()
             }
         }
 
@@ -1486,6 +1527,7 @@ class PlaybackService : MediaLibraryService() {
 
     override fun onCreate() {
         super.onCreate()
+        ProcessLifecycleOwner.get().lifecycle.addObserver(appLifecycleObserver)
 
         if (com.music.audify.data.innertube.Innertube.cookie == null) {
             com.music.audify.data.innertube.Innertube.cookie = com.music.audify.auth.AuthStore(this).cookie
@@ -4868,7 +4910,11 @@ class PlaybackService : MediaLibraryService() {
      * served from the disk cache was never resolved at all and is judged here
      * instead — see [adoptCachedTrack] and [QualityUpgrade.adoptUnresolved].
      */
-    private fun lookForBetterCopy(player: ExoPlayer) {
+    private fun lookForBetterCopy(player: ExoPlayer, userInitiated: Boolean = false) {
+        // Automatic quality searches and their audition ExoPlayer compete with
+        // other foreground apps for CPU, memory and network. Explicit requests
+        // remain available; automatic work resumes when Audify returns onscreen.
+        if (!appInForeground && !userInitiated) return
         val item = player.currentMediaItem ?: return
         val mediaId = item.mediaId
         val uri = item.localConfiguration?.uri
@@ -5022,7 +5068,7 @@ class PlaybackService : MediaLibraryService() {
         SourceRegistry.clearCompletedAddonTrackCalls()
         QualityUpgrade.askByHand(mediaId)
         TrackLog.d("Audify", "upgrade asked for by hand for $mediaId", about = mediaId)
-        lookForBetterCopy(player)
+        lookForBetterCopy(player, userInitiated = true)
     }
 
     /**
@@ -5172,10 +5218,28 @@ class PlaybackService : MediaLibraryService() {
         // reaches its bytes through the same resolving data source the real one
         // does, and that is where a marked URI is turned back into a stream.
         QualityUpgrade.force(mediaId, stream)
-        val warmedThrough = auditionUpgrade(mediaId, at, upgradedUri, stream, alreadyFilled)
+        val warmedThrough = try {
+            val provedThrough = auditionUpgrade(mediaId, at, upgradedUri, stream, alreadyFilled)
             // The audition takes seconds, long enough for the ceiling to drop
             // under it; treated as a failed one, so nothing is cut.
-            ?.takeIf { SourceRegistry.permitsForPlayback(stream.sourceConfigId) }
+            provedThrough?.takeIf { SourceRegistry.permitsForPlayback(stream.sourceConfigId) }
+        } catch (cancelled: CancellationException) {
+            // Backgrounding can cancel an automatic audition. Its player is
+            // released in auditionUpgrade's NonCancellable finally; also remove
+            // the forced stream so a half-proved candidate cannot leak into a
+            // later playback resolution.
+            withContext(NonCancellable + Dispatchers.IO) {
+                if (alreadyFilled) {
+                    // This was a previously proved, shelved stream. Keep its
+                    // completed cache entry and offer it again on foreground.
+                    QualityUpgrade.shelve(mediaId, stream)
+                } else {
+                    QualityUpgrade.forget(mediaId)
+                    AudioCache.discardRendition(upgradedUri.toUri())
+                }
+            }
+            throw cancelled
+        }
         if (warmedThrough == null) {
             // Nothing was cut, so there is nothing to put back: the listener
             // keeps the stream they already had and never learns this
@@ -6946,7 +7010,7 @@ class PlaybackService : MediaLibraryService() {
                     savePlaybackState(player)
                     // The renderer can settle on its format a moment after the
                     // track change, which no callback of ours follows up on.
-                    publishNerdStats()
+                    if (appInForeground) publishNerdStats()
                     // The backstop for the second look. The callbacks that
                     // start it fire at moments a track may not be resolved
                     // yet — the resolve happens on the loader thread when the
@@ -8304,6 +8368,7 @@ class PlaybackService : MediaLibraryService() {
 
 
     override fun onDestroy() {
+        ProcessLifecycleOwner.get().lifecycle.removeObserver(appLifecycleObserver)
         // Let go of the receiver's player but leave its session alone: a
         // service that idles out while casting is not the listener choosing to
         // stop, and the next one picks the session up where it was.
@@ -8424,6 +8489,12 @@ class PlaybackService : MediaLibraryService() {
         ?.any(::isBluetoothAudioOutput) == true
 
     private fun loadLyricsForCurrentTrack() {
+        if (!appInForeground) {
+            serviceLyricsJob?.cancel()
+            serviceLyricsJob = null
+            serviceLyrics = null
+            return
+        }
         val currentSong = player?.currentMediaItem?.toSong() ?: run {
             serviceLyrics = null
             stopLyricsTicker()
@@ -8460,7 +8531,7 @@ class PlaybackService : MediaLibraryService() {
             }
             withContext(Dispatchers.Main) {
                 serviceLyrics = lines
-                if (player?.isPlaying == true) {
+                if (appInForeground) {
                     updateLyricSubtitle()
                 }
             }
@@ -8468,8 +8539,23 @@ class PlaybackService : MediaLibraryService() {
     }
 
     private fun startLyricsTicker() {
+        // Playback rules are independent of lyric availability and visibility.
+        // Keep them in their own job so disabling lyrics never disables skips.
+        startPlaybackRulesTicker()
+        if (!appInForeground || !AppSettings.syncedLyrics.value) return
         if (lyricsTickerJob?.isActive == true) return
         lyricsTickerJob = scope.launch(Dispatchers.Main) {
+            while (isActive) {
+                updateLyricSubtitle()
+                delay(SKIP_SEGMENT_TICK_MS)
+            }
+        }
+    }
+
+    /** Audio-affecting rules must not depend on the lyrics setting or app visibility. */
+    private fun startPlaybackRulesTicker() {
+        if (playbackRulesTickerJob?.isActive == true) return
+        playbackRulesTickerJob = scope.launch(Dispatchers.Main) {
             while (isActive) {
                 val active = player
                 if (active != null && active.isPlaying) applyCurrentSkipSegment(active)
@@ -8492,10 +8578,14 @@ class PlaybackService : MediaLibraryService() {
                         }
                     }
                 }
-                updateLyricSubtitle()
                 delay(SKIP_SEGMENT_TICK_MS)
             }
         }
+    }
+
+    private fun stopPlaybackRulesTicker() {
+        playbackRulesTickerJob?.cancel()
+        playbackRulesTickerJob = null
     }
 
     /** Applies the current track's saved skip ranges without changing its queue item. */
@@ -8559,10 +8649,11 @@ class PlaybackService : MediaLibraryService() {
     private fun stopLyricsTicker() {
         lyricsTickerJob?.cancel()
         lyricsTickerJob = null
-        updateLyricSubtitle()
+        if (appInForeground) updateLyricSubtitle()
     }
 
     private fun updateLyricSubtitle() {
+        if (!appInForeground) return
         val exoPlayer = player ?: return
         val currentSong = exoPlayer.currentMediaItem?.toSong() ?: return
         val lines = serviceLyrics
