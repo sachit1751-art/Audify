@@ -44,6 +44,12 @@ data class GamificationProfile(
     val completedQuests: Int get() = dailyQuests.count(GamificationQuest::completed) + weeklyQuests.count(GamificationQuest::completed)
 }
 
+/** Number of distinct calendar days with recorded listening, regardless of streak continuity. */
+fun listenerHubListeningDays(snapshot: GamificationListeningSnapshot): Int =
+    snapshot.dailyListenedMs.count { (_, listenedMs) -> listenedMs > 0L }
+
+const val LISTENER_HUB_UNLOCK_DAYS = 3
+
 enum class GamificationMilestoneKind { LEVEL_UP, ACHIEVEMENT, QUEST }
 
 data class GamificationMilestoneFeedback(
@@ -119,15 +125,30 @@ fun buildGamificationProfile(snapshot: GamificationListeningSnapshot, today: Loc
         GamificationAchievement("crate-digger", "Crate digger", "Discover 25 different artists.", snapshot.distinctArtists.toLong(), 25, "artists"),
         GamificationAchievement("week-streak", "7-Day Flame", "Keep a daily listening streak for seven days.", snapshot.longestStreakDays.toLong(), 7, "days"),
         GamificationAchievement("month-streak", "Unstoppable", "Reach a 30-day unbroken listening streak.", snapshot.longestStreakDays.toLong(), 30, "days"),
+        GamificationAchievement("first-hour", "First hour", "Accumulate your first hour of listening.", snapshot.totalListeningMinutes, 60, "minutes"),
+        GamificationAchievement("deep-listener", "Deep listener", "Accumulate 10 hours of listening.", snapshot.totalListeningMinutes, 600, "minutes"),
+        GamificationAchievement("sound-regular", "Sound regular", "Accumulate 100 hours of listening.", snapshot.totalListeningMinutes, 6_000, "minutes"),
+        GamificationAchievement("five-hundred", "Five hundred club", "Complete 500 qualified plays.", snapshot.qualifiedPlays, 500, "plays"),
+        GamificationAchievement("thousand-plays", "Four digits", "Complete 1,000 qualified plays.", snapshot.qualifiedPlays, 1_000, "plays"),
+        GamificationAchievement("album-explorer", "Album explorer", "Listen to 25 different albums.", snapshot.distinctAlbums.toLong(), 25, "albums"),
+        GamificationAchievement("album-archive", "Album archive", "Listen to 100 different albums.", snapshot.distinctAlbums.toLong(), 100, "albums"),
+        GamificationAchievement("wide-discovery", "Wide discovery", "Discover 100 different artists.", snapshot.distinctArtists.toLong(), 100, "artists"),
+        GamificationAchievement("track-library", "Track library", "Listen to 500 different tracks.", snapshot.distinctTracks.toLong(), 500, "tracks"),
+        GamificationAchievement("fortnight-flame", "Fortnight flame", "Reach a 14-day unbroken listening streak.", snapshot.longestStreakDays.toLong(), 14, "days"),
+        GamificationAchievement("century-streak", "Century streak", "Reach a 100-day unbroken listening streak.", snapshot.longestStreakDays.toLong(), 100, "days"),
     )
     val daily = listOf(
         GamificationQuest("daily-minutes", "Listen for 30 mins", "Spend 30 minutes listening today.", todayMinutes, 30, "min"),
         GamificationQuest("daily-artists", "Listen to 3 artists", "Listen to three different artists today.", (snapshot.dailyDistinctArtists[today] ?: 0).toLong(), 3, "artists"),
         GamificationQuest("daily-tracks", "Listen to 5 tracks", "Complete five different tracks today.", (snapshot.dailyDistinctTracks[today] ?: 0).toLong(), 5, "tracks"),
+        GamificationQuest("daily-albums", "Album sampler", "Explore two different albums today.", (snapshot.dailyDistinctAlbums[today] ?: 0).toLong(), 2, "albums"),
+        GamificationQuest("daily-plays", "Three complete plays", "Complete three qualified plays today.", (snapshot.dailyQualifiedPlays[today] ?: 0L), 3, "plays"),
     )
     val weekly = listOf(
         GamificationQuest("weekly-minutes", "A week in sound", "Listen for 180 minutes this week.", weekMinutes, 180, "min"),
         GamificationQuest("weekly-days", "Keep the rhythm", "Listen on three different days this week.", activeDaysThisWeek, 3, "days"),
+        GamificationQuest("weekly-artists", "Artist explorer", "Listen across 10 artist-days this week.", snapshot.dailyDistinctArtists.filterKeys { it >= weekStart && it <= today }.values.sum().toLong(), 10, "artist-days"),
+        GamificationQuest("weekly-albums", "Album explorer", "Listen across five album-days this week.", snapshot.dailyDistinctAlbums.filterKeys { it >= weekStart && it <= today }.values.sum().toLong(), 5, "album-days"),
     )
 
     val peakHour = snapshot.hourlyListenedMs.withIndex().maxByOrNull { it.value }?.takeIf { it.value > 0L }?.index

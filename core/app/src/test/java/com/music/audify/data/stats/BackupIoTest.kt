@@ -30,6 +30,7 @@ class BackupIoTest {
         val decoded = Json.Default.decodeFromString(Backup.BackupFile.serializer(), legacy)
 
         assertEquals("", decoded.smartPlaylists)
+        assertEquals(null, decoded.gamification)
     }
 
     @Test
@@ -59,6 +60,47 @@ class BackupIoTest {
     fun restoreRejectsNonFinitePreferenceNumbers() {
         val backup = Backup.BackupFile(
             settings = mapOf("audio_gain" to Backup.PrefValue(type = "float", value = "NaN")),
+        )
+        val encoded = backupJson.encodeToString(Backup.BackupFile.serializer(), backup)
+
+        assertThrows(IllegalArgumentException::class.java) {
+            Backup.decodeAndValidate(encoded)
+        }
+    }
+
+    @Test
+    fun gamificationProgressIsIncludedInVersionFourBackupAndValidated() {
+        val backup = Backup.BackupFile(
+            version = 4,
+            listening = listOf(StoredBucket(month = "2026-12")),
+            gamification = Backup.GamificationBackup(
+                xp = 725L,
+                level = 2,
+                totalListeningMinutes = 725L,
+                qualifiedPlays = 42L,
+                distinctTracks = 18,
+                distinctArtists = 7,
+                distinctAlbums = 5,
+                currentStreakDays = 3,
+                longestStreakDays = 9,
+                firstListeningDate = "2026-12-01",
+                lastListeningDate = "2026-12-31",
+            ),
+        )
+        val encoded = backupJson.encodeToString(Backup.BackupFile.serializer(), backup)
+        val decoded = Backup.decodeAndValidate(encoded)
+
+        assertEquals(725L, decoded.gamification?.xp)
+        assertEquals(2, decoded.gamification?.level)
+        assertEquals(9, decoded.gamification?.longestStreakDays)
+        assertTrue(encoded.contains("\"gamification\""))
+    }
+
+    @Test
+    fun restoreRejectsInvalidGamificationProgress() {
+        val backup = Backup.BackupFile(
+            version = 4,
+            gamification = Backup.GamificationBackup(xp = -1L),
         )
         val encoded = backupJson.encodeToString(Backup.BackupFile.serializer(), backup)
 

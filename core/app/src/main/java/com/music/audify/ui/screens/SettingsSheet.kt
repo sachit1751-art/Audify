@@ -685,6 +685,8 @@ fun SettingsScreen(
                         exportSucceededTemplate.replace("%1\$s", context.countOfMonths(months.months)) +
                             "\nFavorites: ${months.favorites} · History: ${months.history}" +
                             "\nPlaylists: ${months.playlists} · Smart Playlists: ${months.smartPlaylists}" +
+                            "\nListener Hub: " + (months.gamification?.let { "Level ${it.level} · ${it.xp} XP · ${it.longestStreakDays} day best streak" }
+                                ?: "Progress will be rebuilt from listening history") +
                             "\nSettings: ${months.settings}" +
                             if (months.timestampSaved) "" else "\n$backupExportedTimestampWarning"
                     },
@@ -3271,7 +3273,10 @@ fun SettingsScreen(
                 preview.settings,
                 preview.from.ifBlank { backupUnknownVersionMessage },
                 preview.at.ifBlank { backupUnknownDateMessage },
-            ) + "\nSmart Playlists: ${preview.smartPlaylists}\n\n" + backupRestoreScopeMessage,
+            ) + "\nSmart Playlists: ${preview.smartPlaylists}" +
+                "\nListener Hub: " + (preview.gamification?.let { "Level ${it.level} · ${it.xp} XP · ${it.longestStreakDays} day best streak" }
+                    ?: "Progress will be rebuilt from listening history") +
+                "\n\n" + backupRestoreScopeMessage,
             confirmText = "Restore",
             dismissText = stringResource(R.string.cancel),
             onDismiss = { importPreview = null; pendingImportUri = null },
@@ -3288,6 +3293,7 @@ fun SettingsScreen(
                                 importSucceededTemplate
                                     .replace("%1\$s", context.countOfMonths(it.months))
                                     .replace("%2\$s", it.from)
+                                    .plus("\nListener Hub progress restored from listening history.")
                             },
                             onFailure = { importFailedTemplate.replace("%1\$s", context.backupFailureMessage(it, unknownErrorMessage)) },
                         )

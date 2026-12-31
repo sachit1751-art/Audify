@@ -110,6 +110,7 @@ object Backup {
                 smartPlaylists = if (file.smartPlaylists.isBlank()) 0 else SmartPlaylistStore.snapshotCount(file.smartPlaylists),
                 months = file.listening.size,
                 settings = file.settings.size,
+                gamification = file.gamification,
                 from = file.versionName,
                 at = file.exportedAt,
             )
@@ -119,6 +120,7 @@ object Backup {
     data class Preview(
         val songs: Int, val history: Int, val playlists: Int, val smartPlaylists: Int = 0, val months: Int,
         val settings: Int, val from: String, val at: String,
+        val gamification: GamificationBackup? = null,
     )
 
     /**
@@ -147,6 +149,7 @@ object Backup {
                 playlists = validatedPlaylistCount(file.localPlaylists),
                 smartPlaylists = SmartPlaylistStore.snapshotCount(file.smartPlaylists),
                 settings = file.settings.size,
+                gamification = file.gamification,
                 timestampSaved = committed,
             )
         }
@@ -159,6 +162,7 @@ object Backup {
         val playlists: Int,
         val smartPlaylists: Int,
         val settings: Int,
+        val gamification: GamificationBackup?,
         val timestampSaved: Boolean,
     )
 
@@ -224,6 +228,7 @@ object Backup {
             Summary(
                 months = file.listening.size,
                 settings = file.settings.size,
+                gamification = file.gamification,
                 from = file.versionName,
                 at = file.exportedAt,
             )
@@ -236,6 +241,7 @@ object Backup {
         val settings: Int,
         val from: String,
         val at: String,
+        val gamification: GamificationBackup? = null,
     )
 
     /** The incoming restore failed and at least one rollback store also failed. */
@@ -273,6 +279,7 @@ object Backup {
     private const val LAST_BACKUP_AT = "last_automatic_backup_at"
     private const val LAST_EXTERNAL_BACKUP_AT = "last_external_backup_at"
     private const val MAX_BACKUP_BYTES = 32 * 1024 * 1024
+    private const val GAMIFICATION_ENGINE_VERSION = 1
 
     internal fun validateBackupSize(size: Int, maxBytes: Int = MAX_BACKUP_BYTES) {
         require(size in 0..maxBytes) { "Backup exceeds the ${maxBytes / (1024 * 1024)} MB restore limit" }
@@ -318,20 +325,40 @@ object Backup {
      * from a *newer* schema is refused rather than partially read; one from an
      * older schema is read as-is, since every field has a default.
      */
-    private const val SCHEMA_VERSION = 3
+    private const val SCHEMA_VERSION = 4
 
-    private suspend fun buildBackupFile() = BackupFile(
-        versionName = BuildConfig.VERSION_NAME,
-        exportedAt = Instant.now().toString(),
-        settings = AppSettings.exportPrefs().mapNotNull { (key, value) ->
-            PrefValue.of(value)?.let { key to it }
-        }.toMap(),
-        listening = ListeningStats.exportAll(),
-        favorites = LocalLibraryStore.exportFavorites().distinctBy { it.videoId }.map(BackupSong::from),
-        history = LocalLibraryStore.exportHistory().distinctBy { it.videoId }.map(BackupSong::from),
-        localPlaylists = LocalPlaylistStore.exportSnapshot(),
-        smartPlaylists = SmartPlaylistStore.exportSnapshot(),
-    )
+    private suspend fun buildBackupFile(): BackupFile {
+        val listening = ListeningStats.exportAll()
+        val snapshot = ListeningStats.gamificationSnapshot()
+        val midnightBonusMinutes = snapshot.hourlyListenedMs.take(5).sum() / 60_000L
+        val xp = snapshot.totalListeningMinutes + midnightBonusMinutes
+        val level = (xp / 500L + 1L).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+        return BackupFile(
+            versionName = BuildConfig.VERSION_NAME,
+            exportedAt = Instant.now().toString(),
+            settings = AppSettings.exportPrefs().mapNotNull { (key, value) ->
+                PrefValue.of(value)?.let { key to it }
+            }.toMap(),
+            listening = listening,
+            gamification = GamificationBackup(
+                xp = xp,
+                level = level,
+                totalListeningMinutes = snapshot.totalListeningMinutes,
+                qualifiedPlays = snapshot.qualifiedPlays,
+                distinctTracks = snapshot.distinctTracks,
+                distinctArtists = snapshot.distinctArtists,
+                distinctAlbums = snapshot.distinctAlbums,
+                currentStreakDays = snapshot.currentStreakDays,
+                longestStreakDays = snapshot.longestStreakDays,
+                firstListeningDate = snapshot.firstListeningDate?.toString(),
+                lastListeningDate = snapshot.lastListeningDate?.toString(),
+            ),
+            favorites = LocalLibraryStore.exportFavorites().distinctBy { it.videoId }.map(BackupSong::from),
+            history = LocalLibraryStore.exportHistory().distinctBy { it.videoId }.map(BackupSong::from),
+            localPlaylists = LocalPlaylistStore.exportSnapshot(),
+            smartPlaylists = SmartPlaylistStore.exportSnapshot(),
+        )
+    }
 
     internal fun decodeAndValidate(text: String): BackupFile {
         require(text.toByteArray().size <= MAX_BACKUP_BYTES) { "Backup file is too large" }
@@ -361,6 +388,35 @@ object Backup {
             }
             require(bucket.days.all { (day, duration) -> day in 1..31 && duration >= 0L }) {
                 "Backup contains invalid daily listening statistics"
+            }
+        }
+        file.gamification?.let { game ->
+            require(game.engineVersion in 1..GAMIFICATION_ENGINE_VERSION) {
+                "This backup uses an unsupported Listener Hub data version"
+            }
+            require(game.sourceOfTruth == "listening") {
+                "Backup contains an unsupported Listener Hub progress source"
+            }
+            require(
+                game.xp >= 0L && game.level >= 1 && game.totalListeningMinutes >= 0L &&
+                    game.qualifiedPlays >= 0L && game.distinctTracks >= 0 &&
+                    game.distinctArtists >= 0 && game.distinctAlbums >= 0 &&
+                    game.currentStreakDays >= 0 && game.longestStreakDays >= 0 &&
+                    game.currentStreakDays <= game.longestStreakDays
+            ) { "Backup contains invalid Listener Hub progress" }
+            val expectedLevel = (game.xp / 500L + 1L).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+            require(game.level == expectedLevel && game.xp >= game.totalListeningMinutes) {
+                "Backup contains inconsistent Listener Hub level or XP totals"
+            }
+            listOfNotNull(game.firstListeningDate, game.lastListeningDate).forEach { date ->
+                require(runCatching { java.time.LocalDate.parse(date) }.isSuccess) {
+                    "Backup contains an invalid Listener Hub activity date"
+                }
+            }
+            if (game.firstListeningDate != null && game.lastListeningDate != null) {
+                require(game.firstListeningDate <= game.lastListeningDate) {
+                    "Backup contains an invalid Listener Hub activity range"
+                }
             }
         }
         require(file.settings.size <= 20_000) { "Backup contains too many settings" }
@@ -405,10 +461,29 @@ object Backup {
         val exportedAt: String = "",
         val settings: Map<String, PrefValue> = emptyMap(),
         val listening: List<StoredBucket> = emptyList(),
+        /** Human-readable progression snapshot; listening buckets remain authoritative. */
+        val gamification: GamificationBackup? = null,
         val favorites: List<BackupSong> = emptyList(),
         val history: List<BackupSong> = emptyList(),
         val localPlaylists: String = "",
         val smartPlaylists: String = "",
+    )
+
+    @Serializable
+    data class GamificationBackup(
+        val engineVersion: Int = GAMIFICATION_ENGINE_VERSION,
+        val sourceOfTruth: String = "listening",
+        val xp: Long = 0L,
+        val level: Int = 1,
+        val totalListeningMinutes: Long = 0L,
+        val qualifiedPlays: Long = 0L,
+        val distinctTracks: Int = 0,
+        val distinctArtists: Int = 0,
+        val distinctAlbums: Int = 0,
+        val currentStreakDays: Int = 0,
+        val longestStreakDays: Int = 0,
+        val firstListeningDate: String? = null,
+        val lastListeningDate: String? = null,
     )
 
     @Serializable

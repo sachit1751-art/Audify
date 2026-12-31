@@ -8,6 +8,21 @@ import java.time.LocalDate
 
 class GamificationModelTest {
     @Test
+    fun listenerHubUnlockCountsThreeDistinctRecordedListeningDays() {
+        val today = LocalDate.of(2026, 12, 31)
+        val twoDays = snapshot(
+            daily = mapOf(today to 5L, today.minusDays(2) to 8L, today.minusDays(1) to 0L),
+        )
+        val threeDays = snapshot(
+            daily = mapOf(today to 5L, today.minusDays(2) to 8L, today.minusDays(5) to 3L),
+        )
+
+        assertEquals(2, listenerHubListeningDays(twoDays))
+        assertEquals(3, listenerHubListeningDays(threeDays))
+        assertEquals(3, LISTENER_HUB_UNLOCK_DAYS)
+    }
+
+    @Test
     fun lifetimeXpIncludesDoubleXpForMidnightListening() {
         val snapshot = snapshot(
             totalListenedMs = 120L * 60_000L,
@@ -32,7 +47,51 @@ class GamificationModelTest {
         assertEquals(7, profile.snapshot.currentStreakDays)
         assertEquals(7, profile.snapshot.longestStreakDays)
         assertTrue(profile.achievements.first { it.id == "week-streak" }.unlocked)
-        assertEquals(3L, profile.weeklyQuests.last().progress)
+        assertEquals(3L, profile.weeklyQuests.first { it.id == "weekly-days" }.progress)
+    }
+
+    @Test
+    fun expandedAchievementCollectionUsesOnlyRecordedLifetimeMilestones() {
+        val profile = buildGamificationProfile(
+            snapshot(
+                totalListenedMs = 30L * 60_000L,
+                qualifiedPlays = 500,
+                tracks = 120,
+                artists = 30,
+                albums = 25,
+                longestStreak = 14,
+            ),
+            LocalDate.of(2026, 12, 30),
+        )
+
+        assertEquals(17, profile.achievements.size)
+        assertTrue(profile.achievements.first { it.id == "first-hour" }.unlocked.not())
+        assertTrue(profile.achievements.first { it.id == "five-hundred" }.unlocked)
+        assertTrue(profile.achievements.first { it.id == "album-explorer" }.unlocked)
+        assertTrue(profile.achievements.first { it.id == "fortnight-flame" }.unlocked)
+        assertTrue(profile.achievements.first { it.id == "century-streak" }.unlocked.not())
+    }
+
+    @Test
+    fun expandedQuestsUseDailyAndWeeklyRecordedAggregates() {
+        val today = LocalDate.of(2026, 12, 30)
+        val profile = buildGamificationProfile(
+            snapshot(
+                daily = mapOf(today to 45L * 60_000L, today.minusDays(1) to 20L * 60_000L),
+                dailyArtists = mapOf(today to 3, today.minusDays(1) to 2),
+                dailyAlbums = mapOf(today to 2, today.minusDays(1) to 1),
+                dailyTracks = mapOf(today to 5),
+                dailyPlays = mapOf(today to 3L),
+            ),
+            today,
+        )
+
+        assertEquals(5, profile.dailyQuests.size)
+        assertEquals(4, profile.weeklyQuests.size)
+        assertTrue(profile.dailyQuests.first { it.id == "daily-albums" }.completed)
+        assertTrue(profile.dailyQuests.first { it.id == "daily-plays" }.completed)
+        assertEquals(5L, profile.weeklyQuests.first { it.id == "weekly-artists" }.progress)
+        assertEquals(3L, profile.weeklyQuests.first { it.id == "weekly-albums" }.progress)
     }
 
     @Test
@@ -93,20 +152,28 @@ class GamificationModelTest {
         totalListenedMs: Long = 0L,
         hourly: List<Long> = List(24) { 0L },
         daily: Map<LocalDate, Long> = emptyMap(),
+        qualifiedPlays: Long = 0L,
+        tracks: Int = 0,
+        artists: Int = 0,
+        albums: Int = 0,
+        dailyArtists: Map<LocalDate, Int> = emptyMap(),
+        dailyAlbums: Map<LocalDate, Int> = emptyMap(),
+        dailyTracks: Map<LocalDate, Int> = emptyMap(),
+        dailyPlays: Map<LocalDate, Long> = emptyMap(),
         currentStreak: Int = 0,
         longestStreak: Int = 0,
     ) = GamificationListeningSnapshot(
         totalListenedMs = totalListenedMs,
-        qualifiedPlays = 0,
-        distinctTracks = 0,
-        distinctArtists = 0,
-        distinctAlbums = 0,
+        qualifiedPlays = qualifiedPlays,
+        distinctTracks = tracks,
+        distinctArtists = artists,
+        distinctAlbums = albums,
         dailyListenedMs = daily,
         hourlyListenedMs = hourly,
-        dailyDistinctArtists = emptyMap(),
-        dailyDistinctAlbums = emptyMap(),
-        dailyDistinctTracks = emptyMap(),
-        dailyQualifiedPlays = emptyMap(),
+        dailyDistinctArtists = dailyArtists,
+        dailyDistinctAlbums = dailyAlbums,
+        dailyDistinctTracks = dailyTracks,
+        dailyQualifiedPlays = dailyPlays,
         currentStreakDays = currentStreak,
         longestStreakDays = longestStreak,
         firstListeningDate = daily.keys.minOrNull(),
