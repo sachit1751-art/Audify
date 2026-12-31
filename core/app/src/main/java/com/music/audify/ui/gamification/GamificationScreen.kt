@@ -60,6 +60,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -84,7 +88,7 @@ import java.util.Locale
 import com.music.audify.ui.motion.MotionTokens
 
 private enum class GamificationSection(val label: String) {
-    OVERVIEW("Overview"), QUESTS("Quests"), ACHIEVEMENTS("Achievements"), STREAKS("Streaks"),
+    OVERVIEW("Overview"), QUESTS("Quests"), ACHIEVEMENTS("Achievements"), STREAKS("Streaks"), ABOUT("About"),
 }
 
 @Composable
@@ -124,7 +128,6 @@ fun GamificationScreen(
     ) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp)) {
             Text("Listener Hub", color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-            Text("Your listening progress, milestones and challenges.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 3.dp))
         }
         if (profile == null) {
             Column(Modifier.fillMaxWidth().padding(top = 72.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -166,13 +169,9 @@ fun GamificationScreen(
                 GamificationSection.QUESTS -> QuestsSection(profile)
                 GamificationSection.ACHIEVEMENTS -> AchievementsSection(profile, reduceMotion, onSelect = { selectedAchievement = it })
                 GamificationSection.STREAKS -> StreaksSection(profile)
+                GamificationSection.ABOUT -> AboutSection()
             }
         }
-        Text(
-            "All progress is calculated from listening recorded on this device. Private listening is not counted.",
-            color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall,
-            modifier = Modifier.padding(horizontal = 22.dp, vertical = 24.dp),
-        )
     }
     selectedAchievement?.let { achievement ->
         AlertDialog(
@@ -236,7 +235,6 @@ private fun LevelCard(profile: GamificationProfile, reduceMotion: Boolean) {
                     Text("next milestone", color = colors.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
                 }
             }
-            Text("1 XP per listening minute · double XP from 12:00–4:59 AM", color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 8.dp))
             Spacer(Modifier.height(18.dp))
             LinearProgressIndicator(
                 progress = { animatedProgress },
@@ -277,14 +275,13 @@ private fun OverviewSection(profile: GamificationProfile, onOpenAchievements: ()
     val nextMilestone = profile.achievements.filterNot { it.unlocked }.minByOrNull { it.fraction }
     Column(Modifier.padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("Your listening", color = colors.onSurface, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-        Text("Since you started using Audify · this device", color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            StatCard("LISTENED", formatHours(profile.snapshot.totalListenedMs), Modifier.weight(1f), "Total recorded listening time")
-            StatCard("QUALIFIED PLAYS", profile.snapshot.qualifiedPlays.toString(), Modifier.weight(1f), "Plays that met Audify's tracking rule")
+            StatCard("LISTENED", formatHours(profile.snapshot.totalListenedMs), Modifier.weight(1f))
+            StatCard("QUALIFIED PLAYS", profile.snapshot.qualifiedPlays.toString(), Modifier.weight(1f))
         }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            StatCard("TRACKS", profile.snapshot.distinctTracks.toString(), Modifier.weight(1f), "Different tracks recorded")
-            StatCard("ARTISTS", profile.snapshot.distinctArtists.toString(), Modifier.weight(1f), "Different artists recorded")
+            StatCard("TRACKS", profile.snapshot.distinctTracks.toString(), Modifier.weight(1f))
+            StatCard("ARTISTS", profile.snapshot.distinctArtists.toString(), Modifier.weight(1f))
         }
         nextMilestone?.let { milestone ->
             Card(
@@ -299,7 +296,6 @@ private fun OverviewSection(profile: GamificationProfile, onOpenAchievements: ()
                         Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = "Explore achievements", tint = colors.onSurfaceVariant, modifier = Modifier.size(18.dp))
                     }
                     Text(milestone.title, color = colors.onSurface, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 5.dp))
-                    Text(milestone.description, color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 3.dp))
                     LinearProgressIndicator(progress = { milestone.fraction }, modifier = Modifier.fillMaxWidth().padding(top = 11.dp).height(5.dp), color = colors.primary, trackColor = colors.outlineVariant)
                     Text("${milestone.progress.coerceAtMost(milestone.target)} / ${milestone.target} ${milestone.unit}", color = colors.onSurfaceVariant, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 6.dp))
                 }
@@ -314,8 +310,6 @@ private fun OverviewSection(profile: GamificationProfile, onOpenAchievements: ()
                     Text("${profile.unlockedAchievements}/${profile.achievements.size}", color = colors.onSurfaceVariant, style = MaterialTheme.typography.labelLarge)
                     Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = "View achievements", tint = colors.onSurfaceVariant, modifier = Modifier.padding(start = 8.dp).size(18.dp))
                 }
-                Spacer(Modifier.height(10.dp))
-                Text("${profile.unlockedAchievements} unlocked from your listening history", color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
             }
         }
         Card(colors = CardDefaults.cardColors(containerColor = colors.surfaceContainerLow), shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
@@ -324,7 +318,6 @@ private fun OverviewSection(profile: GamificationProfile, onOpenAchievements: ()
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Text(profile.identity, color = colors.onSurface, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                    Text(profile.identityDescription, color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                 }
             }
         }
@@ -335,7 +328,7 @@ private fun OverviewSection(profile: GamificationProfile, onOpenAchievements: ()
                     Spacer(Modifier.width(12.dp))
                     Column {
                         Text("Album discovery unlocked", color = colors.onSurface, fontWeight = FontWeight.Bold)
-                        Text("Three different albums are in your listening history.", color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                        Text("3 / 3 albums", color = colors.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
                     }
                 }
             }
@@ -346,7 +339,7 @@ private fun OverviewSection(profile: GamificationProfile, onOpenAchievements: ()
                     Spacer(Modifier.width(12.dp))
                     Column {
                         Text("Album discovery", color = colors.onSurface, fontWeight = FontWeight.Bold)
-                        Text("Explore ${3 - profile.snapshot.distinctAlbums} more albums to unlock.", color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                        Text("${profile.snapshot.distinctAlbums} / 3 albums", color = colors.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
                     }
                 }
             }
@@ -355,12 +348,11 @@ private fun OverviewSection(profile: GamificationProfile, onOpenAchievements: ()
 }
 
 @Composable
-private fun StatCard(label: String, value: String, modifier: Modifier = Modifier, description: String? = null) {
+private fun StatCard(label: String, value: String, modifier: Modifier = Modifier) {
     Card(modifier = modifier, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow), shape = RoundedCornerShape(14.dp)) {
         Column(Modifier.padding(15.dp)) {
             Text(label, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, maxLines = 1)
             Text(value, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 5.dp))
-            description?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 3.dp)) }
         }
     }
 }
@@ -372,31 +364,56 @@ private fun QuestsSection(profile: GamificationProfile) {
     val nextDailyReset = now.toLocalDate().plusDays(1).atStartOfDay(zone)
     val nextWeeklyReset = now.toLocalDate().with(TemporalAdjusters.next(DayOfWeek.MONDAY)).atStartOfDay(zone)
     val resetFormatter = remember { DateTimeFormatter.ofPattern("EEE, h:mm a", Locale.getDefault()) }
+    val dailyCompleted = profile.dailyQuests.count(GamificationQuest::completed)
+    val weeklyCompleted = profile.weeklyQuests.count(GamificationQuest::completed)
     Column(Modifier.padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("Daily quests", color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        Text("Daily quests · $dailyCompleted/${profile.dailyQuests.size} complete", color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp))
         Text("Resets ${nextDailyReset.format(resetFormatter)} · local time", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-        profile.dailyQuests.forEach { QuestCard(it, "Daily goal reached") }
-        Text("Weekly quests", color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 10.dp))
+        profile.dailyQuests.sortedBy { it.completed }.forEach { QuestCard(it, "Daily goal reached") }
+        Text("Weekly quests · $weeklyCompleted/${profile.weeklyQuests.size} complete", color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 10.dp))
         Text("Resets ${nextWeeklyReset.format(resetFormatter)} · local time", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-        profile.weeklyQuests.forEach { QuestCard(it, "Weekly goal reached") }
+        profile.weeklyQuests.sortedBy { it.completed }.forEach { QuestCard(it, "Weekly goal reached") }
     }
 }
 
 @Composable
 private fun QuestCard(quest: GamificationQuest, completedMessage: String) {
     val colors = MaterialTheme.colorScheme
-    Card(colors = CardDefaults.cardColors(containerColor = colors.surfaceContainerLow), shape = RoundedCornerShape(15.dp), modifier = Modifier.fillMaxWidth()) {
+    Card(
+        colors = CardDefaults.cardColors(containerColor = if (quest.completed) colors.surfaceContainer else colors.surfaceContainerLow),
+        shape = RoundedCornerShape(15.dp),
+        modifier = Modifier.fillMaxWidth().semantics {
+            stateDescription = if (quest.completed) "Completed" else "${quest.target - quest.progress.coerceAtMost(quest.target)} ${quest.unit} remaining"
+        },
+    ) {
         Column(Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(quest.title, color = colors.onSurface, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.titleMedium)
-                    Text(quest.description, color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 3.dp))
                 }
-                Text(if (quest.completed) "Completed" else "In progress", color = if (quest.completed) colors.primary else colors.onSurfaceVariant, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                if (quest.completed) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Icon(Icons.Rounded.TaskAlt, contentDescription = null, tint = colors.primary, modifier = Modifier.size(17.dp))
+                        Text("Done", color = colors.primary, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                    }
+                } else {
+                    Text("In progress", color = colors.onSurfaceVariant, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                }
             }
-            LinearProgressIndicator(progress = { quest.fraction }, modifier = Modifier.fillMaxWidth().padding(top = 13.dp).height(5.dp), color = colors.primary, trackColor = colors.outlineVariant)
+            LinearProgressIndicator(
+                progress = { quest.fraction },
+                modifier = Modifier.fillMaxWidth().padding(top = 13.dp).height(5.dp).semantics { progressBarRangeInfo = androidx.compose.ui.semantics.ProgressBarRangeInfo(quest.fraction, 0f..1f) },
+                color = colors.primary,
+                trackColor = colors.outlineVariant,
+            )
             Text("${quest.progress.coerceAtMost(quest.target)} / ${quest.target} ${quest.unit}", color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 7.dp))
-            if (quest.completed) Text(completedMessage, color = colors.primary, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 5.dp))
+            Text(
+                if (quest.completed) completedMessage else "${quest.target - quest.progress.coerceAtMost(quest.target)} ${quest.unit} to go",
+                color = if (quest.completed) colors.primary else colors.onSurfaceVariant,
+                style = MaterialTheme.typography.bodySmall,
+                fontWeight = if (quest.completed) FontWeight.SemiBold else FontWeight.Normal,
+                modifier = Modifier.padding(top = 5.dp),
+            )
         }
     }
 }
@@ -409,14 +426,39 @@ private fun AchievementsSection(profile: GamificationProfile, reduceMotion: Bool
     Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("Achievements", color = colors.onSurface, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         Text("${profile.unlockedAchievements} of ${profile.achievements.size} unlocked", color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-        if (singleColumn) {
-            profile.achievements.forEach { AchievementCard(it, reduceMotion, Modifier.fillMaxWidth(), onSelect) }
-        } else {
-            profile.achievements.chunked(2).forEach { pair ->
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    pair.forEach { achievement -> AchievementCard(achievement, reduceMotion, Modifier.weight(1f), onSelect) }
-                    if (pair.size == 1) Spacer(Modifier.weight(1f))
-                }
+        LinearProgressIndicator(
+            progress = { if (profile.achievements.isEmpty()) 0f else profile.unlockedAchievements.toFloat() / profile.achievements.size },
+            modifier = Modifier.fillMaxWidth().height(6.dp),
+            color = colors.primary,
+            trackColor = colors.outlineVariant,
+        )
+        val unlocked = profile.achievements.filter(GamificationAchievement::unlocked)
+        val inProgress = profile.achievements.filterNot(GamificationAchievement::unlocked)
+        if (unlocked.isNotEmpty()) {
+            Text("Unlocked", color = colors.onSurface, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 6.dp))
+            AchievementGrid(unlocked, singleColumn, reduceMotion, onSelect)
+        }
+        if (inProgress.isNotEmpty()) {
+            Text("Still within reach", color = colors.onSurface, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 6.dp))
+            AchievementGrid(inProgress, singleColumn, reduceMotion, onSelect)
+        }
+    }
+}
+
+@Composable
+private fun AchievementGrid(
+    achievements: List<GamificationAchievement>,
+    singleColumn: Boolean,
+    reduceMotion: Boolean,
+    onSelect: (GamificationAchievement) -> Unit,
+) {
+    if (singleColumn) {
+        achievements.forEach { AchievementCard(it, reduceMotion, Modifier.fillMaxWidth(), onSelect) }
+    } else {
+        achievements.chunked(2).forEach { pair ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                pair.forEach { achievement -> AchievementCard(achievement, reduceMotion, Modifier.weight(1f), onSelect) }
+                if (pair.size == 1) Spacer(Modifier.weight(1f))
             }
         }
     }
@@ -450,7 +492,6 @@ private fun AchievementCard(
                 Icon(Icons.Rounded.EmojiEvents, null, tint = if (achievement.unlocked) colors.onPrimaryContainer else colors.onSurfaceVariant, modifier = Modifier.padding(8.dp))
             }
             Text(achievement.title, color = colors.onSurface, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.titleSmall)
-            Text(achievement.description, color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, lineHeight = MaterialTheme.typography.bodySmall.lineHeight)
             Spacer(Modifier.weight(1f))
             LinearProgressIndicator(progress = { achievement.fraction }, modifier = Modifier.fillMaxWidth().height(5.dp), color = colors.primary, trackColor = colors.outlineVariant)
             Text(if (achievement.unlocked) "Unlocked" else "${achievement.progress.coerceAtMost(achievement.target)}/${achievement.target} ${achievement.unit}", color = colors.onSurfaceVariant, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
@@ -463,6 +504,12 @@ private fun StreaksSection(profile: GamificationProfile) {
     val today = LocalDate.now()
     val weekStart = today.with(DayOfWeek.MONDAY)
     val colors = MaterialTheme.colorScheme
+    val activeDaysThisWeek = (0L..6L).count { offset ->
+        val date = weekStart.plusDays(offset)
+        date <= today && (profile.snapshot.dailyListenedMs[date] ?: 0L) > 0L
+    }
+    val listenedToday = (profile.snapshot.dailyListenedMs[today] ?: 0L) > 0L
+    val daysToSeven = (7 - profile.snapshot.currentStreakDays.coerceAtLeast(0)).coerceIn(0, 7)
     Column(Modifier.padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("Streaks", color = colors.onSurface, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -471,22 +518,80 @@ private fun StreaksSection(profile: GamificationProfile) {
         }
         Card(colors = CardDefaults.cardColors(containerColor = colors.surfaceContainerLow), shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp)) {
-                Text("This week", color = colors.onSurface, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text("This week", color = colors.onSurface, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    Spacer(Modifier.weight(1f))
+                    Text("$activeDaysThisWeek / 7 days", color = colors.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
+                }
                 Row(Modifier.fillMaxWidth().padding(top = 16.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                     (0L..6L).forEach { offset ->
                         val date = weekStart.plusDays(offset)
-                        val active = (profile.snapshot.dailyListenedMs[date] ?: 0L) > 0L
+                        val active = date <= today && (profile.snapshot.dailyListenedMs[date] ?: 0L) > 0L
+                        val isToday = date == today
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Surface(shape = CircleShape, color = if (active) colors.primaryContainer else colors.surfaceContainerHigh, modifier = Modifier.size(32.dp)) {
+                            Surface(
+                                shape = CircleShape,
+                                color = if (active) colors.primaryContainer else colors.surfaceContainerHigh,
+                                modifier = Modifier.size(32.dp).semantics {
+                                    contentDescription = "${date.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.getDefault())}: ${if (active) "listening recorded" else if (date > today) "upcoming" else "no listening recorded"}${if (isToday) ", today" else ""}"
+                                },
+                            ) {
                                 if (active) Icon(Icons.Rounded.TaskAlt, null, tint = colors.onPrimaryContainer, modifier = Modifier.padding(7.dp))
                             }
-                            Text(date.dayOfWeek.getDisplayName(TextStyle.NARROW, Locale.getDefault()), color = colors.onSurfaceVariant, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(top = 6.dp))
+                            Text(
+                                date.dayOfWeek.getDisplayName(TextStyle.NARROW, Locale.getDefault()),
+                                color = if (isToday) colors.primary else colors.onSurfaceVariant,
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = if (isToday) FontWeight.Bold else FontWeight.Normal,
+                                modifier = Modifier.padding(top = 6.dp),
+                            )
                         }
                     }
                 }
             }
         }
-        Text("Listening days are reconstructed from Audify's saved daily totals. Older records without daily totals cannot extend a streak.", color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+        Text(
+            when {
+                listenedToday -> "You've listened today. Your current streak is up to date."
+                profile.snapshot.currentStreakDays > 0 -> "No listening is recorded today yet. A session today keeps the streak active."
+                else -> "Start a new streak with a listening session today."
+            },
+            color = colors.onSurfaceVariant,
+            style = MaterialTheme.typography.bodySmall,
+        )
+        if (daysToSeven > 0) {
+            Text("$daysToSeven ${if (daysToSeven == 1) "day" else "days"} to a 7-day streak", color = colors.onSurface, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+            LinearProgressIndicator(
+                progress = { profile.snapshot.currentStreakDays.coerceIn(0, 7) / 7f },
+                modifier = Modifier.fillMaxWidth().height(5.dp),
+                color = colors.primary,
+                trackColor = colors.outlineVariant,
+            )
+        } else {
+            Text("7-day streak reached", color = colors.primary, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+        }
+    }
+}
+
+@Composable
+private fun AboutSection() {
+    val colors = MaterialTheme.colorScheme
+    Column(Modifier.padding(horizontal = 20.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+        Text("About Listener Hub", color = colors.onSurface, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        AboutGroup("Overview", "Your listening totals, qualified plays, tracks, artists, listener identity and next achievement milestone. Progress is calculated from listening history stored on this device.")
+        AboutGroup("XP and levels", "You earn 1 XP for each listening minute. Listening between 12:00 AM and 4:59 AM earns double XP. XP is lifetime progress; the level bar shows progress toward the next level.")
+        AboutGroup("Quests", "Daily and weekly goals are tracked automatically from eligible listening on this device. No manual check-ins are required. Completed goals remain visible until their next reset. Reset times use your device's local time.")
+        AboutGroup("Achievements", "Achievements unlock when their listening milestones are reached. Open an achievement to see its requirement and current progress. The progress indicator summarizes how much of the collection you have unlocked.")
+        AboutGroup("Streaks", "A streak counts consecutive calendar days with recorded listening. The weekly row shows which days have listening totals, while future days are not counted as missed. Older records without saved daily totals cannot extend a streak.")
+        AboutGroup("What gets counted", "Listener Hub uses listening recorded on this device. Private listening is not counted. Your progress is based on the listening history Audify has available locally.")
+    }
+}
+
+@Composable
+private fun AboutGroup(title: String, explanation: String) {
+    Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+        Text(title, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+        Text(explanation, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
     }
 }
 
