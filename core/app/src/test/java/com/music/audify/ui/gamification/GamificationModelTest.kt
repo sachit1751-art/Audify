@@ -11,14 +11,14 @@ class GamificationModelTest {
     fun listenerHubUnlockCountsThreeDistinctRecordedListeningDays() {
         val today = LocalDate.of(2026, 12, 31)
         val twoDays = snapshot(
-            daily = mapOf(today to 5L, today.minusDays(2) to 8L, today.minusDays(1) to 0L),
+            daily = mapOf(today to 5L, today.minusDays(2) to 8L, today.minusDays(1) to 0L, today.plusDays(1) to 99L),
         )
         val threeDays = snapshot(
             daily = mapOf(today to 5L, today.minusDays(2) to 8L, today.minusDays(5) to 3L),
         )
 
-        assertEquals(2, listenerHubListeningDays(twoDays))
-        assertEquals(3, listenerHubListeningDays(threeDays))
+        assertEquals(2, listenerHubListeningDays(twoDays, today))
+        assertEquals(3, listenerHubListeningDays(threeDays, today))
         assertEquals(3, LISTENER_HUB_UNLOCK_DAYS)
     }
 
@@ -34,6 +34,46 @@ class GamificationModelTest {
         assertEquals(180L, profile.xp)
         assertEquals(1, profile.level)
         assertEquals(180L, profile.xpIntoLevel)
+    }
+
+    @Test
+    fun lifetimeXpKeepsPartialMinutesAcrossNormalAndOvernightListening() {
+        val profile = buildGamificationProfile(
+            snapshot(
+                totalListenedMs = 119_000L,
+                hourly = List(24) { hour -> if (hour == 1) 59_000L else 0L },
+            ),
+            LocalDate.of(2026, 12, 30),
+        )
+
+        // 119 seconds listened + 59 seconds of overnight bonus = 178 weighted seconds.
+        // Flooring only once yields 2 XP; flooring the two buckets separately loses one.
+        assertEquals(2L, profile.xp)
+    }
+
+    @Test
+    fun levelProgressRollsOverAtEveryFiveHundredXpBoundary() {
+        val today = LocalDate.of(2026, 12, 30)
+        val levelOne = buildGamificationProfile(snapshot(totalListenedMs = 499L * 60_000L), today)
+        val levelTwo = buildGamificationProfile(snapshot(totalListenedMs = 500L * 60_000L), today)
+        val levelThree = buildGamificationProfile(snapshot(totalListenedMs = 1_000L * 60_000L), today)
+
+        assertEquals(1, levelOne.level)
+        assertEquals(499L, levelOne.xpIntoLevel)
+        assertEquals(2, levelTwo.level)
+        assertEquals(0L, levelTwo.xpIntoLevel)
+        assertEquals(3, levelThree.level)
+    }
+
+    @Test
+    fun nextMilestoneSelectsTheClosestUnfinishedAchievement() {
+        val achievements = listOf(
+            GamificationAchievement("long", "Long goal", "", 1, 1_000, "minutes"),
+            GamificationAchievement("near", "Nearly there", "", 55, 60, "minutes"),
+            GamificationAchievement("done", "Completed", "", 60, 60, "minutes"),
+        )
+
+        assertEquals("near", nextGamificationAchievement(achievements)?.id)
     }
 
     @Test
@@ -92,6 +132,26 @@ class GamificationModelTest {
         assertTrue(profile.dailyQuests.first { it.id == "daily-plays" }.completed)
         assertEquals(5L, profile.weeklyQuests.first { it.id == "weekly-artists" }.progress)
         assertEquals(3L, profile.weeklyQuests.first { it.id == "weekly-albums" }.progress)
+    }
+
+    @Test
+    fun dateAdvanceMovesDailyAndWeeklyQuestWindowsWithoutNewListening() {
+        val sunday = LocalDate.of(2026, 12, 27)
+        val listening = snapshot(
+            daily = mapOf(sunday to 60L * 60_000L),
+            dailyArtists = mapOf(sunday to 3),
+            dailyAlbums = mapOf(sunday to 2),
+            dailyTracks = mapOf(sunday to 5),
+            dailyPlays = mapOf(sunday to 3L),
+        )
+
+        val sundayProfile = buildGamificationProfile(listening, sunday)
+        val mondayProfile = buildGamificationProfile(listening, sunday.plusDays(1))
+
+        assertTrue(sundayProfile.dailyQuests.all(GamificationQuest::completed))
+        assertTrue(mondayProfile.dailyQuests.none(GamificationQuest::completed))
+        assertEquals(0L, mondayProfile.weeklyQuests.first { it.id == "weekly-days" }.progress)
+        assertEquals(0L, mondayProfile.weeklyQuests.first { it.id == "weekly-artists" }.progress)
     }
 
     @Test

@@ -466,29 +466,10 @@ object ListeningStats {
             }
         }
 
-        val activeDays = dailyMs.filterValues { it > 0L }.keys
         val today = LocalDate.now()
+        val activeDays = dailyMs.filter { (date, ms) -> date <= today && ms > 0L }.keys
         val latest = activeDays.maxOrNull()
-        val currentAnchor = when {
-            latest == today || latest == today.minusDays(1) -> latest
-            else -> null
-        }
-        var currentStreak = 0
-        currentAnchor?.let { anchor ->
-            var cursor = anchor
-            while (cursor in activeDays) {
-                currentStreak++
-                cursor = cursor.minusDays(1)
-            }
-        }
-        var longestStreak = 0
-        var run = 0
-        var previous: LocalDate? = null
-        activeDays.sorted().forEach { date ->
-            run = if (previous?.plusDays(1) == date) run + 1 else 1
-            longestStreak = maxOf(longestStreak, run)
-            previous = date
-        }
+        val streaks = calculateListeningStreaks(activeDays, today)
 
         GamificationListeningSnapshot(
             totalListenedMs = totalMs,
@@ -502,8 +483,8 @@ object ListeningStats {
             dailyDistinctAlbums = dailyAlbums.mapValues { it.value.size },
             dailyDistinctTracks = dailyTracks.mapValues { it.value.size },
             dailyQualifiedPlays = dailyPlays,
-            currentStreakDays = currentStreak,
-            longestStreakDays = longestStreak,
+            currentStreakDays = streaks.currentDays,
+            longestStreakDays = streaks.longestDays,
             firstListeningDate = activeDays.minOrNull(),
             lastListeningDate = latest,
         )
@@ -1139,6 +1120,9 @@ data class GamificationListeningSnapshot(
     val lastListeningDate: LocalDate?,
 ) {
     val totalListeningMinutes: Long get() = totalListenedMs / 60_000L
+    val overnightListeningMs: Long get() = hourlyListenedMs.take(5).sumOf { it.coerceAtLeast(0L) }
+    /** One XP per listening minute, with overnight minutes weighted twice. */
+    val lifetimeXp: Long get() = (totalListenedMs.coerceAtLeast(0L) + overnightListeningMs) / 60_000L
 
     companion object {
         val EMPTY = GamificationListeningSnapshot(
@@ -1159,6 +1143,33 @@ data class GamificationListeningSnapshot(
             lastListeningDate = null,
         )
     }
+}
+
+internal data class ListeningStreaks(val currentDays: Int, val longestDays: Int)
+
+/** Future-dated records are ignored; a current streak can bridge today or yesterday. */
+internal fun calculateListeningStreaks(activeDays: Set<LocalDate>, today: LocalDate): ListeningStreaks {
+    val recordedDays = activeDays.filter { it <= today }.sorted()
+    val latest = recordedDays.lastOrNull()
+    val currentAnchor = latest?.takeIf { it == today || it == today.minusDays(1) }
+    var current = 0
+    currentAnchor?.let { anchor ->
+        var cursor = anchor
+        val recorded = recordedDays.toHashSet()
+        while (cursor in recorded) {
+            current++
+            cursor = cursor.minusDays(1)
+        }
+    }
+    var longest = 0
+    var run = 0
+    var previous: LocalDate? = null
+    recordedDays.forEach { date ->
+        run = if (previous?.plusDays(1) == date) run + 1 else 1
+        longest = maxOf(longest, run)
+        previous = date
+    }
+    return ListeningStreaks(currentDays = current, longestDays = longest)
 }
 
 /** How far back a Replay reaches. */

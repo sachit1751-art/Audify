@@ -330,8 +330,7 @@ object Backup {
     private suspend fun buildBackupFile(): BackupFile {
         val listening = ListeningStats.exportAll()
         val snapshot = ListeningStats.gamificationSnapshot()
-        val midnightBonusMinutes = snapshot.hourlyListenedMs.take(5).sum() / 60_000L
-        val xp = snapshot.totalListeningMinutes + midnightBonusMinutes
+        val xp = snapshot.lifetimeXp
         val level = (xp / 500L + 1L).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
         return BackupFile(
             versionName = BuildConfig.VERSION_NAME,

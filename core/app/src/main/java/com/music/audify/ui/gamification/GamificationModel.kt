@@ -45,8 +45,21 @@ data class GamificationProfile(
 }
 
 /** Number of distinct calendar days with recorded listening, regardless of streak continuity. */
-fun listenerHubListeningDays(snapshot: GamificationListeningSnapshot): Int =
-    snapshot.dailyListenedMs.count { (_, listenedMs) -> listenedMs > 0L }
+fun listenerHubListeningDays(
+    snapshot: GamificationListeningSnapshot,
+    today: LocalDate = LocalDate.now(),
+): Int = snapshot.dailyListenedMs.count { (date, listenedMs) -> date <= today && listenedMs > 0L }
+
+/** XP is calculated from weighted milliseconds so partial minutes are not discarded twice. */
+fun calculateGamificationXp(snapshot: GamificationListeningSnapshot): Long {
+    return snapshot.lifetimeXp
+}
+
+/** The next milestone is the unfinished achievement closest to completion. */
+fun nextGamificationAchievement(achievements: List<GamificationAchievement>): GamificationAchievement? =
+    achievements.asSequence()
+        .filterNot(GamificationAchievement::unlocked)
+        .maxByOrNull(GamificationAchievement::fraction)
 
 const val LISTENER_HUB_UNLOCK_DAYS = 3
 
@@ -104,8 +117,8 @@ fun buildGamificationMilestoneFeedback(
  * until Audify has a durable quest-completion ledger.
  */
 fun buildGamificationProfile(snapshot: GamificationListeningSnapshot, today: LocalDate = LocalDate.now()): GamificationProfile {
-    val midnightBonusMinutes = snapshot.hourlyListenedMs.take(5).sum() / 60_000L
-    val xp = snapshot.totalListeningMinutes + midnightBonusMinutes
+    val midnightBonusMinutes = snapshot.overnightListeningMs / 60_000L
+    val xp = calculateGamificationXp(snapshot)
     val level = (xp / XP_PER_LEVEL + 1L).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
     val intoLevel = xp % XP_PER_LEVEL
     val todayMinutes = snapshot.dailyListenedMs[today].orZero() / 60_000L
@@ -140,7 +153,7 @@ fun buildGamificationProfile(snapshot: GamificationListeningSnapshot, today: Loc
     val daily = listOf(
         GamificationQuest("daily-minutes", "Listen for 30 mins", "Spend 30 minutes listening today.", todayMinutes, 30, "min"),
         GamificationQuest("daily-artists", "Listen to 3 artists", "Listen to three different artists today.", (snapshot.dailyDistinctArtists[today] ?: 0).toLong(), 3, "artists"),
-        GamificationQuest("daily-tracks", "Listen to 5 tracks", "Complete five different tracks today.", (snapshot.dailyDistinctTracks[today] ?: 0).toLong(), 5, "tracks"),
+        GamificationQuest("daily-tracks", "Listen to 5 tracks", "Listen to five different tracks today.", (snapshot.dailyDistinctTracks[today] ?: 0).toLong(), 5, "tracks"),
         GamificationQuest("daily-albums", "Album sampler", "Explore two different albums today.", (snapshot.dailyDistinctAlbums[today] ?: 0).toLong(), 2, "albums"),
         GamificationQuest("daily-plays", "Three complete plays", "Complete three qualified plays today.", (snapshot.dailyQualifiedPlays[today] ?: 0L), 3, "plays"),
     )
