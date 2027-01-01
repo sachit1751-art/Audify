@@ -26,10 +26,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - target: i686-pc-windows-msvc
-            runner: windows-latest
-            arch: x86
-            setup: Audify-Setup-x86
           - target: x86_64-pc-windows-msvc
             runner: windows-latest
             arch: x64compatible
@@ -51,11 +47,6 @@ jobs:
         if: matrix.target != 'x86_64-pc-windows-msvc'
         with:
           arch: ${{ matrix.arch }}
-
-      - name: Install NASM for 32-bit TLS assembly
-        if: matrix.target == 'i686-pc-windows-msvc'
-        shell: pwsh
-        run: choco install nasm --yes --no-progress
 
       - uses: dtolnay/rust-toolchain@stable
         with:

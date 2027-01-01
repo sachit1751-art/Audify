@@ -18,6 +18,14 @@ LICENSE_SOURCE="$ROOT/COPYING"
 if [[ ! -f "$LICENSE_SOURCE" ]]; then
   LICENSE_SOURCE="$ROOT/LICENSE"
 fi
+if [[ ! -f "$LICENSE_SOURCE" ]]; then
+  REPOSITORY_ROOT="$(cd "$ROOT/../.." && pwd)"
+  LICENSE_SOURCE="$REPOSITORY_ROOT/LICENSE"
+fi
+if [[ ! -f "$LICENSE_SOURCE" ]]; then
+  echo "No project licence found in $ROOT/COPYING, $ROOT/LICENSE or repository root LICENSE" >&2
+  exit 1
+fi
 install -m 644 "$LICENSE_SOURCE" "$DEST/LICENSE"
 install -m 644 "$ROOT/docs/THIRD-PARTY.md" "$DEST/THIRD-PARTY.md"
 install -m 644 "$ROOT/assets/fonts/LICENSE.txt" "$DEST/LICENSE.fonts"
