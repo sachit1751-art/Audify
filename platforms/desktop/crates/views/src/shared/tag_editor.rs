@@ -1,0 +1,524 @@
+use gpui::accesskit::Role;
+use gpui::prelude::*;
+use gpui::{App, Context, Entity, Global, Render, SharedString, Window, div};
+use i18n::t;
+use music::{Track, TrackTags};
+use state::{AppSettings, Io, Sonora, TagState, Tags};
+use ui::{
+    ActiveTheme as _, Button, Checkbox, Form, Input, Modal, ModalFocus, NextField, TabBar, Text,
+};
+
+use crate::shared::overlay::Overlay;
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Sheet {
+    Song,
+    Album,
+    Details,
+}
+
+impl Sheet {
+    const ALL: [Self; 3] = [Self::Song, Self::Album, Self::Details];
+
+    fn key(self) -> &'static str {
+        match self {
+            Sheet::Song => "tags-sheet-song",
+            Sheet::Album => "tags-sheet-album",
+            Sheet::Details => "tags-sheet-details",
+        }
+    }
+
+    fn rows(self) -> &'static [Row] {
+        match self {
+            Sheet::Song => &[
+                Row::Fields(&[Field::Title]),
+                Row::Names(Credit::Track),
+                Row::Fields(&[Field::TrackNumber, Field::TrackTotal]),
+                Row::Fields(&[Field::DiscNumber, Field::DiscTotal]),
+            ],
+            Sheet::Album => &[
+                Row::Fields(&[Field::Album]),
+                Row::Names(Credit::Album),
+                Row::Fields(&[Field::Date, Field::Genre]),
+            ],
+            Sheet::Details => &[
+                Row::Fields(&[Field::Composer]),
+                Row::Fields(&[Field::Publisher]),
+                Row::Fields(&[Field::Isrc]),
+                Row::Fields(&[Field::Comment]),
+            ],
+        }
+    }
+}
+
+/// One line of a sheet: single-value fields side by side, or a list of artist names.
+#[derive(Clone, Copy)]
+enum Row {
+    Fields(&'static [Field]),
+    Names(Credit),
+}
+
+/// Whose artists a list of names holds: the track's own or the album's.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Credit {
+    Track,
+    Album,
+}
+
+impl Credit {
+    const ALL: [Self; 2] = [Self::Track, Self::Album];
+
+    fn slot(self) -> usize {
+        match self {
+            Credit::Track => 0,
+            Credit::Album => 1,
+        }
+    }
+
+    /// The Fluent key of the label above the list.
+    fn label(self) -> &'static str {
+        match self {
+            Credit::Track => "tags-artists",
+            Credit::Album => "tags-album-artists",
+        }
+    }
+
+    /// The Fluent key each input of the list is named by.
+    fn input(self) -> &'static str {
+        match self {
+            Credit::Track => "tags-artist",
+            Credit::Album => "tags-album-artist",
+        }
+    }
+
+    fn add_id(self) -> &'static str {
+        match self {
+            Credit::Track => "tag-artist-add",
+            Credit::Album => "tag-album-artist-add",
+        }
+    }
+
+    fn remove_id(self) -> &'static str {
+        match self {
+            Credit::Track => "tag-artist-remove",
+            Credit::Album => "tag-album-artist-remove",
+        }
+    }
+
+    fn read(self, tags: &TrackTags) -> &[String] {
+        match self {
+            Credit::Track => &tags.artists,
+            Credit::Album => &tags.album_artists,
+        }
+    }
+
+    fn write(self, tags: &mut TrackTags, names: Vec<String>) {
+        match self {
+            Credit::Track => tags.artists = names,
+            Credit::Album => tags.album_artists = names,
+        }
+    }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Field {
+    Title,
+    TrackNumber,
+    TrackTotal,
+    DiscNumber,
+    DiscTotal,
+    Album,
+    Date,
+    Genre,
+    Composer,
+    Publisher,
+    Isrc,
+    Comment,
+}
+
+impl Field {
+    const ALL: [Self; 12] = [
+        Self::Title,
+        Self::TrackNumber,
+        Self::TrackTotal,
+        Self::DiscNumber,
+        Self::DiscTotal,
+        Self::Album,
+        Self::Date,
+        Self::Genre,
+        Self::Composer,
+        Self::Publisher,
+        Self::Isrc,
+        Self::Comment,
+    ];
+
+    fn slot(self) -> usize {
+        Self::ALL
+            .iter()
+            .position(|field| *field == self)
+            .unwrap_or_default()
+    }
+
+    fn key(self) -> &'static str {
+        match self {
+            Field::Title => "tags-title",
+            Field::TrackNumber => "tags-track",
+            Field::TrackTotal => "tags-track-total",
+            Field::DiscNumber => "tags-disc",
+            Field::DiscTotal => "tags-disc-total",
+            Field::Album => "tags-album",
+            Field::Date => "tags-year",
+            Field::Genre => "tags-genre",
+            Field::Composer => "tags-composer",
+            Field::Publisher => "tags-publisher",
+            Field::Isrc => "tags-isrc",
+            Field::Comment => "tags-comment",
+        }
+    }
+
+    fn read(self, tags: &TrackTags) -> &str {
+        match self {
+            Field::Title => &tags.title,
+            Field::TrackNumber => &tags.track_number,
+            Field::TrackTotal => &tags.track_total,
+            Field::DiscNumber => &tags.disc_number,
+            Field::DiscTotal => &tags.disc_total,
+            Field::Album => &tags.album,
+            Field::Date => &tags.date,
+            Field::Genre => &tags.genre,
+            Field::Composer => &tags.composer,
+            Field::Publisher => &tags.publisher,
+            Field::Isrc => &tags.isrc,
+            Field::Comment => &tags.comment,
+        }
+    }
+
+    fn write(self, tags: &mut TrackTags, value: String) {
+        let held = match self {
+            Field::Title => &mut tags.title,
+            Field::TrackNumber => &mut tags.track_number,
+            Field::TrackTotal => &mut tags.track_total,
+            Field::DiscNumber => &mut tags.disc_number,
+            Field::DiscTotal => &mut tags.disc_total,
+            Field::Album => &mut tags.album,
+            Field::Date => &mut tags.date,
+            Field::Genre => &mut tags.genre,
+            Field::Composer => &mut tags.composer,
+            Field::Publisher => &mut tags.publisher,
+            Field::Isrc => &mut tags.isrc,
+            Field::Comment => &mut tags.comment,
+        };
+        *held = value;
+    }
+}
+
+/// The metadata editor for one local track. Single-value fields each keep one input, and the
+/// track and album artists keep one input per name so either can credit several.
+pub(crate) struct TagEditor {
+    tags: Entity<Tags>,
+    settings: Entity<AppSettings>,
+    inputs: Vec<Entity<Input>>,
+    /// One input per name for each credit, indexed by `Credit::slot`. A list is never empty, so a
+    /// track with no artist still shows a field.
+    names: [Vec<Entity<Input>>; 2],
+    sheet: Sheet,
+    filled: bool,
+    focus: ModalFocus,
+}
+
+struct Installed(Entity<TagEditor>);
+
+impl Global for Installed {}
+
+impl TagEditor {
+    pub fn entity(cx: &mut App) -> Entity<Self> {
+        if cx.try_global::<Installed>().is_none() {
+            let sonora = Sonora::global(cx);
+            let session = sonora.session.clone();
+            let library = sonora.library.clone();
+            let settings = sonora.settings.clone();
+            let editor = cx.new(|cx| {
+                let io = Io::global(cx);
+                let tags = cx.new(|cx| Tags::new(session, library, settings.clone(), io, cx));
+                cx.observe(&tags, |_, _, cx| cx.notify()).detach();
+                cx.observe(&settings, |_, _, cx| cx.notify()).detach();
+                let inputs = Field::ALL
+                    .map(|field| cx.new(|cx| Input::new(field.key(), cx)))
+                    .to_vec();
+
+                Self {
+                    tags,
+                    settings,
+                    inputs,
+                    names: Credit::ALL.map(|credit| vec![name_input(credit, cx)]),
+                    sheet: Sheet::Song,
+                    filled: false,
+                    focus: ModalFocus::new(cx),
+                }
+            });
+            cx.set_global(Installed(editor));
+        }
+        cx.global::<Installed>().0.clone()
+    }
+
+    pub fn open(track: Track, window: &mut Window, cx: &mut App) {
+        let editor = Self::entity(cx);
+        editor.update(cx, |this, cx| this.show(track, window, cx));
+    }
+
+    fn show(&mut self, track: Track, window: &mut Window, cx: &mut Context<Self>) {
+        self.sheet = Sheet::Song;
+        self.filled = false;
+        self.focus.take_own(window, cx);
+        self.tags.update(cx, |tags, cx| tags.open(track, cx));
+        // A track the tags cannot open leaves the editor closed and out of the tree, so it gives
+        // the focus back here rather than in a render that never comes.
+        if self.tags.read(cx).track().is_none() {
+            self.focus.leave(window, cx);
+        }
+        cx.notify();
+    }
+
+    fn close(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.tags.update(cx, |tags, cx| tags.close(cx));
+        self.focus.release(window, cx);
+        cx.notify();
+    }
+
+    fn fill(&mut self, tags: &TrackTags, cx: &mut Context<Self>) {
+        for field in Field::ALL {
+            let value = field.read(tags).to_owned();
+            self.inputs[field.slot()].update(cx, |input, cx| input.set_text(value, cx));
+        }
+        for credit in Credit::ALL {
+            let names = match credit.read(tags) {
+                [] => vec![String::new()],
+                names => names.to_vec(),
+            };
+            self.names[credit.slot()] = names
+                .into_iter()
+                .map(|name| {
+                    let input = name_input(credit, cx);
+                    input.update(cx, |input, cx| input.set_text(name, cx));
+                    input
+                })
+                .collect();
+        }
+        self.filled = true;
+    }
+
+    fn apply(&mut self, cx: &mut Context<Self>) {
+        let TagState::Ready(held) = self.tags.read(cx).state() else {
+            return;
+        };
+        let mut edited = held.as_ref().clone();
+        for field in Field::ALL {
+            let value = self.inputs[field.slot()].read(cx).text().trim().to_owned();
+            field.write(&mut edited, value);
+        }
+        for credit in Credit::ALL {
+            let names = self.names[credit.slot()]
+                .iter()
+                .map(|input| input.read(cx).text().trim().to_owned())
+                .filter(|name| !name.is_empty())
+                .collect();
+            credit.write(&mut edited, names);
+        }
+        self.tags.update(cx, |tags, cx| tags.save(edited, cx));
+        cx.notify();
+    }
+
+    /// Adds an empty field below the others of `credit` and puts the caret in it.
+    fn add_name(&mut self, credit: Credit, window: &mut Window, cx: &mut Context<Self>) {
+        let input = name_input(credit, cx);
+        input.update(cx, |input, cx| input.focus(window, cx));
+        self.names[credit.slot()].push(input);
+        cx.notify();
+    }
+
+    /// Drops the field at `slot` of `credit`, keeping the last one so the list never goes empty.
+    fn remove_name(&mut self, credit: Credit, slot: usize, cx: &mut Context<Self>) {
+        let names = &mut self.names[credit.slot()];
+        if names.len() > 1 && slot < names.len() {
+            names.remove(slot);
+            cx.notify();
+        }
+    }
+
+    fn sheets(&self, cx: &Context<Self>) -> impl IntoElement {
+        div().flex().child(self.bar(cx))
+    }
+
+    fn bar(&self, cx: &Context<Self>) -> TabBar {
+        TabBar::segmented(
+            "tag-editor-sheets",
+            Sheet::ALL.map(|sheet| (sheet, i18n::lookup(sheet.key(), None))),
+            self.sheet,
+            cx.listener(|this, sheet: &Sheet, _, cx| {
+                this.sheet = *sheet;
+                Modal::rewind("tag-editor", cx);
+                cx.notify();
+            }),
+        )
+        .name(t!("tags-edit-title"))
+    }
+
+    /// The fields of the sheet on show as one form, so Tab walks them in order. Enter and Escape go
+    /// on to the dialog around it.
+    fn form(&self, cx: &Context<Self>) -> Form {
+        self.sheet
+            .rows()
+            .iter()
+            .fold(Form::new("tag-editor-form"), |form, row| match row {
+                Row::Fields(fields) => form.row(fields.iter().map(|field| {
+                    ui::Field::new(&self.inputs[field.slot()], cx)
+                        .label(i18n::lookup(field.key(), None))
+                })),
+                Row::Names(credit) => form.fields(self.name_fields(*credit, cx)),
+            })
+    }
+
+    /// The fields of `credit`, one per name, with a button to add another beside the label and
+    /// one to remove each field while there is more than one.
+    fn name_fields(&self, credit: Credit, cx: &Context<Self>) -> Vec<ui::Field> {
+        let names = &self.names[credit.slot()];
+        let removable = names.len() > 1;
+        names
+            .iter()
+            .enumerate()
+            .map(|(slot, input)| {
+                ui::Field::new(input, cx)
+                    .when(slot == 0, |field| {
+                        field.label(i18n::lookup(credit.label(), None)).aside(
+                            Button::new(credit.add_id())
+                                .icon("icons/plus.svg")
+                                .tooltip("tags-add-artist")
+                                .small()
+                                .ghost()
+                                .on_click(cx.listener(move |this, _, window, cx| {
+                                    this.add_name(credit, window, cx)
+                                })),
+                        )
+                    })
+                    .when(removable, |field| {
+                        field.end(
+                            Button::new((credit.remove_id(), slot))
+                                .icon("icons/x.svg")
+                                .tooltip("tags-remove-artist")
+                                .small()
+                                .ghost()
+                                .on_click(cx.listener(move |this, _, _, cx| {
+                                    this.remove_name(credit, slot, cx)
+                                })),
+                        )
+                    })
+            })
+            .collect()
+    }
+
+    /// Puts the caret in the first field of the sheet on show, for a Tab pressed while the dialog
+    /// itself holds the focus.
+    fn focus_first(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let first = match self.sheet.rows().first() {
+            Some(Row::Fields(fields)) => fields.first().map(|field| &self.inputs[field.slot()]),
+            Some(Row::Names(credit)) => self.names[credit.slot()].first(),
+            None => None,
+        };
+        if let Some(first) = first {
+            first.update(cx, |input, cx| input.focus(window, cx));
+        }
+    }
+}
+
+impl Overlay for TagEditor {
+    fn open(&self, _: &Window, cx: &App) -> bool {
+        self.tags.read(cx).track().is_some()
+    }
+}
+
+impl Render for TagEditor {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let tags = self.tags.read(cx);
+        let Some(track) = tags.track().cloned() else {
+            self.focus.leave(window, cx);
+            return div().into_any_element();
+        };
+        let theme = *cx.theme();
+        let saving = tags.saving();
+        let keep_dates = self.settings.read(cx).keep_tag_dates();
+        let ready = matches!(tags.state(), TagState::Ready(_));
+        let trouble = match tags.state() {
+            TagState::Failed(reason) => Some(reason.clone()),
+            _ => None,
+        };
+        let pending = match (ready, self.filled) {
+            (true, false) => match tags.state() {
+                TagState::Ready(tags) => Some(tags.as_ref().clone()),
+                _ => None,
+            },
+            _ => None,
+        };
+        if let Some(pending) = pending {
+            self.fill(&pending, cx);
+        }
+
+        div()
+            .absolute()
+            .inset_0()
+            .on_action(cx.listener(|this, _: &NextField, window, cx| {
+                cx.stop_propagation();
+                this.focus_first(window, cx);
+            }))
+            .child(
+                Modal::new("tag-editor", t!("tags-edit-title"))
+                    .focus(self.focus.handle())
+                    .w(theme.metrics.cover * 3.2)
+                    .h(theme.metrics.cover * 3.6)
+                    .detail(SharedString::from(track.name))
+                    .when(ready, |modal| {
+                        modal.child(self.sheets(cx)).child(self.form(cx))
+                    })
+                    .when_some(trouble, |modal, trouble| {
+                        let trouble = SharedString::from(trouble);
+                        modal.child(
+                            div()
+                                .id("tag-editor-trouble")
+                                .role(Role::Alert)
+                                .aria_label(trouble.clone())
+                                .text_size(theme.text(Text::Small))
+                                .text_color(theme.danger)
+                                .child(trouble),
+                        )
+                    })
+                    .aside(
+                        Checkbox::new("keep-tag-dates", keep_dates)
+                            .label(t!("tags-keep-dates"))
+                            .on_click(cx.listener(move |this, _, _, cx| {
+                                this.settings.update(cx, |settings, cx| {
+                                    settings.set_keep_tag_dates(!keep_dates, cx)
+                                })
+                            })),
+                    )
+                    .action(
+                        Button::new("cancel-tag-edit")
+                            .ghost()
+                            .label(t!("common-cancel"))
+                            .on_click(cx.listener(|this, _, window, cx| this.close(window, cx))),
+                    )
+                    .action(
+                        Button::new("save-tag-edit")
+                            .primary()
+                            .label(t!("common-save"))
+                            .disabled(!ready || saving)
+                            .on_click(cx.listener(|this, _, _, cx| this.apply(cx))),
+                    )
+                    .on_dismiss(cx.listener(|this, _, window, cx| this.close(window, cx)))
+                    .on_submit(cx.listener(|this, _, _, cx| this.apply(cx))),
+            )
+            .into_any_element()
+    }
+}
+
+fn name_input(credit: Credit, cx: &mut Context<TagEditor>) -> Entity<Input> {
+    cx.new(|cx| Input::new(credit.input(), cx))
+}

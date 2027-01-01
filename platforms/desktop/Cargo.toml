@@ -1,0 +1,312 @@
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+exclude = ["vendor"]
+
+[workspace.package]
+version = "0.55.2"
+edition = "2024"
+license = "GPL-3.0-or-later"
+repository = "https://github.com/sachit1751-art/Audify"
+
+[workspace.dependencies]
+# The crates every Sonora app shares, all at one revision of sonorahq/sonora-core. Move them together.
+agent = { git = "https://github.com/sonorahq/sonora-core", rev = "9f3fcab722162cb5ad1f983c549c8d2ffe172ead" }
+apple = { git = "https://github.com/sonorahq/sonora-core", rev = "9f3fcab722162cb5ad1f983c549c8d2ffe172ead" }
+archive = { git = "https://github.com/sonorahq/sonora-core", rev = "9f3fcab722162cb5ad1f983c549c8d2ffe172ead" }
+artwork = { git = "https://github.com/sonorahq/sonora-core", rev = "9f3fcab722162cb5ad1f983c549c8d2ffe172ead" }
+deezer = { git = "https://github.com/sonorahq/sonora-core", rev = "9f3fcab722162cb5ad1f983c549c8d2ffe172ead" }
+jellyfin = { git = "https://github.com/sonorahq/sonora-core", rev = "9f3fcab722162cb5ad1f983c549c8d2ffe172ead" }
+local = { git = "https://github.com/sonorahq/sonora-core", rev = "9f3fcab722162cb5ad1f983c549c8d2ffe172ead" }
+logic = { git = "https://github.com/sonorahq/sonora-core", rev = "9f3fcab722162cb5ad1f983c549c8d2ffe172ead" }
+lyrics = { git = "https://github.com/sonorahq/sonora-core", rev = "9f3fcab722162cb5ad1f983c549c8d2ffe172ead" }
+lyric-sources = { git = "https://github.com/sonorahq/sonora-core", rev = "9f3fcab722162cb5ad1f983c549c8d2ffe172ead" }
+music = { git = "https://github.com/sonorahq/sonora-core", rev = "9f3fcab722162cb5ad1f983c549c8d2ffe172ead" }
+plex = { git = "https://github.com/sonorahq/sonora-core", rev = "9f3fcab722162cb5ad1f983c549c8d2ffe172ead" }
+rooms = { git = "https://github.com/sonorahq/sonora-core", rev = "9f3fcab722162cb5ad1f983c549c8d2ffe172ead" }
+scrobble = { git = "https://github.com/sonorahq/sonora-core", rev = "9f3fcab722162cb5ad1f983c549c8d2ffe172ead" }
+soloist = { git = "https://github.com/sonorahq/sonora-core", rev = "9f3fcab722162cb5ad1f983c549c8d2ffe172ead" }
+soundcloud = { git = "https://github.com/sonorahq/sonora-core", rev = "9f3fcab722162cb5ad1f983c549c8d2ffe172ead" }
+spotify = { git = "https://github.com/sonorahq/sonora-core", rev = "9f3fcab722162cb5ad1f983c549c8d2ffe172ead" }
+storage = { git = "https://github.com/sonorahq/sonora-core", rev = "9f3fcab722162cb5ad1f983c549c8d2ffe172ead" }
+subsonic = { git = "https://github.com/sonorahq/sonora-core", rev = "9f3fcab722162cb5ad1f983c549c8d2ffe172ead" }
+tidal = { git = "https://github.com/sonorahq/sonora-core", rev = "9f3fcab722162cb5ad1f983c549c8d2ffe172ead" }
+youtube = { git = "https://github.com/sonorahq/sonora-core", rev = "9f3fcab722162cb5ad1f983c549c8d2ffe172ead" }
+
+cli = { path = "crates/cli" }
+embed = { path = "crates/embed" }
+i18n = { path = "crates/i18n" }
+icons = { path = "crates/icons" }
+input = { path = "crates/input" }
+router = { path = "crates/router" }
+state = { path = "crates/state" }
+ui = { path = "crates/ui" }
+views = { path = "crates/views" }
+webview = { path = "crates/webview" }
+
+anyhow = "1.0"
+async-trait = "0.1"
+base64 = "0.23"
+bytes = "1"
+clap = { version = "4", default-features = false, features = [
+    "std",
+    "help",
+    "usage",
+    "error-context",
+    "derive",
+] }
+clap_complete = "4.6"
+dirs = "7"
+discord-rich-presence = "1.1"
+env_logger = "0.11"
+fastrand = "2.5"
+futures = "0.3"
+fluent-bundle = "0.16"
+gpui = { git = "https://github.com/sonorahq/gpui", rev = "0ef8f468ba56c1127f1a020a8aeda8d9bd6f3d88" }
+gpui_platform = { git = "https://github.com/sonorahq/gpui", rev = "0ef8f468ba56c1127f1a020a8aeda8d9bd6f3d88", features = [
+    "font-kit",
+    "wayland",
+    "x11",
+] }
+winresource = "0.1"
+x11rb = { version = "0.14", features = ["allow-unsafe-code"] }
+windows = { version = "0.62", features = [
+    "Win32_Foundation",
+    "Win32_Graphics_Gdi",
+    "Win32_Storage_FileSystem",
+    "Win32_System_Com",
+    "Win32_System_LibraryLoader",
+    "Win32_System_Registry",
+    "Win32_System_Threading",
+    "Win32_UI_Controls",
+    "Win32_UI_HiDpi",
+    "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging",
+] }
+windows-sys = { version = "0.61", features = [
+    "Win32_Graphics_Dwm",
+    "Win32_Graphics_Gdi",
+    "Win32_System_Power",
+    "Win32_System_Registry",
+    "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging",
+] }
+webview2-com = "0.39"
+interprocess = "2.4"
+widestring = "1.2"
+image = { version = "0.25", default-features = false, features = [
+    "jpeg",
+    "png",
+    "webp",
+] }
+fast_image_resize = { version = "6.2", default-features = false, features = ["image"] }
+jiff = { version = "1.0", default-features = false, features = [
+    "std",
+    "tz-system",
+    "tzdb-bundle-platform",
+    "tzdb-zoneinfo",
+] }
+ksni = { version = "0.3", default-features = false, features = [
+    "async-io",
+    "blocking",
+] }
+# zbus 6 dropped its workarounds for xdg-dbus-proxy older than 0.1.6, which Ubuntu 24.04 and Linux
+# Mint 22 still ship, so every Flatpak bus connection fails its handshake there. Stay on zbus 5
+# until those releases carry a newer proxy.
+zbus = { version = "5", default-features = false, features = ["async-io", "blocking-api"] }
+# blocking 1.7.0 never ends its idle threads and each of them wakes twice a second
+# (smol-rs/blocking#83). Sonora does not call it, only zbus and smol do. Drop this line and the one
+# in crates/sonora once a release with the fix is out.
+blocking = ">=1.6, <1.7"
+libc = "0.2"
+log = "0.4"
+moka = { version = "0.12", features = ["future", "sync"] }
+mpris-server = "0.10"
+notify = "9.0"
+open = "5.4"
+block2 = "0.6"
+objc2 = "0.6"
+objc2-foundation = { version = "0.3", default-features = false, features = [
+    "std",
+] }
+objc2-web-kit = { version = "0.3", default-features = false, features = [
+    "std",
+    "block2",
+    "objc2-app-kit",
+    "objc2-core-foundation",
+    "WKHTTPCookieStore",
+    "WKNavigation",
+    "WKUserContentController",
+    "WKUserScript",
+    "WKWebView",
+    "WKWebViewConfiguration",
+    "WKWebsiteDataStore",
+] }
+objc2-app-kit = { version = "0.3", default-features = false, features = [
+    "std",
+    "NSAccessibility",
+    "NSApplication",
+    "NSMenu",
+    "NSMenuItem",
+    "NSResponder",
+    "NSRunningApplication",
+    "NSStatusItem",
+    "NSWorkspace",
+] }
+objc2-core-foundation = { version = "0.3", default-features = false, features = [
+    "std",
+    "CFString",
+] }
+objc2-io-kit = { version = "0.3", default-features = false, features = [
+    "std",
+    "pwr_mgt",
+] }
+ashpd = { version = "0.13", default-features = false, features = [
+    "async-io",
+    "background",
+    "inhibit",
+    "settings",
+] }
+reqwest = { version = "0.13", default-features = false, features = [
+    "blocking",
+    "brotli",
+    "deflate",
+    "form",
+    "gzip",
+    "json",
+    "query",
+    "rustls-no-provider",
+    "http2",
+    "socks",
+] }
+qrcodegen = "1"
+raw-window-handle = "0.6"
+resvg = { version = "0.49", default-features = false }
+rusqlite = { version = "0.44", features = ["bundled"] }
+rustls = { version = "0.23", default-features = false, features = [
+    "ring",
+    "std",
+] }
+serde = { version = "1.0", features = ["derive", "rc"] }
+serde_json = { version = "1.0", features = ["raw_value"] }
+sha2 = "0.11"
+souvlaki = "0.9"
+sys-locale = "0.3"
+tempfile = "3.27"
+toml_edit = "0.25"
+tray-icon = { version = "0.28", default-features = false }
+unic-langid = { version = "0.9", features = ["macros"] }
+unicode-bidi = "0.3"
+unicode-normalization = "0.1"
+unicode-segmentation = "1.13"
+tokio = { version = "1.54", features = [
+    "rt-multi-thread",
+    "net",
+    "fs",
+    "io-util",
+    "macros",
+    "process",
+    "sync",
+    "time",
+] }
+
+# A patch table reaches only the workspace it is written in, so this repeats the one in
+# sonora-core. Copy it again whenever the revision above moves.
+[patch.crates-io]
+# Symphonia 0.6.1 plus a fix that decodes the 33-bit side channel of 32-bit stereo FLAC. Every
+# Symphonia crate comes from the fork, so the codec traits rodio and Sonora share stay one type.
+symphonia = { git = "https://github.com/sonorahq/Symphonia", rev = "6e60503b6484994a980b9af21f087bf054e76669" }
+symphonia-core = { git = "https://github.com/sonorahq/Symphonia", rev = "6e60503b6484994a980b9af21f087bf054e76669" }
+symphonia-common = { git = "https://github.com/sonorahq/Symphonia", rev = "6e60503b6484994a980b9af21f087bf054e76669" }
+symphonia-metadata = { git = "https://github.com/sonorahq/Symphonia", rev = "6e60503b6484994a980b9af21f087bf054e76669" }
+symphonia-bundle-flac = { git = "https://github.com/sonorahq/Symphonia", rev = "6e60503b6484994a980b9af21f087bf054e76669" }
+symphonia-bundle-mp3 = { git = "https://github.com/sonorahq/Symphonia", rev = "6e60503b6484994a980b9af21f087bf054e76669" }
+symphonia-codec-aac = { git = "https://github.com/sonorahq/Symphonia", rev = "6e60503b6484994a980b9af21f087bf054e76669" }
+symphonia-codec-alac = { git = "https://github.com/sonorahq/Symphonia", rev = "6e60503b6484994a980b9af21f087bf054e76669" }
+symphonia-codec-pcm = { git = "https://github.com/sonorahq/Symphonia", rev = "6e60503b6484994a980b9af21f087bf054e76669" }
+symphonia-codec-vorbis = { git = "https://github.com/sonorahq/Symphonia", rev = "6e60503b6484994a980b9af21f087bf054e76669" }
+symphonia-format-isomp4 = { git = "https://github.com/sonorahq/Symphonia", rev = "6e60503b6484994a980b9af21f087bf054e76669" }
+symphonia-format-mkv = { git = "https://github.com/sonorahq/Symphonia", rev = "6e60503b6484994a980b9af21f087bf054e76669" }
+symphonia-format-ogg = { git = "https://github.com/sonorahq/Symphonia", rev = "6e60503b6484994a980b9af21f087bf054e76669" }
+symphonia-format-riff = { git = "https://github.com/sonorahq/Symphonia", rev = "6e60503b6484994a980b9af21f087bf054e76669" }
+# RustAudio/rodio#920, which moves rodio to Symphonia 0.6, with its seeks fixed to keep the channel
+# order and to end the track when a seek lands past what the demuxer can reach, the cpal stream
+# under a device sink handed out so the PulseAudio stream can be renamed, and a decoder's codec
+# parameters handed out so the signal path can name the codec.
+rodio = { git = "https://github.com/sonorahq/rodio", rev = "5c27c839ddc4eb779536c072a54da579aa7d9755" }
+# cpal 0.18.2 plus RustAudio/cpal#1409, which lets the PulseAudio host name the application and
+# its streams instead of `cpal-pulseaudio-<pid>`, so Discord's screen share and volume mixers see
+# Sonora, a rename of a PulseAudio stream while it plays, and an AVFoundation output on macOS,
+# which Spatialize Stereo needs.
+cpal = { git = "https://github.com/sonorahq/cpal", rev = "82285d3098bb826d32c04477ddd8c9169428e334" }
+# pulseaudio 0.3.2 renaming a stream by its channel, which is how servers look it up, rather than
+# its sink-input index, so volume mixers can show the playing song. It also reads the negative
+# sink states pipewire-pulse sends for a sink in error, which otherwise fail the whole device list.
+# A closed stream is deleted once, since a second delete could remove the next stream on its channel
+# and leave the output waiting forever.
+pulseaudio = { git = "https://github.com/sonorahq/pulseaudio-rs", rev = "29560d7b53eeaa3ed38cf96d17091c6393a5d779" }
+opensubsonic = { git = "https://github.com/sonorahq/opensubsonic-rs", rev = "cde9bfc9af236aadf88cc65dceb50b6dab743209" }
+
+[workspace.lints.clippy]
+redundant_clone = "warn"
+needless_collect = "warn"
+dbg_macro = "warn"
+empty_drop = "warn"
+cloned_instead_of_copied = "warn"
+flat_map_option = "warn"
+inefficient_to_string = "warn"
+set_contains_or_insert = "warn"
+branches_sharing_code = "warn"
+collection_is_never_read = "warn"
+large_stack_frames = "warn"
+or_fun_call = "warn"
+large_types_passed_by_value = "warn"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = "debuginfo"
+
+[profile.dev]
+split-debuginfo = "unpacked"
+# File and line numbers for backtraces and profilers, without the types and variables a debugger
+# shows. Full debug info made compiling the workspace crates take 30% more CPU time.
+debug = "line-tables-only"
+
+[profile.dev.package.ui]
+debug = false
+opt-level = 2
+
+[profile.dev.package.views]
+debug = false
+opt-level = 2
+
+[profile.dev.package."*"]
+debug = false
+opt-level = 2
+
+# The audio path runs in real time, decoding, resampling and mixing every sample, so it is built
+# fully optimised even in debug builds.
+[profile.dev.package.sound]
+opt-level = 3
+
+[profile.dev.package.engine]
+opt-level = 3
+
+[profile.dev.package.rodio]
+opt-level = 3
+
+[profile.dev.package.cpal]
+opt-level = 3
+
+[profile.dev.package.ardftsrc]
+opt-level = 3
+
+[profile.dev.package.realfft]
+opt-level = 3
+
+[profile.dev.package.rustfft]
+opt-level = 3
+
+[profile.dev.package.rusty_aac]
+opt-level = 3

@@ -1,0 +1,2 @@
+[alias]
+prof = "run --release --package sonora --features profiler"

@@ -1,58 +1,12 @@
-# dependencies
-/node_modules
-/.pnp
-.pnp.*
-
-# production / build
-/dist
-/dist-electron
-/release
-/build/*
-!/build/icons/
-!/build/icon.png
-!/build/icon.svg
-!/build/icon.ico
-!/build/icon-mac.png
-!/build/icon-mac.svg
-
-# testing
-/coverage
-
-# misc
-.DS_Store
-*.pem
-temp_cover.bin
-test_stills/
-
-# debug
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-.pnpm-debug.log*
-*.log
-renderer.log
-
-# env files
-.env
-.env.*
-!.env.example
-!.env.staging
-
-# typescript
-*.tsbuildinfo
-
-# cache
-.audify_local_cache
-
-# agent rules
-GEMINI.md
-.agents/
-.agent/
-.claude/
-
-brag-output/
-scratch/
-
-# native add-on build output
-/native/*/build/
-/native-build.log
+/target
+/result
+/.claude
+/.direnv
+/vendor
+__pycache__/
+/.idea
+/packaging/flatpak/flatpak-repo
+/packaging/flatpak/cargo-sources.json
+/packaging/flatpak/*.flatpak
+/packaging/flatpak/flatpak
+/.flatpak-builder

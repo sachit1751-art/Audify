@@ -1,0 +1,143 @@
+﻿name: Publish Audify Desktop Nightly OTA
+
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: audify-desktop-nightly-ota
+  cancel-in-progress: false
+
+jobs:
+  version:
+    runs-on: windows-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      tag: ${{ steps.version.outputs.tag }}
+      commit: ${{ steps.version.outputs.commit }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 1
+      - name: Prepare nightly version
+        id: version
+        shell: pwsh
+        run: |
+          $cargo = Get-Content -Raw platforms/desktop/Cargo.toml
+          $match = [regex]::Match($cargo, '(?ms)^\[workspace\.package\].*?^version\s*=\s*"(\d+\.\d+\.\d+)"')
+          if (-not $match.Success) { throw "Could not read the desktop workspace version." }
+          $date = (Get-Date).ToUniversalTime().ToString("yyyyMMdd")
+          $version = "$($match.Groups[1].Value)-nightly.$date"
+          $commit = (git rev-parse HEAD).Trim()
+          "version=$version" >> $env:GITHUB_OUTPUT
+          "tag=desktop-nightly-build" >> $env:GITHUB_OUTPUT
+          "commit=$commit" >> $env:GITHUB_OUTPUT
+
+  build:
+    needs: version
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: x86_64-pc-windows-msvc
+            runner: windows-latest
+            arch: x64compatible
+            setup: Audify-Setup
+          - target: i686-pc-windows-msvc
+            runner: windows-latest
+            arch: x86
+            setup: Audify-Setup-x86
+          - target: aarch64-pc-windows-msvc
+            runner: windows-11-arm
+            arch: arm64
+            setup: Audify-Setup-arm64
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - name: Install NASM for 32-bit TLS assembly
+        if: matrix.target == 'i686-pc-windows-msvc'
+        shell: pwsh
+        run: choco install nasm --yes --no-progress
+      - uses: ilammy/msvc-dev-cmd@v1
+        if: matrix.target != 'x86_64-pc-windows-msvc'
+        with:
+          arch: ${{ matrix.arch }}
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: platforms/desktop -> platforms/desktop/target
+          key: audify-desktop-nightly-${{ matrix.target }}
+          cache-targets: false
+          cache-on-failure: true
+      - name: Build Audify nightly executable
+        working-directory: platforms/desktop
+        shell: pwsh
+        env:
+          TARGET: ${{ matrix.target }}
+          SONORA_VERSION: ${{ needs.version.outputs.version }}
+          SONORA_CHANNEL: nightly
+          SONORA_COMMIT: ${{ needs.version.outputs.commit }}
+        run: cargo build --release --locked --package sonora --target "$env:TARGET"
+      - name: Install Inno Setup
+        shell: pwsh
+        run: choco install innosetup --yes --no-progress
+      - name: Package Audify nightly installer
+        working-directory: platforms/desktop
+        shell: pwsh
+        env:
+          TARGET: ${{ matrix.target }}
+          ARCH: ${{ matrix.arch }}
+          SETUP: ${{ matrix.setup }}
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          ./packaging/windows/build-installer.ps1 -Version $env:VERSION -Executable "target/$env:TARGET/release/sonora.exe" -Output "dist" -Arch $env:ARCH -SetupName $env:SETUP
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.setup }}
+          path: platforms/desktop/dist/${{ matrix.setup }}.exe
+          if-no-files-found: error
+
+  publish:
+    needs: [version, build]
+    runs-on: windows-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Generate nightly OTA checksums
+        shell: pwsh
+        run: |
+          $installers = @("Audify-Setup.exe", "Audify-Setup-x86.exe", "Audify-Setup-arm64.exe")
+          foreach ($name in $installers) {
+            $file = Join-Path "dist" $name
+            if (-not (Test-Path $file)) { throw "Missing nightly OTA installer: $file" }
+          }
+          $lines = foreach ($name in $installers) {
+            $hash = (Get-FileHash (Join-Path "dist" $name) -Algorithm SHA256).Hash.ToLowerInvariant()
+            "$hash  $name"
+          }
+          Set-Content -Path "dist/SHA256SUMS" -Value $lines -Encoding ascii
+      - name: Publish or refresh the Audify nightly OTA release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.version.outputs.version }}
+          TAG: ${{ needs.version.outputs.tag }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          gh release view $env:TAG --repo $env:REPOSITORY *> $null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $env:TAG dist/Audify-Setup.exe dist/Audify-Setup-x86.exe dist/Audify-Setup-arm64.exe dist/SHA256SUMS --repo $env:REPOSITORY --clobber
+            if ($LASTEXITCODE -ne 0) { throw "Could not refresh nightly release assets." }
+            gh release edit $env:TAG --repo $env:REPOSITORY --title "Nightly $env:VERSION" --notes "Audify desktop nightly $env:VERSION. Windows x64, x86 and ARM64 installers with SHA-256 checksums." --prerelease
+          } else {
+            gh release create $env:TAG dist/Audify-Setup.exe dist/Audify-Setup-x86.exe dist/Audify-Setup-arm64.exe dist/SHA256SUMS --repo $env:REPOSITORY --title "Nightly $env:VERSION" --notes "Audify desktop nightly $env:VERSION. Windows x64, x86 and ARM64 installers with SHA-256 checksums." --prerelease
+          }
+          if ($LASTEXITCODE -ne 0) { throw "Failed to publish the Audify nightly OTA release." }
