@@ -256,7 +256,7 @@ settings-discord-show-album-detail = نام آلبوم را در خط زیر ه�
 settings-discord-hide-on-connect = پنهان کردن در زمان Spotify Connect
 settings-discord-hide-on-connect-detail = وقتی Audify به‌عنوان دستگاه Spotify پخش می‌کند یا دستگاه دیگری پخش می‌کند، وضعیت را به Spotify بسپارید
 settings-discord-buttons = دکمه‌ها
-settings-discord-buttons-detail = پیوندهایی زیر وضعیت برای دوستانتان، یکی به آهنگ در sono.rs و یکی به Audify
+settings-discord-buttons-detail = پیوندهایی زیر وضعیت برای دوستانتان، یکی به آهنگ در the streaming service و یکی به Audify
 
 settings-discord-provider-button-warning = فقط برای آهنگ‌هایی با صفحهٔ عمومی نشان داده می‌شود، نه فایل‌های محلی یا آهنگ‌های سرور خودتان
 # what screen readers call the preview of the Discord status
@@ -265,7 +265,7 @@ settings-discord-preview-listening = در حال گوش دادن به { $name }
 settings-discord-preview-member-list = پیش‌نمایش فهرست اعضای Discord
 settings-discord-preview-music = موسیقی
 settings-discord-preview-elapsed = { $time } گذشته است
-settings-discord-preview-open-on = باز کردن در sono.rs
+settings-discord-preview-open-on = باز کردن در the streaming service
 settings-discord-preview-hint = برای تغییر آن، روی یک نام، نشان یا دکمه کلیک کنید
 
 # the Discord status when the track is left out of it

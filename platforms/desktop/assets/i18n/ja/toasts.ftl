@@ -195,7 +195,6 @@ toast-autostart-failed = ログイン時に Audify を開くかどうかを変�
 toast-link-copied = リンクをコピーしました
 toast-path-copied = パスをコピーしました
 toast-share-failed = サーバーが共有リンクを作成できませんでした
-toast-universal-link-failed = sono.rs では見つかりませんでした
 toast-lyrics-copied = 歌詞をコピーしました
 toast-link-sign-in = このリンクを開くには { $name } にサインインしてください
 toast-keybind-taken = { $name } からそのショートカットを外しました

@@ -226,14 +226,14 @@ settings-discord-anonymous-detail = Dizer apenas que há música a tocar, sem o 
 settings-discord-hide-on-connect = Ocultar durante o Spotify Connect
 settings-discord-hide-on-connect-detail = Deixar o estado a cargo do próprio Spotify enquanto o Audify toca como dispositivo Spotify ou outro dispositivo está a tocar
 settings-discord-buttons = Botões
-settings-discord-buttons-detail = Ligações abaixo do estado para os seus amigos abrirem, uma para a faixa no sono.rs e outra para o Audify
+settings-discord-buttons-detail = Ligações abaixo do estado para os seus amigos abrirem, uma para a faixa no the streaming service e outra para o Audify
 
 # what screen readers call the preview of the Discord status
 settings-discord-preview = Pré-visualização do estado do Discord
 settings-discord-preview-listening = A ouvir { $name }
 settings-discord-preview-music = Música
 settings-discord-preview-elapsed = { $time } decorridos
-settings-discord-preview-open-on = Abrir no sono.rs
+settings-discord-preview-open-on = Abrir no the streaming service
 settings-discord-preview-hint = Clique no nome, no selo ou num botão para o alterar
 
 # the Discord status when the track is left out of it

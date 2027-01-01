@@ -19,7 +19,7 @@ const APP_ICON: &str = "brand/audify.svg";
 #[cfg(target_os = "macos")]
 const APP_ICON_SVG: &[u8] = artwork!("macos/sonora.svg");
 #[cfg(target_os = "windows")]
-const APP_ICON_SVG: &[u8] = artwork!("windows/sonora.svg");
+const APP_ICON_SVG: &[u8] = artwork!("windows/audify.svg");
 #[cfg(not(any(target_os = "macos", target_os = "windows")))]
 const APP_ICON_SVG: &[u8] = artwork!("linux/sonora.svg");
 
@@ -81,7 +81,7 @@ impl AssetSource for Assets {
 /// Matches the installed desktop file for launcher icons and window grouping on Linux.
 pub fn app_id() -> &'static str {
     match cfg!(target_os = "linux") && std::path::Path::new("/.flatpak-info").exists() {
-        true => "io.github.nolight132.sonora",
-        false => "sonora",
+        true => "com.music.audify",
+        false => "audify",
     }
 }

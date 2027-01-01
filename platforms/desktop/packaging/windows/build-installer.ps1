@@ -1,6 +1,6 @@
 param(
     [string]$Version = "0.0.0",
-    [string]$Executable = "target/release/sonora.exe",
+    [string]$Executable = "target/release/audify.exe",
     [string]$Output = "dist",
     [string]$Arch = "x64compatible",
     [string]$SetupName = "Audify-Setup"
@@ -38,14 +38,14 @@ try {
     Pop-Location
 }
 
-$env:SONORA_VERSION = $Version.TrimStart("v")
-$env:SONORA_ARCH = $Arch
-$env:SONORA_SETUP = $SetupName
-$env:SONORA_LICENSES = (Resolve-Path (Join-Path $root "target/licenses")).Path
-$env:SONORA_EXE = $source.Path
-$env:SONORA_DIST = (Resolve-Path $outputPath).Path
+$env:AUDIFY_VERSION = $Version.TrimStart("v")
+$env:AUDIFY_ARCH = $Arch
+$env:AUDIFY_SETUP = $SetupName
+$env:AUDIFY_LICENSES = (Resolve-Path (Join-Path $root "target/licenses")).Path
+$env:AUDIFY_EXE = $source.Path
+$env:AUDIFY_DIST = (Resolve-Path $outputPath).Path
 
-& $iscc (Join-Path $PSScriptRoot "sonora.iss")
+& $iscc (Join-Path $PSScriptRoot "audify.iss")
 if ($LASTEXITCODE -ne 0) {
     throw "Inno Setup failed with exit code $LASTEXITCODE"
 }

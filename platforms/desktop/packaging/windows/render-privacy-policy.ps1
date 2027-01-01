@@ -1,4 +1,4 @@
-# Renders docs/PRIVACY.md as the RTF page the installer shows. sonora.iss runs this script while it
+# Renders docs/PRIVACY.md as the RTF page the installer shows. audify.iss runs this script while it
 # compiles, with Windows PowerShell since every Windows has it. It calls .NET instead of cmdlets
 # because PowerShell 7 hands its own module path to whatever it starts, and Windows PowerShell
 # cannot load its cmdlets from there. Keep this file ASCII, which Windows PowerShell assumes.

@@ -19,7 +19,7 @@ const ARTWORK: &[&str] = &[
     "macos/sonora.icns",
     "tray/template-18.png",
     "tray/template-36.png",
-    "windows/sonora.svg",
+    "windows/audify.svg",
 ];
 
 fn main() {
@@ -30,7 +30,7 @@ fn main() {
     if env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("windows") {
         let icon = concat!(
             env!("CARGO_MANIFEST_DIR"),
-            "/../../assets/windows/sonora.ico"
+            "/../../assets/windows/audify.ico"
         );
         println!("cargo:rerun-if-changed={icon}");
         let mut resource = winresource::WindowsResource::new();

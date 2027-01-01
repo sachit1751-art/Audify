@@ -1,17 +1,14 @@
 //! Links handed to the app from outside, by the system or on the command line, opened on the
-//! provider they belong to. Sonora's own `sonora:` links offer a theme to install, or name nothing
+//! provider they belong to. Audify's own `audify:` links offer a theme to install, or name nothing
 //! and only bring the window forward. Links going out are here too, when the provider's server
 //! has to make one before it can be copied.
 
-use std::collections::HashMap;
 use std::rc::Rc;
 
 use gpui::{App, ClipboardItem, Context, Entity, EventEmitter, Task};
-use logic::links::{UNIVERSAL_KEPT, instant, universal_key};
 use music::MediaKind;
 use music::features::ServerShares;
 use music::link::{self, Linked};
-use music::universal::{self, Lookup};
 
 use crate::settings::{is_own_link, read_theme_link};
 use crate::{
@@ -41,16 +38,12 @@ pub struct Links {
     settings: Entity<AppSettings>,
     waiting: Option<Waiting>,
     following: Option<Task<()>>,
-    /// The sono.rs links asked for so far, keyed by what found them, so a menu that fetches one
-    /// as it opens has it ready by the click.
-    universal: HashMap<String, Universal>,
     /// Only the latest copy request may write to the clipboard or report its failure.
     copying: Copying,
     theme: Option<ThemeOffer>,
 }
 
-/// The copy that is still waiting for an answer. Replacing a server copy drops its task,
-/// while a universal lookup may finish and fill the cache without copying anything.
+/// The copy that is still waiting for a server response. A newer copy supersedes it.
 #[derive(Default)]
 enum Copying {
     #[default]
@@ -58,7 +51,6 @@ enum Copying {
     Server {
         _task: Task<()>,
     },
-    Universal(String),
     Lyrics(Rc<()>),
 }
 
@@ -79,31 +71,12 @@ impl Copying {
         wanted
     }
 
-    /// A universal result may copy only while its key is still the one requested.
-    fn take_universal(&mut self, key: &str) -> bool {
-        let wanted = matches!(self, Self::Universal(current) if current == key);
-        if wanted {
-            *self = Self::None;
-        }
-        wanted
-    }
-
     /// A pending copy from an old account must not outlive that account.
     fn session_changed(&mut self, event: &SessionEvent) {
         if matches!(event, SessionEvent::SignedOut | SessionEvent::WentOffline) {
             *self = Self::None;
         }
     }
-}
-
-/// A sono.rs link asked for.
-enum Universal {
-    /// Holds the lookup, which stops when it is dropped.
-    Pending {
-        _lookup: Task<()>,
-    },
-    Found(String),
-    Missing,
 }
 
 impl EventEmitter<Opened> for Links {}
@@ -127,19 +100,18 @@ impl Links {
             settings,
             waiting: None,
             following: None,
-            universal: HashMap::new(),
             copying: Copying::None,
             theme: None,
         }
     }
 
-    /// Recognizes provider links and Sonora links without opening them or fetching short links.
+    /// Recognizes provider links and Audify links without opening them or fetching short links.
     pub fn recognizes(&self, text: &str, cx: &App) -> bool {
         is_own_link(text) || self.session.read(cx).read_link(text).is_some()
     }
 
     /// Opens provider links, browser handoffs and theme offers, returning whether the link was handled.
-    /// A bare Sonora link opens nothing and leaves a pending link alone, since the caller raises the
+    /// A bare Audify link opens nothing and leaves a pending link alone, since the caller raises the
     /// window. Any other recognized link cancels the previous resolution and waiting destination.
     pub fn open(&mut self, text: &str, cx: &mut Context<Self>) -> bool {
         if !self.recognizes(text, cx) {
@@ -152,7 +124,7 @@ impl Links {
         self.following = None;
         self.waiting = None;
         if let Some(address) = link::address(text).filter(|address| {
-            address.scheme() == "sonora"
+            address.scheme() == "audify"
                 && address
                     .host_str()
                     .is_some_and(|host| host.eq_ignore_ascii_case("open"))
@@ -224,8 +196,7 @@ impl Links {
         self.copying = Copying::Server { _task: task };
     }
 
-    /// Drops the copy a click is waiting for, so a copy made since wins. A universal lookup
-    /// still fills the cache when its answer arrives.
+    /// Drops the copy a click is waiting for, so a newer copy wins.
     pub fn supersede_copy(&mut self) {
         self.copying = Copying::None;
     }
@@ -238,87 +209,6 @@ impl Links {
     /// Only the current lyrics request may publish its result, including a failure.
     pub(crate) fn take_lyrics_copy(&mut self, request: &Rc<()>) -> bool {
         self.copying.take_lyrics(request)
-    }
-
-    /// Starts looking up the sono.rs link of `lookup` unless it is known or on its way, by its
-    /// provider link `address` when there is one and by name otherwise. A song whose ISRC is
-    /// known and that has no address needs no lookup.
-    pub fn prefetch_universal(
-        &mut self,
-        lookup: Lookup,
-        address: Option<String>,
-        cx: &mut Context<Self>,
-    ) {
-        if instant(&lookup, address.as_deref()).is_some() {
-            return;
-        }
-        let key = universal_key(&lookup, address.as_deref());
-        if self.universal.contains_key(&key) {
-            return;
-        }
-        self.ask_universal(key, lookup, address, cx);
-    }
-
-    /// Copies the sono.rs link of `lookup`. A link already found is copied at once, and one
-    /// still on its way is copied when it arrives. A miss shows as a toast.
-    pub fn share_universal(
-        &mut self,
-        lookup: Lookup,
-        address: Option<String>,
-        cx: &mut Context<Self>,
-    ) {
-        self.supersede_copy();
-        if let Some(url) = instant(&lookup, address.as_deref()) {
-            return copy_link(url, cx);
-        }
-        let key = universal_key(&lookup, address.as_deref());
-        match self.universal.get(&key) {
-            Some(Universal::Found(url)) => copy_link(url.clone(), cx),
-            Some(Universal::Pending { .. }) => self.copying = Copying::Universal(key),
-            Some(Universal::Missing) | None => {
-                self.copying = Copying::Universal(key.clone());
-                self.ask_universal(key, lookup, address, cx);
-            }
-        }
-    }
-
-    fn ask_universal(
-        &mut self,
-        key: String,
-        lookup: Lookup,
-        address: Option<String>,
-        cx: &mut Context<Self>,
-    ) {
-        if self.universal.len() >= UNIVERSAL_KEPT {
-            self.universal
-                .retain(|_, asked| matches!(asked, Universal::Pending { .. }));
-        }
-        let asked = key.clone();
-        let task = Io::global(cx).load(
-            universal::resolve(lookup, address),
-            move |this: &mut Self, found, cx| {
-                let wanted = this.copying.take_universal(&asked);
-                let answer = match found {
-                    Ok(url) => {
-                        if wanted {
-                            copy_link(url.clone(), cx);
-                        }
-                        Universal::Found(url)
-                    }
-                    Err(error) => {
-                        log::warn!("links: sono.rs cannot find it: {error:#}");
-                        if wanted {
-                            Toasts::show(Outcome::Failed, "toast-universal-link-failed", cx);
-                        }
-                        Universal::Missing
-                    }
-                };
-                this.universal.insert(asked, answer);
-            },
-            cx,
-        );
-        self.universal
-            .insert(key, Universal::Pending { _lookup: task });
     }
 
     /// Fetches a short link and opens what its address or its page leads to on `slug`.
@@ -447,7 +337,7 @@ impl Links {
     }
 }
 
-/// Whether a Sonora link names nothing to open: the bare scheme, or `sonora://open` without a `url`.
+/// Whether an Audify link names nothing to open: the bare scheme, or `audify://open` without a `url`.
 fn is_bare_own_link(text: &str) -> bool {
     if !is_own_link(text) {
         return false;
@@ -466,30 +356,9 @@ fn is_bare_own_link(text: &str) -> bool {
     }
 }
 
-/// Copies a universal link and has sono.rs prepare its page, so whoever opens it does not wait.
-fn copy_link(url: String, cx: &mut App) {
-    Io::global(cx).spawn(universal::warm(url.clone()));
-    cx.write_clipboard(
-        gpui::ClipboardKind::Standard,
-        ClipboardItem::new_string(url),
-    );
-    Toasts::show(Outcome::Done, "toast-link-copied", cx);
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn only_the_latest_universal_copy_can_take_its_answer() {
-        let mut copying = Copying::Universal("one".into());
-        assert!(!copying.take_universal("two"));
-        assert!(matches!(copying, Copying::Universal(ref key) if key == "one"));
-        copying = Copying::Universal("two".into());
-        assert!(!copying.take_universal("one"));
-        assert!(copying.take_universal("two"));
-        assert!(!copying.take_universal("two"));
-    }
 
     #[test]
     fn only_the_latest_lyrics_copy_can_take_its_answer() {
@@ -502,16 +371,6 @@ mod tests {
         assert!(!copying.take_lyrics(&new));
 
         let lyrics = copying.begin_lyrics();
-        copying = Copying::Universal("share".into());
-        assert!(!copying.take_lyrics(&lyrics));
-        assert!(copying.take_universal("share"));
-
-        copying = Copying::Universal("cached lookup".into());
-        let lyrics = copying.begin_lyrics();
-        assert!(!copying.take_universal("cached lookup"));
-        assert!(copying.take_lyrics(&lyrics));
-
-        let lyrics = copying.begin_lyrics();
         // A new immediate standard clipboard copy supersedes the pending one.
         copying = Copying::None;
         assert!(!copying.take_lyrics(&lyrics));
@@ -522,32 +381,28 @@ mod tests {
             assert!(matches!(copying, Copying::Lyrics(_)));
             copying.session_changed(&event);
             assert!(!copying.take_lyrics(&lyrics));
-
-            copying = Copying::Universal("old account".into());
-            copying.session_changed(&event);
-            assert!(!copying.take_universal("old account"));
         }
     }
 
     #[test]
-    fn only_a_sonora_link_with_nothing_to_open_is_bare() {
+    fn only_an_audify_link_with_nothing_to_open_is_bare() {
         for link in [
-            "sonora:",
-            "sonora://",
-            "sonora:///",
-            "SONORA://",
-            "sonora://open",
-            "sonora://open?url=",
-            "SONORA://OPEN?url=",
+            "audify:",
+            "audify://",
+            "audify:///",
+            "AUDIFY://",
+            "audify://open",
+            "audify://open?url=",
+            "AUDIFY://OPEN?url=",
         ] {
             assert!(is_bare_own_link(link), "{link}");
             // `recognizes` must accept these, or `follow` treats them as files.
             assert!(is_own_link(link), "{link}");
         }
         for link in [
-            "sonora://open?url=https%3A%2F%2Fopen.spotify.com%2Ftrack%2Fabc",
-            "sonora://theme/abc",
-            "sonora:open",
+            "audify://open?url=https%3A%2F%2Fopen.spotify.com%2Ftrack%2Fabc",
+            "audify://theme/abc",
+            "audify:open",
         ] {
             assert!(!is_bare_own_link(link), "{link}");
         }

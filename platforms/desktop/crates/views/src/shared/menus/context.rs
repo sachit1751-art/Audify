@@ -5,12 +5,11 @@ use gpui::prelude::*;
 use gpui::{App, ClickEvent, Entity, Pixels, SharedString, Window, div, px};
 use i18n::t;
 use music::features::{
-    FolderEdits, PlaylistVisibility, PublicService, Radio, ServerShares, SmartPlaylists, Stations,
+    FolderEdits, PlaylistVisibility, Radio, ServerShares, SmartPlaylists, Stations,
 };
-use music::universal::Lookup;
 use music::{
-    Album, Filed, GenreItem, ItemId, MediaKind, Playlist, RadioSeed, SavedArtist, SongRef, Station,
-    Track, TrackId,
+    Album, Filed, GenreItem, ItemId, MediaKind, Playlist, RadioSeed, SavedArtist, Station, Track,
+    TrackId,
 };
 use router::{Destination, navigate};
 use state::{
@@ -18,8 +17,8 @@ use state::{
     QueuePlacement, Shelf, Sonora,
 };
 use ui::{
-    ActiveTheme as _, ArrowRing, Button, Hint, Menu, MenuGrip, MenuItem, MenuSearch, Perch, Pin,
-    PinKind, Scrollbar, Smooth as _, SubmenuState,
+    ActiveTheme as _, ArrowRing, Button, Menu, MenuGrip, MenuItem, MenuSearch, Pin, PinKind,
+    Scrollbar, Smooth as _, SubmenuState,
 };
 
 use crate::shared::blend::LOCAL_MARK;
@@ -124,7 +123,7 @@ pub(crate) struct ItemMenu {
     /// The Move to folder submenu of a playlist or folder.
     folder_submenu: SubmenuState,
     artist_submenu: SubmenuState,
-    /// The Copy link submenu of a song, with its universal link and its provider link.
+    /// The Copy link submenu of a song or album.
     link_submenu: SubmenuState,
     /// The scrollbar of the one long submenu a menu holds, the playlists of a track or the
     /// folders a playlist or folder can move to.
@@ -371,20 +370,15 @@ impl ItemMenu {
         }
     }
 
-    /// The Copy link submenu of one song. A station gets the plain Copy link item, since
-    /// sono.rs knows only songs.
-    fn track_link_item(&self, track: &Track, target: Option<Shelved>, cx: &App) -> MenuItem {
-        match SongRef::of(track) {
-            Some(song) => copy_link_menu(
-                "copy-track-link",
-                MediaKind::Track,
-                target,
-                Lookup::Song(song),
-                self.link_submenu.clone(),
-                cx,
-            ),
-            None => copy_link_item("copy-track-link", MediaKind::Track, target, cx),
-        }
+    /// The Copy link submenu of one track.
+    fn track_link_item(&self, _track: &Track, target: Option<Shelved>, cx: &App) -> MenuItem {
+        copy_link_menu(
+            "copy-track-link",
+            MediaKind::Track,
+            target,
+            self.link_submenu.clone(),
+            cx,
+        )
     }
 
     /// The state of the Copy link submenu, for a menu built outside this one such as an
@@ -1182,14 +1176,6 @@ pub(crate) fn album_menu(
                 "copy-album-link",
                 MediaKind::Album,
                 Some(Shelved::item(&album_id)),
-                Lookup::Album {
-                    artist: album
-                        .artist_refs
-                        .first()
-                        .map(|artist| artist.name.clone())
-                        .unwrap_or_else(|| album.artists.clone()),
-                    title: album.name.clone(),
-                },
                 menus.link_submenu.clone(),
                 cx,
             )],
@@ -1269,9 +1255,6 @@ pub(crate) fn artist_menu(
                 "copy-artist-link",
                 MediaKind::Artist,
                 Some(Shelved::item(&artist_id)),
-                Lookup::Artist {
-                    name: artist.name.clone(),
-                },
                 links,
                 cx,
             )],
@@ -1893,55 +1876,19 @@ fn saved_track(id: &TrackId, cx: &App) -> Option<Track> {
         .cloned()
 }
 
-/// The Copy link submenu: the universal sono.rs link of what `lookup` names, which opens on any
-/// service, and the link to `target` on its own provider. An item of a public service is looked
-/// up by its link as soon as the submenu opens, so the click copies at once. A library of the
-/// listener's own, on disk or on their own server, is looked up by name and only on the click,
-/// so nothing of it leaves the machine unless the listener asks. A local item offers the path
-/// of its file or folder in place of a provider link. `id` names the provider link's row.
+/// The Copy link submenu: the provider's public link and, for local files, the local path.
 fn copy_link_menu(
     id: &'static str,
     kind: MediaKind,
     target: Option<Shelved>,
-    lookup: Lookup,
     state: SubmenuState,
     cx: &App,
 ) -> MenuItem {
     let shared = share_link(kind, target.as_ref(), cx).ok();
     let is_local = target.as_ref().is_some_and(|target| target.shelf.local());
-    let public = target.as_ref().is_some_and(|target| {
-        !target.shelf.local()
-            && Sonora::global(cx)
-                .session
-                .read(cx)
-                .features_of(target.shelf)
-                .has::<PublicService>()
-    });
-    let address = shared.clone().filter(|_| public);
     let local = shared
         .filter(|_| is_local)
         .and_then(|link| link.strip_prefix("file://").map(str::to_owned));
-    let prefetch = {
-        let (lookup, address) = (lookup.clone(), address.clone());
-        move |cx: &mut App| {
-            let links = Sonora::global(cx).links.clone();
-            let (lookup, address) = (lookup.clone(), address.clone());
-            links.update(cx, |links, cx| {
-                links.prefetch_universal(lookup, address, cx)
-            });
-        }
-    };
-    let universal = MenuItem::new("copy-universal-link", t!("menu-copy-link-universal"))
-        .icon("icons/sonora-logo.svg")
-        .trailing(
-            Hint::new("universal-link-hint", t!("menu-copy-link-universal-hint"))
-                .perch(Perch::Above),
-        )
-        .on_click(move |_, _, cx| {
-            let links = Sonora::global(cx).links.clone();
-            let (lookup, address) = (lookup.clone(), address.clone());
-            links.update(cx, |links, cx| links.share_universal(lookup, address, cx));
-        });
     let provider = target
         .as_ref()
         .filter(|target| !target.shelf.local())
@@ -1960,8 +1907,6 @@ fn copy_link_menu(
     });
     let links = Menu::new("link-submenu")
         .w(SUBMENU_WIDTH)
-        .when(public, |menu| menu.on_shown(prefetch))
-        .item(universal)
         .items(provider)
         .items(path);
     MenuItem::new("copy-link", t!("menu-copy-link"))

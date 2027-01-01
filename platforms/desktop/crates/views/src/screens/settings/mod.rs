@@ -14,8 +14,8 @@ use input::{CHECKLIST_CONTEXT, SEARCH_CONTEXT};
 use music::SignInPrompt;
 use router::{Destination, SettingsPage, SettingsTab, navigate};
 use state::{
-    AppSettings, Contributors, Drm, Equalizer, Io, Outputs, Playback, Scan, Scrobbling, Session,
-    SessionState, Sleep, Soloist, Sonora, Updates,
+    AppSettings, Drm, Equalizer, Io, Outputs, Playback, Scan, Scrobbling, Session, SessionState,
+    Sleep, Soloist, Sonora, Updates,
 };
 use ui::FocusAfterFrame as _;
 use ui::{
@@ -385,7 +385,6 @@ pub struct SettingsView {
     /// Catches every key pressed while a shortcut records, before it does anything else.
     recorder: Option<Subscription>,
     updates: Entity<Updates>,
-    contributors: Entity<Contributors>,
     /// Turns the icon of the button that checks for updates while the check runs.
     update_spin: RefCell<Spin>,
 }
@@ -405,9 +404,6 @@ impl SettingsView {
         let updates = Sonora::global(cx).updates.clone();
         accounts::install(cx);
         cx.observe(&updates, |this, _, cx| this.remeasure(cx))
-            .detach();
-        let contributors = cx.new(|_| Contributors::default());
-        cx.observe(&contributors, |this, _, cx| this.remeasure(cx))
             .detach();
         cx.observe(&drm, |this, _, cx| this.remeasure(cx)).detach();
         cx.observe(&soloist, |this, _, cx| this.remeasure(cx))
@@ -531,7 +527,6 @@ impl SettingsView {
         let mut this = Self {
             session,
             updates,
-            contributors,
             update_spin: RefCell::default(),
             storage: None,
             playback,

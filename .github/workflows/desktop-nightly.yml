@@ -96,7 +96,7 @@ jobs:
           SETUP: ${{ matrix.setup }}
           VERSION: ${{ needs.version.outputs.version }}
         run: |
-          ./packaging/windows/build-installer.ps1 -Version $env:VERSION -Executable "target/$env:TARGET/release/sonora.exe" -Output "dist" -Arch $env:ARCH -SetupName $env:SETUP
+          ./packaging/windows/build-installer.ps1 -Version $env:VERSION -Executable "target/$env:TARGET/release/audify.exe" -Output "dist" -Arch $env:ARCH -SetupName $env:SETUP
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.setup }}

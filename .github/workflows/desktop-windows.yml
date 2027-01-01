@@ -90,7 +90,7 @@ jobs:
             if (-not $match.Success) { throw "Could not read the desktop workspace version from Cargo.toml." }
             $version = $match.Groups[1].Value
           }
-          ./packaging/windows/build-installer.ps1 -Version $version -Executable "target/$env:TARGET/release/sonora.exe" -Output "dist" -Arch $env:AUDIFY_ARCH -SetupName $env:AUDIFY_SETUP
+          ./packaging/windows/build-installer.ps1 -Version $version -Executable "target/$env:TARGET/release/audify.exe" -Output "dist" -Arch $env:AUDIFY_ARCH -SetupName $env:AUDIFY_SETUP
 
       - uses: actions/upload-artifact@v4
         with:

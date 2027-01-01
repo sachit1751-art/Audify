@@ -1,14 +1,14 @@
 #define AppName "Audify"
 #define AppPublisher "Audify"
-#define AppExeName "sonora.exe"
-#define AppVersion GetEnv("SONORA_VERSION")
-#define SourceExe GetEnv("SONORA_EXE")
-#define OutputDir GetEnv("SONORA_DIST")
-#define BuildMetadata GetEnv("SONORA_BUILD_METADATA")
+#define AppExeName "audify.exe"
+#define AppVersion GetEnv("AUDIFY_VERSION")
+#define SourceExe GetEnv("AUDIFY_EXE")
+#define OutputDir GetEnv("AUDIFY_DIST")
+#define BuildMetadata GetEnv("AUDIFY_BUILD_METADATA")
 ; What scripts/install-licenses.sh installed, copied into the install folder as it is
-#define LicenseDir GetEnv("SONORA_LICENSES")
+#define LicenseDir GetEnv("AUDIFY_LICENSES")
 #if LicenseDir == ""
-  #error SONORA_LICENSES is not set, run scripts/install-licenses.sh first
+  #error AUDIFY_LICENSES is not set, run scripts/install-licenses.sh first
 #endif
 ; docs/PRIVACY.md as the installer shows it, rendered again by every compile
 #define PrivacyPolicy SourcePath + "..\..\target\privacy-policy.rtf"
@@ -16,9 +16,9 @@
   #error render-privacy-policy.ps1 could not render docs/PRIVACY.md
 #endif
 ; x64compatible for the x64 build, arm64 for the ARM one
-#define Arch GetEnv("SONORA_ARCH")
+#define Arch GetEnv("AUDIFY_ARCH")
 ; Audify-Setup for the x64 build, Audify-Setup-arm64 for the ARM one
-#define SetupName GetEnv("SONORA_SETUP")
+#define SetupName GetEnv("AUDIFY_SETUP")
 
 [Setup]
 AppId={{8D65C17E-79E8-46D7-9A37-42E85E73F738}
@@ -31,7 +31,7 @@ DisableProgramGroupPage=yes
 UninstallDisplayIcon={app}\{#AppExeName}
 OutputDir={#OutputDir}
 OutputBaseFilename={#SetupName}
-SetupIconFile=..\..\assets\windows\sonora.ico
+SetupIconFile=..\..\assets\windows\audify.ico
 Compression=lzma2
 SolidCompression=yes
 ArchitecturesAllowed={#Arch}
@@ -39,6 +39,7 @@ ArchitecturesInstallIn64BitMode=x64compatible arm64
 PrivilegesRequired=lowest
 PrivilegesRequiredOverridesAllowed=commandline dialog
 WizardStyle=modern
+CloseApplications=yes
 ChangesAssociations=yes
 InfoBeforeFile={#PrivacyPolicy}
 
@@ -54,12 +55,18 @@ Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription:
 [Files]
 Source: "{#SourceExe}"; DestDir: "{app}"; DestName: "{#AppExeName}"; Flags: ignoreversion
 #if BuildMetadata != ""
-Source: "{#BuildMetadata}"; DestDir: "{app}"; DestName: "sonora-build.json"; Flags: ignoreversion
+Source: "{#BuildMetadata}"; DestDir: "{app}"; DestName: "audify-build.json"; Flags: ignoreversion
 #endif
 Source: "{#LicenseDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs
 
 [InstallDelete]
-Type: files; Name: "{app}\sonora-build.json"
+Type: files; Name: "{app}\audify-build.json"
+; Remove the old executable when upgrading an existing Audify installation.
+Type: files; Name: "{app}\sonora.exe"
+
+[UninstallDelete]
+; Clean up a legacy executable if one remains from an earlier installation.
+Type: files; Name: "{app}\sonora.exe"
 
 [Icons]
 Name: "{autoprograms}\{#AppName}"; Filename: "{app}\{#AppExeName}"
@@ -258,11 +265,11 @@ Root: HKA; Subkey: "Software\Classes\Audify.m3u8\DefaultIcon"; ValueType: string
 Root: HKA; Subkey: "Software\Classes\Audify.m3u8\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#AppExeName}"" ""%1"""
 Root: HKA; Subkey: "Software\Classes\Applications\{#AppExeName}\SupportedTypes"; ValueType: string; ValueName: ".m3u8"; ValueData: ""; Flags: uninsdeletevalue
 Root: HKA; Subkey: "Software\Audify\Capabilities\FileAssociations"; ValueType: string; ValueName: ".m3u8"; ValueData: "Audify.m3u8"; Flags: uninsdeletevalue
-; sonora, which no other app claims, so Audify owns the scheme outright
-Root: HKA; Subkey: "Software\Classes\sonora"; ValueType: string; ValueName: ""; ValueData: "URL:Audify Link"; Flags: uninsdeletekey
-Root: HKA; Subkey: "Software\Classes\sonora"; ValueType: string; ValueName: "URL Protocol"; ValueData: ""
-Root: HKA; Subkey: "Software\Classes\sonora\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\{#AppExeName},0"
-Root: HKA; Subkey: "Software\Classes\sonora\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#AppExeName}"" ""%1"""
+; Audify theme and app links
+Root: HKA; Subkey: "Software\Classes\audify"; ValueType: string; ValueName: ""; ValueData: "URL:Audify Link"; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\audify"; ValueType: string; ValueName: "URL Protocol"; ValueData: ""
+Root: HKA; Subkey: "Software\Classes\audify\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\{#AppExeName},0"
+Root: HKA; Subkey: "Software\Classes\audify\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#AppExeName}"" ""%1"""
 ; spotify
 Root: HKA; Subkey: "Software\Audify\Capabilities\UrlAssociations"; ValueType: string; ValueName: "spotify"; ValueData: "AudifySpotify"; Flags: uninsdeletevalue
 Root: HKA; Subkey: "Software\Classes\AudifySpotify"; ValueType: string; ValueName: ""; ValueData: "Spotify Link"; Flags: uninsdeletekey
