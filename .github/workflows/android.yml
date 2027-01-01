@@ -343,6 +343,28 @@ jobs:
 
           gh release upload "$TAG" dist/*
 
+          # The app release remains a draft until manual review. Optional
+          # Discord runtime files therefore need a separate public release tag
+          # so installed apps can download them without a GitHub credential.
+          RUNTIME_TAG="android-runtime-v${VERSION_NAME}"
+          if runtime_release="$(gh release view "$RUNTIME_TAG" --json isDraft 2>/dev/null)"; then
+            if [ "$(jq -r '.isDraft' <<< "$runtime_release")" = "true" ]; then
+              gh release edit "$RUNTIME_TAG" --draft=false
+            fi
+          else
+            gh release create "$RUNTIME_TAG" \
+              --title "Audify Android runtime $VERSION_NAME" \
+              --notes "Optional Android Discord Rich Presence runtime for Audify $VERSION_NAME."
+          fi
+          gh release upload "$RUNTIME_TAG" \
+            dist/AudifyDiscord-"$VERSION_NAME"-armeabi-v7a.zip \
+            dist/AudifyDiscord-"$VERSION_NAME"-armeabi-v7a.zip.sha256 \
+            dist/AudifyDiscord-"$VERSION_NAME"-arm64-v8a.zip \
+            dist/AudifyDiscord-"$VERSION_NAME"-arm64-v8a.zip.sha256 \
+            dist/AudifyDiscord-"$VERSION_NAME"-x86_64.zip \
+            dist/AudifyDiscord-"$VERSION_NAME"-x86_64.zip.sha256 \
+            --clobber
+
           (cd dist && sha256sum *.apk > SHA256SUMS.txt)
           gh release upload "$TAG" dist/SHA256SUMS.txt
           echo "Release assets uploaded and verified. Leaving $TAG unpublished as a draft for manual review."
