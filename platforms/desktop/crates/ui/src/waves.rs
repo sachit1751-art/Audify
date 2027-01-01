@@ -22,7 +22,7 @@ const VIGNETTE: f32 = 0.6;
 const CEILING: f32 = 0.18;
 
 pub(crate) static WAVES: Effect =
-    Effect::new("sonora-waves", include_str!("../shaders/waves.wgsl"));
+    Effect::new("audify-waves", include_str!("../shaders/waves.wgsl"));
 
 /// Five soft pools of colour morphing over a stage, with no shape that holds and nothing sharper
 /// than a heavy blur, for a field that fills a whole surface. Each pool is laid over the ones

@@ -6,7 +6,7 @@ use gpui::{
     AnyElement, App, Context, Global, Hsla, ImageCacheError, ImageSource, ObjectFit, Pixels,
     RenderImage, Task, Window, div, img,
 };
-use state::{Outcome, Sonora, Toasts};
+use state::{Audify, Outcome, Toasts};
 use ui::ActiveTheme as _;
 
 use crate::root::Root;
@@ -58,7 +58,7 @@ impl Wallpaper {
             .is_some_and(|picked| picked.0.is_some())
             .then(|| cx.global_mut::<Picked>().0.take())
             .flatten();
-        let wanted = Sonora::global(cx).settings.read(cx).background_image();
+        let wanted = Audify::global(cx).settings.read(cx).background_image();
         if let Some((path, image)) = picked
             && wanted == Some(path.as_path())
         {

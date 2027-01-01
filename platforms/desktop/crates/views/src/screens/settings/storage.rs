@@ -2,7 +2,7 @@ use gpui::prelude::*;
 use gpui::{AnyElement, App, Context, SharedString, div};
 use i18n::t;
 use music::features::{Keeps, PlainDownloads};
-use state::{Network, Shelf, Sonora};
+use state::{Audify, Network, Shelf};
 use ui::{ActiveTheme as _, Button, Label, Switch};
 
 use super::Row;
@@ -69,7 +69,7 @@ impl SettingsView {
         Row::new(t!("settings-space-used"), control).into_any_element()
     }
 
-    /// Offline mode, which keeps Sonora to what was downloaded until it is turned off again.
+    /// Offline mode, which keeps Audify to what was downloaded until it is turned off again.
     pub(super) fn offline_mode_row(&self, cx: &mut Context<Self>) -> AnyElement {
         let on = Network::offline(cx);
         Row::switch(
@@ -136,7 +136,7 @@ impl SettingsView {
                         Confirm::ask(
                             Kind::Downloads,
                             |cx| {
-                                let downloads = Sonora::global(cx).downloads.clone();
+                                let downloads = Audify::global(cx).downloads.clone();
                                 downloads.update(cx, |downloads, cx| downloads.remove_all(cx));
                             },
                             cx,

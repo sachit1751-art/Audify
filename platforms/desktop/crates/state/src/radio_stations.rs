@@ -14,11 +14,11 @@ use music::{RadioStation, StationDraft, Track, TrackId};
 use rusqlite::Connection;
 use storage::Database;
 
-use crate::{Io, Outcome, Session, SessionEvent, Shelf, Sonora, Toast, Toasts, join, settled};
+use crate::{Audify, Io, Outcome, Session, SessionEvent, Shelf, Toast, Toasts, join, settled};
 
-/// The internet radio stations the listener can tune in to: the ones Sonora keeps, which play
+/// The internet radio stations the listener can tune in to: the ones Audify keeps, which play
 /// with any provider, followed by the ones the signed-in server keeps. A new station goes to
-/// the server when the provider keeps stations and to Sonora otherwise.
+/// the server when the provider keeps stations and to Audify otherwise.
 ///
 /// A server keeps no logo, so the logo of a server's station is kept here, beside its id. The
 /// order the listener drags the stations into is kept here too, for both kinds.
@@ -34,7 +34,7 @@ pub struct RadioStations {
     listed: Rc<Vec<Listed>>,
     /// The listed stations as tracks, in the same order, for a table of them and the queue.
     tracks: Vec<Track>,
-    /// Whether the stations Sonora keeps have been read, so the page knows an empty list is
+    /// Whether the stations Audify keeps have been read, so the page knows an empty list is
     /// really empty.
     read: bool,
     loading: bool,
@@ -91,7 +91,7 @@ impl RadioStations {
         stations
     }
 
-    /// Every station, Sonora's own first.
+    /// Every station, Audify's own first.
     pub fn stations(&self) -> Rc<Vec<Listed>> {
         self.listed.clone()
     }
@@ -121,7 +121,7 @@ impl RadioStations {
         self.error.as_deref()
     }
 
-    /// Reads the server's stations again, and Sonora's own with them.
+    /// Reads the server's stations again, and Audify's own with them.
     pub fn reload(&mut self, cx: &mut Context<Self>) {
         self.read_own(cx);
         self.fetch_server(cx);
@@ -147,7 +147,7 @@ impl RadioStations {
     }
 
     /// Adds a station where new ones go: to the server of the account in use when it keeps
-    /// stations, and to Sonora otherwise.
+    /// stations, and to Audify otherwise.
     pub fn add(&mut self, draft: StationDraft, cx: &mut Context<Self>) {
         self.add_all(vec![draft], cx);
     }
@@ -324,7 +324,7 @@ impl RadioStations {
         .detach();
     }
 
-    /// Adds `drafts` to the server when it keeps stations, else to Sonora's own. A server says
+    /// Adds `drafts` to the server when it keeps stations, else to Audify's own. A server says
     /// nothing of the id it gave a new station, so its logo is matched up once the list is read
     /// back, by its address.
     fn add_all(&mut self, drafts: Vec<StationDraft>, cx: &mut Context<Self>) {
@@ -503,7 +503,7 @@ impl RadioStations {
         cx.notify();
     }
 
-    /// What a station's place is kept under: Sonora's own by id, a server's by its account too.
+    /// What a station's place is kept under: Audify's own by id, a server's by its account too.
     fn order_key(&self, listed: &Listed) -> String {
         match (listed.keeper, &self.scope) {
             (Keeper::Sonora, _) => format!("sonora:{}", listed.station.id),
@@ -541,6 +541,6 @@ fn repin(was: &Track, now: Option<&Track>, cx: &mut App) {
     let Some(id) = was.id.as_ref().map(TrackId::to_string) else {
         return;
     };
-    let pins = Sonora::global(cx).pins.clone();
+    let pins = Audify::global(cx).pins.clone();
     pins.update(cx, |pins, cx| pins.restation(&id, now, cx));
 }

@@ -8,7 +8,7 @@ use music::features::Playcounts;
 use music::{ArtistRef, Track, TrackId};
 use router::{Destination, amend};
 use state::{
-    AppSettings, ArtistSongs, DownloadsChanged, Origin, Playback, PlaybackStatus, Shelf, Sonora,
+    AppSettings, ArtistSongs, Audify, DownloadsChanged, Origin, Playback, PlaybackStatus, Shelf,
 };
 use ui::{
     ActiveTheme as _, FilterChange, InlineLinks, Label, Listing as _, MIN_CONTENT, Pending,
@@ -72,9 +72,9 @@ impl ArtistSongsView {
         playback: Entity<Playback>,
         cx: &mut Context<Self>,
     ) -> Self {
-        let sonora = Sonora::global(cx);
-        let (settings, library) = (sonora.settings.clone(), sonora.library.clone());
-        let (downloads, session) = (sonora.downloads.clone(), sonora.session.read(cx));
+        let audify = Audify::global(cx);
+        let (settings, library) = (audify.settings.clone(), audify.library.clone());
+        let (downloads, session) = (audify.downloads.clone(), audify.session.read(cx));
         let playcounts = session.features_of(Shelf::Streaming).has::<Playcounts>();
 
         let id = cx.entity_id();

@@ -9,7 +9,7 @@ use gpui::{
     StyleRefinement, Task, TextRun, TextStyle, ViewElement, Window, canvas, div,
 };
 use i18n::t;
-use state::{AppSettings, Playback, PlaybackState, SeekBarStyle, Sonora};
+use state::{AppSettings, Audify, Playback, PlaybackState, SeekBarStyle};
 use ui::{Label, Scrubber, ScrubberState, Swell, clock, snapped, tabular};
 
 use crate::chrome::player_bar::LINE_DROP;
@@ -131,7 +131,7 @@ impl Timeline {
         playback: Entity<Playback>,
         cx: &mut Context<Self>,
     ) -> Self {
-        let settings = Sonora::global(cx).settings.clone();
+        let settings = Audify::global(cx).settings.clone();
         let ticks = playback.read(cx).ticks().clone();
         cx.observe(&ticks, |this, _, cx| this.follow(cx)).detach();
         let scrubs = playback.read(cx).scrubs().clone();
@@ -140,7 +140,7 @@ impl Timeline {
             .detach();
         cx.observe(&settings, |this, _, cx| this.follow(cx))
             .detach();
-        let sponsorblock = Sonora::global(cx).sponsorblock.clone();
+        let sponsorblock = Audify::global(cx).sponsorblock.clone();
         cx.observe(&sponsorblock, |this, _, cx| {
             if this.shown {
                 cx.notify();
@@ -148,7 +148,7 @@ impl Timeline {
         })
         .detach();
         // a Session holding playback for a song this service lacks takes the seek bar with it
-        let listening = Sonora::global(cx).listening.clone();
+        let listening = Audify::global(cx).listening.clone();
         cx.observe(&listening, |this, _, cx| {
             if this.shown {
                 cx.notify();
@@ -416,7 +416,7 @@ impl Render for Timeline {
         let playback = self.playback.read(cx);
         let streaming = playback.shown_listen_mode(cx).live();
         // a Session holding playback for a song this service lacks seeks nowhere either
-        let withheld = Sonora::global(cx).listening.read(cx).held().is_some();
+        let withheld = Audify::global(cx).listening.read(cx).held().is_some();
         let seekable = playback.has_shown_track(cx) && !streaming && !withheld;
         let held = scrubbed(playback, cx);
         let subject = track_subject(playback, cx);
@@ -541,7 +541,7 @@ impl Render for Timeline {
                         .thumb_scale(dot)
                         .colors(theme.progress_bar, empty, pin)
                         .ranges(
-                            Sonora::global(cx).sponsorblock.read(cx).ranges(cx),
+                            Audify::global(cx).sponsorblock.read(cx).ranges(cx),
                             theme.foreground.opacity(0.4),
                         )
                         .enabled(seekable)

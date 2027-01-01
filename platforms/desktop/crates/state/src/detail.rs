@@ -14,8 +14,8 @@ use tokio::sync::mpsc;
 use tokio::task::AbortHandle;
 
 use crate::{
-    Io, Library, LibraryEvent, Network, Outcome, Session, SessionEvent, SessionState, Shelf,
-    Sonora, Toasts, join, mosaic,
+    Audify, Io, Library, LibraryEvent, Network, Outcome, Session, SessionEvent, SessionState,
+    Shelf, Toasts, join, mosaic,
 };
 
 /// How long a released album waits before asking again while its provider still holds tracks
@@ -1131,7 +1131,7 @@ impl Detail {
 /// The downloaded copy of an album or playlist, which stands in for its page while the provider
 /// is out of reach.
 fn kept(kind: Collection, id: &ItemId, cx: &App) -> Option<Loaded> {
-    let downloads = cx.try_global::<Sonora>()?.downloads.read(cx);
+    let downloads = cx.try_global::<Audify>()?.downloads.read(cx);
     match kind {
         Collection::Album => downloads
             .album_detail(id)

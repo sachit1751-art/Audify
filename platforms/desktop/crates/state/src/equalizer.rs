@@ -18,7 +18,7 @@ use crate::{AppSettings, Outputs, Playback, Reloaded};
 /// reaches the settings once, when it pauses.
 const GLIDE_STORE: Duration = Duration::from_millis(300);
 
-/// The equalizer as it plays. Created once in `Sonora`, it hands every engine the same reader
+/// The equalizer as it plays. Created once in `Audify`, it hands every engine the same reader
 /// and meter, so a change reaches the output without a restart. It follows the output the sound
 /// plays on and plays the sound that output's device rule names.
 pub struct Equalizer {

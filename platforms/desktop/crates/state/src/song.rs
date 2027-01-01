@@ -9,7 +9,7 @@ use music::features::{AiMarks, Comments, Radio, Waveforms};
 use music::{AlbumDetail, ArtistProfile, Comment, Contributor, Fans, Track, TrackId};
 use tokio::task::AbortHandle;
 
-use crate::{Io, LyricsState, Session, SessionEvent, Shelf, Sonora, Tally, join};
+use crate::{Audify, Io, LyricsState, Session, SessionEvent, Shelf, Tally, join};
 
 /// How many songs the page offers to play after the open one.
 const SIMILAR_LIMIT: usize = 15;
@@ -62,7 +62,7 @@ impl EventEmitter<SongPageChanged> for SongDetail {}
 impl SongDetail {
     pub fn new(session: Entity<Session>, io: Io, cx: &mut Context<Self>) -> Self {
         // counts that landed before every repost was read learn the listener's own once it is
-        cx.observe(&Sonora::global(cx).reposts.clone(), |this, reposts, cx| {
+        cx.observe(&Audify::global(cx).reposts.clone(), |this, reposts, cx| {
             let Some(track) = this.track().and_then(|track| track.id.clone()) else {
                 return;
             };
@@ -236,22 +236,22 @@ impl SongDetail {
         done: impl FnOnce(Result<music::Lyrics, LyricsState>, &mut App) + 'static,
         cx: &mut Context<Self>,
     ) {
-        let sonora = Sonora::global(cx);
-        if self.lyrics_loading() || !sonora.settings.read(cx).lyrics_enabled() {
+        let audify = Audify::global(cx);
+        if self.lyrics_loading() || !audify.settings.read(cx).lyrics_enabled() {
             return;
         }
         let (Some(id), Some(track)) = (self.id(), self.track()) else {
             return;
         };
-        let lookup = sonora.lyrics.read(cx).for_song(id, track, cx);
-        let links = sonora.links.clone();
+        let lookup = audify.lyrics.read(cx).for_song(id, track, cx);
+        let links = audify.links.clone();
         let request = links.update(cx, |links, _| links.begin_lyrics_copy());
         self.lyrics_task = Some(cx.spawn(async move |this, cx| {
             let result = lookup.await;
             this.update(cx, |this, cx| {
                 this.lyrics_task = None;
                 let wanted = links.update(cx, |links, _| links.take_lyrics_copy(&request));
-                if wanted && Sonora::global(cx).settings.read(cx).lyrics_enabled() {
+                if wanted && Audify::global(cx).settings.read(cx).lyrics_enabled() {
                     done(result, cx);
                 }
                 cx.notify();
@@ -409,7 +409,7 @@ impl SongDetail {
         let Some(radio) = features.get::<dyn Radio>() else {
             return;
         };
-        let marks = Sonora::global(cx)
+        let marks = Audify::global(cx)
             .settings
             .read(cx)
             .skip_ai_music()

@@ -43,7 +43,6 @@ login-cookie-named-step-4 = その値をダブルクリックしてコピーし�
 login-cookie-named-note = { $cookie } の値だけで十分です。Network タブからコピーした Cookie ヘッダー全体でも構いません。
 login-guest-title = ゲストモード
 login-guest-use = ゲストモードを使う
-login-usage-consent = Audify の利用者数の推計にご協力ください。
 login-device-code = { $url } でこのコードを入力してください
 login-server-title = Subsonic サーバーに接続
 login-server-detail = Navidrome、Gonic、またはその他の OpenSubsonic サーバー。

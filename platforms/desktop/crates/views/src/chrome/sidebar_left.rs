@@ -17,8 +17,8 @@ use gpui::{Window, div, px};
 use music::{ItemId, Shape, Track};
 use router::{Destination, Navigation, NavigationEvent, navigate};
 use state::{
-    Addition, AppSettings, Item, Leaving, Library, PinOrigin as _, PinSort, Pins, Playback,
-    PlaybackStatus, Shelf, Slot, Sonora, Variant,
+    Addition, AppSettings, Audify, Item, Leaving, Library, PinOrigin as _, PinSort, Pins, Playback,
+    PlaybackStatus, Shelf, Slot, Variant,
 };
 
 use crate::chrome::SessionsButton;
@@ -84,24 +84,24 @@ pub(crate) struct SidebarLeft {
 
 impl SidebarLeft {
     pub fn new(cx: &mut Context<Self>) -> Self {
-        let settings = Sonora::global(cx).settings.clone();
-        let playback = Sonora::global(cx).playback.clone();
-        let pins = Sonora::global(cx).pins.clone();
-        let library = Sonora::global(cx).library.clone();
+        let settings = Audify::global(cx).settings.clone();
+        let playback = Audify::global(cx).playback.clone();
+        let pins = Audify::global(cx).pins.clone();
+        let library = Audify::global(cx).library.clone();
         cx.observe(&library, |_, _, cx| cx.notify()).detach();
         cx.observe(&pins, |_, _, cx| cx.notify()).detach();
         cx.observe(&playback, |_, _, cx| cx.notify()).detach();
-        let stations = Sonora::global(cx).radio_stations.clone();
+        let stations = Audify::global(cx).radio_stations.clone();
         cx.observe(&stations, |_, _, cx| cx.notify()).detach();
-        let session = Sonora::global(cx).session.clone();
+        let session = Audify::global(cx).session.clone();
         cx.observe(&session, |_, _, cx| cx.notify()).detach();
         // a Comments item placed here shows while a song can carry them
-        let comments = Sonora::global(cx).comments.clone();
+        let comments = Audify::global(cx).comments.clone();
         cx.observe(&comments, |_, _, cx| cx.notify()).detach();
         // and Sessions once there is something to connect to
-        let devices = Sonora::global(cx).devices.clone();
+        let devices = Audify::global(cx).devices.clone();
         cx.observe(&devices, |_, _, cx| cx.notify()).detach();
-        let listening = Sonora::global(cx).listening.clone();
+        let listening = Audify::global(cx).listening.clone();
         cx.observe(&listening, |_, _, cx| cx.notify()).detach();
         let chrome = super::Chrome::entity(cx);
         cx.observe(&chrome, |_, _, cx| cx.notify()).detach();

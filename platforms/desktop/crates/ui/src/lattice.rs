@@ -20,7 +20,7 @@ const VIGNETTE: f32 = 0.55;
 const BEAM: f32 = 0.9;
 
 pub(crate) static LATTICE: Effect =
-    Effect::new("sonora-lattice", include_str!("../shaders/lattice.wgsl"));
+    Effect::new("audify-lattice", include_str!("../shaders/lattice.wgsl"));
 
 /// A field of fine dots lit from beneath by three slow pools of colour and by one glow an owner
 /// can place, for a backdrop that fills a whole surface behind frosted content. It

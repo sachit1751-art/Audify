@@ -114,7 +114,7 @@ impl Language {
     }
 
     /// The mark this language puts before the fraction of a decimal number written in Latin
-    /// digits: a comma almost everywhere Sonora ships, a full stop in English, Persian and the
+    /// digits: a comma almost everywhere Audify ships, a full stop in English, Persian and the
     /// East Asian languages.
     pub fn decimal_separator(self) -> char {
         match self {

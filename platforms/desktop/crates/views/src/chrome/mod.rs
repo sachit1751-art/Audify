@@ -54,7 +54,7 @@ use gpui::{
 };
 #[cfg(any(target_os = "linux", target_os = "freebsd"))]
 use state::AppSettings;
-use state::{PageWidth, Sonora};
+use state::{Audify, PageWidth};
 use ui::{
     ActiveTheme as _, Label, MIN_CONTENT, Room, Rounding, Smooth as _, VeilEdge, VeilRamp, veil,
 };
@@ -80,7 +80,7 @@ const KEEP_INSETS: f32 = 6.;
 /// The radius every element touching a corner of the window rounds that corner with, or `None`
 /// while the window is maximized, fullscreen or framed by the compositor, or under
 /// `Rounding::Square`. A compositor without server-side decorations, such as GNOME's, leaves the
-/// frame to Sonora even when they were asked for, and then the window takes `Rounding::Rounded`.
+/// frame to Audify even when they were asked for, and then the window takes `Rounding::Rounded`.
 /// It never exceeds half the title bar's height, since GPUI clamps a quad's radius to half its
 /// shorter side and the title bar would otherwise draw a tighter corner than the rest of the
 /// chrome.
@@ -108,7 +108,7 @@ pub(crate) fn window_radius(settings: &AppSettings, cx: &App, window: &Window) -
 pub(crate) fn foot_radius(window: &Window, cx: &App) -> Pixels {
     #[cfg(any(target_os = "linux", target_os = "freebsd"))]
     if Chrome::bottom(cx) > Pixels::ZERO {
-        return window_radius(Sonora::global(cx).settings.read(cx), cx, window).unwrap_or_default();
+        return window_radius(Audify::global(cx).settings.read(cx), cx, window).unwrap_or_default();
     }
     let _ = (window, cx);
     Pixels::ZERO
@@ -308,7 +308,7 @@ fn content_beside(left: Pixels, right: Pixels, window: &Window) -> Pixels {
 /// The width a page takes out of a content area of `content` under the chosen page width.
 /// This is the one place the choice is read.
 fn page_of(content: Pixels, cx: &App) -> Pixels {
-    let width = Sonora::global(cx).settings.read(cx).page_width();
+    let width = Audify::global(cx).settings.read(cx).page_width();
     page_fit(content, cx.theme().metrics.page, width)
 }
 
@@ -549,7 +549,7 @@ impl Chrome {
     /// its narrower side. A page with little room beside it stays centred on the content area.
     /// It stays put too while the bar is an island centred on the page.
     pub fn shift(slack: Pixels, window: &Window, cx: &App) -> Pixels {
-        let page = Sonora::global(cx)
+        let page = Audify::global(cx)
             .settings
             .read(cx)
             .player_bar_island_page();

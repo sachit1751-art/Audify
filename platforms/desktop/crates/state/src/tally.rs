@@ -1,7 +1,7 @@
 use gpui::App;
 use music::{Engagement, TrackId};
 
-use crate::{Reposts, Sonora};
+use crate::{Audify, Reposts};
 
 /// How listeners took to a song, with whether the listener had liked and reposted it when it
 /// was counted, which the counts take in then. Whether they had reposted it is unknown until
@@ -17,11 +17,11 @@ impl Tally {
     /// The provider's counts for `track`, taken against the listener's like and repost as they
     /// stand now.
     pub(crate) fn new(engagement: Engagement, track: &TrackId, cx: &App) -> Self {
-        let sonora = Sonora::global(cx);
-        let reposts = sonora.reposts.read(cx);
+        let audify = Audify::global(cx);
+        let reposts = audify.reposts.read(cx);
         Self {
             engagement,
-            liked: sonora.library.read(cx).saved(track),
+            liked: audify.library.read(cx).saved(track),
             reposted: reposts.loaded().then(|| reposts.reposted(track)),
         }
     }
@@ -29,7 +29,7 @@ impl Tally {
     /// How many listeners liked `track`, the listener's own like taken in as it stands now.
     pub fn likes(&self, track: &TrackId, cx: &App) -> Option<u64> {
         let likes = self.engagement.likes?;
-        let liking = Sonora::global(cx).library.read(cx).saved(track);
+        let liking = Audify::global(cx).library.read(cx).saved(track);
         Some(match (self.liked, liking) {
             (false, true) => likes + 1,
             (true, false) => likes.saturating_sub(1),
@@ -40,7 +40,7 @@ impl Tally {
     /// How many listeners reposted `track`, the listener's own repost taken in as it stands now.
     pub fn reposts(&self, track: &TrackId, cx: &App) -> Option<u64> {
         let reposts = self.engagement.reposts?;
-        let reposting = Sonora::global(cx).reposts.read(cx).reposted(track);
+        let reposting = Audify::global(cx).reposts.read(cx).reposted(track);
         // until every repost is read, the count stands as the provider gave it
         Some(match (self.reposted, reposting) {
             (Some(false), true) => reposts + 1,

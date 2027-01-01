@@ -43,7 +43,6 @@ login-cookie-named-step-4 = Değerine çift tıklayıp kopyala.
 login-cookie-named-note = Yalnızca { $cookie } değeri yeterli. Network sekmesinden kopyalanan Cookie başlığının tamamı da işe yarar.
 login-guest-title = Konuk modu
 login-guest-use = Konuk modunu kullan
-login-usage-consent = Audify'yı kaç kişinin kullandığını tahmin etmemize yardımcı ol.
 login-device-code = Bu kodu { $url } adresinde gir
 login-server-title = Subsonic sunucuna bağlan
 login-server-detail = Navidrome, Gonic ya da herhangi bir OpenSubsonic sunucusu.

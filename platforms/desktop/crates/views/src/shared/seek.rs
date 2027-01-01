@@ -7,7 +7,7 @@ use std::time::Duration;
 
 use gpui::{App, Entity, MouseUpEvent, Pixels, Point, SharedString, Window};
 use i18n::t;
-use state::{Playback, SeekBarStyle, Sonora};
+use state::{Audify, Playback, SeekBarStyle};
 use ui::{Scrubber, Swell, clock};
 
 /// How far a fraction has to move before a redraw shows it.
@@ -86,7 +86,7 @@ pub(crate) fn scrubbed(playback: &Playback, cx: &App) -> Option<f32> {
 
 /// The style the settings hold for the seek line and the volume slider.
 pub(crate) fn seek_style(cx: &App) -> SeekBarStyle {
-    Sonora::global(cx).settings.read(cx).seek_bar_style()
+    Audify::global(cx).settings.read(cx).seek_bar_style()
 }
 
 /// Identifies the shown track and its length so a scrubber resets its fill animation when the

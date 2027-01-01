@@ -58,7 +58,7 @@ pub enum Item {
     MiniPlayer,
     Lyrics,
     Queue,
-    /// The right panel's list of who listens along in a Sonora Session.
+    /// The right panel's list of who listens along in an Audify Session.
     Members,
     /// The right panel's comments on the song playing.
     Comments,
@@ -179,7 +179,7 @@ impl Item {
     ];
 
     /// The id the item is stored under. A sidebar row shares its id with `router::NavEntry`, so
-    /// the entries an older Sonora hid carry over. Sonora 0.55 put the mini player button in
+    /// the entries an older Audify hid carry over. Audify 0.55 put the mini player button in
     /// every player bar, so its id changed to drop the old `mini-player` from every stored
     /// arrangement once and leave the button on the customize page.
     pub fn id(self) -> &'static str {
@@ -259,7 +259,7 @@ impl Default for Panels {
 }
 
 impl Panels {
-    /// The arrangement an older Sonora implies: the default slots without the sidebar rows the
+    /// The arrangement an older Audify implies: the default slots without the sidebar rows the
     /// listener hid, with Settings when they added it, and without Sessions when they turned
     /// its button off.
     pub(crate) fn seeded(hidden: &[String], added: &[String], sessions: bool) -> Self {

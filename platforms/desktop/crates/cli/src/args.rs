@@ -17,16 +17,16 @@ use crate::commands::{
 };
 use crate::item;
 
-/// What `sonora output` takes to follow the system's default device.
+/// What `audify output` takes to follow the system's default device.
 const SYSTEM_OUTPUT: &str = "default";
 
 /// The command line as the user types it. It is flat where `Request` is grouped, so the two
 /// shapes are kept apart and joined in `into_command`.
 #[derive(Parser)]
 #[command(
-    name = "sonora",
+    name = "audify",
     about = "A native, familiar music streaming client",
-    override_usage = "sonora [FILE_OR_LINK]...\n       sonora [--json] <COMMAND>",
+    override_usage = "audify [FILE_OR_LINK]...\n       audify [--json] <COMMAND>",
     disable_help_subcommand = true,
     disable_version_flag = true,
     arg = Arg::new("version")
@@ -57,10 +57,10 @@ impl Refusal {
     }
 }
 
-/// Edits of the play order, available under `sonora queue`.
+/// Edits of the play order, available under `audify queue`.
 #[derive(Subcommand)]
 enum QueueEdit {
-    /// Remove an upcoming row by the `uid` printed in `sonora queue --json`.
+    /// Remove an upcoming row by the `uid` printed in `audify queue --json`.
     Remove { uid: String },
     /// Move an upcoming row to a gap in the upcoming queue.
     Move { uid: String, gap: usize },
@@ -175,19 +175,19 @@ enum Sub {
     Providers,
     /// Print the current provider, or switch to one that has an account.
     Provider {
-        /// A provider as `sonora providers` lists it, such as `spotify`.
+        /// A provider as `audify providers` lists it, such as `spotify`.
         slug: Option<String>,
     },
     /// List the audio output devices and which one is chosen.
     Outputs,
     /// Print the audio output device chosen, or play on another one.
     Output {
-        /// A device by the id or name `sonora outputs` lists, or `default` to follow the
+        /// A device by the id or name `audify outputs` lists, or `default` to follow the
         /// system.
         #[arg(value_parser = output)]
         device: Option<OutputChoice>,
     },
-    /// Print the Sonora Session Sonora is in, or start, join or leave one.
+    /// Print the Audify Session the listener is in, or start, join or leave one.
     Session {
         #[command(subcommand)]
         action: Option<SessionSub>,
@@ -196,7 +196,7 @@ enum Sub {
     Completions { shell: Shell },
 }
 
-/// Edits of the listener's playlists, available under `sonora playlist`.
+/// Edits of the listener's playlists, available under `audify playlist`.
 #[derive(Subcommand)]
 enum PlaylistArg {
     /// List the playlists in the library.
@@ -239,14 +239,14 @@ enum PlaylistArg {
     Delete { id: String },
 }
 
-/// What `sonora session` does with a Sonora Session.
+/// What `audify session` does with an Audify Session.
 #[derive(Subcommand)]
 enum SessionSub {
     /// Start a session on the current provider and print its code.
     Start,
     /// Join the session a friend's six-digit code names, or open the dialog to type it in.
     Join { code: Option<String> },
-    /// Leave the session, which ends it for everyone when Sonora hosts it.
+    /// Leave the session, which ends it for everyone when Audify hosts it.
     Leave,
 }
 
@@ -314,8 +314,8 @@ enum RepeatArg {
 }
 
 /// Reads the command line, `args` including the program name, with `version` for `--version`.
-/// A mistake in a subcommand is refused. Any other, such as a flag a launcher added that Sonora
-/// does not know, leaves the flags out and keeps the rest as things to open, so Sonora still
+/// A mistake in a subcommand is refused. Any other, such as a flag a launcher added that Audify
+/// does not know, leaves the flags out and keeps the rest as things to open, so Audify still
 /// starts.
 pub fn parse(args: Vec<OsString>, version: &'static str) -> Result<CommandType, Refusal> {
     let mut command = Args::command().version(version);
@@ -353,7 +353,7 @@ pub fn completions(shell: Shell) {
     // the version only has to be there for `-v` to build, a script never shows it
     let mut command = Args::command().version(env!("CARGO_PKG_VERSION"));
     let mut script = Vec::new();
-    clap_complete::generate(shell, &mut command, "sonora", &mut script);
+    clap_complete::generate(shell, &mut command, "audify", &mut script);
     io::stdout().write_all(&script).ok();
 }
 
@@ -614,7 +614,7 @@ mod tests {
     use super::*;
 
     fn parsed(args: &[&str]) -> CommandType {
-        let args: Vec<OsString> = std::iter::once("sonora")
+        let args: Vec<OsString> = std::iter::once("audify")
             .chain(args.iter().copied())
             .map(OsString::from)
             .collect();
@@ -627,7 +627,7 @@ mod tests {
     #[test]
     fn queue_reads_as_a_snapshot_request() {
         let CommandType::Remote(request, format) = parsed(&["queue"]) else {
-            panic!("`sonora queue` should ask the running Sonora");
+            panic!("`audify queue` should ask the running Audify");
         };
         assert_eq!(request, Request::Queue(QueueCommand::Snapshot));
         assert_eq!(format, Format::Text);
@@ -637,7 +637,7 @@ mod tests {
     #[test]
     fn queue_json_keeps_the_snapshot_request() {
         let CommandType::Remote(request, format) = parsed(&["queue", "--json"]) else {
-            panic!("`sonora queue --json` should ask the running Sonora");
+            panic!("`audify queue --json` should ask the running Audify");
         };
         assert_eq!(request, Request::Queue(QueueCommand::Snapshot));
         assert_eq!(format, Format::Json);
@@ -662,7 +662,7 @@ mod tests {
             (&["queue", "clear"][..], QueueCommand::ClearUpcoming),
         ] {
             let CommandType::Remote(request, _) = parsed(args) else {
-                panic!("a queue edit should ask the running Sonora");
+                panic!("a queue edit should ask the running Audify");
             };
             assert_eq!(request, Request::Queue(command));
         }
@@ -675,7 +675,7 @@ mod tests {
             (&["lyrics", "--json"], Format::Json),
         ] {
             let CommandType::Remote(request, format) = parsed(args) else {
-                panic!("`sonora lyrics` should ask the running Sonora");
+                panic!("`audify lyrics` should ask the running Audify");
             };
             assert_eq!(request, Request::Lyrics);
             assert_eq!(format, expected);
@@ -693,7 +693,7 @@ mod tests {
             (&["mute", "--json"][..], None, Format::Json),
         ] {
             let CommandType::Remote(actual, actual_format) = parsed(args) else {
-                panic!("`sonora mute` should ask the running Sonora");
+                panic!("`audify mute` should ask the running Audify");
             };
             assert_eq!(actual, Request::Playback(PlaybackCommand::Mute(switch)));
             assert_eq!(actual_format, format);
@@ -722,7 +722,7 @@ mod tests {
             (&["like", "--json"][..], Request::Like(None), Format::Json),
         ] {
             let CommandType::Remote(actual, actual_format) = parsed(args) else {
-                panic!("`sonora like` should ask the running Sonora");
+                panic!("`audify like` should ask the running Audify");
             };
             assert_eq!(actual, request);
             assert_eq!(actual_format, format);
@@ -731,13 +731,13 @@ mod tests {
 
     #[test]
     fn mute_rejects_an_unknown_switch() {
-        let args = ["sonora", "mute", "perhaps"].map(OsString::from);
+        let args = ["audify", "mute", "perhaps"].map(OsString::from);
         assert!(parse(args.to_vec(), "0.0.0").is_err());
     }
 
     #[test]
     fn like_rejects_an_unknown_switch() {
-        let args = ["sonora", "like", "perhaps"].map(OsString::from);
+        let args = ["audify", "like", "perhaps"].map(OsString::from);
         assert!(parse(args.to_vec(), "0.0.0").is_err());
     }
 
@@ -745,7 +745,7 @@ mod tests {
     fn add_places_a_search_at_a_chosen_position() {
         let CommandType::Remote(request, _) = parsed(&["add", "--at", "3", "-s", "daft", "punk"])
         else {
-            panic!("a search should ask the running Sonora");
+            panic!("a search should ask the running Audify");
         };
         assert_eq!(
             request,
@@ -762,7 +762,7 @@ mod tests {
     #[test]
     fn add_refuses_a_position_below_one() {
         for at in ["0", "-1", "not-a-number"] {
-            let args = ["sonora", "add", "--at", at, "-s", "queen"].map(OsString::from);
+            let args = ["audify", "add", "--at", at, "-s", "queen"].map(OsString::from);
             assert!(parse(args.to_vec(), "0.0.0").is_err(), "position: {at}");
         }
     }
@@ -837,7 +837,7 @@ mod tests {
             ),
         ] {
             let CommandType::Remote(request, _) = parsed(args) else {
-                panic!("a playlist action should ask the running Sonora");
+                panic!("a playlist action should ask the running Audify");
             };
             assert_eq!(request, Request::Playlists(command));
         }
@@ -858,7 +858,7 @@ mod tests {
             ),
         ] {
             let CommandType::Remote(request, _) = parsed(args) else {
-                panic!("an output command should ask the running Sonora");
+                panic!("an output command should ask the running Audify");
             };
             assert_eq!(request, Request::Output(command));
         }
@@ -866,7 +866,7 @@ mod tests {
 
     #[test]
     fn playlist_public_refuses_other_words() {
-        let args = ["sonora", "playlist", "public", "p1", "perhaps"].map(OsString::from);
+        let args = ["audify", "playlist", "public", "p1", "perhaps"].map(OsString::from);
         assert!(parse(args.to_vec(), "0.0.0").is_err());
     }
 
@@ -898,7 +898,7 @@ mod tests {
             ),
         ] {
             let CommandType::Remote(actual, _) = parsed(args) else {
-                panic!("a search should ask the running Sonora");
+                panic!("a search should ask the running Audify");
             };
             assert_eq!(actual, Request::Queue(request));
         }
@@ -906,7 +906,7 @@ mod tests {
 
     #[test]
     fn local_needs_a_search() {
-        let args = ["sonora", "play", "--local"].map(OsString::from);
+        let args = ["audify", "play", "--local"].map(OsString::from);
         assert!(parse(args.to_vec(), "0.0.0").is_err());
     }
 }

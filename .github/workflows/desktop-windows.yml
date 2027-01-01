@@ -1,6 +1,11 @@
 name: Windows Desktop
 
 on:
+  workflow_call:
+    inputs:
+      ref:
+        required: false
+        type: string
   push:
     branches: [main]
     paths:
@@ -30,6 +35,10 @@ jobs:
             runner: windows-latest
             arch: x64compatible
             setup: Audify-Setup
+          - target: i686-pc-windows-msvc
+            runner: windows-latest
+            arch: x86
+            setup: Audify-Setup-x86
           - target: aarch64-pc-windows-msvc
             runner: windows-11-arm
             arch: arm64
@@ -42,6 +51,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.ref }}
 
       - uses: ilammy/msvc-dev-cmd@v1
         if: matrix.target != 'x86_64-pc-windows-msvc'
@@ -58,6 +69,10 @@ jobs:
           TARGET: ${{ matrix.target }}
         run: rustup target add $env:TARGET
 
+      - name: Sync Android Retro app icon
+        shell: pwsh
+        run: ./scripts/sync-android-retro-icon.ps1
+
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: platforms/desktop -> platforms/desktop/target
@@ -69,7 +84,7 @@ jobs:
         shell: pwsh
         env:
           TARGET: ${{ matrix.target }}
-        run: cargo build --release --locked --package sonora --target "$env:TARGET"
+        run: cargo build --release --locked --package audify --target "$env:TARGET"
 
       - name: Install Inno Setup
         shell: pwsh
@@ -90,7 +105,29 @@ jobs:
             if (-not $match.Success) { throw "Could not read the desktop workspace version from Cargo.toml." }
             $version = $match.Groups[1].Value
           }
-          ./packaging/windows/build-installer.ps1 -Version $version -Executable "target/$env:TARGET/release/sonora.exe" -Output "dist" -Arch $env:AUDIFY_ARCH -SetupName $env:AUDIFY_SETUP
+          ./packaging/windows/build-installer.ps1 -Version $version -Executable "target/$env:TARGET/release/audify.exe" -Output "dist" -Arch $env:AUDIFY_ARCH -SetupName $env:AUDIFY_SETUP
+
+      - name: Install, launch CLI check, and uninstall
+        shell: pwsh
+        env:
+          SETUP_NAME: ${{ matrix.setup }}
+          TARGET: ${{ matrix.target }}
+        run: |
+          $installer = Join-Path "dist" "$env:SETUP_NAME.exe"
+          $installDir = Join-Path $env:RUNNER_TEMP "Audify-$env:TARGET"
+          $arguments = "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CURRENTUSER /DIR=`"$installDir`""
+          $install = Start-Process -FilePath $installer -ArgumentList $arguments -Wait -PassThru
+          if ($install.ExitCode -ne 0) { throw "Audify installer exited with $($install.ExitCode)." }
+          $executable = Join-Path $installDir "audify.exe"
+          if (-not (Test-Path $executable)) { throw "Installer did not install audify.exe." }
+          if (Test-Path (Join-Path $installDir "sonora.exe")) { throw "Installer left a legacy executable in the install directory." }
+          & $executable --version
+          if ($LASTEXITCODE -ne 0) { throw "Installed Audify failed its --version smoke test." }
+          $uninstaller = Join-Path $installDir "unins000.exe"
+          if (Test-Path $uninstaller) {
+            $remove = Start-Process -FilePath $uninstaller -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART" -Wait -PassThru
+            if ($remove.ExitCode -ne 0) { throw "Audify uninstaller exited with $($remove.ExitCode)." }
+          }
 
       - uses: actions/upload-artifact@v4
         with:

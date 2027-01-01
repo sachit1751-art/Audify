@@ -9,7 +9,7 @@ use gpui::prelude::*;
 use gpui::{AnyElement, App, Context, Entity, Render, SharedString, Window, div};
 use i18n::t;
 use router::{Destination, navigate};
-use state::{AppSettings, Item, Sonora};
+use state::{AppSettings, Audify, Item};
 use ui::{ActiveTheme as _, Button, Flight, Springs};
 
 use crate::chrome::Chrome;
@@ -31,7 +31,7 @@ pub(crate) struct CustomizeView {
 impl CustomizeView {
     pub fn new(cx: &mut Context<Self>) -> Self {
         panels::install(cx);
-        let settings = Sonora::global(cx).settings.clone();
+        let settings = Audify::global(cx).settings.clone();
         cx.observe(&settings, |_, _, cx| cx.notify()).detach();
         let chrome = Chrome::entity(cx);
         cx.observe(&chrome, |_, _, cx| cx.notify()).detach();

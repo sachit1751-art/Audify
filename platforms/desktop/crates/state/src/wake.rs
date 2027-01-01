@@ -28,7 +28,7 @@ const SESSION_MANAGER_PATH: &str = "/org/gnome/SessionManager";
 /// The application id the session manager lists the inhibitor under. A Flatpak cannot reach the
 /// session manager, so this is always the unsandboxed id.
 #[cfg(any(target_os = "linux", target_os = "freebsd"))]
-const SESSION_APP_ID: &str = "sonora";
+const SESSION_APP_ID: &str = "audify";
 
 /// What the platform is asked to keep awake. The display is only wanted along with the system.
 #[derive(Clone, Copy, Default, PartialEq, Eq)]

@@ -1,6 +1,7 @@
 package com.music.audify.data.discord
 
 import android.app.Activity
+import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
@@ -17,6 +18,8 @@ import kotlin.concurrent.thread
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import com.music.audify.data.model.Song
+import com.music.audify.download.DownloadSession
 
 /** Optional Discord runtime state, surfaced in the Discord integration settings. */
 internal sealed interface DiscordComponentState {
@@ -28,6 +31,7 @@ internal sealed interface DiscordComponentState {
 
 /** Thin main-thread bridge to Discord Social SDK 1.10's Android RPC transport. */
 internal object DiscordSocialPresence {
+    const val SESSION_ID = "audify.discord.runtime"
     private const val APPLICATION_ID = 1571895598062506015L
     private val mainHandler = Handler(Looper.getMainLooper())
     private val nativeLoadLock = Any()
@@ -42,6 +46,12 @@ internal object DiscordSocialPresence {
     private var presenceActive = false
     private var callbackGraceDeadline = 0L
     private var requestGeneration = 0L
+    private val sessionSong = Song(
+        videoId = SESSION_ID,
+        title = "Discord Rich Presence component",
+        artist = "Discord integration",
+        thumbnailUrl = null,
+    )
 
     private val callbackPump = object : Runnable {
         override fun run() {
@@ -66,6 +76,17 @@ internal object DiscordSocialPresence {
         currentActivity = WeakReference(activity)
         if (nativeLibraryLoaded) {
             mainHandler.post { registerCurrentActivity() }
+        }
+    }
+
+    /** Let the settings screen download/verify the optional runtime without waiting for playback. */
+    fun prepare(context: Context) {
+        (context as? Activity)?.let(::attachActivity)
+        DownloadSession.queued(sessionSong)
+        mainHandler.post {
+            runWhenNativeReady {
+                registerCurrentActivity()
+            }
         }
     }
 
@@ -156,6 +177,8 @@ internal object DiscordSocialPresence {
     private fun runWhenNativeReady(action: () -> Unit) {
         synchronized(nativeLoadLock) {
             if (nativeLibraryLoaded) {
+                _componentState.value = DiscordComponentState.Ready
+                DownloadSession.done(SESSION_ID)
                 action()
                 return
             }
@@ -165,12 +188,17 @@ internal object DiscordSocialPresence {
         }
         thread(name = "discord-native-load", priority = Thread.MIN_PRIORITY) {
             _componentState.value = DiscordComponentState.Downloading
+            DownloadSession.running(SESSION_ID, 0f)
             val result = runCatching { downloadAndLoadNativeLibraries() }
             result.onFailure { android.util.Log.w(TAG, "Discord component download/load failed", it) }
             val loaded = result.isSuccess
             _componentState.value = result.fold(
                 onSuccess = { DiscordComponentState.Ready },
                 onFailure = { DiscordComponentState.Failed(it.message ?: "Download failed") },
+            )
+            result.fold(
+                onSuccess = { DownloadSession.done(SESSION_ID) },
+                onFailure = { DownloadSession.failed(SESSION_ID, it.message ?: "Discord component download failed") },
             )
             mainHandler.post {
                 val actions = synchronized(nativeLoadLock) {
@@ -188,10 +216,14 @@ internal object DiscordSocialPresence {
         val abi = Build.SUPPORTED_ABIS.firstOrNull { it in SUPPORTED_ABIS }
             ?: error("Discord Rich Presence is not available for this device architecture")
         val version = BuildConfig.VERSION_NAME
-        val base = "https://github.com/$RELEASE_REPOSITORY/releases/download/v$version"
+        // App releases stay as drafts for review, so their assets are not
+        // anonymously downloadable. The Android workflow publishes this small
+        // runtime bundle under its own public tag.
+        val base = "https://github.com/$RELEASE_REPOSITORY/releases/download/android-runtime-v$version"
         val asset = "AudifyDiscord-$version-$abi.zip"
-        val activity = currentActivity.get() ?: error("Open Audify before enabling Discord Rich Presence")
-        val directory = File(activity.applicationContext.filesDir, "optional/discord/$version/$abi")
+        val context = currentActivity.get()?.applicationContext
+            ?: throw IllegalStateException("Open Audify before enabling Discord Rich Presence")
+        val directory = File(context.filesDir, "optional/discord/$version/$abi")
         directory.mkdirs()
         val archive = File(directory, asset)
         val checksumText = downloadText("$base/$asset.sha256")

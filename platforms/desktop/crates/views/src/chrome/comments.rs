@@ -18,7 +18,7 @@ use gpui::{
 use i18n::t;
 use music::{Comment, TrackId};
 use router::{Destination, Link as _};
-use state::{CommentsState, Playback, Shelf, Sonora};
+use state::{Audify, CommentsState, Playback, Shelf};
 use ui::{
     ActiveTheme as _, Button, ClippedText, Dismiss, FORM_CONTEXT, FocusAfterFrame as _, Glass as _,
     Glowing as _, Input, Label, Perch, Scrollbar, Scroller, Skeleton, Smooth as _, Sprung, Submit,
@@ -124,7 +124,7 @@ enum PopEvent {
 
 impl Comments {
     pub(crate) fn new(cx: &mut Context<Self>) -> Self {
-        let thread = Sonora::global(cx).comments.clone();
+        let thread = Audify::global(cx).comments.clone();
         cx.observe(&thread, |this: &mut Self, thread, cx| {
             let thread = thread.read(cx);
             // a comment that went through empties the field, and a new song drops the reply
@@ -156,7 +156,7 @@ impl Comments {
         })
         .detach();
         // the field says where a comment written now lands, which moves as the song plays
-        let playback = Sonora::global(cx).playback.clone();
+        let playback = Audify::global(cx).playback.clone();
         cx.observe(&playback, |this, _, cx| this.show_moment(cx))
             .detach();
         let list = cx.new(CommentList::new);
@@ -194,9 +194,9 @@ impl Comments {
         let chrome = Chrome::entity(cx);
         cx.observe(&chrome, |_, _, cx| cx.notify()).detach();
         // the song's likes and reposts in the title take in the listener's own as they change
-        let library = Sonora::global(cx).library.clone();
+        let library = Audify::global(cx).library.clone();
         cx.observe(&library, |_, _, cx| cx.notify()).detach();
-        let reposts = Sonora::global(cx).reposts.clone();
+        let reposts = Audify::global(cx).reposts.clone();
         cx.observe(&reposts, |_, _, cx| cx.notify()).detach();
         Self {
             list,
@@ -218,9 +218,9 @@ impl Comments {
     /// `MOMENT_BEAT`.
     fn show_moment(&mut self, cx: &mut Context<Self>) {
         let written = !self.field.read(cx).text().trim().is_empty();
-        let sonora = Sonora::global(cx);
-        let thread = sonora.comments.read(cx);
-        let playback = sonora.playback.read(cx);
+        let audify = Audify::global(cx);
+        let thread = audify.comments.read(cx);
+        let playback = audify.playback.read(cx);
         // one on a song that does not play lands at its start
         let (at, moving) = match self.replying.as_ref().and_then(|comment| comment.at) {
             Some(at) => (at, false),
@@ -256,7 +256,7 @@ impl Comments {
     /// The panel's title, and beside it how many comments the song has where its provider says.
     fn title(&self, cx: &App) -> impl IntoElement {
         let theme = cx.theme();
-        let count = Sonora::global(cx).comments.read(cx).comment_count();
+        let count = Audify::global(cx).comments.read(cx).comment_count();
         div()
             .flex()
             .items_center()
@@ -279,11 +279,11 @@ impl Comments {
     /// does. It shows only where the provider counts the song's likes.
     fn song_likes(&self, cx: &App) -> Option<AnyElement> {
         let theme = *cx.theme();
-        let sonora = Sonora::global(cx);
-        let thread = sonora.comments.read(cx);
+        let audify = Audify::global(cx);
+        let thread = audify.comments.read(cx);
         let likes = thread.likes(cx)?;
         let song = thread.song(cx)?;
-        let library = sonora.library.clone();
+        let library = audify.library.clone();
         let liked = song
             .id
             .as_ref()
@@ -313,7 +313,7 @@ impl Comments {
     /// can, lit while they have.
     fn song_reposts(&self, cx: &App) -> Option<AnyElement> {
         let theme = *cx.theme();
-        let thread = Sonora::global(cx).comments.read(cx);
+        let thread = Audify::global(cx).comments.read(cx);
         let reposts = thread.reposts(cx)?;
         let reposted = thread.reposted(cx);
         let button = Button::new("comments-song-repost")
@@ -326,7 +326,7 @@ impl Comments {
             })
             .disabled(!thread.can_repost(cx))
             .on_click(|_, _, cx| {
-                let thread = Sonora::global(cx).comments.clone();
+                let thread = Audify::global(cx).comments.clone();
                 thread.update(cx, |thread, cx| thread.repost(cx));
             });
         Some(
@@ -340,7 +340,7 @@ impl Comments {
     fn send(&mut self, cx: &mut Context<Self>) {
         let body = self.field.read(cx).text().to_owned();
         let reply_to = self.replying.clone();
-        Sonora::global(cx)
+        Audify::global(cx)
             .comments
             .clone()
             .update(cx, |thread, cx| thread.post(&body, reply_to.as_ref(), cx));
@@ -368,7 +368,7 @@ impl Comments {
             field.focus_after_frame(window, cx);
         }
         let theme = *cx.theme();
-        let thread = Sonora::global(cx).comments.read(cx);
+        let thread = Audify::global(cx).comments.read(cx);
         let (posting, refused) = (thread.posting(), thread.refused().is_some());
         let written = !self.field.read(cx).text().trim().is_empty();
         let replying = self.replying.as_ref().map(|comment| {
@@ -474,14 +474,14 @@ impl Render for Comments {
         // a song other than the one playing, asked for from its page, says whose comments these
         // are
         let subject = {
-            let thread = Sonora::global(cx).comments.read(cx);
+            let thread = Audify::global(cx).comments.read(cx);
             match thread.of_playing() {
                 true => None,
                 false => thread.song(cx).and_then(|song| subject(&song, cx)),
             }
         };
         let likers = {
-            let thread = Sonora::global(cx).comments.read(cx);
+            let thread = Audify::global(cx).comments.read(cx);
             thread.track().and_then(|track| {
                 liked_by(
                     "comments-likers",
@@ -506,7 +506,7 @@ impl Render for Comments {
             // who around the listener liked the song, under the title as the counts beside it
             .children(likers.map(|line| div().flex_none().pl_4().pr_2().pb_2().child(line)));
 
-        let thread = Sonora::global(cx).comments.read(cx);
+        let thread = Audify::global(cx).comments.read(cx);
         let state = thread.state().clone();
         let empty = thread.comments().is_empty();
         let writable = state == CommentsState::Ready && thread.can_write(cx);
@@ -671,7 +671,7 @@ struct Offers {
 impl CommentList {
     fn new(cx: &mut Context<Self>) -> Self {
         let me = cx.entity_id();
-        let thread = Sonora::global(cx).comments.clone();
+        let thread = Audify::global(cx).comments.clone();
         cx.observe(&thread, |this: &mut Self, _, cx| {
             this.sync(cx);
             cx.notify();
@@ -681,7 +681,7 @@ impl CommentList {
         let rows = ListState::new(1, ListAlignment::Top, OVERDRAW);
         let mut list = Self {
             scrollbar: cx.new(|_| Scrollbar::list(rows.clone()).watching(me)),
-            playback: Sonora::global(cx).playback.clone(),
+            playback: Audify::global(cx).playback.clone(),
             rows,
             track: None,
             ids: Vec::new(),
@@ -700,7 +700,7 @@ impl CommentList {
     /// otherwise only the rows that changed are laid out again, so a page read later, a comment
     /// the listener wrote and one they deleted leave the rest where they stand.
     fn sync(&mut self, cx: &mut Context<Self>) {
-        let thread = Sonora::global(cx).comments.read(cx);
+        let thread = Audify::global(cx).comments.read(cx);
         let track = thread.track().cloned();
         let ids: Vec<String> = thread
             .comments()
@@ -761,7 +761,7 @@ impl CommentList {
         let Some(comment) = self.revealing.take() else {
             return;
         };
-        let thread = Sonora::global(cx).comments.clone();
+        let thread = Audify::global(cx).comments.clone();
         let Some(index) = thread
             .read(cx)
             .comments()
@@ -804,7 +804,7 @@ impl CommentList {
         if top + AHEAD < self.ids.len() {
             return;
         }
-        let thread = Sonora::global(cx).comments.clone();
+        let thread = Audify::global(cx).comments.clone();
         if !thread.read(cx).has_more() {
             return;
         }
@@ -813,8 +813,8 @@ impl CommentList {
 
     /// What a row may offer, the same for every row of the song.
     fn offers(cx: &App) -> Offers {
-        let sonora = Sonora::global(cx);
-        let thread = sonora.comments.read(cx);
+        let audify = Audify::global(cx);
+        let thread = audify.comments.read(cx);
         Offers {
             shelf: thread.track().map_or(Shelf::Streaming, Shelf::of_track),
             likes: thread.can_like(cx),
@@ -828,7 +828,7 @@ impl CommentList {
     /// last comment clear of what floats at the panel's foot.
     fn item(&mut self, index: usize, _window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         let theme = *cx.theme();
-        let thread = Sonora::global(cx).comments.read(cx);
+        let thread = Audify::global(cx).comments.read(cx);
         let comments = thread.comments();
         let count = comments.len();
         let Some(comment) = comments.get(index).cloned() else {
@@ -1129,7 +1129,7 @@ impl CommentList {
             )
         });
         // a comment the listener wrote goes, once they say so, for everyone
-        let thread = Sonora::global(cx).comments.read(cx);
+        let thread = Audify::global(cx).comments.read(cx);
         let delete = thread.wrote(comment, cx).then(|| {
             let id = comment.id.clone();
             inline(
@@ -1142,7 +1142,7 @@ impl CommentList {
                         Confirm::ask(
                             Kind::Comment,
                             move |cx| {
-                                let thread = Sonora::global(cx).comments.clone();
+                                let thread = Audify::global(cx).comments.clone();
                                 thread.update(cx, |thread, cx| thread.delete(&id, cx));
                             },
                             cx,
@@ -1171,7 +1171,7 @@ impl CommentList {
                             .name(name)
                             .when_some(shown, |this, shown| this.label(shown))
                             .on_click(move |_, _, cx| {
-                                let thread = Sonora::global(cx).comments.clone();
+                                let thread = Audify::global(cx).comments.clone();
                                 thread.update(cx, |thread, cx| thread.like(&id, cx));
                             }),
                         cx,
@@ -1208,7 +1208,7 @@ impl CommentList {
         me: &Entity<Self>,
         cx: &App,
     ) -> AnyElement {
-        let thread = Sonora::global(cx).comments.read(cx);
+        let thread = Audify::global(cx).comments.read(cx);
         let total = thread.reply_count(comment);
         if total == 0 {
             return row;
@@ -1235,7 +1235,7 @@ impl CommentList {
                 })
                 .expanded(open)
                 .on_click(move |_, _, cx| {
-                    let thread = Sonora::global(cx).comments.clone();
+                    let thread = Audify::global(cx).comments.clone();
                     thread.update(cx, |thread, cx| thread.toggle_thread(&toggled, cx));
                 }),
             cx,
@@ -1246,7 +1246,7 @@ impl CommentList {
                 Button::new(SharedString::from(format!("comment-more-{key}")))
                     .label(t!("comments-replies-more"))
                     .on_click(move |_, _, cx| {
-                        let thread = Sonora::global(cx).comments.clone();
+                        let thread = Audify::global(cx).comments.clone();
                         thread.update(cx, |thread, cx| thread.more_replies(&id, cx));
                     }),
                 cx,
@@ -1498,8 +1498,8 @@ impl EventEmitter<PopEvent> for Pops {}
 
 impl Pops {
     fn new(cx: &mut Context<Self>) -> Self {
-        let sonora = Sonora::global(cx);
-        let (thread, playback) = (sonora.comments.clone(), sonora.playback.clone());
+        let audify = Audify::global(cx);
+        let (thread, playback) = (audify.comments.clone(), audify.playback.clone());
         cx.observe(&thread, |this: &mut Self, _, cx| this.keep_up(cx))
             .detach();
         cx.observe(&playback, |this, _, cx| this.keep_up(cx))
@@ -1550,7 +1550,7 @@ impl Pops {
 
     /// Whether playback moves through a song whose comments the panel shows.
     fn passing(&self, cx: &App) -> bool {
-        let thread = Sonora::global(cx).comments.read(cx);
+        let thread = Audify::global(cx).comments.read(cx);
         *thread.state() == CommentsState::Ready && thread.follows_playback(cx)
     }
 
@@ -1562,7 +1562,7 @@ impl Pops {
             return;
         };
         let now = Instant::now();
-        let thread = Sonora::global(cx).comments.clone();
+        let thread = Audify::global(cx).comments.clone();
         // a check that has not seen this song yet would take the pops for the last one's, and
         // the runs of the last song are none of this one's
         let track = thread.read(cx).track().cloned();
@@ -1749,8 +1749,8 @@ impl Pops {
     /// Puts up the timed comments playback passed since the last check, and lets the ones
     /// that have been up long enough go.
     fn check(&mut self, cx: &mut Context<Self>) {
-        let sonora = Sonora::global(cx);
-        let thread = sonora.comments.read(cx);
+        let audify = Audify::global(cx);
+        let thread = audify.comments.read(cx);
         // only the song playing has its comments pop up as it plays
         if !thread.wanted() || !thread.of_playing() || *thread.state() != CommentsState::Ready {
             self.track = None;
@@ -1761,7 +1761,7 @@ impl Pops {
             }
             return;
         }
-        let position = sonora.playback.read(cx).live_position();
+        let position = audify.playback.read(cx).live_position();
         let track = thread.track().cloned();
         if track != self.track {
             self.track = track;

@@ -1,2 +1,2 @@
 [alias]
-prof = "run --release --package sonora --features profiler"
+prof = "run --release --package audify --features profiler"

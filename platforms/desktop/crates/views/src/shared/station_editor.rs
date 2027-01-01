@@ -4,7 +4,7 @@ use gpui::{
 };
 use i18n::t;
 use music::StationDraft;
-use state::{Listed, Sonora};
+use state::{Audify, Listed};
 use ui::{ActiveTheme as _, Artwork, Button, Field, Form, Input, Modal, ModalFocus};
 
 use crate::shared::overlay::Overlay;
@@ -147,7 +147,7 @@ impl StationEditor {
         let Some(edit) = self.edit.clone() else {
             return;
         };
-        let stations = Sonora::global(cx).radio_stations.clone();
+        let stations = Audify::global(cx).radio_stations.clone();
         match edit {
             StationEdit::Delete(listed) => {
                 stations.update(cx, |stations, cx| stations.remove(&listed, cx));

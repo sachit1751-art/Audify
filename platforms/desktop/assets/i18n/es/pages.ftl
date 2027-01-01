@@ -43,7 +43,6 @@ login-cookie-named-step-4 = Haz doble clic en su valor y cópialo.
 login-cookie-named-note = Basta con el valor de { $cookie }. También sirve un encabezado Cookie completo copiado desde la pestaña Red.
 login-guest-title = Modo invitado
 login-guest-use = Usar el modo invitado
-login-usage-consent = Ayúdanos a estimar cuánta gente usa Audify.
 login-device-code = Introduce este código en { $url }
 login-server-title = Conéctate a tu servidor Subsonic
 login-server-detail = Navidrome, Gonic o cualquier servidor OpenSubsonic.

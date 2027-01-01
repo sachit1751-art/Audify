@@ -16,6 +16,12 @@ If Audify reports that the audio bridge is unavailable, first confirm that your 
 3. Select the correct output device in the operating system, then restart playback in Audify.
 4. If only one music provider is affected, check that provider's connection before changing system audio settings.
 
+## Spotify playback keys
+
+Spotify controls access to the playback keys required by third-party clients. Audify cannot grant or override that access. If Spotify does not make playback keys available to an account, direct Spotify playback may not work in Audify even when sign-in succeeds.
+
+Check that the Spotify account is eligible for the playback features it is using, update Audify, and retry the connection. Where available, Audify can offer the separate Soloist playback setup. Do not share account passwords, cookies or tokens in a support request.
+
 ## Sign-in window
 
 Audify uses the platform's embedded web engine for provider sign-in. On Windows, make sure the Microsoft Edge WebView2 Runtime is installed. On Linux, install the WebKitGTK runtime required by your distribution. macOS uses its built-in WebKit framework.

@@ -218,7 +218,6 @@ toast-autostart-failed = تغییر باز شدن Audify هنگام ورود م�
 toast-link-copied = پیوند کپی شد
 toast-path-copied = مسیر کپی شد
 toast-share-failed = سرور نتوانست پیوند اشتراک بسازد
-toast-universal-link-failed = sono.rs نتوانست آن را پیدا کند
 toast-lyrics-copied = متن آهنگ کپی شد
 toast-link-sign-in = برای باز کردن این پیوند وارد { $name } شوید
 toast-keybind-taken = { $name } دیگر آن میانبر را ندارد

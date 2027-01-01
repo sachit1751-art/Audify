@@ -1,4 +1,4 @@
-//! The `settings.json` an older Sonora kept, read once into `settings.toml`, the equalizer
+//! The `settings.json` an older Audify kept, read once into `settings.toml`, the equalizer
 //! folder and `state.sqlite`, then renamed out of the way so it is never read again.
 
 use std::fs;
@@ -13,7 +13,7 @@ use serde_json::{Map, Value as Json};
 use super::{StateStore, StateValues, Values, file};
 use crate::panels::Panels;
 
-/// The file an older Sonora kept its preferences in, beside `settings.toml`.
+/// The file an older Audify kept its preferences in, beside `settings.toml`.
 pub(super) const LEGACY_FILE: &str = "settings.json";
 /// What the legacy file is renamed to once it has been moved over.
 const IMPORTED_FILE: &str = "settings.json.old";
@@ -33,7 +33,7 @@ pub(super) struct Imported {
 }
 
 /// What the legacy file held that `settings.toml` no longer does: runtime state, the equalizer
-/// profiles and keys an older Sonora had already replaced.
+/// profiles and keys an older Audify had already replaced.
 #[derive(Deserialize)]
 #[serde(default)]
 struct Legacy {
@@ -177,7 +177,7 @@ fn nest(flat: &Json) -> Json {
     Json::Object(nested)
 }
 
-/// Adds each server lyrics source an older Sonora had not offered yet to a saved source list,
+/// Adds each server lyrics source an older Audify had not offered yet to a saved source list,
 /// so a list saved before the source existed gains it once.
 fn offer_new_lyrics(values: &mut Values, legacy: &Legacy) {
     let sources = [

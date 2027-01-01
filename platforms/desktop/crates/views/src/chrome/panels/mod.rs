@@ -23,7 +23,7 @@ use gpui::{
 };
 use i18n::t;
 use router::Destination;
-use state::{Item, Slot, Sonora, Variant};
+use state::{Audify, Item, Slot, Variant};
 use ui::{ActiveTheme as _, Button, Flight, Smooth as _, Springs, Sprung, Text};
 
 pub(crate) use self::tools::Look;
@@ -1096,7 +1096,7 @@ pub(crate) fn animate(window: &Window, cx: &App) {
 
 /// The items `slot` holds now.
 pub(crate) fn items(slot: Slot, cx: &App) -> Vec<Item> {
-    Sonora::global(cx)
+    Audify::global(cx)
         .settings
         .read(cx)
         .panels()
@@ -2568,7 +2568,7 @@ fn slot_ground(slot: Slot, window: &Window, cx: &App) -> Hsla {
     if !slot.in_player_bar() {
         return theme.sidebar;
     }
-    let translucent = Sonora::global(cx)
+    let translucent = Audify::global(cx)
         .settings
         .read(cx)
         .player_bar_translucent();
@@ -2985,14 +2985,14 @@ fn remove(slot: Slot, index: usize, cx: &mut App) {
 
 /// Puts the bars back the way a first run has them.
 pub(crate) fn restore(cx: &mut App) {
-    let settings = Sonora::global(cx).settings.clone();
+    let settings = Audify::global(cx).settings.clone();
     settings.update(cx, |settings, cx| settings.reset_panels(cx));
 }
 
 /// Changes the arrangement with `change`, and keeps it when `change` answers that it moved
 /// anything.
 fn edit(cx: &mut App, change: impl FnOnce(&mut state::Panels) -> bool) {
-    let settings = Sonora::global(cx).settings.clone();
+    let settings = Audify::global(cx).settings.clone();
     settings.update(cx, |settings, cx| {
         let mut panels = settings.panels();
         if change(&mut panels) {

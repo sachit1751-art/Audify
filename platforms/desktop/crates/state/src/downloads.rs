@@ -164,7 +164,7 @@ pub struct Downloads {
     owed: VecDeque<ItemId>,
     /// Lists the owed playlists one after another and catches each download up with it.
     syncing: Option<Task<()>>,
-    /// Holds back a sync that a change in Sonora asked for until the changes stop coming.
+    /// Holds back a sync that a change in Audify asked for until the changes stop coming.
     settling: Option<Task<()>>,
     /// When every downloaded playlist was last listed again.
     synced_at: Option<Instant>,
@@ -219,7 +219,7 @@ impl Downloads {
             this.unseal(cx);
         })
         .detach();
-        // A downloaded playlist changed in Sonora downloads what was added to it.
+        // A downloaded playlist changed in Audify downloads what was added to it.
         cx.subscribe(library, |this, _, event, cx| match event {
             LibraryEvent::TrackAdded { playlist }
             | LibraryEvent::TracksDropped { playlist, .. }
@@ -1439,6 +1439,6 @@ impl Downloads {
 
 /// Whether a track is downloaded, for code with no handle on the [`Downloads`] entity.
 pub fn downloaded(id: &str, cx: &App) -> bool {
-    cx.try_global::<crate::Sonora>()
-        .is_some_and(|sonora| sonora.downloads.read(cx).has(id))
+    cx.try_global::<crate::Audify>()
+        .is_some_and(|audify| audify.downloads.read(cx).has(id))
 }

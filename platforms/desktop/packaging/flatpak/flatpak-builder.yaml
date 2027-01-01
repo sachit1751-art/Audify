@@ -5,7 +5,7 @@ runtime: org.gnome.Platform
 runtime-version: '50'
 sdk: org.gnome.Sdk
 
-command: sonora
+command: audify
 finish-args:
   - --socket=wayland # Permission needed to show the window
   - --socket=fallback-x11 # Permission needed to show the window on legacy windowing systems
@@ -38,15 +38,15 @@ finish-args:
   - --talk-name=org.kde.StatusNotifierWatcher
 
   # MPRIS media controls
-  - --own-name=org.mpris.MediaPlayer2.sonora
+  - --own-name=org.mpris.MediaPlayer2.audify
 
 modules:
-  - name: sonora
+  - name: audify
     buildsystem: simple
     build-options:
-      append-path: /run/build/sonora/rust/bin
+      append-path: /run/build/audify/rust/bin
       env:
-        CARGO_HOME: /run/build/sonora/cargo
+        CARGO_HOME: /run/build/audify/cargo
         CARGO_NET_OFFLINE: 'true'
     sources:
       # The toolchain rust-toolchain.toml pins, since Flathub's rust-stable extension lags behind
@@ -64,7 +64,7 @@ modules:
 
       # Use source from GitHub:
       #- type: git
-      #  url: https://github.com/sonorahq/sonora.git
+      #  url: https://github.com/sachit1751-art/Audify.git
       #  tag: v0.28.0
 
       # Use source from this machine:
@@ -91,19 +91,19 @@ modules:
       - test -f cargo/config && mv cargo/config cargo/config.toml || true
 
       # Build directly - Cargo will automatically use $CARGO_HOME/config
-      - cargo build --offline --locked --release --package sonora
+      - cargo build --offline --locked --release --package audify
 
       # Collect info as suggested by: https://v2.tauri.app/distribute/flatpak/
       # Install binary to /app/bin
-      - install -Dm755 "target/release/sonora" /app/bin/sonora
+      - install -Dm755 "target/release/audify" /app/bin/audify
 
       # Install desktop icons
-      - for icon in assets/linux/icons/hicolor/*/apps/sonora.png; do install -Dm644 "$icon" "/app/share/icons/hicolor/$(basename "$(dirname "$(dirname "$icon")")")/apps/io.github.nolight132.sonora.png"; done
-      - install -Dm644 assets/linux/sonora.svg /app/share/icons/hicolor/scalable/apps/io.github.nolight132.sonora.svg
+      - for icon in assets/linux/icons/hicolor/*/apps/audify.png; do install -Dm644 "$icon" "/app/share/icons/hicolor/$(basename "$(dirname "$(dirname "$icon")")")/apps/io.github.nolight132.sonora.png"; done
+      - install -Dm644 assets/linux/audify.svg /app/share/icons/hicolor/scalable/apps/io.github.nolight132.sonora.svg
 
       # Install Desktop File and AppData Metainfo
       - install -d /app/share/applications /app/share/metainfo
-      - sed -e 's/^Icon=sonora$/Icon=io.github.nolight132.sonora/' -e 's/^StartupWMClass=sonora$/StartupWMClass=io.github.nolight132.sonora/' assets/linux/sonora.desktop > /app/share/applications/io.github.nolight132.sonora.desktop
+      - sed -e 's/^Icon=audify$/Icon=io.github.nolight132.sonora/' -e 's/^StartupWMClass=audify$/StartupWMClass=io.github.nolight132.sonora/' assets/linux/audify.desktop > /app/share/applications/io.github.nolight132.sonora.desktop
       - sed -e "s/@VERSION@/$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)/" -e "s/@DATE@/$(date -I)/" packaging/flatpak/io.github.nolight132.sonora.metainfo.xml > /app/share/metainfo/io.github.nolight132.sonora.metainfo.xml
 
       # Install licenses

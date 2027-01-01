@@ -236,14 +236,14 @@ settings-discord-show-album-detail = Uvést album na řádku pod interpretem
 settings-discord-hide-on-connect = Skrýt během Spotify Connect
 settings-discord-hide-on-connect-detail = Nech stav na samotném Spotify, když Audify hraje jako zařízení Spotify nebo když hraje jiné zařízení
 settings-discord-buttons = Tlačítka
-settings-discord-buttons-detail = Odkazy pod stavem, které tvoji přátelé mohou otevřít, jeden na skladbu na sono.rs a jeden na Audify
+settings-discord-buttons-detail = Odkazy pod stavem, které tvoji přátelé mohou otevřít, jeden na skladbu na the streaming service a jeden na Audify
 
 # what screen readers call the preview of the Discord status
 settings-discord-preview = Náhled stavu na Discordu
 settings-discord-preview-listening = Poslouchá { $name }
 settings-discord-preview-music = Hudba
 settings-discord-preview-elapsed = Uplynulo { $time }
-settings-discord-preview-open-on = Otevřít na sono.rs
+settings-discord-preview-open-on = Otevřít na the streaming service
 settings-discord-preview-hint = Kliknutím na název, odznak nebo tlačítko je změníš
 
 # the Discord status when the track is left out of it

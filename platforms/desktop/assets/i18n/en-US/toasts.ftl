@@ -222,7 +222,6 @@ toast-autostart-failed = Could not change whether Audify opens at login
 toast-link-copied = Link copied
 toast-path-copied = Path copied
 toast-share-failed = The server could not make a share link
-toast-universal-link-failed = sono.rs could not find it
 toast-lyrics-copied = Lyrics copied
 toast-link-sign-in = Sign in to { $name } to open this link
 toast-keybind-taken = { $name } no longer has that shortcut

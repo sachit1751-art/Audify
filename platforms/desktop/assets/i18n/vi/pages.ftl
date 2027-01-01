@@ -41,7 +41,6 @@ login-cookie-named-step-4 = Nhấp đúp vào giá trị của cookie và sao ch
 login-cookie-named-note = Chỉ cần giá trị { $cookie } là đủ. Toàn bộ header Cookie sao chép từ tab Network cũng dùng được.
 login-guest-title = Chế độ khách
 login-guest-use = Dùng chế độ khách
-login-usage-consent = Giúp chúng tôi ước tính số người dùng Audify.
 login-device-code = Nhập mã này tại { $url }
 login-server-title = Kết nối với máy chủ Subsonic của bạn
 login-server-detail = Navidrome, Gonic hoặc bất kỳ máy chủ OpenSubsonic nào.

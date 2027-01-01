@@ -1,0 +1,158 @@
+name: Audify Desktop macOS
+
+on:
+  workflow_call:
+    inputs:
+      ref:
+        required: false
+        type: string
+      channel:
+        required: false
+        type: string
+        default: stable
+      version:
+        required: false
+        type: string
+      commit:
+        required: false
+        type: string
+  push:
+    branches: [main]
+    paths:
+      - "platforms/desktop/**"
+      - ".github/workflows/desktop-macos.yml"
+  pull_request:
+    paths:
+      - "platforms/desktop/**"
+      - ".github/workflows/desktop-macos.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-macos-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build ${{ matrix.arch }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: aarch64-apple-darwin
+            runner: macos-15
+            arch: arm64
+          - target: x86_64-apple-darwin
+            runner: macos-15-intel
+            arch: x86_64
+    runs-on: ${{ matrix.runner }}
+    defaults:
+      run:
+        working-directory: platforms/desktop
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.ref }}
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: platforms/desktop -> platforms/desktop/target
+          key: desktop-${{ matrix.target }}
+          cache-targets: false
+          cache-on-failure: true
+      - name: Build Audify
+        env:
+          TARGET: ${{ matrix.target }}
+          REQUESTED_VERSION: ${{ inputs.version }}
+          BUILD_CHANNEL: ${{ inputs.channel || 'stable' }}
+          BUILD_COMMIT: ${{ inputs.commit || github.sha }}
+        run: |
+          AUDIFY_VERSION="${REQUESTED_VERSION:-$(sed -n '/^version = /{s/^version = "\(.*\)"/\1/p;q;}' Cargo.toml)}"
+          export AUDIFY_VERSION
+          export AUDIFY_CHANNEL="$BUILD_CHANNEL"
+          export AUDIFY_COMMIT="$BUILD_COMMIT"
+          cargo build --release --locked --package audify --target "$TARGET"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Audify-macOS-${{ matrix.arch }}
+          path: platforms/desktop/target/${{ matrix.target }}/release/audify
+          if-no-files-found: error
+          retention-days: 14
+
+  package:
+    name: Universal app and DMG
+    needs: build
+    runs-on: macos-15
+    env:
+      APPLE_CERTIFICATE_P12_BASE64: ${{ secrets.APPLE_CERTIFICATE_P12_BASE64 }}
+      APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+      APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+      APPLE_ID: ${{ secrets.APPLE_ID }}
+      APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+    defaults:
+      run:
+        working-directory: platforms/desktop
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.ref }}
+      - uses: actions/download-artifact@v4
+        with:
+          path: platforms/desktop/binaries
+      - name: Create universal executable
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          lipo -create \
+            binaries/Audify-macOS-arm64/audify \
+            binaries/Audify-macOS-x86_64/audify \
+            -output dist/audify
+          lipo -verify_arch arm64 x86_64 dist/audify
+          lipo -info dist/audify
+      - name: Import Apple Developer ID certificate and configure notarization
+        if: ${{ github.event_name != 'pull_request' && env.APPLE_CERTIFICATE_P12_BASE64 != '' }}
+        run: |
+          set -euo pipefail
+          [[ -n "$APPLE_SIGNING_IDENTITY" && -n "$APPLE_CERTIFICATE_PASSWORD" ]] || {
+            echo "Apple certificate password and signing identity are both required." >&2
+            exit 1
+          }
+          KEYCHAIN_PATH="$RUNNER_TEMP/audify-signing.keychain-db"
+          KEYCHAIN_PASSWORD="$(openssl rand -hex 24)"
+          CERT_PATH="$RUNNER_TEMP/audify-developer-id.p12"
+          printf '%s' "$APPLE_CERTIFICATE_P12_BASE64" | base64 --decode > "$CERT_PATH"
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN_PATH"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+          security import "$CERT_PATH" -P "$APPLE_CERTIFICATE_PASSWORD" -A -t cert -f pkcs12 -k "$KEYCHAIN_PATH"
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+          security list-keychains -d user -s "$KEYCHAIN_PATH"
+          echo "AUDIFY_MACOS_SIGNING_IDENTITY=$APPLE_SIGNING_IDENTITY" >> "$GITHUB_ENV"
+          if [[ -n "$APPLE_ID" && -n "$APPLE_APP_SPECIFIC_PASSWORD" && -n "$APPLE_TEAM_ID" ]]; then
+            xcrun notarytool store-credentials audify-notary --apple-id "$APPLE_ID" \
+              --team-id "$APPLE_TEAM_ID" --password "$APPLE_APP_SPECIFIC_PASSWORD" --keychain "$KEYCHAIN_PATH"
+            echo "AUDIFY_NOTARY_PROFILE=audify-notary" >> "$GITHUB_ENV"
+          fi
+      - name: Package universal Audify.app and DMG
+        env:
+          BUILD_VERSION: ${{ inputs.version }}
+        run: |
+          VERSION="$BUILD_VERSION"
+          if [[ -z "$VERSION" ]]; then
+            VERSION="${GITHUB_REF_NAME#desktop-v}"
+          fi
+          if [[ -z "$VERSION" || "$VERSION" == "$GITHUB_REF_NAME" ]]; then
+            VERSION="$(sed -n '/^version = /{s/^version = "\(.*\)"/\1/p;q;}' Cargo.toml)"
+          fi
+          ./packaging/macos/build-app.sh "$VERSION" dist/audify dist universal
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Audify-macOS-universal
+          path: platforms/desktop/dist/Audify-*-macos.dmg
+          if-no-files-found: error
+          retention-days: 14

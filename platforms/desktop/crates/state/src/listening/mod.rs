@@ -1,4 +1,4 @@
-//! Sonora Session: listening together across Sonora apps through the session server. One listener
+//! Audify Session: listening together across Audify apps through the session server. One listener
 //! starts a session and shares its six-digit code, others join with it, and whatever anyone in
 //! the session plays, pauses or seeks to plays the same way for everyone. Each member plays it on
 //! the provider signed in there, finding the others' songs on it, and local files are never
@@ -45,7 +45,7 @@ struct Hold {
     asked: u64,
 }
 
-/// The listener's Sonora Session: the link to the server, the room it reports, and the work of
+/// The listener's Audify Session: the link to the server, the room it reports, and the work of
 /// keeping playback here and in the session the same.
 pub struct Listening {
     playback: Entity<Playback>,
@@ -366,7 +366,7 @@ impl Listening {
         self.saving.is_some()
     }
 
-    /// The server sessions go through: the one `SONORA_SESSION_SERVER` names, else the
+    /// The server sessions go through: the one `AUDIFY_SESSION_SERVER` names, else the
     /// listener's own when they turned the official one off and gave an address that reads,
     /// else the official one.
     fn server(&self, cx: &App) -> String {
@@ -387,7 +387,7 @@ impl Listening {
     }
 
     /// Checks the server at `typed` and keeps it as the listener's own once it answers its health
-    /// check. A toast says how it went, so an address that does not lead to a Sonora Sessions
+    /// check. A toast says how it went, so an address that does not lead to an Audify Sessions
     /// server is never saved.
     pub fn save_server(&mut self, typed: &str, cx: &mut Context<Self>) {
         let typed = typed.trim().to_owned();

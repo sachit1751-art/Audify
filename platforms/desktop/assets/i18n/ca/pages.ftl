@@ -41,7 +41,6 @@ login-cookie-named-step-4 = Fes doble clic al valor i copia'l.
 login-cookie-named-note = N'hi ha prou amb el valor de { $cookie }. També pots copiar la capçalera Cookie sencera des de la pestanya de xarxa.
 login-guest-title = Mode de convidat
 login-guest-use = Fes servir el mode de convidat
-login-usage-consent = Ajuda'ns a estimar quantes persones fan servir Audify.
 login-device-code = Introdueix aquest codi a { $url }
 login-server-title = Connecta't al teu servidor Subsonic
 login-server-detail = Navidrome, Gonic o qualsevol servidor OpenSubsonic.

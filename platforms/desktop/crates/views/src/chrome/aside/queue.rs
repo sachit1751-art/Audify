@@ -16,8 +16,8 @@ use music::features::Radio;
 use music::{Contributor, RadioSeed, Shape, Track};
 use router::{Destination, LibraryTab, Link as _};
 use state::{
-    ListenMode, Playback, Queue, QueuePosition, QueueSections as Sections, QueueSlot as Slot,
-    QueueView, Shelf, Sonora, Whence,
+    Audify, ListenMode, Playback, Queue, QueuePosition, QueueSections as Sections,
+    QueueSlot as Slot, QueueView, Shelf, Whence,
 };
 use ui::{
     ActiveTheme as _, Avatar, Button, Card, ClippedText, Deselect, Dismiss, DraggedPin, Edge,
@@ -213,14 +213,14 @@ impl QueuePanel {
         let chrome = Chrome::entity(cx);
         cx.observe(&chrome, |this, _, cx| this.panel.redraw(cx))
             .detach();
-        let library = Sonora::global(cx).library.clone();
+        let library = Audify::global(cx).library.clone();
         cx.observe(&library, |this, _, cx| {
             if this.context_menu.is_some() {
                 this.panel.redraw(cx);
             }
         })
         .detach();
-        let settings = Sonora::global(cx).settings.clone();
+        let settings = Audify::global(cx).settings.clone();
         cx.observe(&settings, |this, _, cx| this.panel.redraw(cx))
             .detach();
 
@@ -283,7 +283,7 @@ impl QueuePanel {
             // Only where a station exists to keep the queue going, and never under an internet
             // radio station, which has no end for it to follow.
             .when(
-                Sonora::global(cx)
+                Audify::global(cx)
                     .session
                     .read(cx)
                     .features_of(Shelf::Streaming)
@@ -505,7 +505,7 @@ impl QueuePanel {
     }
 
     /// Removes the dragged row only if it was released past the panel, away from any place that
-    /// takes it, and still names the same occurrence in Sonora's queue.
+    /// takes it, and still names the same occurrence in Audify's queue.
     fn remove_dragged(&mut self, cx: &mut Context<Self>) {
         let Some((spot, dragged)) = self.dragged_queue.take() else {
             return;
@@ -877,7 +877,7 @@ impl QueuePanel {
             Whence::Station => Destination::Home,
         };
         let name = match origin.whence {
-            Whence::Saved => match Sonora::global(cx).library.read(cx).shape(Shelf::Streaming) {
+            Whence::Saved => match Audify::global(cx).library.read(cx).shape(Shelf::Streaming) {
                 Shape::Saved => t!("library-liked-songs"),
                 Shape::Catalog(_) => t!("nav-songs"),
             },

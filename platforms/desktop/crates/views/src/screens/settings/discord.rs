@@ -2,7 +2,7 @@ use gpui::div;
 use gpui::prelude::*;
 use gpui::{AnyElement, App, Context, Window};
 use i18n::t;
-use state::{Outcome, Sonora, Toasts};
+use state::{Audify, Outcome, Toasts};
 use ui::{ActiveTheme as _, Button, Field, Form, Picker, Switch};
 
 use super::Row;
@@ -108,7 +108,7 @@ impl SettingsView {
 
     /// The choices about the status that the card cannot show, one chip each: whether it stays
     /// while paused, whether it hides the track, whether it names the album, where its art comes
-    /// from, and whether it steps aside for Spotify's own while Sonora plays as a Spotify device.
+    /// from, and whether it steps aside for Spotify's own while Audify plays as a Spotify device.
     pub(super) fn discord_options(&self, cx: &mut Context<Self>) -> AnyElement {
         let settings = self.settings.read(cx);
         let paused = settings.discord_show_paused();
@@ -119,7 +119,7 @@ impl SettingsView {
         let quiet = settings.discord_hide_on_connect();
         // the choice only means something while Spotify is signed in and listed as a device
         let connect = settings.spotify_connect()
-            && Sonora::global(cx).devices.read(cx).supported()
+            && Audify::global(cx).devices.read(cx).supported()
             && !super::connect::jellyfin(cx)
             && !super::connect::youtube(cx);
 

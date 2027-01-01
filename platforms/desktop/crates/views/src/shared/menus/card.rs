@@ -1,6 +1,6 @@
 use gpui::prelude::*;
 use gpui::{App, Context, Entity, Global, MouseDownEvent, Pixels, Point, Window, div};
-use state::{Playback, Sonora};
+use state::{Audify, Playback};
 use ui::{Popup, Scrollbar};
 
 use crate::shared::menus::{Item, ItemMenu};
@@ -29,7 +29,7 @@ impl CardMenu {
     pub fn entity(cx: &mut App) -> Entity<Self> {
         if cx.try_global::<Installed>().is_none() {
             let menu = cx.new(|cx: &mut Context<Self>| {
-                let library = Sonora::global(cx).library.clone();
+                let library = Audify::global(cx).library.clone();
                 cx.observe(&library, |this, _, cx| {
                     if this.open.is_some() {
                         cx.notify();

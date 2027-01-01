@@ -25,7 +25,7 @@ use gpui::{
 use music::{Album, Arrival, ArtistRef, Track, TrackId};
 use router::Destination;
 use state::{
-    Detail, History, Library, Network, Origin, Playback, Progress, Reorder, Shelf, Sonora,
+    Audify, Detail, History, Library, Network, Origin, Playback, Progress, Reorder, Shelf,
 };
 use ui::{
     ArrowRing, Button, Cell, ColumnSpec, DragOrigin, Menu, Metrics, Pending, Pin, Playing,
@@ -242,7 +242,7 @@ fn forget(
         });
         return;
     }
-    let library = Sonora::global(cx).library.clone();
+    let library = Audify::global(cx).library.clone();
     library.update(cx, |library, cx| {
         library.save_tracks(tracks.to_vec(), false, cx)
     });
@@ -507,7 +507,7 @@ impl TrackSource {
             return Numbering::Disc;
         }
 
-        let catalog = Sonora::global(cx)
+        let catalog = Audify::global(cx)
             .library
             .read(cx)
             .shape(Shelf::of(id))
@@ -638,7 +638,7 @@ impl TrackSource {
                 .text_color(color)
                 .into_any_element();
         };
-        let album = Sonora::global(cx)
+        let album = Audify::global(cx)
             .library
             .read(cx)
             .album(&id)
@@ -996,7 +996,7 @@ impl TableSource for TrackSource {
             }));
         }
         // Offline mode already keeps a shelf to its downloads, so the filter would do nothing.
-        let offered = self.sieve.downloaded || !Sonora::global(cx).downloads.read(cx).is_empty();
+        let offered = self.sieve.downloaded || !Audify::global(cx).downloads.read(cx).is_empty();
         if offered && !self.all_downloads_only(cx) {
             axes.push(Filter::Flag(FlagAxis {
                 key: "filter-downloaded",
@@ -1197,7 +1197,7 @@ impl TableSource for TrackSource {
         if tracks.is_empty() {
             return None;
         }
-        let columns = match Sonora::global(cx).settings.read(cx).adaptive_menu() {
+        let columns = match Audify::global(cx).settings.read(cx).adaptive_menu() {
             true => TrackColumns {
                 album: visible.contains(&TrackField::Album),
                 artists: visible.contains(&TrackField::Artists),
@@ -1329,7 +1329,7 @@ impl TableSource for TrackSource {
 /// track still waiting its turn or only cached because it played shows nothing.
 fn download_mark(cell: &Cell<TrackField>, track: &Track, cx: &App) -> Option<AnyElement> {
     let id = track.provider_id()?;
-    let downloads = Sonora::global(cx).downloads.read(cx);
+    let downloads = Audify::global(cx).downloads.read(cx);
     let theme = cx.theme();
     let mark = ("download-mark", cell.row);
     let ring = |done| {
@@ -1362,7 +1362,7 @@ fn download_mark(cell: &Cell<TrackField>, track: &Track, cx: &App) -> Option<Any
 
 /// Redraws a track table whenever downloads move, so the marks on its rows keep up.
 pub(crate) fn follow_downloads<T: 'static>(cx: &mut Context<T>) {
-    let downloads = Sonora::global(cx).downloads.clone();
+    let downloads = Audify::global(cx).downloads.clone();
     cx.observe(&downloads, |_, _, cx| cx.notify()).detach();
 }
 

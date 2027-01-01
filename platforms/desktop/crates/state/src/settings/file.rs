@@ -9,8 +9,8 @@ use super::Values;
 
 /// The comment every settings file starts with.
 pub(super) const HEADER: &str = "\
-# Sonora keeps only the settings that differ from their defaults here.
-# See full configuration docs: https://sonorahq.org/docs/settings
+# Audify keeps only the settings that differ from their defaults here.
+# See full configuration docs: https://github.com/sachit1751-art/Audify
 ";
 
 /// How many characters a list may take on one line before each item gets a line of its own.
@@ -28,7 +28,7 @@ struct Section {
 const SECTIONS: &[Section] = &[
     Section {
         table: "general",
-        comment: "Language, the first screen and how Sonora sits on the desktop",
+        comment: "Language, the first screen and how Audify sits on the desktop",
         open: false,
     },
     Section {
@@ -98,7 +98,7 @@ const SECTIONS: &[Section] = &[
     },
     Section {
         table: "sessions",
-        comment: "Sonora Sessions",
+        comment: "Audify Sessions",
         open: false,
     },
     Section {

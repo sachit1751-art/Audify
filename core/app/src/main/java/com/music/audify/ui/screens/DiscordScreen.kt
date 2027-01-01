@@ -209,10 +209,10 @@ fun DiscordScreen(
                 SettingsGroup(
                     header = "Optional Rich Presence Component",
                     footer = when (val state = discordComponentState) {
-                        DiscordComponentState.NotDownloaded -> "Downloaded securely the first time Rich Presence is used."
+                        DiscordComponentState.NotDownloaded -> "Download now, or let Audify fetch it automatically when Rich Presence is first used."
                         DiscordComponentState.Downloading -> "Downloading and verifying Discord support. Keep Audify open."
                         DiscordComponentState.Ready -> "Discord support is installed and ready."
-                        is DiscordComponentState.Failed -> "Download failed: ${state.reason}. Audify will retry on the next playback update."
+                        is DiscordComponentState.Failed -> "Download failed: ${state.reason}. Check your connection, then retry here."
                     },
                 ) {
                     Text(
@@ -230,6 +230,21 @@ fun DiscordScreen(
                             else -> MaterialTheme.colorScheme.onSurface
                         },
                     )
+                    TextButton(
+                        onClick = { DiscordSocialPresence.prepare(context) },
+                        enabled = discordComponentState != DiscordComponentState.Downloading &&
+                            discordComponentState != DiscordComponentState.Ready,
+                        modifier = Modifier.padding(start = 8.dp, bottom = 8.dp),
+                    ) {
+                        Text(
+                            when (discordComponentState) {
+                                DiscordComponentState.NotDownloaded -> "Download component"
+                                DiscordComponentState.Downloading -> "Downloading…"
+                                DiscordComponentState.Ready -> "Component ready"
+                                is DiscordComponentState.Failed -> "Retry download"
+                            },
+                        )
+                    }
                 }
                 SettingsGroup(header = "Connection Status", footer = if (discordInstalled) "Audify uses Discord's local Social SDK. No Discord login token is stored by Audify." else "Install the official Discord app, then use Check Again. Rich Presence cannot be delivered while Discord is unavailable.") {
                     Text(

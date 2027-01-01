@@ -385,7 +385,7 @@ impl Queue {
         });
     }
 
-    /// Makes `tracks` what plays after the current track, as a Sonora Session shares it, each
+    /// Makes `tracks` what plays after the current track, as an Audify Session shares it, each
     /// with whether it was queued by hand. The rest of the collection here plays on after them.
     pub(crate) fn share_upcoming(&mut self, tracks: Vec<(Track, bool)>, cx: &mut Context<Self>) {
         self.edit(cx, |order| order.share_upcoming(tracks));

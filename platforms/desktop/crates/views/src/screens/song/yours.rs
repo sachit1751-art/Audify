@@ -6,7 +6,7 @@ use gpui::{App, FontWeight, SharedString, Window, div};
 use i18n::t;
 use music::TrackId;
 use router::Destination;
-use state::{Peek, Shelf, Sonora, Spot};
+use state::{Audify, Peek, Shelf, Spot};
 use ui::{ActiveTheme as _, InlineLink, InlineLinks, Text};
 
 use super::rail::Rail;
@@ -33,7 +33,7 @@ impl Yours {
     /// What the listener has to do with the song `id`, of which the history holds `plays`.
     /// `None` for a song they neither played nor kept in any way.
     pub(crate) fn of(id: &TrackId, plays: Option<(usize, i64)>, cx: &App) -> Option<Self> {
-        let library = Sonora::global(cx).library.read(cx);
+        let library = Audify::global(cx).library.read(cx);
         let liked = library.track_saved_at(id);
         let downloaded = id.provider().is_some_and(|id| state::downloaded(id, cx));
         let playlists: Vec<InlineLink> = library

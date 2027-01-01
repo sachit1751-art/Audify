@@ -455,9 +455,23 @@ private fun BottomBarItem(
     // The same spring the indicator rides, so the glyph arriving and the glass
     // arriving are one movement rather than two that nearly agree.
     val scale by animateFloatAsState(
-        targetValue = if (selected) 1.08f else 1f,
+        targetValue = if (selected) 1.10f else 1f,
         animationSpec = glassSpec,
         label = "tabScale",
+    )
+    // Lift the selected glyph and bring its label forward on the same spring as
+    // the moving pill. This makes the tab feel like one coordinated selection,
+    // rather than a background animation with an unrelated icon tint change.
+    val density = LocalDensity.current
+    val iconLift by animateFloatAsState(
+        targetValue = if (selected) -1.5f else 0f,
+        animationSpec = glassSpec,
+        label = "tabIconLift",
+    )
+    val labelAlpha by animateFloatAsState(
+        targetValue = if (selected) 1f else 0.82f,
+        animationSpec = glassSpec,
+        label = "tabLabelAlpha",
     )
     val haptics = rememberHaptics()
     val tint by animateColorAsState(
@@ -494,6 +508,7 @@ private fun BottomBarItem(
                 .graphicsLayer {
                     scaleX = scale
                     scaleY = scale
+                    translationY = iconLift * density.density
                 },
         )
         Spacer(Modifier.height(iconLabelGap))
@@ -503,6 +518,7 @@ private fun BottomBarItem(
             color = tint,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.graphicsLayer { alpha = labelAlpha },
         )
     }
 }

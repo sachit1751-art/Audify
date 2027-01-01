@@ -42,7 +42,6 @@ login-cookie-named-step-4 = Дважды щёлкните по его значе
 login-cookie-named-note = Достаточно одного значения { $cookie }. Целый заголовок Cookie из вкладки Сеть тоже подойдёт.
 login-guest-title = Гостевой режим
 login-guest-use = Открыть гостевой режим
-login-usage-consent = Помогите нам оценить, сколько людей пользуется Audify.
 login-device-code = Введите этот код на { $url }
 login-server-title = Подключитесь к своему серверу Subsonic
 login-server-detail = Navidrome, Gonic или любой сервер OpenSubsonic.

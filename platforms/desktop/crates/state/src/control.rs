@@ -24,19 +24,19 @@ use music::{
 use tokio::sync::{mpsc, oneshot};
 
 use crate::{
-    Addition, Hit, Io, Library, LibraryPart, LyricsState, Origin, Playback, PlaybackState,
-    QueueKind, QueuePlacement, QueuePosition, Repeat, Session, SessionState, Shelf, Sonora, Whence,
-    join, noted,
+    Addition, Audify, Hit, Io, Library, LibraryPart, LyricsState, Origin, Playback, PlaybackState,
+    QueueKind, QueuePlacement, QueuePosition, Repeat, Session, SessionState, Shelf, Whence, join,
+    noted,
 };
 
-/// What `sonora current` calls the provider of a local file, the slug `sonora providers` gives it.
+/// What `audify current` calls the provider of a local file, the slug `audify providers` gives it.
 const LOCAL: &str = "local";
 
 /// How often a watch looks again on its own, for the position it reports and for a change made
 /// somewhere that does not go through `Playback`, such as the volume of a steered device.
 const WATCH_TICK: Duration = Duration::from_secs(1);
 
-/// Carries out what the command line asks of the running Sonora. Playback goes through
+/// Carries out what the command line asks of the running Audify. Playback goes through
 /// `Playback`, so a device steered over Connect is the one that obeys. A command that fetches
 /// tracks first answers once they are queued, so a failure reaches the terminal.
 pub struct Control {
@@ -50,7 +50,7 @@ pub struct Control {
     switching: Option<Switching>,
     /// Playlist lists asked for before the library had any to show.
     listing: Vec<oneshot::Sender<Reply>>,
-    /// Command lines following what plays, as `sonora watch`.
+    /// Command lines following what plays, as `audify watch`.
     watchers: Vec<Watcher>,
     /// What keeps the watchers told, held only while there are any.
     watching: Option<([Subscription; 2], Task<()>)>,
@@ -58,7 +58,7 @@ pub struct Control {
     _library: Subscription,
 }
 
-/// A `sonora watch` and what it was last told.
+/// A `audify watch` and what it was last told.
 struct Watcher {
     sink: mpsc::UnboundedSender<Reply>,
     /// Whether a new position alone is worth a line.
@@ -132,7 +132,7 @@ impl Control {
         }
     }
 
-    /// Follows what plays for a `sonora watch`: what plays now at once, then again on every
+    /// Follows what plays for a `audify watch`: what plays now at once, then again on every
     /// change, until the command line hangs up and `sink` closes.
     pub fn watch(
         &mut self,
@@ -355,7 +355,7 @@ impl Control {
         });
     }
 
-    /// Lists or changes the listener's playlists. A change answers once Sonora has accepted it;
+    /// Lists or changes the listener's playlists. A change answers once Audify has accepted it;
     /// the app posts its own result when the provider finishes, as it does for edits in the UI.
     fn playlists(
         &mut self,
@@ -531,7 +531,7 @@ impl Control {
         reply.send(answer).ok();
     }
 
-    /// Answers every waiting `sonora playlist list`. Right after a start nothing is there to list
+    /// Answers every waiting `audify playlist list`. Right after a start nothing is there to list
     /// until the account has signed in and its playlists arrive, so they wait for that.
     fn list_playlists(&mut self, cx: &mut Context<Self>) {
         if self.listing.is_empty() {
@@ -565,7 +565,7 @@ impl Control {
         }
     }
 
-    /// Answers with every track of a playlist. The page Sonora keeps of it answers at once while
+    /// Answers with every track of a playlist. The page Audify keeps of it answers at once while
     /// it matches the library, and the provider lists it otherwise. Tracks whose removal still
     /// waits for its toast are left out, as the playlist's page leaves them out.
     fn playlist_tracks(
@@ -640,7 +640,7 @@ impl Control {
         reply: oneshot::Sender<Reply>,
         cx: &mut Context<Self>,
     ) {
-        let outputs = Sonora::global(cx).outputs.clone();
+        let outputs = Audify::global(cx).outputs.clone();
         let read = outputs.update(cx, |outputs, cx| outputs.refresh(cx));
         let key = self.issued;
         self.issued += 1;
@@ -1065,7 +1065,7 @@ impl Control {
         // with nothing playing the tracks start by themselves, so only a queue that already
         // plays is skipped forward into them
         let playing = self.playback.read(cx).steered(cx).is_some()
-            || Sonora::global(cx).queue.read(cx).current().is_some();
+            || Audify::global(cx).queue.read(cx).current().is_some();
         self.playback.update(cx, |playback, cx| match placement {
             Place::Now => {
                 playback.insert_all(tracks, 0, origin, cx);
@@ -1087,10 +1087,10 @@ fn favorite_target(saved: bool, switch: Switch) -> bool {
     }
 }
 
-/// Starts, joins or leaves a Sonora Session, or says which one Sonora is in. A start or join
-/// answers before the server does, so `sonora session` tells whether it went through.
+/// Starts, joins or leaves an Audify Session, or says which one Audify is in. A start or join
+/// answers before the server does, so `audify session` tells whether it went through.
 fn session(command: SessionCommand, cx: &mut App) -> Reply {
-    let listening = Sonora::global(cx).listening.clone();
+    let listening = Audify::global(cx).listening.clone();
     match command {
         SessionCommand::Status => {
             let listening = listening.read(cx);
@@ -1288,8 +1288,8 @@ fn current(playback: &Playback, cx: &App) -> Option<Current> {
             (state, playback.live_position())
         }
     };
-    let sonora = Sonora::global(cx);
-    let session = sonora.session.read(cx);
+    let audify = Audify::global(cx);
+    let session = audify.session.read(cx);
     let id = track.id.as_ref();
     let provider = match id.is_some_and(TrackId::is_local) {
         true => Some(LOCAL.to_owned()),
@@ -1303,24 +1303,24 @@ fn current(playback: &Playback, cx: &App) -> Option<Current> {
         shuffle: playback.shown_shuffle(cx),
         repeat: wire_repeat(playback.shown_repeat(cx)),
         provider,
-        liked: id.is_some_and(|id| sonora.library.read(cx).saved(id)),
+        liked: id.is_some_and(|id| audify.library.read(cx).saved(id)),
         origin: playback.origin(cx).map(wire_origin),
         audio: audio(playback, cx).map(Box::new),
     })
 }
 
-/// What Sonora knows of the sound it plays itself: how the track is encoded and where it goes.
+/// What Audify knows of the sound it plays itself: how the track is encoded and where it goes.
 /// `None` while another device plays it.
 fn audio(playback: &Playback, cx: &App) -> Option<wire::Audio> {
     if playback.steered(cx).is_some() {
         return None;
     }
     let track = playback.track_signal()?;
-    let sonora = Sonora::global(cx);
+    let audify = Audify::global(cx);
     let direct = match track {
         Some(track) => track.direct,
         // Soloist reports nothing about a track, and only ever plays the provider's
-        None => !playback.local_active() && sonora.soloist.read(cx).plays(cx),
+        None => !playback.local_active() && audify.soloist.read(cx).plays(cx),
     };
     let encoding = track.and_then(|track| track.encoding);
     Some(wire::Audio {
@@ -1329,17 +1329,17 @@ fn audio(playback: &Playback, cx: &App) -> Option<wire::Audio> {
         bit_depth: encoding.and_then(Encoding::depth),
         bitrate: encoding.and_then(Encoding::kbps),
         transcoded: track.and_then(|track| track.converted),
-        output_device: sonora.outputs.read(cx).label(direct),
+        output_device: audify.outputs.read(cx).label(direct),
     })
 }
 
-/// A read-only snapshot of the queue as `sonora queue` prints it, in play order. It reads
+/// A read-only snapshot of the queue as `audify queue` prints it, in play order. It reads
 /// only what the queue already holds: on a steered device that is the metadata already read
 /// in, whose sections stop at the first track not read in yet, so nothing is fetched from a
 /// provider to answer. With nothing queued it is empty in every section.
 fn queue_snapshot(playback: &Playback, cx: &App) -> QueueSnapshot {
     let view = playback.shown_queue(cx);
-    let client = Sonora::global(cx).session.read(cx).client();
+    let client = Audify::global(cx).session.read(cx).client();
     let entry = |position: QueuePosition| {
         view.track(position, cx).map(|track| QueueEntry {
             track: wire_track(&track, client.as_deref()),
@@ -1363,14 +1363,14 @@ fn queue_snapshot(playback: &Playback, cx: &App) -> QueueSnapshot {
 /// Sends the held lyrics at the current playback position, including on a steered device.
 /// The snapshot is built in the background because the CLI romanizes every supported script.
 fn lyrics(playback: &Playback, reply: oneshot::Sender<Reply>, cx: &App) {
-    let sonora = Sonora::global(cx);
-    let held = sonora.lyrics.read(cx);
+    let audify = Audify::global(cx);
+    let held = audify.lyrics.read(cx);
     let at = match playback.steered(cx) {
         Some(steered) => steered.state.live_position(),
         None => playback.live_position(),
     };
     let state = held.state().clone();
-    let enabled = sonora.settings.read(cx).lyrics_enabled();
+    let enabled = audify.settings.read(cx).lyrics_enabled();
     let hit = held.current().cloned();
     cx.background_executor()
         .spawn(async move {

@@ -1,0 +1,138 @@
+name: Audify Desktop Release
+
+on:
+  push:
+    branches: [main]
+    tags:
+      - "desktop-v*"
+    paths:
+      - "platforms/desktop/**"
+      - ".github/workflows/desktop-release.yml"
+      - ".github/workflows/desktop-windows.yml"
+      - ".github/workflows/desktop-macos.yml"
+      - ".github/workflows/desktop-linux.yml"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing desktop-v* tag to rebuild and republish (leave blank to use this commit's version)
+        required: false
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: audify-desktop-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  version:
+    runs-on: ubuntu-24.04
+    outputs:
+      publish: ${{ steps.version.outputs.publish }}
+      version: ${{ steps.version.outputs.version }}
+      tag: ${{ steps.version.outputs.tag }}
+      ref: ${{ steps.version.outputs.ref }}
+      commit: ${{ steps.version.outputs.commit }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+      - name: Resolve release version and tag
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          CARGO_VERSION="$(sed -n '/^version = /{s/^version = "\(.*\)"/\1/p;q;}' platforms/desktop/Cargo.toml)"
+          if [[ -n "$INPUT_TAG" ]]; then
+            TAG="$INPUT_TAG"
+            VERSION="${TAG#desktop-v}"
+            REF="$TAG"
+          elif [[ "$GITHUB_REF" == refs/tags/desktop-v* ]]; then
+            TAG="$GITHUB_REF_NAME"
+            VERSION="${TAG#desktop-v}"
+            REF="$GITHUB_REF"
+          else
+            VERSION="$CARGO_VERSION"
+            TAG="desktop-v$VERSION"
+            REF="$GITHUB_SHA"
+          fi
+          [[ "$TAG" == desktop-v* ]] || { echo "Expected a desktop-v* tag, got $TAG" >&2; exit 1; }
+          [[ "$VERSION" == "$CARGO_VERSION" ]] || {
+            echo "Tag version $VERSION does not match desktop Cargo version $CARGO_VERSION" >&2
+            exit 1
+          }
+          if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF_TYPE" == branch ]] && \
+             gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            PUBLISH=false
+            echo "Release $TAG already exists; bump the desktop version to publish another release."
+          else
+            PUBLISH=true
+          fi
+          echo "publish=$PUBLISH" >> "$GITHUB_OUTPUT"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "ref=$REF" >> "$GITHUB_OUTPUT"
+          echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+  windows:
+    needs: version
+    if: needs.version.outputs.publish == 'true'
+    uses: ./.github/workflows/desktop-windows.yml
+    with:
+      ref: ${{ needs.version.outputs.ref }}
+    secrets: inherit
+
+  macos:
+    needs: version
+    if: needs.version.outputs.publish == 'true'
+    uses: ./.github/workflows/desktop-macos.yml
+    with:
+      ref: ${{ needs.version.outputs.ref }}
+      channel: stable
+      version: ${{ needs.version.outputs.version }}
+      commit: ${{ needs.version.outputs.commit }}
+    secrets: inherit
+
+  linux:
+    needs: version
+    if: needs.version.outputs.publish == 'true'
+    uses: ./.github/workflows/desktop-linux.yml
+    with:
+      ref: ${{ needs.version.outputs.ref }}
+      channel: stable
+      version: ${{ needs.version.outputs.version }}
+      commit: ${{ needs.version.outputs.commit }}
+    secrets: inherit
+
+  publish:
+    needs: [version, windows, macos, linux]
+    if: needs.version.outputs.publish == 'true'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - name: Download all platform artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+      - name: Generate SHA-256 checksums and validate release payload
+        run: |
+          set -euo pipefail
+          test -d release-assets
+          test "$(find release-assets -maxdepth 1 -type f | wc -l)" -ge 11
+          (cd release-assets && sha256sum * > SHA256SUMS)
+          cat release-assets/SHA256SUMS
+      - name: Publish the unified Audify Desktop release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.version.outputs.tag }}
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          gh release create "$TAG" release-assets/* --title "Audify Desktop $VERSION" \
+            --generate-notes --target "$GITHUB_SHA" || \
+            gh release upload "$TAG" release-assets/* --clobber

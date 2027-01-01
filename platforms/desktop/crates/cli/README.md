@@ -1,79 +1,79 @@
 # cli
 
-Sonora's command line: control a running Sonora from a terminal or a script.
-It is the same `sonora` binary the app starts from, so there is nothing else to install.
+Audify's command line: control a running Audify from a terminal or a script.
+It is the same `audify` binary the app starts from, so there is nothing else to install.
 
 ```sh
-sonora toggle
-sonora current | jq .track.title
-sonora search crescent shaped depression | fzf | awk '{print $NF}' | xargs sonora play-next
+audify toggle
+audify current | jq .track.title
+audify search crescent shaped depression | fzf | awk '{print $NF}' | xargs audify play-next
 ```
 
 ## Commands
 
 | Command | What it does |
 |---|---|
-| `sonora` | Start Sonora, or bring the running one to the front |
-| `sonora <file\|link>...` | Play files, or open a provider's link, as a file manager's "Open With" does |
-| `sonora play` / `pause` / `toggle` | Resume, pause, or switch between the two |
-| `sonora play <file\|link>...` | Play now; the rest of the queue carries on after |
-| `sonora play -s <query> [-t TYPE]` | Find the best hit of a search and play it now |
-| `sonora next` / `prev` | Skip to the next track, or go back to the previous one |
-| `sonora seek <0-100\|TIME\|±STEP>` | Jump to a percent of the current track, a time such as `1:30`, or a step such as `+10` |
-| `sonora current` | Print what plays now as JSON, or `null` when nothing is loaded |
-| `sonora queue` | Print the queue: what played, what plays and what follows, without changing it |
-| `sonora queue remove <uid>` | Remove the upcoming queue row with that id |
-| `sonora queue move <uid> <gap>` | Move an upcoming row to a gap, counting from 0 |
-| `sonora queue clear` | Drop everything queued after the current track |
-| `sonora lyrics` | Print the lyrics of the current track, without looking any up |
-| `sonora like [on\|off\|toggle]` | Print or change whether the current track is a favorite |
-| `sonora playlist list` | List your playlists |
-| `sonora playlist tracks <id>` | List every track of a playlist |
-| `sonora playlist play <id>` | Play a playlist now; the rest of the queue carries on after |
-| `sonora playlist create <name> [--tracks ID...] [--local]` | Create a playlist, optionally with tracks |
-| `sonora playlist rename <id> <name>` | Rename a playlist |
-| `sonora playlist public <id> on\|off` | Change a playlist's visibility |
-| `sonora playlist add <id> <track>...` | Add tracks to a playlist |
-| `sonora playlist remove <id> <track>...` | Remove tracks from a playlist |
-| `sonora playlist delete <id>` | Delete a playlist |
-| `sonora watch [--position]` | Print what plays again on every change, one line of JSON each, until stopped |
-| `sonora volume [N\|+N\|-N]` | Print the volume, set it from 0 to 100, or step it |
-| `sonora mute [on\|off\|toggle]` | Print or change whether playback is muted |
-| `sonora shuffle [on\|off\|toggle]` | Print shuffle, or switch it |
-| `sonora repeat [off\|all\|one]` | Print repeat, or set it |
-| `sonora add <file\|link>...` | Queue after the tracks queued by hand |
-| `sonora add --at N <file\|link>...` | Queue at position `N`: 1 plays next, 2 leaves one track ahead |
-| `sonora play-next <file\|link>...` | Queue right after the current track |
-| `sonora add -s <query> [-t TYPE]` | Queue the best hit of a search, the one `search` lists first |
-| `sonora play -s <query> --local` | Search the local library instead of the current provider; `add` and `play-next` take `--local` too |
-| `sonora search <query> [-t TYPE] [-n N]` | Search the current provider |
-| `sonora providers` | List the providers and which one is current |
-| `sonora provider [slug]` | Print the current provider, or switch to one that has an account |
-| `sonora outputs` | List the audio output devices and which one is chosen |
-| `sonora output [device]` | Print the chosen output device, or play on another one |
-| `sonora completions <shell>` | Print a completion script for bash, zsh, fish, elvish or PowerShell |
-| `sonora -v` | Print the version |
+| `audify` | Start Audify, or bring the running one to the front |
+| `audify <file\|link>...` | Play files, or open a provider's link, as a file manager's "Open With" does |
+| `audify play` / `pause` / `toggle` | Resume, pause, or switch between the two |
+| `audify play <file\|link>...` | Play now; the rest of the queue carries on after |
+| `audify play -s <query> [-t TYPE]` | Find the best hit of a search and play it now |
+| `audify next` / `prev` | Skip to the next track, or go back to the previous one |
+| `audify seek <0-100\|TIME\|±STEP>` | Jump to a percent of the current track, a time such as `1:30`, or a step such as `+10` |
+| `audify current` | Print what plays now as JSON, or `null` when nothing is loaded |
+| `audify queue` | Print the queue: what played, what plays and what follows, without changing it |
+| `audify queue remove <uid>` | Remove the upcoming queue row with that id |
+| `audify queue move <uid> <gap>` | Move an upcoming row to a gap, counting from 0 |
+| `audify queue clear` | Drop everything queued after the current track |
+| `audify lyrics` | Print the lyrics of the current track, without looking any up |
+| `audify like [on\|off\|toggle]` | Print or change whether the current track is a favorite |
+| `audify playlist list` | List your playlists |
+| `audify playlist tracks <id>` | List every track of a playlist |
+| `audify playlist play <id>` | Play a playlist now; the rest of the queue carries on after |
+| `audify playlist create <name> [--tracks ID...] [--local]` | Create a playlist, optionally with tracks |
+| `audify playlist rename <id> <name>` | Rename a playlist |
+| `audify playlist public <id> on\|off` | Change a playlist's visibility |
+| `audify playlist add <id> <track>...` | Add tracks to a playlist |
+| `audify playlist remove <id> <track>...` | Remove tracks from a playlist |
+| `audify playlist delete <id>` | Delete a playlist |
+| `audify watch [--position]` | Print what plays again on every change, one line of JSON each, until stopped |
+| `audify volume [N\|+N\|-N]` | Print the volume, set it from 0 to 100, or step it |
+| `audify mute [on\|off\|toggle]` | Print or change whether playback is muted |
+| `audify shuffle [on\|off\|toggle]` | Print shuffle, or switch it |
+| `audify repeat [off\|all\|one]` | Print repeat, or set it |
+| `audify add <file\|link>...` | Queue after the tracks queued by hand |
+| `audify add --at N <file\|link>...` | Queue at position `N`: 1 plays next, 2 leaves one track ahead |
+| `audify play-next <file\|link>...` | Queue right after the current track |
+| `audify add -s <query> [-t TYPE]` | Queue the best hit of a search, the one `search` lists first |
+| `audify play -s <query> --local` | Search the local library instead of the current provider; `add` and `play-next` take `--local` too |
+| `audify search <query> [-t TYPE] [-n N]` | Search the current provider |
+| `audify providers` | List the providers and which one is current |
+| `audify provider [slug]` | Print the current provider, or switch to one that has an account |
+| `audify outputs` | List the audio output devices and which one is chosen |
+| `audify output [device]` | Print the chosen output device, or play on another one |
+| `audify completions <shell>` | Print a completion script for bash, zsh, fish, elvish or PowerShell |
+| `audify -v` | Print the version |
 
-`TYPE` is `song`, `album`, `artist` or `playlist`; `-s` takes a song unless told otherwise. `sonora <command> --help` describes each one.
+`TYPE` is `song`, `album`, `artist` or `playlist`; `-s` takes a song unless told otherwise. `audify <command> --help` describes each one.
 
 `--local` (`-l`) finds the best match in the local library with the same ranking the search page uses, and asks no provider. An album, artist or playlist queues all of its local songs. With no match, the command prints `nothing found for '<query>'`, exits with 1 and leaves playback as it is.
 
 `like` prints `on` or `off`; `--json` prints the state as a boolean. `on` and `off` are
 idempotent, and `toggle` flips the current track's favorite state. The same state appears in
-`sonora current` as `liked`.
+`audify current` as `liked`.
 
 `mute` prints `on` or `off`; `--json` prints a boolean. Muting remembers the current volume for
 unmute, and a volume change while muted clears that remembered level.
 
-Playback commands go to the device that has playback, so while Sonora steers another device over
+Playback commands go to the device that has playback, so while Audify steers another device over
 Spotify Connect, that device is the one that pauses or skips.
 
 ### Playlists
 
-`sonora playlist list --json` prints each playlist's `id`, which the other actions take, and
-`editable`, which is `true` when you can add and remove its tracks. Right after Sonora starts, the
+`audify playlist list --json` prints each playlist's `id`, which the other actions take, and
+`editable`, which is `true` when you can add and remove its tracks. Right after Audify starts, the
 command waits until the playlists have loaded. Track arguments are provider track ids, the `id`
-field of `sonora search --json`.
+field of `audify search --json`.
 
 `create`, `rename`, `public`, `add` and `delete` answer once the provider has made the change. If the
 provider refuses it, the command prints `could not change the playlist` and exits with 1. `remove`
@@ -81,14 +81,14 @@ answers earlier, because the app shows an Undo toast before it sends the removal
 Use `--local` on `create` to make the playlist in the local library. A local playlist only takes
 files, and a provider's playlist only takes that provider's tracks.
 
-`playlist tracks` lists the tracks in playlist order with the fields of `track` in `sonora current`.
-A track that was added twice is listed twice. The answer comes from Sonora's cache while the cached
+`playlist tracks` lists the tracks in playlist order with the fields of `track` in `audify current`.
+A track that was added twice is listed twice. The answer comes from Audify's cache while the cached
 playlist is current, and from the provider otherwise. Changes made with `add` and `remove` are
 included.
 
 ```sh
 # is the current track already in this playlist?
-sonora playlist tracks "$id" --json | jq --arg track "$(sonora current | jq -r .track.id)" 'any(.id == $track)'
+audify playlist tracks "$id" --json | jq --arg track "$(audify current | jq -r .track.id)" 'any(.id == $track)'
 ```
 
 ### Queueing
@@ -101,32 +101,32 @@ given. `play` puts them right after the current track and skips to them, as `pla
   refused before anything is sent.
 - A link has to belong to the current provider: a track, an album, a playlist or an artist, whose
   top tracks are queued. A link of another provider is refused with both names, switch first with
-  `sonora provider`.
+  `audify provider`.
 - Everything is fetched before anything is queued. When one item fails, nothing is queued and the
   command says which item it was.
 - `add --at N` puts the items at a 1-based position in the upcoming queue: `1` is the same as
   `play-next`, `2` leaves one upcoming track ahead, and a position past the end appends. Suggested
   tracks do not count, so a position never lands among them. It works with `-s` too, as in
-  `sonora add -s "one more time" --at 2`.
+  `audify add -s "one more time" --at 2`.
 
-`sonora queue --json` gives every row a `uid`, the id `queue remove` and `queue move` take. Keep
+`audify queue --json` gives every row a `uid`, the id `queue remove` and `queue move` take. Keep
 the `uid` instead of a row number: positions change as tracks play. A gap counts from the current
 track, so `0` puts the row next and a gap past the end appends. While another device has playback
 its queue is the one on show, with no `uid`, and queue edits are refused.
 
 ### Output device
 
-`sonora output` takes an `id` or a `name` from `sonora outputs`, or `default` to follow the system.
+`audify output` takes an `id` or a `name` from `audify outputs`, or `default` to follow the system.
 It answers once the device has opened. A device that does not open leaves playback where it was,
 and the command exits with 1.
 
 ```sh
-sonora outputs --json         # [{"id":"…","name":"USB DAC","detail":null,"current":true,"system":false,"direct":false},…]
-sonora output "USB DAC"
-sonora output --json          # the chosen device, or null while Sonora follows the system
+audify outputs --json         # [{"id":"…","name":"USB DAC","detail":null,"current":true,"system":false,"direct":false},…]
+audify output "USB DAC"
+audify output --json          # the chosen device, or null while Audify follows the system
 ```
 
-`system` marks the system's default device. `direct` marks an entry that Sonora opens exclusively
+`system` marks the system's default device. `direct` marks an entry that Audify opens exclusively
 for bit-perfect output. It can have the same name as the shared entry, so pass its `id`.
 
 ### Seeking
@@ -136,17 +136,17 @@ step from where the track plays as `+10`, `-10` or `-1:30`, in seconds. A step s
 track, so `-10` near the start goes back to it. Bound to keys, as in Hyprland:
 
 ```
-bind = SUPER, right, exec, sonora seek +10
-bind = SUPER, left, exec, sonora seek -10
+bind = SUPER, right, exec, audify seek +10
+bind = SUPER, left, exec, audify seek -10
 ```
 
 ### Searching
 
-The words of a query need no quotes, `sonora search one more time` works as it is. Quote them
+The words of a query need no quotes, `audify search one more time` works as it is. Quote them
 when they hold characters the shell reads first, such as `'`, `?`, `&` or `!`:
 
 ```sh
-sonora play -s "What's Up?"
+audify play -s "What's Up?"
 ```
 
 `search` ranks the provider's answers against your library the way the search page does. Each row
@@ -169,9 +169,9 @@ is JSON either way.
 `--json` prints any answer as one line of JSON for a script, without an envelope:
 
 ```sh
-sonora volume --json          # 80
-sonora providers --json       # [{"slug":"spotify","stored":true,"current":true},…]
-sonora search daft punk --json | jq -r '.[0].link'
+audify volume --json          # 80
+audify providers --json       # [{"slug":"spotify","stored":true,"current":true},…]
+audify search daft punk --json | jq -r '.[0].link'
 ```
 
 `current` answers:
@@ -210,33 +210,33 @@ sonora search daft punk --json | jq -r '.[0].link'
 anything from a provider. Each track carries `id`, `title`, `artists`, `album`, `cover`,
 `duration` and `link`, and a `kind`: `context` for the collection being played, `queued` for a track added
 by hand, or `suggested` for a recommendation, when that is known. While another device is
-steered over Spotify Connect, only the tracks whose metadata Sonora has already read are
+steered over Spotify Connect, only the tracks whose metadata Audify has already read are
 listed. At most 100 previous and 100 upcoming tracks are listed (`wire::QUEUE_LIMIT`), most
 recent previous and next upcoming first in play order, with `truncated` set when either was cut:
 
 ```sh
-sonora queue
-sonora queue --json | jq '.upcoming[].track.title'
+audify queue
+audify queue --json | jq '.upcoming[].track.title'
 ```
 
 ```json
-{"previous":[],"current":{"track":{"id":"…","title":"One More Time","artists":["Daft Punk"],"album":"Discovery","cover":"https://…","duration":320,"link":"https://…"},"kind":"context","uid":"sonora-4514d84b51f6a941"},"upcoming":[],"truncated":false}
+{"previous":[],"current":{"track":{"id":"…","title":"One More Time","artists":["Daft Punk"],"album":"Discovery","cover":"https://…","duration":320,"link":"https://…"},"kind":"context","uid":"audify-4514d84b51f6a941"},"upcoming":[],"truncated":false}
 ```
 
 An empty queue prints `Queue is empty.` as text, and the same shape with empty lists and a
 `null` current as JSON.
 
 `state` is `playing`, `paused`, `loading` or `idle`. Times are whole seconds, the volume a percent.
-`provider` is the slug `sonora providers` lists, `local` for a file. `link` is the track's web page
+`provider` is the slug `audify providers` lists, `local` for a file. `link` is the track's web page
 at the provider, `null` for a file, a radio station or a track without one. `origin` is what the track was
 queued from, `null` when it was queued on its own; its `kind` is `album`, `playlist`, `artist`,
 `radio`, `liked` or `local`.
 
-`audio` says how the track reaches the output, and whatever Sonora does not know in it is `null`:
+`audio` says how the track reaches the output, and whatever Audify does not know in it is `null`:
 
 - `codec` is `flac`, `alac`, `pcm`, `aac`, `vorbis`, `mp3` or `opus`, as the stream arrives. A
   lossless one has a `bit_depth`, a lossy one a `bitrate` in kilobits a second.
-- `sample_rate` is the rate the track decodes to in hertz, before Sonora resamples it to the
+- `sample_rate` is the rate the track decodes to in hertz, before Audify resamples it to the
   device's.
 - `transcoded` is whether a Subsonic or Jellyfin server converted its file before sending it. It is
   `false` for a file sent as it is, a Plex track and a local file, and `null` for a service that
@@ -247,8 +247,8 @@ The whole of `audio` is `null` while another device plays. The codec arrives a m
 starts loading, as another line of `watch`:
 
 ```sh
-sonora current --json | jq -r '.audio.output_device'
-sonora watch | jq --unbuffered -r 'select(.audio.transcoded) | .track.title'
+audify current --json | jq -r '.audio.output_device'
+audify watch | jq --unbuffered -r 'select(.audio.transcoded) | .track.title'
 ```
 
 ### Watching
@@ -259,11 +259,11 @@ without asking every second. `--position` also prints a line every second while 
 clock.
 
 ```sh
-sonora watch | jq --unbuffered -r '.track.title // ""'
-sonora watch --position > nowplaying.json    # read by a stream overlay
+audify watch | jq --unbuffered -r '.track.title // ""'
+audify watch --position > nowplaying.json    # read by a stream overlay
 ```
 
-A line is `null` while nothing is loaded. It runs until stopped, and ends with code 0 when Sonora
+A line is `null` while nothing is loaded. It runs until stopped, and ends with code 0 when Audify
 quits. With nothing reading its lines any more, as after `| head -1`, it ends at its next line, as
 `tail -f` does, so within a second with `--position` and at the next change without.
 
@@ -272,28 +272,28 @@ quits. With nothing reading its lines any more, as after `| head -1`, it ends at
 | Code | Meaning |
 |---|---|
 | 0 | Done |
-| 1 | Sonora refused the command, or did not answer |
+| 1 | Audify refused the command, or did not answer |
 | 2 | The command line is wrong; nothing was sent |
-| 3 | Sonora is not running |
+| 3 | Audify is not running |
 
-A command never starts Sonora: with none running it exits with 3.
+A command never starts Audify: with none running it exits with 3.
 
 ### Completions
 
 ```sh
-sonora completions bash > ~/.local/share/bash-completion/completions/sonora
-sonora completions zsh > "${fpath[1]}/_sonora"
-sonora completions fish > ~/.config/fish/completions/sonora.fish
+audify completions bash > ~/.local/share/bash-completion/completions/audify
+audify completions zsh > "${fpath[1]}/_audify"
+audify completions fish > ~/.config/fish/completions/audify.fish
 ```
 
 ## How it works
 
-A command starts a second, short-lived `sonora` process. It reads the command line, sends the
-command to the running Sonora over the instance socket, prints the answer and exits. It never
+A command starts a second, short-lived `audify` process. It reads the command line, sends the
+command to the running Audify over the instance socket, prints the answer and exits. It never
 opens a window, a log file or a runtime.
 
 ```
-sonora next                                     running Sonora
+audify next                                     running Audify
 ───────────                                     ──────────────
 cli::parse  → CommandType::Remote               single::serve reads one line
 single::connect, wire::exchange   ── request ─▶ state::Control::answer
@@ -301,18 +301,18 @@ single::connect, wire::exchange   ── request ─▶ state::Control::answer
 print, exit with its code         ◀── reply ───
 ```
 
-The socket is the one that keeps Sonora to a single instance. It lives where only your account
+The socket is the one that keeps Audify to a single instance. It lives where only your account
 can reach it:
 
 | Platform | Socket |
 |---|---|
-| Linux | `$XDG_RUNTIME_DIR/sonora.sock`, or `$XDG_RUNTIME_DIR/app/<id>/` in Flatpak |
+| Linux | `$XDG_RUNTIME_DIR/audify.sock`, or `$XDG_RUNTIME_DIR/app/<id>/` in Flatpak |
 | macOS | the per-user temporary folder |
-| Windows | the named pipe `sonora.sock`, open to your account only |
+| Windows | the named pipe `audify.sock`, open to your account only |
 
-A debug build uses `sonora-dev.sock`, so it never talks to an installed Sonora.
+A debug build uses `audify-dev.sock`, so it never talks to an installed Audify.
 
-A Flatpak Sonora is reached from inside its sandbox, so run commands through it:
+A Flatpak Audify is reached from inside its sandbox, so run commands through it:
 `flatpak run <id> next`.
 
 ### Protocol
@@ -332,7 +332,7 @@ comes again on every change, on the same connection, until the command line hang
 ```
 
 `v` is `wire::VERSION`. A line of another version is refused before its body is read, so an older
-or newer Sonora never misreads a command. Bump it on any change an older Sonora would misread.
+or newer Audify never misreads a command. Bump it on any change an older Audify would misread.
 The types of `body` are `commands::Request` and `wire::Reply`; they are the contract, so a field
 is added, never renamed or removed, without a bump.
 
@@ -352,7 +352,7 @@ a file manager's launch still uses.
 Outside this crate:
 
 - `crates/state/src/control.rs` carries a `Request` out against the app's state.
-- `crates/sonora/src/single.rs` is the socket, `crates/sonora/src/console.rs` the Windows
+- `crates/audify/src/single.rs` is the socket, `crates/audify/src/console.rs` the Windows
   console, and `main.rs` calls `cli::parse` before anything else starts.
 
 The crate knows nothing of GPUI or of the app's state, so it can be built and read on its own.
@@ -371,9 +371,9 @@ The crate knows nothing of GPUI or of the app's state, so it can be built and re
 
 - **Messages through Fluent.** Errors, table headers, statuses and `--help` are in English in
   the code for now. They move to `assets/i18n/en-US/main.ftl`, in the language the running
-  Sonora uses or, for `--help` with none running, the system's.
+  Audify uses or, for `--help` with none running, the system's.
 
-`lyrics` answers what Sonora already holds for the track shown, on the steered device while
+`lyrics` answers what Audify already holds for the track shown, on the steered device while
 another is steered over Spotify Connect, and never looks anything up. Its `state` is `ready`,
 `loading`, `missing`, `instrumental`, `failed`, `disabled` when lyrics are off in the settings, or
 `idle` when nothing is loaded; only `ready` has `lines`. A synced text gives each line the time it
@@ -385,8 +385,8 @@ with `truncated` set when there were more; `current` and `next` are picked befor
 text form prints one line each, with its time when synced and its romanization under it:
 
 ```sh
-sonora lyrics
-sonora lyrics --json | jq -r .current.text
+audify lyrics
+audify lyrics --json | jq -r .current.text
 ```
 
 ```json

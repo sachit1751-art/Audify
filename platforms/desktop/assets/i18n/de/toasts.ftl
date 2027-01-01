@@ -281,4 +281,3 @@ toast-stations-not-exported = Die Radiosender konnten nicht exportiert werden
 toast-stations-not-imported = Die Radiosender konnten nicht importiert werden
 toast-track-unavailable = { $name } ist zum Streamen nicht verfügbar
 toast-track-unverified = SoundCloud lässt Audify { $name } unter Windows oder macOS nicht abspielen
-toast-universal-link-failed = sono.rs konnte es nicht finden

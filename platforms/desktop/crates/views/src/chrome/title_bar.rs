@@ -33,7 +33,7 @@ use i18n::t;
 use input::{Refresh, ToggleSidebar};
 use music::Identity;
 use router::{Destination, Navigation, Screen, SettingsPage, navigate, open_settings};
-use state::{AppSettings, Item, ProviderInfo, Session, Slot, Sonora, Source};
+use state::{AppSettings, Audify, Item, ProviderInfo, Session, Slot, Source};
 
 const SYSTEM_ZOOMS: bool = cfg!(target_os = "windows");
 /// The room between the back, forward and refresh buttons.
@@ -120,7 +120,7 @@ impl EventEmitter<TitleBarEvent> for TitleBar {}
 impl TitleBar {
     pub fn new(search: Entity<SearchView>, cx: &mut Context<Self>) -> Self {
         let navigation = router::trail(cx);
-        let settings = Sonora::global(cx).settings.clone();
+        let settings = Audify::global(cx).settings.clone();
 
         cx.observe(&navigation, |this, _, cx| {
             this.busy = None;
@@ -129,20 +129,20 @@ impl TitleBar {
         .detach();
         cx.observe(&settings, |_, _, cx| cx.notify()).detach();
         cx.observe(&search, |_, _, cx| cx.notify()).detach();
-        cx.observe(&Sonora::global(cx).session.clone(), |_, _, cx| cx.notify())
+        cx.observe(&Audify::global(cx).session.clone(), |_, _, cx| cx.notify())
             .detach();
         // Radio placed in the bar shows once there is a station.
-        cx.observe(&Sonora::global(cx).radio_stations.clone(), |_, _, cx| {
+        cx.observe(&Audify::global(cx).radio_stations.clone(), |_, _, cx| {
             cx.notify()
         })
         .detach();
         // and Comments while a song can carry them
-        cx.observe(&Sonora::global(cx).comments.clone(), |_, _, cx| cx.notify())
+        cx.observe(&Audify::global(cx).comments.clone(), |_, _, cx| cx.notify())
             .detach();
         // and Sessions once there is something to connect to.
-        cx.observe(&Sonora::global(cx).devices.clone(), |_, _, cx| cx.notify())
+        cx.observe(&Audify::global(cx).devices.clone(), |_, _, cx| cx.notify())
             .detach();
-        cx.observe(&Sonora::global(cx).listening.clone(), |_, _, cx| {
+        cx.observe(&Audify::global(cx).listening.clone(), |_, _, cx| {
             cx.notify()
         })
         .detach();
@@ -313,7 +313,7 @@ impl TitleBar {
     /// or whose sign-in reaches several accounts or channels, and drops the states of providers
     /// that no longer do.
     fn keep_provider_menus(&mut self, cx: &App) {
-        let kinds: Vec<&'static str> = Sonora::global(cx)
+        let kinds: Vec<&'static str> = Audify::global(cx)
             .session
             .read(cx)
             .providers()
@@ -330,7 +330,7 @@ impl TitleBar {
     /// stored guest session, offline, a way to manage them, then Settings. Guest mode
     /// itself starts from its provider's sign-in.
     fn account(&self, slot: Slot, cx: &App) -> AnyElement {
-        let session = Sonora::global(cx).session.clone();
+        let session = Audify::global(cx).session.clone();
         let mut infos: Vec<ProviderInfo> = Vec::new();
         let mut offline = None;
         for source in session.read(cx).sources() {
@@ -702,12 +702,12 @@ fn traffic_lights_inset(settings: &AppSettings, height: Pixels, zoom: f32) -> Op
     None
 }
 
-/// Whether the title bar shows the dev badge. A debug build shows it unless `SONORA_DEV_BADGE=0`
+/// Whether the title bar shows the dev badge. A debug build shows it unless `AUDIFY_DEV_BADGE=0`
 /// hides it, for screenshots that should look like a release.
 fn dev_badge_shown() -> bool {
     static SHOWN: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     cfg!(debug_assertions)
-        && *SHOWN.get_or_init(|| std::env::var("SONORA_DEV_BADGE").as_deref() != Ok("0"))
+        && *SHOWN.get_or_init(|| std::env::var("AUDIFY_DEV_BADGE").as_deref() != Ok("0"))
 }
 
 /// The tag a debug build carries in its title bar, so it is never mistaken for a release. It names
@@ -732,12 +732,12 @@ fn dev_badge(cx: &App) -> impl IntoElement {
 
 /// Opens the screen chosen as the startup page in Settings, where a newly switched provider lands.
 fn open_startup(cx: &mut App) {
-    let startup = Sonora::global(cx).settings.read(cx).startup().to_owned();
+    let startup = Audify::global(cx).settings.read(cx).startup().to_owned();
     let screen = Screen::from_id(&startup).unwrap_or(Screen::Home);
     navigate(screen.destination(), cx);
 }
 
-/// The window controls Sonora draws. `traffic_light` holds whether the dots are reversed when
+/// The window controls Audify draws. `traffic_light` holds whether the dots are reversed when
 /// they are drawn as traffic lights, and is `None` for the plain controls.
 fn window_controls(leading: bool, traffic_light: Option<bool>) -> AnyElement {
     match traffic_light {

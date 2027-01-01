@@ -11,7 +11,7 @@ use music::link::{self, Linked};
 use music::{Album, Found, ItemId, MusicApi, Playlist, RadioStation, Track, TrackId};
 use tokio::task::AbortHandle;
 
-use crate::{Io, Library, Network, RadioStations, Session, SessionEvent, Shelf, Sonora, join};
+use crate::{Audify, Io, Library, Network, RadioStations, Session, SessionEvent, Shelf, join};
 
 const DEBOUNCE: Duration = Duration::from_millis(250);
 /// How many artists' portraits are remembered between searches.
@@ -30,8 +30,8 @@ pub trait Picked: Sized {
 
 impl Picked for Hit {
     fn remember(&self, cx: &mut App) {
-        let sonora = Sonora::global(cx);
-        let session = sonora.session.read(cx);
+        let audify = Audify::global(cx);
+        let session = audify.session.read(cx);
         let slug = match self {
             Hit::Song(track) => track.id.as_ref().and_then(|id| session.track_slug(id)),
             Hit::Artist(artist) => artist.id.as_ref().and_then(|id| session.slug_for(id)),
@@ -44,7 +44,7 @@ impl Picked for Hit {
             return;
         };
         let hit = self.clone();
-        sonora
+        audify
             .settings
             .clone()
             .update(cx, |settings, cx| settings.remember_pick(slug, hit, cx));
@@ -52,16 +52,16 @@ impl Picked for Hit {
 
     fn forget(&self, cx: &mut App) {
         let key = self.key();
-        Sonora::global(cx)
+        Audify::global(cx)
             .settings
             .clone()
             .update(cx, |settings, cx| settings.forget_pick(&key, cx));
     }
 
     fn recent(cx: &App) -> Vec<Hit> {
-        let sonora = Sonora::global(cx);
-        let slugs = sonora.session.read(cx).active_slugs();
-        sonora.settings.read(cx).picks(&slugs)
+        let audify = Audify::global(cx);
+        let slugs = audify.session.read(cx).active_slugs();
+        audify.settings.read(cx).picks(&slugs)
     }
 }
 

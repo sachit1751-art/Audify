@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run flatpak-cargo-generator with three fixes the Sonora build depends on.
+"""Run flatpak-cargo-generator with three fixes the Audify build depends on.
 
 The upstream script lets the workspace entry overwrite every key a member sets, so a member's
 `default-features = true` over a workspace `default-features = false` is lost. The vendored

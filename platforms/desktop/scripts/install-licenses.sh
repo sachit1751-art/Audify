@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Installs Sonora's licence, the third-party notices and the licence of everything the binary
+# Installs Audify's licence, the third-party notices and the licence of everything the binary
 # embeds into one directory. Every package and release artefact calls this script, so the layout
 # is defined here and nowhere else. It reads from the tree it lives in, whatever the working
 # directory, and runs with both GNU and BSD install.

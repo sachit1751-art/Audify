@@ -91,7 +91,7 @@ impl SettingsView {
     /// which keeps the row narrow enough to stand beside the preview in every language. The
     /// preview beside it shows the style chosen. While Soloist plays Spotify a red warning
     /// stands before the picker, saying the moment the pointer reaches it that the visualizer
-    /// follows local files only, since Soloist's sound never passes through Sonora.
+    /// follows local files only, since Soloist's sound never passes through Audify.
     pub(super) fn visualizer_row(&self, cx: &mut Context<Self>) -> AnyElement {
         let chosen = self.settings.read(cx).visualizer_style();
 

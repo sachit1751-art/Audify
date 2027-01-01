@@ -198,7 +198,6 @@ toast-autostart-failed = Audify'nın oturum açılışında başlaması değişt
 toast-link-copied = Bağlantı kopyalandı
 toast-path-copied = Dosya yolu kopyalandı
 toast-share-failed = Sunucu bir paylaşım bağlantısı oluşturamadı
-toast-universal-link-failed = sono.rs bunu bulamadı
 toast-lyrics-copied = Şarkı sözleri kopyalandı
 toast-link-sign-in = Bu bağlantıyı açmak için { $name } oturumu aç
 toast-keybind-taken = { $name } için atanmış olan bu kısayol kaldırıldı

@@ -5,7 +5,7 @@ use gpui::accesskit::Role;
 use gpui::prelude::*;
 use gpui::{App, Context, Entity, Render, Window, div};
 use i18n::t;
-use state::{CdmState, Drm, Sonora};
+use state::{Audify, CdmState, Drm};
 use ui::{ActiveTheme as _, Button, Label, Modal, ModalFocus, Smooth as _, Text};
 
 use crate::shared::overlay::Overlay;
@@ -17,7 +17,7 @@ pub(crate) struct WidevinePrompt {
 
 impl WidevinePrompt {
     pub fn new(cx: &mut Context<Self>) -> Self {
-        let drm = Sonora::global(cx).drm.clone();
+        let drm = Audify::global(cx).drm.clone();
         cx.observe(&drm, |_, _, cx| cx.notify()).detach();
         Self {
             drm,

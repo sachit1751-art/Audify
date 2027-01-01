@@ -7,7 +7,7 @@ use i18n::t;
 use music::features::BannerShape;
 use music::{Circle, ItemId, UserDetail};
 use router::{Destination, Link as _, navigate};
-use state::{Profile, Shelf, Sonora};
+use state::{Audify, Profile, Shelf};
 use ui::{ActiveTheme as _, Button, Label, PinKind, Scrollbar};
 
 use super::side::Side;
@@ -50,7 +50,7 @@ pub(super) fn hero(
             hero.stand_in(move |side| jam::adder_face(&who, side))
         })
         .when(
-            Sonora::global(cx).settings.read(cx).backdrops(),
+            Audify::global(cx).settings.read(cx).backdrops(),
             PageHero::shadowed,
         )
         .eyebrow(t!("user-eyebrow"))
@@ -71,7 +71,7 @@ pub(super) fn stage(profile: &Entity<Profile>, bar: &Entity<Scrollbar>, cx: &App
     };
     match (&user.banner, &user.who.avatar) {
         (Some(banner), _) => {
-            let session = Sonora::global(cx).session.read(cx);
+            let session = Audify::global(cx).session.read(cx);
             let shape = session.features_of(Shelf::Streaming).get::<BannerShape>();
             stage.picture(banner.clone(), shape.as_deref().copied())
         }

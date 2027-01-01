@@ -6,7 +6,7 @@ use gpui::{
 use i18n::t;
 use music::features::{FixedCovers, FolderEdits, PlaylistCovers};
 use music::{CoverOrigin, Filed, ItemId, Playlist, TrackId};
-use state::{Addition, CoverEdit, Leaving, Outcome, Shelf, Sonora, Toasts, cover_problem};
+use state::{Addition, Audify, CoverEdit, Leaving, Outcome, Shelf, Toasts, cover_problem};
 use ui::{
     ActiveTheme as _, Artwork, Button, Field, Form, Input, Modal, ModalFocus, PinKind, TabBar,
 };
@@ -228,7 +228,7 @@ impl PlaylistEditor {
         };
         self.focus.release(window, cx);
         let name = self.name.read(cx).text().trim().to_owned();
-        let library = Sonora::global(cx).library.clone();
+        let library = Audify::global(cx).library.clone();
 
         match edit {
             Edit::Create { addition, shelf } if !name.is_empty() => {
@@ -287,7 +287,7 @@ impl PlaylistEditor {
         let Edit::Create { addition, shelf } = edit else {
             return None;
         };
-        let session = Sonora::global(cx).session.read(cx);
+        let session = Audify::global(cx).session.read(cx);
         let provider = session
             .provider_name()
             .filter(|_| session.authenticated())?;
@@ -324,7 +324,7 @@ impl PlaylistEditor {
             return None;
         }
         let shelf = *shelf;
-        let session = Sonora::global(cx).session.read(cx);
+        let session = Audify::global(cx).session.read(cx);
         let importable = !session.local_paths().is_empty() && (!choosing || shelf.local());
         let filing = session.features_of(shelf).has::<dyn FolderEdits>();
         let button = |id, icon, label| Button::new(id).secondary().small().icon(icon).label(label);
@@ -371,12 +371,12 @@ impl PlaylistEditor {
 
     fn details(&self, playlist: &Playlist, cx: &mut Context<Self>) -> impl IntoElement {
         let theme = *cx.theme();
-        let features = Sonora::global(cx)
+        let features = Audify::global(cx)
             .session
             .read(cx)
             .features_of(Shelf::of(&playlist.id));
         let covers = features.has::<dyn PlaylistCovers>();
-        let library = Sonora::global(cx).library.read(cx);
+        let library = Audify::global(cx).library.read(cx);
         let current = library.playlist(&playlist.id).unwrap_or(playlist);
         let preview = self.preview(current);
         let origin = current.cover_origin.clone();

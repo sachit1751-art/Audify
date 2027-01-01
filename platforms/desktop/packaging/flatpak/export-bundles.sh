@@ -14,12 +14,15 @@ BRANCH=stable
 RUNTIME_REPO=https://flathub.org/repo/flathub.flatpakrepo
 
 SCRIPT_DIR="$(dirname "$(readlink -f "$0")")"
-FLATPAKREPO="$SCRIPT_DIR/pages/sonora.flatpakrepo"
-
-URL="$(sed -n 's/^Url=//p' "$FLATPAKREPO")"
+URL="${AUDIFY_FLATPAK_REPO_URL:-}"
+GPG_KEY="${AUDIFY_FLATPAK_GPG_KEY:-}"
+if [ -z "$URL" ] || [ -z "$GPG_KEY" ]; then
+  echo "Set AUDIFY_FLATPAK_REPO_URL and AUDIFY_FLATPAK_GPG_KEY (base64-encoded) for the published Audify OSTree repository." >&2
+  exit 1
+fi
 KEYRING="$(mktemp)"
 trap 'rm -f "$KEYRING"' EXIT
-sed -n 's/^GPGKey=//p' "$FLATPAKREPO" | base64 -d > "$KEYRING"
+printf '%s' "$GPG_KEY" | base64 -d > "$KEYRING"
 
 mkdir -p "$OUT" "$REPO/tmp" "$REPO/refs/remotes" "$REPO/refs/mirrors"
 
@@ -30,7 +33,7 @@ if [ -z "$ARCHES" ]; then
 fi
 
 for arch in $ARCHES; do
-  bundle="$OUT/sonora-$TAG-$arch.flatpak"
+  bundle="$OUT/audify-$TAG-$arch.flatpak"
   echo "==> $bundle"
   flatpak build-bundle \
     --arch="$arch" \

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Cut assets/fonts/SonoraHangul.ttf out of Pretendard's variable font.
+"""Cut assets/fonts/AudifyHangul.ttf out of Pretendard's variable font.
 
 Inter already draws Latin, so the app only needs Pretendard's Hangul, and only over the
 weights the interface uses. Pretendard reserves its name under the OFL, so the cut font is
@@ -19,10 +19,10 @@ from fontTools.ttLib import TTFont
 from fontTools.varLib import instancer
 
 ROOT = Path(__file__).resolve().parent.parent
-OUT = ROOT / "assets" / "fonts" / "SonoraHangul.ttf"
+OUT = ROOT / "assets" / "fonts" / "AudifyHangul.ttf"
 
-FAMILY = "Sonora Hangul"
-POSTSCRIPT = "SonoraHangul"
+FAMILY = "Audify Hangul"
+POSTSCRIPT = "AudifyHangul"
 
 # Regular through Bold, the weights Inter is embedded in.
 WEIGHTS = instancer.AxisTriple(400, 400, 700)

@@ -7,7 +7,7 @@ use gpui::{
     WeakEntity, Window, div, px,
 };
 use i18n::t;
-use state::{AppSettings, BrowsePage, GenreDetails, Playback, Sonora};
+use state::{AppSettings, Audify, BrowsePage, GenreDetails, Playback};
 use ui::{ActiveTheme as _, Label, Mode, Popovers, Scrollbar, Skeleton, Steady, Text};
 
 use crate::chrome::{Chrome, Tool, Toolbar, Tooled, tools};
@@ -40,7 +40,7 @@ impl GenreView {
         playback: Entity<Playback>,
         cx: &mut Context<Self>,
     ) -> Self {
-        let settings = Sonora::global(cx).settings.clone();
+        let settings = Audify::global(cx).settings.clone();
         let mode = settings.read(cx).view_or(SECTION, Mode::Grid);
         let id = cx.entity_id();
         let shelves = cx.new(|_| Shelves::new("genre-shelf", playback.clone()));

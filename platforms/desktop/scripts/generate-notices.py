@@ -14,15 +14,17 @@ COPYRIGHT = re.compile(r"^\s*(?:#\s*)?Copyright\b.*$", re.MULTILINE)
 
 PREAMBLE = """# Third-party licenses
 
-Sonora is licensed under the GNU General Public License v3.0 or later; the full
-text is in `COPYING`. The complete corresponding source is the tagged commit of
-<https://github.com/sonorahq/sonora> together with the dependency revisions
-pinned in `Cargo.lock`.
+Audify Desktop is a modified derivative of the Sonora open-source project and
+remains licensed under the GNU General Public License v3.0 or later; the full
+text is in `COPYING`. The corresponding Audify source is published at
+<https://github.com/sachit1751-art/Audify>, together with the dependency revisions
+pinned in `Cargo.lock`. Original upstream notices and third-party attributions are
+retained where required.
 
 The binary embeds:
 
 - Inter — SIL Open Font License 1.1, `assets/fonts/LICENSE.txt`
-- Sonora Hangul, cut from Pretendard — SIL Open Font License 1.1, `assets/fonts/LICENSE.txt`
+- Audify Hangul, cut from Pretendard — SIL Open Font License 1.1, `assets/fonts/LICENSE.txt`
 - Vazirmatn — SIL Open Font License 1.1, `assets/fonts/LICENSE.txt`
 - Lucide icons — ISC License, `assets/icons/lucide/LICENSE`
 - Iconoir — MIT License, `assets/icons/iconoir/LICENSE`

@@ -13,7 +13,7 @@ const STARTUP: &str = "startup";
 const PROVIDER: &str = "provider";
 
 impl SettingsView {
-    /// The General page: how Sonora starts, how its window lives on the desktop, and how its
+    /// The General page: how Audify starts, how its window lives on the desktop, and how its
     /// menus behave. How things look is on the Appearance tab.
     pub(super) fn general_groups(&self) -> Vec<Group> {
         vec![

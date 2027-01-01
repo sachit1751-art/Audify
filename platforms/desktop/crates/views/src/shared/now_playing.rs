@@ -6,7 +6,7 @@ use gpui::{
 use i18n::t;
 use music::features::TrackOpensDetails;
 use router::Destination;
-use state::{Playback, QueuePosition, Shelf, Sonora};
+use state::{Audify, Playback, QueuePosition, Shelf};
 use ui::{ActiveTheme as _, Badge, ClippedText, Perch, Pinnable, Sparkle};
 
 use crate::shared::ahead::LinkAhead as _;
@@ -163,7 +163,7 @@ pub(crate) fn track_details<V: 'static>(
 pub(crate) fn title_page(track: &music::Track, cx: &App) -> Option<Destination> {
     let id = track.id.as_ref().filter(|id| !id.is_station());
     let alone = id.is_some_and(|id| {
-        Sonora::global(cx)
+        Audify::global(cx)
             .session
             .read(cx)
             .features_of(Shelf::of_track(id))
