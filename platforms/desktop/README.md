@@ -13,6 +13,6 @@ Audify Desktop brings the Audify listening experience to PC. It combines support
 
 The desktop application is a Rust workspace under this directory. The application binary is named `audify`. Use the repository's desktop build workflows and packaging scripts for supported targets; package-manager metadata and platform-specific signing requirements may differ by operating system.
 
-## Upstream and licensing
+## Licensing and attribution
 
-Audify Desktop contains substantial work derived from the open-source Sonora project. It is distributed under the GNU General Public License v3.0 or later. See [`COPYING`](COPYING), [`docs/THIRD-PARTY.md`](docs/THIRD-PARTY.md), and the retained upstream notices for license and attribution details.
+Audify Desktop is distributed under the GNU General Public License v3.0 or later. See [`COPYING`](COPYING), [`docs/THIRD-PARTY.md`](docs/THIRD-PARTY.md), and the retained upstream notices for license and attribution details.

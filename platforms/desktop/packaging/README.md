@@ -30,19 +30,19 @@ For signed and notarized macOS releases, configure these repository Actions secr
 `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD`, and `APPLE_TEAM_ID`. The certificate must be a
 Developer ID Application certificate. Without them, CI intentionally creates an unsigned test DMG.
 
-The Flatpak application ID and the app's on-disk `sonora` settings directory are intentionally
-retained. Changing either would make existing installations appear to be a separate app or lose
-their current configuration. The visible application name, desktop entry, executable and bundle
-output are Audify.
+The existing Flatpak application ID and on-disk settings directory are intentionally retained for
+upgrade continuity. Changing either would make existing installations appear to be a separate app
+or lose their current configuration. The visible application name, desktop entry, executable and
+bundle output are Audify.
 
 ## NixOS / Home Manager
 
 Import `packaging/nix/nixos.nix` or `packaging/nix/home-manager.nix`, then configure
 `programs.audify`. Supply the desktop package through `programs.audify.package`.
-Existing Nix configurations must rename the `programs.sonora` option to `programs.audify`.
+Existing Nix configurations should use the `programs.audify` option.
 
-The module wraps the package's `audify` executable and can merge TOML settings. Existing
-`$XDG_CONFIG_HOME/sonora` data is intentionally preserved for upgrade continuity.
+The module wraps the package's `audify` executable and can merge TOML settings. Existing user
+configuration data is intentionally preserved for upgrade continuity.
 
 ## Flatpak build and publishing
 
@@ -55,12 +55,12 @@ published OSTree repository, set `AUDIFY_FLATPAK_REPO_URL` and
 
 ## Arch Linux (AUR)
 
-The inherited AUR templates pointed at the upstream Sonora repository and release assets. They have been
+The inherited AUR templates pointed at upstream repository and release assets. They have been
 removed rather than republished under Audify names with broken download URLs. Add AUR packages
 only after Audify has Linux release artifacts and a maintained publishing workflow.
 
-## Legacy identifiers
+## Upgrade compatibility
 
-The Flatpak ID, Rust workspace package name, icon resource filenames, credential-store namespace,
-and legacy data paths are compatibility identifiers, not user-facing branding. Do not rename
-them without a migration plan and upgrade tests.
+Some historical package IDs, persisted setting keys, credential namespaces and data paths remain
+unchanged so existing installations can upgrade without losing settings or stored credentials.
+Treat these as compatibility interfaces; change them only with a migration plan and upgrade tests.
