@@ -82,6 +82,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLocale
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -920,6 +921,7 @@ private fun StreaksSection(profile: GamificationProfile, reduceMotion: Boolean, 
         }
         Card(colors = CardDefaults.cardColors(containerColor = colors.surfaceContainerLow), shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp)) {
+                val locale = LocalLocale.current.platformLocale
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text("This week", color = colors.onSurface, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                     Spacer(Modifier.weight(1f))
@@ -935,13 +937,13 @@ private fun StreaksSection(profile: GamificationProfile, reduceMotion: Boolean, 
                                 shape = CircleShape,
                                 color = if (active) colors.primaryContainer else colors.surfaceContainerHigh,
                                 modifier = Modifier.size(32.dp).semantics {
-                                    contentDescription = "${date.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.getDefault())}: ${if (active) "listening recorded" else if (date > today) "upcoming" else "no listening recorded"}${if (isToday) ", today" else ""}"
+                                    contentDescription = "${date.dayOfWeek.getDisplayName(TextStyle.FULL, locale)}: ${if (active) "listening recorded" else if (date > today) "upcoming" else "no listening recorded"}${if (isToday) ", today" else ""}"
                                 },
                             ) {
                                 if (active) Icon(Icons.Rounded.TaskAlt, null, tint = colors.onPrimaryContainer, modifier = Modifier.padding(7.dp))
                             }
                             Text(
-                                date.dayOfWeek.getDisplayName(TextStyle.NARROW, Locale.getDefault()),
+                                date.dayOfWeek.getDisplayName(TextStyle.NARROW, locale),
                                 color = if (isToday) colors.primary else colors.onSurfaceVariant,
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = if (isToday) FontWeight.Bold else FontWeight.Normal,
