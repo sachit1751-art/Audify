@@ -69,6 +69,10 @@ jobs:
         if: matrix.target != 'x86_64-pc-windows-msvc'
         with:
           arch: ${{ matrix.arch }}
+      - name: Sync Android Retro app icon
+        working-directory: platforms/desktop
+        shell: pwsh
+        run: ./scripts/sync-android-retro-icon.ps1
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: platforms/desktop -> platforms/desktop/target

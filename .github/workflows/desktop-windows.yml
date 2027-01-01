@@ -74,6 +74,10 @@ jobs:
           TARGET: ${{ matrix.target }}
         run: rustup target add $env:TARGET
 
+      - name: Sync Android Retro app icon
+        shell: pwsh
+        run: ./scripts/sync-android-retro-icon.ps1
+
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: platforms/desktop -> platforms/desktop/target
@@ -121,6 +125,7 @@ jobs:
           if ($install.ExitCode -ne 0) { throw "Audify installer exited with $($install.ExitCode)." }
           $executable = Join-Path $installDir "audify.exe"
           if (-not (Test-Path $executable)) { throw "Installer did not install audify.exe." }
+          if (Test-Path (Join-Path $installDir "sonora.exe")) { throw "Installer left a legacy executable in the install directory." }
           & $executable --version
           if ($LASTEXITCODE -ne 0) { throw "Installed Audify failed its --version smoke test." }
           $uninstaller = Join-Path $installDir "unins000.exe"

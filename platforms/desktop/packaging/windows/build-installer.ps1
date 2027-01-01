@@ -8,6 +8,8 @@ param(
 
 $ErrorActionPreference = "Stop"
 $root = Resolve-Path (Join-Path $PSScriptRoot "../..")
+$iconSync = Join-Path $root "scripts/sync-android-retro-icon.ps1"
+& $iconSync
 $source = Resolve-Path (Join-Path $root $Executable)
 $outputPath = Join-Path $root $Output
 New-Item -ItemType Directory -Force $outputPath | Out-Null
