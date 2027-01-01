@@ -24,8 +24,8 @@ install -m 755 "$BINARY" "$STAGE/usr/bin/audify"
 install -m 644 "$ROOT/assets/linux/icons/hicolor/512x512/apps/audify.png" "$STAGE/usr/share/icons/hicolor/512x512/apps/audify.png"
 sed 's/^Icon=audify$/Icon=audify/' "$ROOT/assets/linux/audify.desktop" > "$STAGE/usr/share/applications/audify.desktop"
 sed -e "s/@VERSION@/$VERSION/g" -e "s/@DATE@/$(date -I)/g" \
-  "$ROOT/packaging/flatpak/io.github.nolight132.audify.metainfo.xml" \
-  > "$STAGE/usr/share/metainfo/audify.metainfo.xml"
+  "$ROOT/packaging/flatpak/io.github.nolight132.sonora.metainfo.xml" \
+  > "$STAGE/usr/share/metainfo/io.github.nolight132.sonora.metainfo.xml"
 "$ROOT/scripts/install-licenses.sh" "$STAGE/usr/share/doc/audify"
 
 if command -v fpm >/dev/null 2>&1; then
