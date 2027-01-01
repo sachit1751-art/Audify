@@ -1,0 +1,31 @@
+[package]
+name = "views"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+gpui.workspace = true
+i18n.workspace = true
+icons.workspace = true
+jiff.workspace = true
+logic.workspace = true
+lyrics.workspace = true
+music.workspace = true
+input.workspace = true
+router.workspace = true
+scrobble.workspace = true
+soloist.workspace = true
+ui.workspace = true
+state.workspace = true
+log.workspace = true
+open.workspace = true
+dirs.workspace = true
+unicode-bidi.workspace = true
+unicode-segmentation.workspace = true
+[dev-dependencies]
+gpui = { workspace = true, features = ["test-support"] }
+gpui_platform.workspace = true
+
+[lints]
+workspace = true

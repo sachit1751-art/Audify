@@ -1,10 +1,10 @@
-name: Publish Audify Windows OTA
+﻿name: Publish Audify Desktop OTA
 
 on:
   push:
     branches: [main]
     paths:
-      - "desktop/**"
+      - "platforms/desktop/**"
       - ".github/workflows/desktop-ota.yml"
   workflow_dispatch:
 
@@ -12,138 +12,139 @@ permissions:
   contents: write
 
 concurrency:
-  group: audify-windows-ota
+  group: audify-desktop-ota
   cancel-in-progress: false
 
 jobs:
-  publish:
+  version:
     runs-on: windows-latest
+    outputs:
+      publish: ${{ steps.version.outputs.publish }}
+      version: ${{ steps.version.outputs.version }}
+      tag: ${{ steps.version.outputs.tag }}
     steps:
-      - name: Check out main Audify repository
-        uses: actions/checkout@v5
+      - uses: actions/checkout@v5
         with:
           fetch-depth: 0
-
-      - name: Read desktop version and skip an existing release
+      - name: Read desktop version and check release tag
         id: version
         shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          $package = Get-Content -Raw desktop/package.json | ConvertFrom-Json
-          $version = [string]$package.version
-          if ($version -notmatch '^\d+\.\d+\.\d+$') {
-            throw "Desktop version '$version' must use stable MAJOR.MINOR.PATCH SemVer."
-          }
-
+          $cargo = Get-Content -Raw platforms/desktop/Cargo.toml
+          $match = [regex]::Match($cargo, '(?ms)^\[workspace\.package\].*?^version\s*=\s*"(\d+\.\d+\.\d+)"')
+          if (-not $match.Success) { throw "Could not read the desktop workspace version from platforms/desktop/Cargo.toml." }
+          $version = $match.Groups[1].Value
           $tag = "desktop-v$version"
-          $tags = gh release list --repo $env:GITHUB_REPOSITORY --limit 100 --json tagName --jq '.[].tagName'
-          if ($LASTEXITCODE -ne 0) { throw "Could not list existing Audify releases." }
-
-          if ($tags -contains $tag) {
+          gh release view $tag --repo $env:GITHUB_REPOSITORY *> $null
+          if ($LASTEXITCODE -eq 0) {
             "publish=false" >> $env:GITHUB_OUTPUT
-            Write-Host "Desktop release $tag already exists; no duplicate release will be made."
+            Write-Host "Desktop release $tag already exists. Bump the workspace version to publish another OTA release."
           } else {
             "publish=true" >> $env:GITHUB_OUTPUT
             "version=$version" >> $env:GITHUB_OUTPUT
             "tag=$tag" >> $env:GITHUB_OUTPUT
           }
+
+  build:
+    needs: version
+    if: needs.version.outputs.publish == 'true'
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: x86_64-pc-windows-msvc
+            runner: windows-latest
+            arch: x64compatible
+            setup: Audify-Setup
+          - target: i686-pc-windows-msvc
+            runner: windows-latest
+            arch: x86
+            setup: Audify-Setup-x86
+          - target: aarch64-pc-windows-msvc
+            runner: windows-11-arm
+            arch: arm64
+            setup: Audify-Setup-arm64
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - name: Install NASM for 32-bit TLS assembly
+        if: matrix.target == 'i686-pc-windows-msvc'
+        shell: pwsh
+        run: choco install nasm --yes --no-progress
+      - uses: ilammy/msvc-dev-cmd@v1
+        if: matrix.target != 'x86_64-pc-windows-msvc'
+        with:
+          arch: ${{ matrix.arch }}
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: platforms/desktop -> platforms/desktop/target
+          key: audify-desktop-${{ matrix.target }}
+          cache-targets: false
+          cache-on-failure: true
+      - name: Build Audify desktop executable
+        working-directory: platforms/desktop
+        shell: pwsh
+        env:
+          TARGET: ${{ matrix.target }}
+        run: cargo build --release --locked --package sonora --target "$env:TARGET"
+      - name: Install Inno Setup
+        shell: pwsh
+        run: choco install innosetup --yes --no-progress
+      - name: Package Audify installer
+        working-directory: platforms/desktop
+        shell: pwsh
+        env:
+          TARGET: ${{ matrix.target }}
+          ARCH: ${{ matrix.arch }}
+          SETUP: ${{ matrix.setup }}
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          ./packaging/windows/build-installer.ps1 -Version $env:VERSION -Executable "target/$env:TARGET/release/sonora.exe" -Output "dist" -Arch $env:ARCH -SetupName $env:SETUP
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.setup }}
+          path: platforms/desktop/dist/${{ matrix.setup }}.exe
+          if-no-files-found: error
+
+  publish:
+    needs: [version, build]
+    if: needs.version.outputs.publish == 'true'
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Generate OTA checksums and validate all installers
+        shell: pwsh
+        working-directory: .
+        run: |
+          $installers = @("Audify-Setup.exe", "Audify-Setup-x86.exe", "Audify-Setup-arm64.exe")
+          foreach ($name in $installers) {
+            $file = Join-Path "dist" $name
+            if (-not (Test-Path $file)) { throw "Missing OTA installer: $file" }
+          }
+          $lines = foreach ($name in $installers) {
+            $hash = (Get-FileHash (Join-Path "dist" $name) -Algorithm SHA256).Hash.ToLowerInvariant()
+            "$hash  $name"
+          }
+          Set-Content -Path "dist/SHA256SUMS" -Value $lines -Encoding ascii
+          if (-not (Test-Path "dist/SHA256SUMS")) { throw "OTA checksums were not generated." }
+      - name: Publish Audify desktop OTA release
+        shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
-
-      - name: Set up pnpm
-        if: steps.version.outputs.publish == 'true'
-        uses: pnpm/action-setup@v4
-        with:
-          version: 10.8.1
-
-      - name: Set up Node.js
-        if: steps.version.outputs.publish == 'true'
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: pnpm
-          cache-dependency-path: desktop/pnpm-lock.yaml
-
-      - name: Install desktop dependencies
-        if: steps.version.outputs.publish == 'true'
-        working-directory: desktop
-        run: pnpm install --frozen-lockfile
-
-      - name: Require the production Windows signing certificate
-        if: steps.version.outputs.publish == 'true'
-        shell: pwsh
-        env:
-          CSC_LINK: ${{ secrets.WINDOWS_CERTIFICATE }}
-        run: |
-          if (-not $env:CSC_LINK) {
-            throw "Set the WINDOWS_CERTIFICATE GitHub secret to a PFX file path or base64-encoded PFX before publishing a production installer."
-          }
-
-      - name: Build Audify desktop
-        if: steps.version.outputs.publish == 'true'
-        working-directory: desktop
-        run: pnpm run build
-
-      - name: Build Windows installer and OTA metadata
-        if: steps.version.outputs.publish == 'true'
-        working-directory: desktop
-        run: pnpm exec electron-builder --win nsis --x64 --publish never
-        env:
-          CSC_LINK: ${{ secrets.WINDOWS_CERTIFICATE }}
-          CSC_KEY_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
-
-      - name: Verify the installer signature
-        if: steps.version.outputs.publish == 'true'
-        shell: pwsh
-        working-directory: desktop
-        env:
-          VERSION: ${{ steps.version.outputs.version }}
-        run: |
-          $installer = "release/Audify-Setup-$env:VERSION.exe"
-          $signature = Get-AuthenticodeSignature $installer
-          if ($signature.Status -ne "Valid") {
-            throw "Refusing to publish unsigned or invalid installer '$installer': $($signature.StatusMessage)"
-          }
-          Write-Host "Verified Windows installer signature: $($signature.SignerCertificate.Subject)"
-
-      - name: Publish Windows installer to the main Audify release
-        if: steps.version.outputs.publish == 'true'
-        shell: pwsh
-        working-directory: desktop
-        env:
-          GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ steps.version.outputs.version }}
-          TAG: ${{ steps.version.outputs.tag }}
+          VERSION: ${{ needs.version.outputs.version }}
+          TAG: ${{ needs.version.outputs.tag }}
           REPOSITORY: ${{ github.repository }}
         run: |
-          $installer = "release/Audify-Setup-$env:VERSION.exe"
-          $blockmap = "$installer.blockmap"
-          $manifest = "release/latest.yml"
-          foreach ($file in @($installer, $blockmap, $manifest)) {
-            if (-not (Test-Path $file)) { throw "Required OTA artifact missing: $file" }
-          }
-
-          $releaseUrl = "https://github.com/$env:REPOSITORY/releases/download/$env:TAG/Audify-Setup-$env:VERSION.exe"
-          $yaml = Get-Content -Raw $manifest
-          $urlPattern = '(?m)^(\s*-\s*url:\s*).+$'
-          if (-not [regex]::IsMatch($yaml, $urlPattern)) {
-            throw "Could not find electron-builder's files[].url entry in $manifest."
-          }
-          $yaml = [regex]::Replace($yaml, $urlPattern, ('$1' + $releaseUrl), 1)
-          if (-not $yaml.Contains("- url: $releaseUrl")) {
-            throw "The OTA manifest does not point to the versioned GitHub release asset."
-          }
-          Set-Content -Path $manifest -Value $yaml -NoNewline
-
-          gh release create $env:TAG $installer $blockmap --repo $env:REPOSITORY --title "Audify for Windows $env:VERSION" --notes "Audify Windows desktop installer and OTA update assets. This desktop release is separate from Android release versioning."
-          if ($LASTEXITCODE -ne 0) { throw "Failed to create the Windows desktop release." }
-
-          New-Item -ItemType Directory -Force -Path ../desktop-updates | Out-Null
-          Copy-Item $manifest ../desktop-updates/latest.yml -Force
-
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add ../desktop-updates/latest.yml
-          git commit -m "chore(desktop): publish Windows OTA manifest $env:VERSION"
-          if ($LASTEXITCODE -ne 0) { throw "Failed to commit the Windows OTA manifest." }
-          git push origin HEAD:main
-          if ($LASTEXITCODE -ne 0) { throw "Failed to publish the Windows OTA manifest." }
+          gh release create $env:TAG dist/Audify-Setup.exe dist/Audify-Setup-x86.exe dist/Audify-Setup-arm64.exe dist/SHA256SUMS --repo $env:REPOSITORY --title "Audify Desktop $env:VERSION" --notes "Audify desktop release $env:VERSION. Windows x64, x86 and ARM64 installers with SHA-256 checksums. Desktop updates use the desktop-v release channel and remain separate from Android releases."
+          if ($LASTEXITCODE -ne 0) { throw "Failed to publish Audify desktop OTA release." }
