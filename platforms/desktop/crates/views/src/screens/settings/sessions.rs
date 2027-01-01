@@ -1,14 +1,14 @@
 use gpui::prelude::*;
 use gpui::{AnyElement, App, Context, div};
 use i18n::t;
-use state::Sonora;
+use state::Audify;
 use ui::{Button, Field, Form, Picker, Switch};
 
 use super::Row;
 use super::{Group, SettingsView, Slot};
 
 impl SettingsView {
-    /// The Sessions group: which server Sonora Sessions go through. The address row stands only
+    /// The Sessions group: which server Audify Sessions go through. The address row stands only
     /// while the official server is off.
     pub(super) fn sessions_groups(&self, cx: &App) -> Vec<Group> {
         let mut slots = vec![Slot::SessionsOfficial];
@@ -43,7 +43,7 @@ impl SettingsView {
     /// compact and the button small, so the two stand the same height. On a narrow page the field
     /// narrows and the label stays whole.
     pub(super) fn sessions_server_row(&self, cx: &mut Context<Self>) -> AnyElement {
-        let saving = Sonora::global(cx).listening.read(cx).saving();
+        let saving = Audify::global(cx).listening.read(cx).saving();
         let save = Button::new("sessions-server-save")
             .flex_none()
             .secondary()
@@ -74,7 +74,7 @@ impl SettingsView {
     /// Checks that the server typed in the field answers and keeps it once it does.
     fn save_sessions_server(&mut self, cx: &mut Context<Self>) {
         let typed = self.sessions_server.read(cx).text().to_owned();
-        Sonora::global(cx)
+        Audify::global(cx)
             .listening
             .clone()
             .update(cx, |listening, cx| listening.save_server(&typed, cx));

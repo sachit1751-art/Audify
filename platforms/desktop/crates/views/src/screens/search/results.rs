@@ -61,7 +61,7 @@ impl SearchView {
     /// bar holds that.
     pub(super) fn head(&self, cx: &App) -> Pixels {
         let metrics = cx.theme().metrics;
-        let settings = state::Sonora::global(cx).settings.read(cx);
+        let settings = state::Audify::global(cx).settings.read(cx);
         match search_in_bar(settings) {
             true => metrics.inset,
             false => metrics.inset * 2. + metrics.field,

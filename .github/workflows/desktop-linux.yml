@@ -80,11 +80,11 @@ jobs:
           BUILD_CHANNEL: ${{ inputs.channel || 'stable' }}
           BUILD_COMMIT: ${{ inputs.commit || github.sha }}
         run: |
-          SONORA_VERSION="${REQUESTED_VERSION:-$(sed -n '/^version = /{s/^version = "\(.*\)"/\1/p;q;}' Cargo.toml)}"
-          export SONORA_VERSION
-          export SONORA_CHANNEL="$BUILD_CHANNEL"
-          export SONORA_COMMIT="$BUILD_COMMIT"
-          cargo build --release --locked --package sonora --target "$TARGET"
+          AUDIFY_VERSION="${REQUESTED_VERSION:-$(sed -n '/^version = /{s/^version = "\(.*\)"/\1/p;q;}' Cargo.toml)}"
+          export AUDIFY_VERSION
+          export AUDIFY_CHANNEL="$BUILD_CHANNEL"
+          export AUDIFY_COMMIT="$BUILD_COMMIT"
+          cargo build --release --locked --package audify --target "$TARGET"
       - name: Prepare AppImage tool
         env:
           ARCH: ${{ matrix.arch }}

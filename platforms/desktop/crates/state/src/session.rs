@@ -1775,7 +1775,7 @@ impl Session {
 
     /// Rescans every configured local folder without changing the list, e.g. after files
     /// changed on disk or a tag was edited. Only a scan of at least `Changed` depth notices an
-    /// edit made behind Sonora's back, and only such a scan reports its end in a toast.
+    /// edit made behind Audify's back, and only such a scan reports its end in a toast.
     pub fn rescan_local(&mut self, depth: ScanDepth, cx: &mut Context<Self>) {
         self.set_local_folders(self.local_folders.clone(), depth, cx);
     }

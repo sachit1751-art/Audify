@@ -17,7 +17,7 @@ const SWITCH_TIMEOUT: Duration = Duration::from_secs(10);
 /// Perhaps rearchitect SHARED
 const HANDOVER: Duration = Duration::from_secs(2);
 
-/// The output devices the system offers, the one chosen, and what the stream Sonora plays into
+/// The output devices the system offers, the one chosen, and what the stream Audify plays into
 /// runs at. The list is read off the main thread, since that opens devices on some platforms, and
 /// both are read again whenever a stream opens or closes or its sink changes. A device picked
 /// here is opened first and only moved onto, and saved, once it has. One that will not open
@@ -129,7 +129,7 @@ impl Outputs {
         outputs
     }
 
-    /// Names the stream after the playing song, which volume mixers show under Sonora. Once
+    /// Names the stream after the playing song, which volume mixers show under Audify. Once
     /// nothing plays it keeps the last song's name until the next one starts.
     fn name_stream(&mut self, cx: &mut Context<Self>) {
         let Some(track) = self.playback.read(cx).track() else {
@@ -160,7 +160,7 @@ impl Outputs {
         self.listed
     }
 
-    /// The device Sonora plays on, or `None` while no stream is open.
+    /// The device Audify plays on, or `None` while no stream is open.
     pub fn active(&self) -> Option<&DeviceInfo> {
         self.active.as_ref()
     }
@@ -191,7 +191,7 @@ impl Outputs {
     }
 
     /// The key device rules know the output the sound plays on by, from `output::output_key`,
-    /// with the device's name. That is the device Sonora's stream is open on, or last was, and
+    /// with the device's name. That is the device Audify's stream is open on, or last was, and
     /// before any stream opens the device one would open on, so a rule applies from the start.
     pub fn binding_key(&self) -> Option<OutputId> {
         let (id, name, sink) = self.playing()?;
@@ -220,7 +220,7 @@ impl Outputs {
         Some((&device.id, &device.name, device.sink.as_ref()))
     }
 
-    /// Reads the device Sonora plays on again. When its stream reopened on another device without
+    /// Reads the device Audify plays on again. When its stream reopened on another device without
     /// a pick, playback is told the default moved, or that the chosen device came or went when
     /// another program plays on it too.
     fn read_device(&mut self, cx: &mut Context<Self>) {
@@ -342,8 +342,8 @@ impl Outputs {
         self.failing
     }
 
-    /// The device playing or being tried, or `None` when Sonora follows the system's default.
-    /// It may not be connected, in which case Sonora plays on the default until it is.
+    /// The device playing or being tried, or `None` when Audify follows the system's default.
+    /// It may not be connected, in which case Audify plays on the default until it is.
     pub fn chosen(&self) -> Option<&str> {
         match &self.trying {
             Some(trying) => trying.as_deref(),
@@ -401,7 +401,7 @@ impl Outputs {
 
     /// Opens `id`, or the system's default when `None`, and once it opens moves playback onto
     /// it, paused or not, and saves it. A device that will not open leaves playback and the saved
-    /// device as they were, with a toast saying so. The receiver hears whether Sonora is on the
+    /// device as they were, with a toast saying so. The receiver hears whether Audify is on the
     /// device in the end.
     pub fn choose(
         &mut self,

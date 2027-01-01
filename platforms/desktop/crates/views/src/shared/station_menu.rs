@@ -1,7 +1,7 @@
 use gpui::App;
 use i18n::t;
 use music::Track;
-use state::{Listed, Sonora, station_pin};
+use state::{Audify, Listed, station_pin};
 use ui::{Menu, MenuItem};
 
 use crate::shared::copy_text;
@@ -56,19 +56,19 @@ pub(crate) fn station_groups(listed: &Listed) -> Vec<Vec<MenuItem>> {
 /// Tunes in to `station` with every station queued around it in the order the Radio page
 /// lists them, so next and previous move along them.
 pub(crate) fn tune_all(station: &Track, cx: &mut App) {
-    let tracks = Sonora::global(cx).radio_stations.read(cx).tracks().to_vec();
+    let tracks = Audify::global(cx).radio_stations.read(cx).tracks().to_vec();
     let index = tracks.iter().position(|track| track.id == station.id);
     let (tracks, index) = match index {
         Some(index) => (tracks, index),
         None => (vec![station.clone()], 0),
     };
-    let playback = Sonora::global(cx).playback.clone();
+    let playback = Audify::global(cx).playback.clone();
     playback.update(cx, |playback, cx| playback.start(tracks, index, None, cx));
 }
 
 /// Asks for an `.m3u` or `.pls` file and adds every station it lists.
 pub(crate) fn import(cx: &mut App) {
-    let stations = Sonora::global(cx).radio_stations.clone();
+    let stations = Audify::global(cx).radio_stations.clone();
     pick_path(
         false,
         "radio",
@@ -79,7 +79,7 @@ pub(crate) fn import(cx: &mut App) {
 
 /// Asks where to save the stations and writes them there as an `.m3u` file.
 pub(crate) fn export(cx: &mut App) {
-    let stations = Sonora::global(cx).radio_stations.clone();
+    let stations = Audify::global(cx).radio_stations.clone();
     save_path(
         &format!("{}.m3u", t!("nav-radio")),
         "radio",

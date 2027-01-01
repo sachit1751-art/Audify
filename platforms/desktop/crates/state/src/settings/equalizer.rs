@@ -57,7 +57,7 @@ impl AppSettings {
         self.schedule_state_save(cx);
     }
 
-    /// The names of the equalizer profiles in order, empty for the one Sonora made.
+    /// The names of the equalizer profiles in order, empty for the one Audify made.
     pub fn equalizer_profiles(&self) -> impl Iterator<Item = &str> {
         self.profiles.iter().map(|profile| profile.name.as_str())
     }
@@ -85,7 +85,7 @@ impl AppSettings {
         self.schedule_save(cx);
     }
 
-    /// The name of the profile that plays, empty for the one Sonora made.
+    /// The name of the profile that plays, empty for the one Audify made.
     pub fn equalizer_profile_name(&self) -> &str {
         self.profiles
             .get(self.equalizer_profile())
@@ -318,7 +318,7 @@ impl AppSettings {
 }
 
 /// The name a profile shows: its stored name, or the interface's label for the empty one
-/// Sonora made.
+/// Audify made.
 pub fn equalizer_profile_label(stored: &str) -> SharedString {
     match stored.is_empty() {
         true => i18n::t!("equalizer-profile-default"),

@@ -74,10 +74,10 @@ macro_rules! stroke {
 }
 
 /// The wave's line and the body under it. The shader works the blur of the line out itself.
-pub(crate) static LINE: Stroke = stroke!("sonora-wave", half: 1.0, blur: 0.7, filled: true);
+pub(crate) static LINE: Stroke = stroke!("audify-wave", half: 1.0, blur: 0.7, filled: true);
 /// The line of the wave's glow, which its layer blurs.
 pub(crate) static GLOW_LINE: Stroke =
-    stroke!("sonora-wave-glow", half: 1.2, blur: 0.0, filled: false);
+    stroke!("audify-wave-glow", half: 1.2, blur: 0.0, filled: false);
 
 /// How the spectrum is drawn behind the fullscreen artwork.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]

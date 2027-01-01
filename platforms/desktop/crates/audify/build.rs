@@ -5,18 +5,18 @@ use std::process::Command;
 
 /// The artwork `artwork!` embeds, relative to the workspace's `assets` folder.
 const ARTWORK: &[&str] = &[
-    "linux/sonora.svg",
-    "linux/icons/hicolor/16x16/apps/sonora.png",
-    "linux/icons/hicolor/22x22/apps/sonora.png",
-    "linux/icons/hicolor/24x24/apps/sonora.png",
-    "linux/icons/hicolor/32x32/apps/sonora.png",
-    "linux/icons/hicolor/48x48/apps/sonora.png",
-    "linux/icons/hicolor/64x64/apps/sonora.png",
-    "linux/icons/hicolor/128x128/apps/sonora.png",
-    "linux/icons/hicolor/256x256/apps/sonora.png",
-    "linux/icons/hicolor/512x512/apps/sonora.png",
-    "macos/sonora.svg",
-    "macos/sonora.icns",
+    "linux/audify.svg",
+    "linux/icons/hicolor/16x16/apps/audify.png",
+    "linux/icons/hicolor/22x22/apps/audify.png",
+    "linux/icons/hicolor/24x24/apps/audify.png",
+    "linux/icons/hicolor/32x32/apps/audify.png",
+    "linux/icons/hicolor/48x48/apps/audify.png",
+    "linux/icons/hicolor/64x64/apps/audify.png",
+    "linux/icons/hicolor/128x128/apps/audify.png",
+    "linux/icons/hicolor/256x256/apps/audify.png",
+    "linux/icons/hicolor/512x512/apps/audify.png",
+    "macos/audify.svg",
+    "macos/audify.icns",
     "tray/template-18.png",
     "tray/template-36.png",
     "windows/audify.svg",
@@ -79,8 +79,8 @@ fn workspace() -> PathBuf {
     manifest.join("..").join("..")
 }
 
-/// Compiles the checkout's branch into a debug build as `SONORA_BRANCH`, where the title bar's dev
-/// badge shows it. The branch comes from `SONORA_BRANCH` set for the build, else from
+/// Compiles the checkout's branch into a debug build as `AUDIFY_BRANCH`, where the title bar's dev
+/// badge shows it. The branch comes from `AUDIFY_BRANCH` set for the build, else from
 /// `RBUILD_BRANCH`, which rbuild sets on the buildbox where the copy has no `.git`, else from git.
 /// Empty values are skipped. A release build, a detached head or a missing git leave it unset.
 fn branch() {
@@ -88,18 +88,18 @@ fn branch() {
         return;
     }
 
-    println!("cargo:rerun-if-env-changed=SONORA_BRANCH");
+    println!("cargo:rerun-if-env-changed=AUDIFY_BRANCH");
     println!("cargo:rerun-if-env-changed=RBUILD_BRANCH");
 
     // HEAD is rewritten when another branch is checked out, in a worktree as in the main checkout.
     if let Some(head) = git(&["rev-parse", "--path-format=absolute", "--git-path", "HEAD"]) {
         println!("cargo:rerun-if-changed={head}");
     }
-    let branch = variable("SONORA_BRANCH")
+    let branch = variable("AUDIFY_BRANCH")
         .or_else(|| variable("RBUILD_BRANCH"))
         .or_else(|| git(&["symbolic-ref", "--quiet", "--short", "HEAD"]));
     if let Some(branch) = branch {
-        println!("cargo:rustc-env=SONORA_BRANCH={branch}");
+        println!("cargo:rustc-env=AUDIFY_BRANCH={branch}");
     }
 }
 

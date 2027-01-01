@@ -1,4 +1,4 @@
-/// Sets the Dock icon from the embedded family when Sonora runs outside an app bundle. A bundle
+/// Sets the Dock icon from the embedded family when Audify runs outside an app bundle. A bundle
 /// keeps its own icon, because an image set here would replace the adaptive one in `Assets.car`.
 #[cfg(target_os = "macos")]
 pub fn install_icon() {
@@ -12,7 +12,7 @@ pub fn install_icon() {
     let Some(mtm) = MainThreadMarker::new() else {
         return log::warn!("dock: cannot set the app icon off the main thread");
     };
-    let data = NSData::with_bytes(artwork!("macos/sonora.icns"));
+    let data = NSData::with_bytes(artwork!("macos/audify.icns"));
     let Some(image) = NSImage::initWithData(NSImage::alloc(), &data) else {
         return log::warn!("dock: cannot decode the app icon");
     };

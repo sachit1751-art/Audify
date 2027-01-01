@@ -14,8 +14,8 @@ use input::{OpenSearch, SEARCH_CONTEXT, SearchQueue};
 use music::{Album, Playlist, SavedArtist, Station, Track};
 use router::Destination;
 use state::{
-    AlbumHit, AppSettings, ArtistHit, Genres, Hit, Listed, Network, Picked as _, Playback,
-    PlaybackStatus, PlaylistHit, Search, Slot, Sonora,
+    AlbumHit, AppSettings, ArtistHit, Audify, Genres, Hit, Listed, Network, Picked as _, Playback,
+    PlaybackStatus, PlaylistHit, Search, Slot,
 };
 use ui::ActiveTheme as _;
 use ui::Input;
@@ -60,7 +60,7 @@ impl HitMenu {
     /// its menu changes and removes it.
     fn of(hit: &Hit, cx: &App) -> Option<Self> {
         match hit {
-            Hit::Radio(station) => Sonora::global(cx)
+            Hit::Radio(station) => Audify::global(cx)
                 .radio_stations
                 .read(cx)
                 .of(&station.track())
@@ -161,7 +161,7 @@ impl SearchView {
         cx: &mut Context<Self>,
     ) -> Self {
         cx.observe(&genres, |_, _, cx| cx.notify()).detach();
-        let settings = Sonora::global(cx).settings.clone();
+        let settings = Audify::global(cx).settings.clone();
         let centered = search_in_bar(settings.read(cx));
         let input = cx.new(|cx| {
             let input = Input::new("search-placeholder", cx)
@@ -240,7 +240,7 @@ impl SearchView {
         .detach();
         let chrome = Chrome::entity(cx);
         cx.observe(&chrome, |_, _, cx| cx.notify()).detach();
-        let library = Sonora::global(cx).library.clone();
+        let library = Audify::global(cx).library.clone();
         cx.observe(&library, |_, _, cx| cx.notify()).detach();
         let current_playback = PlaybackStatus::of(playback.read(cx), cx);
         cx.observe(&playback, |this, playback, cx| {
@@ -322,7 +322,7 @@ impl SearchView {
         }
         let suggestions = self.suggestions.read(cx);
         let mut offers = Vec::new();
-        if Sonora::global(cx)
+        if Audify::global(cx)
             .links
             .read(cx)
             .recognizes(&self.typed, cx)
@@ -434,7 +434,7 @@ impl SearchView {
     fn take(&mut self, offer: Offer, cx: &mut Context<Self>) {
         match offer {
             Offer::Link(query) => {
-                Sonora::global(cx)
+                Audify::global(cx)
                     .links
                     .clone()
                     .update(cx, |links, cx| links.open(&query, cx));
@@ -803,7 +803,7 @@ impl SearchView {
     /// search or a failed browse shows its own reason otherwise. Asking again is the retry,
     /// since neither loader counts a failure as served.
     fn failure(&self, asked: bool, top: Pixels, cx: &Context<Self>) -> Option<AnyElement> {
-        if Sonora::global(cx).session.read(cx).local_only() {
+        if Audify::global(cx).session.read(cx).local_only() {
             return None;
         }
         let offline = Network::lost(cx);
@@ -910,7 +910,7 @@ fn menu(
 }
 
 fn album_of(hit: &AlbumHit, cx: &App) -> Album {
-    Sonora::global(cx)
+    Audify::global(cx)
         .library
         .read(cx)
         .album(&hit.id)
@@ -927,7 +927,7 @@ fn album_of(hit: &AlbumHit, cx: &App) -> Album {
 }
 
 fn playlist_of(hit: &PlaylistHit, cx: &App) -> Playlist {
-    Sonora::global(cx)
+    Audify::global(cx)
         .library
         .read(cx)
         .playlist(&hit.id)
@@ -943,7 +943,7 @@ fn playlist_of(hit: &PlaylistHit, cx: &App) -> Playlist {
 
 fn artist_of(hit: &ArtistHit, cx: &App) -> SavedArtist {
     let id = hit.id.clone().unwrap_or_default();
-    Sonora::global(cx)
+    Audify::global(cx)
         .library
         .read(cx)
         .artist(&id)
@@ -1053,7 +1053,7 @@ impl Render for SearchView {
             true => &self.results,
             false => &self.browsing,
         };
-        let floating = !search_in_bar(Sonora::global(cx).settings.read(cx));
+        let floating = !search_in_bar(Audify::global(cx).settings.read(cx));
         let shade = match floating {
             true => smoothstep(bar.read(cx).offset() / SHADED),
             false => 0.,

@@ -10,7 +10,7 @@ use gpui::{
 use i18n::t;
 use music::ItemId;
 use router::{Destination, navigate};
-use state::{Active, Collection, Downloads, Pending, Sonora, Subject};
+use state::{Active, Audify, Collection, Downloads, Pending, Subject};
 use ui::{
     ActiveTheme as _, ArrowRing, Artwork, Button, Faint as _, Glowing as _, Label, Menu, Picker,
     Popovers, Scrollbar, Scroller, Smooth as _, Text, Theme,
@@ -65,7 +65,7 @@ pub(crate) struct DownloadsButton {
 
 impl DownloadsButton {
     pub fn new(cx: &mut Context<Self>) -> Self {
-        let downloads = Sonora::global(cx).downloads.clone();
+        let downloads = Audify::global(cx).downloads.clone();
         cx.observe(&downloads, |_, _, cx| cx.notify()).detach();
         let me = cx.entity_id();
         let scroll = UniformListScrollHandle::new();

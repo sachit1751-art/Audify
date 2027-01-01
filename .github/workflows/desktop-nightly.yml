@@ -1,4 +1,4 @@
-﻿name: Publish Audify Desktop Nightly OTA
+name: Publish Audify Desktop Nightly OTA
 
 on:
   schedule:
@@ -84,10 +84,10 @@ jobs:
         shell: pwsh
         env:
           TARGET: ${{ matrix.target }}
-          SONORA_VERSION: ${{ needs.version.outputs.version }}
-          SONORA_CHANNEL: nightly
-          SONORA_COMMIT: ${{ needs.version.outputs.commit }}
-        run: cargo build --release --locked --package sonora --target "$env:TARGET"
+          AUDIFY_VERSION: ${{ needs.version.outputs.version }}
+          AUDIFY_CHANNEL: nightly
+          AUDIFY_COMMIT: ${{ needs.version.outputs.commit }}
+        run: cargo build --release --locked --package audify --target "$env:TARGET"
       - name: Install Inno Setup
         shell: pwsh
         run: choco install innosetup --yes --no-progress

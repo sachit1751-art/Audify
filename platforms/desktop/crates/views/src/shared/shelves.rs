@@ -1169,7 +1169,7 @@ pub(crate) fn hashed(subject: impl Hash) -> u64 {
 }
 
 /// The page a shelf's heading opens. A shelf of what was played lately opens the history, whether
-/// Sonora made it or the provider did.
+/// Audify made it or the provider did.
 fn destination(section: &GenreSection) -> Option<Destination> {
     if played(&section.title) {
         return Some(Destination::History);

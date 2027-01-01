@@ -11,7 +11,7 @@ pub fn is_address(item: &str) -> bool {
                 .is_some_and(|scheme| scheme.eq_ignore_ascii_case("audify:")))
 }
 
-/// An item as the running Sonora should read it. A path is made absolute against this
+/// An item as the running Audify should read it. A path is made absolute against this
 /// process's folder, since the running one sits in another; an address is left alone.
 pub fn anchored(item: String) -> String {
     if is_address(&item) {

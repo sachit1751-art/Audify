@@ -73,8 +73,8 @@ use crate::on_air::OnAir;
 use crate::queue::{Queue, QueuePlacement};
 use crate::seeking::{Grasp, Place, Scrub, Sought};
 use crate::{
-    AppSettings, Devices, Elsewhere, Equalizer, Io, Network, Outcome, PlaybackStatus, QueueKind,
-    QueuePosition, Session, SessionEvent, SessionState, Shelf, Sonora, Target, Toast, Toasts,
+    AppSettings, Audify, Devices, Elsewhere, Equalizer, Io, Network, Outcome, PlaybackStatus,
+    QueueKind, QueuePosition, Session, SessionEvent, SessionState, Shelf, Target, Toast, Toasts,
 };
 const POSITION_INTERVAL: Duration = Duration::from_millis(500);
 /// Position reports that can still arrive from before a seek: one already in the channel and
@@ -169,7 +169,7 @@ pub enum Unreachable {
     /// The track is downloaded, but the named provider opens its downloads only online, as
     /// Apple Music does.
     Download(SharedString),
-    /// Offline mode keeps Sonora from streaming.
+    /// Offline mode keeps Audify from streaming.
     OfflineMode,
     /// The network is gone.
     Offline,
@@ -277,7 +277,7 @@ impl DropAt {
 struct Unread {
     name: String,
     /// What the system said when the file was looked up, or `None` when the file is there but
-    /// is not audio Sonora can read.
+    /// is not audio Audify can read.
     error: Option<String>,
 }
 
@@ -425,17 +425,17 @@ pub struct Playback {
     devices: Option<WeakEntity<Devices>>,
     /// Whether the call being carried out is this app's own doing, which never steers.
     local: bool,
-    /// How many seeks the listener asked for, which a Sonora Session watches to share them. Seeks
+    /// How many seeks the listener asked for, which an Audify Session watches to share them. Seeks
     /// made for the session itself, through `locally`, are not counted.
     seeks: u64,
-    /// How many tracks played out to their end, which a Sonora Session tells apart from the
+    /// How many tracks played out to their end, which an Audify Session tells apart from the
     /// listener moving on.
     ends: u64,
-    /// How many tracks were given up on after failing to load, which a Sonora Session tells
+    /// How many tracks were given up on after failing to load, which an Audify Session tells
     /// apart from the listener moving on, so one member's failure never skips the song for
     /// everyone.
     fails: u64,
-    /// The track given up on last, which a Sonora Session matches against the song it plays.
+    /// The track given up on last, which an Audify Session matches against the song it plays.
     given_up: Option<TrackId>,
     /// How many times something was started or asked for, so work that gathers tracks for a
     /// while can tell whether the listener moved on before it finished.
@@ -1759,7 +1759,7 @@ impl Playback {
             return None;
         }
         let tracks = cx
-            .try_global::<Sonora>()?
+            .try_global::<Audify>()?
             .library
             .read(cx)
             .whole_favorites(origin.shelf())?;
@@ -2446,7 +2446,7 @@ impl Playback {
         self.load_after(&track, Start::Pick, cx);
     }
 
-    /// Moves the queue on to the upcoming track at `index` and plays it from `at`, as a Sonora
+    /// Moves the queue on to the upcoming track at `index` and plays it from `at`, as an Audify
     /// Session does when it moves to a track this queue already has, so the rest of it stays.
     pub(crate) fn play_upcoming_at(&mut self, index: usize, at: Duration, cx: &mut Context<Self>) {
         use crate::QueuePosition;
@@ -2864,7 +2864,7 @@ impl Playback {
     }
 
     /// Sends the seek that queued up behind the one that just landed. It was counted in `seeks`
-    /// when it was asked for, so it goes out as this app's own doing, or a Sonora Session would
+    /// when it was asked for, so it goes out as this app's own doing, or an Audify Session would
     /// share a seek the session itself made as the listener's.
     fn follow_up_seek(&mut self, cx: &mut Context<Self>) {
         if let Some(next) = self.seek_next.take() {
@@ -3495,7 +3495,7 @@ impl Playback {
     }
 
     /// Rebuilds the streaming engine when it plays through a program that stays on the device it
-    /// opened, so it moves to the system's new default output as Sonora's own stream did.
+    /// opened, so it moves to the system's new default output as Audify's own stream did.
     pub(crate) fn follow_default_output(&mut self, cx: &mut Context<Self>) {
         if !self
             .engine
@@ -4068,7 +4068,7 @@ impl Playback {
             // the built-in player was refused a key while Soloist is there to play instead
             BackendEvent::Refused if self.misses_soloist(cx) => {
                 log::warn!("playback: spotify denied an audio key, moving on to soloist");
-                let soloist = Sonora::global(cx).soloist.clone();
+                let soloist = Audify::global(cx).soloist.clone();
                 soloist.update(cx, |soloist, cx| soloist.start_over(cx));
             }
             BackendEvent::Refused => {
@@ -4093,8 +4093,8 @@ impl Playback {
     fn module_suspect(&self, cx: &App) -> bool {
         self.session.read(cx).wants_drm()
             && cx
-                .try_global::<Sonora>()
-                .is_some_and(|sonora| sonora.drm.read(cx).borrowed())
+                .try_global::<Audify>()
+                .is_some_and(|audify| audify.drm.read(cx).borrowed())
     }
 
     /// Drops the streaming engine and everything derived from its session on sign-out. A local
@@ -4366,15 +4366,15 @@ impl Playback {
         let toast = Toast::new(Outcome::Failed, "toast-keys-error").note(note);
         let toast = match soloist::supported() {
             true => toast.lead("soloist-setup-title", Target::PlaybackSettings, |cx| {
-                let soloist = Sonora::global(cx).soloist.clone();
+                let soloist = Audify::global(cx).soloist.clone();
                 soloist.update(cx, |soloist, cx| soloist.begin(cx));
             }),
             false => toast.visit("toast-why", KEYS_FAQ),
         };
         Toasts::post(toast, cx);
         if let Some(soloist) = cx
-            .try_global::<Sonora>()
-            .map(|sonora| sonora.soloist.clone())
+            .try_global::<Audify>()
+            .map(|audify| audify.soloist.clone())
         {
             soloist.update(cx, |soloist, cx| soloist.refused(cx));
         }

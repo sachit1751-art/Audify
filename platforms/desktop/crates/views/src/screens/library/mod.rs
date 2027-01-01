@@ -24,8 +24,8 @@ use music::features::SongArrival;
 use music::{Arrival, ItemId, Shape, Track, TrackId};
 use router::{Destination, LibraryTab, navigate};
 use state::{
-    Addition, AppSettings, DownloadsChanged, Library, LibraryPart, LibraryState, Network, Origin,
-    Playback, PlaybackStatus, Scan, Shelf, Sonora,
+    Addition, AppSettings, Audify, DownloadsChanged, Library, LibraryPart, LibraryState, Network,
+    Origin, Playback, PlaybackStatus, Scan, Shelf,
 };
 use ui::{
     ActiveTheme as _, Button, Card, Deck, FilterChange, LEADING, Label, Menu, Mode, Offer, Pin,
@@ -192,7 +192,7 @@ impl Tracks for ShelfTracks {
         if !library.state(Shelf::Local).tracks().is_empty() {
             return None;
         }
-        Sonora::global(cx)
+        Audify::global(cx)
             .session
             .read(cx)
             .features_of(Shelf::Streaming)
@@ -208,7 +208,7 @@ impl Tracks for ShelfTracks {
             .as_ref()
             .is_some_and(|id| Shelf::of_track(id) == Shelf::Streaming);
         let undated = streaming
-            && Sonora::global(cx)
+            && Audify::global(cx)
                 .session
                 .read(cx)
                 .features_of(Shelf::Streaming)
@@ -272,7 +272,7 @@ impl LibraryView {
         cx: &mut Context<Self>,
     ) -> Self {
         let width = Page::table_width(window, cx);
-        let settings = Sonora::global(cx).settings.clone();
+        let settings = Audify::global(cx).settings.clone();
         let viewed =
             |section: Section, cx: &App| settings.read(cx).view_or(section.key(), section.mode());
         let views = Section::ALL.map(|section| viewed(section, cx));
@@ -341,7 +341,7 @@ impl LibraryView {
         .detach();
         // The Downloaded filter follows downloads as they land, and not each redraw of their
         // progress, which would drop the open menu and the selection every time.
-        let downloads = Sonora::global(cx).downloads.clone();
+        let downloads = Audify::global(cx).downloads.clone();
         cx.subscribe(&downloads, |this, _, _: &DownloadsChanged, cx| {
             let kept = Network::offline(cx);
             let stale = Section::ALL.map(|section| kept || this.table(section).narrowed(cx));
@@ -500,7 +500,7 @@ impl LibraryView {
     /// The shelf a new playlist goes to and whose words an empty page uses: the streaming
     /// account once there is one, and the local files before that.
     fn lead(&self, cx: &App) -> Shelf {
-        match Sonora::global(cx).session.read(cx).authenticated()
+        match Audify::global(cx).session.read(cx).authenticated()
             || self.library.read(cx).stocked(Shelf::Streaming)
         {
             true => Shelf::Streaming,
@@ -541,7 +541,7 @@ impl LibraryView {
     /// would otherwise cover the whole of the first import, which is the longest one there is.
     fn unconfigured(&self, cx: &App) -> bool {
         self.lead(cx).local()
-            && Sonora::global(cx).session.read(cx).local_paths().is_empty()
+            && Audify::global(cx).session.read(cx).local_paths().is_empty()
             && Scan::global(cx).read(cx).progress().is_none()
     }
 
@@ -849,7 +849,7 @@ impl LibraryView {
 
     fn drop_artists(&mut self, cx: &mut Context<Self>) {
         let rows = self.artists.read(cx).delegate().picked();
-        let session = Sonora::global(cx).session.read(cx);
+        let session = Audify::global(cx).session.read(cx);
         // Nothing to unfollow where following is not a thing the provider has.
         let artists: Vec<_> = {
             let state = self.artists.read(cx);

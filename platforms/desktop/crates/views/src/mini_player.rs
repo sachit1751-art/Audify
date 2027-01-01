@@ -11,7 +11,7 @@ use gpui::{
 };
 use i18n::t;
 use input::{CloseWindow, ShowMainWindow, ShowMembers, WORKSPACE_CONTEXT};
-use state::{Cover, Playback, SideTab, Sonora};
+use state::{Audify, Cover, Playback, SideTab};
 use ui::{
     ActiveTheme as _, Artwork, Button, ClippedText, Entrance, Springs, Sprung, TabBar, Text,
     Veiled as _,
@@ -81,14 +81,14 @@ impl VolumeHost for MiniPlayer {
 
 impl MiniPlayer {
     pub fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
-        let sonora = Sonora::global(cx);
-        let playback = sonora.playback.clone();
-        let queue = sonora.queue.clone();
-        let cover = sonora.cover.clone();
-        let settings = sonora.settings.clone();
-        let devices = sonora.devices.clone();
-        let listening = sonora.listening.clone();
-        let library = sonora.library.clone();
+        let audify = Audify::global(cx);
+        let playback = audify.playback.clone();
+        let queue = audify.queue.clone();
+        let cover = audify.cover.clone();
+        let settings = audify.settings.clone();
+        let devices = audify.devices.clone();
+        let listening = audify.listening.clone();
+        let library = audify.library.clone();
         cx.observe(&playback, |_, _, cx| cx.notify()).detach();
         cx.observe(&queue, |_, _, cx| cx.notify()).detach();
         cx.observe(&settings, |this, settings, cx| {
@@ -181,9 +181,9 @@ impl MiniPlayer {
 
     /// Whether a Session or Jam code or join dialog is up.
     fn dialog_asked(&self, cx: &App) -> bool {
-        let sonora = Sonora::global(cx);
-        let devices = sonora.devices.read(cx);
-        let listening = sonora.listening.read(cx);
+        let audify = Audify::global(cx);
+        let devices = audify.devices.read(cx);
+        let listening = audify.listening.read(cx);
         devices.code_shown()
             || devices.join_shown()
             || listening.code_shown()
@@ -327,7 +327,7 @@ impl MiniPlayer {
 
     fn modes(&self, cx: &mut Context<Self>) -> Div {
         let theme = *cx.theme();
-        let lyrics = Sonora::global(cx).settings.read(cx).lyrics_enabled();
+        let lyrics = Audify::global(cx).settings.read(cx).lyrics_enabled();
         let tab = |id, icon, hint, panel| {
             let selected = self.panel == panel;
             Button::new(id)
@@ -493,7 +493,7 @@ impl Render for MiniPlayer {
             window.set_background_appearance(appearance);
         }
         let font = ui_font(
-            Sonora::global(cx).settings.read(cx).font(),
+            Audify::global(cx).settings.read(cx).font(),
             i18n::language() == i18n::Language::Persian,
         );
         let target = match self.settled {

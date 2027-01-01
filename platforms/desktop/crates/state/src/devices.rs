@@ -517,7 +517,7 @@ impl Devices {
         );
     }
 
-    /// Whether Sonora itself is registered as a transfer target.
+    /// Whether Audify itself is registered as a transfer target.
     pub fn can_transfer_here(&self) -> bool {
         self.mode == Mode::Publish
     }
@@ -1025,7 +1025,7 @@ impl Devices {
             Mode::Publish
         };
         let naming = match settings.spotify_connect_name() {
-            ConnectName::Sonora => Naming::App,
+            ConnectName::Audify => Naming::App,
             ConnectName::Both => Naming::AppOnComputer,
             ConnectName::Computer => Naming::Computer,
             ConnectName::Custom => {

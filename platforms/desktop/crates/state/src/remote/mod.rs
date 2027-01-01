@@ -12,7 +12,7 @@ use music::{Track, TrackId};
 use tokio::sync::mpsc;
 
 use crate::playback::PlaybackEvent;
-use crate::{Cover, Io, Playback, PlaybackState, Queue, Repeat, Sonora, join};
+use crate::{Audify, Cover, Io, Playback, PlaybackState, Queue, Repeat, join};
 
 #[cfg(any(target_os = "linux", target_os = "freebsd"))]
 mod mpris;
@@ -83,10 +83,10 @@ pub fn attach(hwnd: Option<*mut c_void>, cx: &mut App) {
         }
     };
 
-    let sonora = Sonora::global(cx);
-    let playback = sonora.playback.clone();
-    let queue = sonora.queue.clone();
-    let cover = sonora.cover.clone();
+    let audify = Audify::global(cx);
+    let playback = audify.playback.clone();
+    let queue = audify.queue.clone();
+    let cover = audify.cover.clone();
     let io = Io::global(cx);
     let remote = cx.new(|cx| Remote::new(controls, receiver, playback, queue, cover, io, cx));
     remote.update(cx, |remote, cx| remote.publish(cx));
@@ -369,7 +369,7 @@ fn is_remote(cover: &str) -> bool {
 async fn artwork(url: &str) -> Result<PathBuf> {
     let dir = dirs::cache_dir()
         .unwrap_or_else(std::env::temp_dir)
-        .join("sonora")
+        .join("audify")
         .join(ARTWORK);
     let mut hasher = DefaultHasher::new();
     url.hash(&mut hasher);

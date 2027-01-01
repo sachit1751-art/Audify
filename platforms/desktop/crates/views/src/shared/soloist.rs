@@ -7,7 +7,7 @@ use gpui::prelude::*;
 use gpui::{AnyElement, App, Context, Entity, Focusable as _, Render, SharedString, Window, div};
 use i18n::t;
 use soloist::{DASHBOARD, DEVICE, TERMS};
-use state::{Soloist, SoloistProblem, SoloistState, SoloistStep, Sonora};
+use state::{Audify, Soloist, SoloistProblem, SoloistState, SoloistStep};
 use ui::FocusAfterFrame as _;
 use ui::{ActiveTheme as _, Button, Field, Form, Input, Modal, ModalFocus, Notice, Spinner, Text};
 
@@ -29,7 +29,7 @@ pub(crate) struct SoloistSetup {
 
 impl SoloistSetup {
     pub fn new(cx: &mut Context<Self>) -> Self {
-        let soloist = Sonora::global(cx).soloist.clone();
+        let soloist = Audify::global(cx).soloist.clone();
         cx.observe(&soloist, |_, _, cx| cx.notify()).detach();
         let key = cx.new(|cx| {
             Input::new("common-api-key", cx)

@@ -3,7 +3,7 @@ use gpui::prelude::*;
 use gpui::{AnyElement, Context, SharedString, div};
 use i18n::t;
 use router::{Destination, SettingsPage, navigate};
-use state::{Listed, Sonora};
+use state::{Audify, Listed};
 use ui::{ActiveTheme as _, Artwork, Button, Label, Text};
 
 use super::{Group, SettingsView, Slot};
@@ -18,7 +18,7 @@ impl SettingsView {
 
     /// The row that opens the radio stations page, saying how many stations there are.
     pub(super) fn radio_link_row(&self, cx: &mut Context<Self>) -> AnyElement {
-        let count = Sonora::global(cx).radio_stations.read(cx).stations().len();
+        let count = Audify::global(cx).radio_stations.read(cx).stations().len();
         let value = match count {
             0 => t!("settings-radio-stations-none"),
             count => t!("count-stations", count = count),
@@ -36,7 +36,7 @@ impl SettingsView {
     /// then the buttons that add a station, import a list of them or export them all.
     pub(super) fn stations(&self, cx: &mut Context<Self>) -> AnyElement {
         let theme = *cx.theme();
-        let stations = Sonora::global(cx).radio_stations.read(cx);
+        let stations = Audify::global(cx).radio_stations.read(cx);
         let listed = stations.stations();
         let failed = stations.error().is_some();
 

@@ -26,7 +26,7 @@ SHORT_VERSION="${VERSION%%-*}"
 BUILD_NUMBER="$(printf '%s' "$VERSION" | sed -E 's/[^0-9.]/./g; s/\.+/./g; s/\.$//')"
 sed -e "s/@VERSION@/$SHORT_VERSION/g" -e "s/@BUILD_NUMBER@/$BUILD_NUMBER/g" \
   "$ROOT/assets/macos/Info.plist" > "$APP/Contents/Info.plist"
-install -m 644 "$ROOT/assets/macos/sonora.icns" "$APP/Contents/Resources/sonora.icns"
+install -m 644 "$ROOT/assets/macos/audify.icns" "$APP/Contents/Resources/audify.icns"
 install -m 644 "$ROOT/assets/macos/Assets.car" "$APP/Contents/Resources/Assets.car"
 "$ROOT/scripts/install-licenses.sh" "$APP/Contents/Resources/licenses"
 plutil -lint "$APP/Contents/Info.plist"
@@ -35,10 +35,10 @@ plutil -lint "$APP/Contents/Info.plist"
 # AUDIFY_MACOS_SIGNING_IDENTITY and the notarization credentials in GitHub Actions secrets.
 if [[ -n "${AUDIFY_MACOS_SIGNING_IDENTITY:-}" ]]; then
   codesign --force --options runtime --timestamp \
-    --entitlements "$ROOT/assets/macos/sonora.entitlements" \
+    --entitlements "$ROOT/assets/macos/audify.entitlements" \
     --sign "$AUDIFY_MACOS_SIGNING_IDENTITY" "$APP/Contents/MacOS/audify"
   codesign --force --options runtime --timestamp \
-    --entitlements "$ROOT/assets/macos/sonora.entitlements" \
+    --entitlements "$ROOT/assets/macos/audify.entitlements" \
     --sign "$AUDIFY_MACOS_SIGNING_IDENTITY" "$APP"
   codesign --verify --deep --strict --verbose=2 "$APP"
 fi

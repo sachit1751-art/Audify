@@ -50,14 +50,14 @@ pub(crate) fn nav_icon(
 pub(crate) fn entry_offered(entry: NavEntry, cx: &gpui::App) -> bool {
     match entry {
         NavEntry::New => {
-            let session = state::Sonora::global(cx).session.read(cx);
+            let session = state::Audify::global(cx).session.read(cx);
             session
                 .features_of(state::Shelf::Streaming)
                 .has::<dyn music::features::EditorsPicks>()
                 && !session.local_only()
         }
         NavEntry::Releases => {
-            let session = state::Sonora::global(cx).session.read(cx);
+            let session = state::Audify::global(cx).session.read(cx);
             session
                 .features_of(state::Shelf::Streaming)
                 .has::<dyn music::features::NewReleases>()
@@ -69,5 +69,5 @@ pub(crate) fn entry_offered(entry: NavEntry, cx: &gpui::App) -> bool {
 
 /// Whether there is any radio station to play, which brings Radio into the sidebar.
 pub(crate) fn any_stations(cx: &gpui::App) -> bool {
-    state::Sonora::global(cx).radio_stations.read(cx).any()
+    state::Audify::global(cx).radio_stations.read(cx).any()
 }

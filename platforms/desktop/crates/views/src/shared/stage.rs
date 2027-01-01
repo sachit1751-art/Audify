@@ -3,7 +3,7 @@ use std::ops::Range;
 use gpui::prelude::*;
 use gpui::{AnyElement, App, Div, Entity, Pixels, StyleRefinement, Window, div, point, px};
 use music::features::BannerShape;
-use state::Sonora;
+use state::Audify;
 use ui::{ActiveTheme as _, SHADE_TAIL, Scrollbar, Shade, Smooth as _, smoothstep, snapped};
 
 use crate::chrome::Chrome;
@@ -107,12 +107,12 @@ impl Stage {
     /// Whether a stage given something to lay behind its hero draws it, which is when the hero
     /// should take `PageHero::shadowed`.
     pub(crate) fn shown(cx: &App) -> bool {
-        Sonora::global(cx).settings.read(cx).backdrops() && ui::effects()
+        Audify::global(cx).settings.read(cx).backdrops() && ui::effects()
     }
 
     fn banner_shown(&self, cx: &App) -> bool {
         match self.behind {
-            Some(Behind::Picture { .. }) => Sonora::global(cx).settings.read(cx).backdrops(),
+            Some(Behind::Picture { .. }) => Audify::global(cx).settings.read(cx).backdrops(),
             Some(_) => Self::shown(cx),
             None => false,
         }

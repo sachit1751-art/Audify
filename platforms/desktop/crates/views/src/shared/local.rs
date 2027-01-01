@@ -4,7 +4,7 @@ use gpui::prelude::*;
 use gpui::{App, ElementId, PathPromptOptions};
 use i18n::t;
 use music::Playlist;
-use state::{Outcome, Sonora, Toasts};
+use state::{Audify, Outcome, Toasts};
 use ui::{Button, Vacancy};
 
 use crate::chrome::Chrome;
@@ -49,7 +49,7 @@ fn prompt_folder(offline: Option<fn(&mut App)>, cx: &mut App) {
         multiple: true,
         prompt: None,
     });
-    let library = Sonora::global(cx).library.clone();
+    let library = Audify::global(cx).library.clone();
     cx.spawn(async move |cx| {
         let Ok(Ok(Some(paths))) = receiver.await else {
             return;
@@ -59,7 +59,7 @@ fn prompt_folder(offline: Option<fn(&mut App)>, cx: &mut App) {
         }
         if let Some(then) = offline {
             cx.update(|cx| {
-                let session = Sonora::global(cx).session.clone();
+                let session = Audify::global(cx).session.clone();
                 session.update(cx, |session, cx| session.use_local(cx));
                 then(cx);
             });
@@ -141,7 +141,7 @@ pub(crate) fn save_path(
 }
 
 fn import_from(folder: bool, cx: &mut App) {
-    let library = Sonora::global(cx).library.clone();
+    let library = Audify::global(cx).library.clone();
     pick_path(
         folder,
         "library",
@@ -155,7 +155,7 @@ pub(crate) fn export_playlist(playlist: Playlist, cx: &mut App) {
     let name = playlist
         .name
         .replace(['/', '\\', ':', '*', '?', '"', '<', '>', '|'], "-");
-    let library = Sonora::global(cx).library.clone();
+    let library = Audify::global(cx).library.clone();
     save_path(
         &format!("{name}.{PLAYLIST_EXTENSION}"),
         "library",

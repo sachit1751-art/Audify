@@ -9,7 +9,7 @@ use gpui::prelude::*;
 use gpui::{Context, Div, Pixels, Render, Window, div};
 use lyrics::romanize::Reading;
 use music::{LyricsLine, LyricsWord, RomanizedText, WritingSystem};
-use state::Sonora;
+use state::Audify;
 use ui::{ActiveTheme as _, Theme};
 
 use super::PreviewFrame;
@@ -73,7 +73,7 @@ impl LyricsPreview {
 impl Render for LyricsPreview {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let height = (Layout::of(window, cx).width * ASPECT).round();
-        let settings = Sonora::global(cx).settings.clone();
+        let settings = Audify::global(cx).settings.clone();
         let field = settings.read(cx).ambient().then(|| {
             let cover = self.stage.sample(cx).large_cover(cx);
             self.stage.ambient(cover, cx)

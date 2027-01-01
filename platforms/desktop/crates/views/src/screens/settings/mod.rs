@@ -14,8 +14,8 @@ use input::{CHECKLIST_CONTEXT, SEARCH_CONTEXT};
 use music::SignInPrompt;
 use router::{Destination, SettingsPage, SettingsTab, navigate};
 use state::{
-    AppSettings, Drm, Equalizer, Io, Outputs, Playback, Scan, Scrobbling, Session, SessionState,
-    Sleep, Soloist, Sonora, Updates,
+    AppSettings, Audify, Drm, Equalizer, Io, Outputs, Playback, Scan, Scrobbling, Session,
+    SessionState, Sleep, Soloist, Updates,
 };
 use ui::FocusAfterFrame as _;
 use ui::{
@@ -328,9 +328,9 @@ pub struct SettingsView {
     scrobbling: Entity<Scrobbling>,
     scrobble_first: Entity<Input>,
     scrobble_second: Entity<Input>,
-    /// The field for the custom name Sonora goes by in Spotify's device list.
+    /// The field for the custom name Audify goes by in Spotify's device list.
     connect_name: Entity<Input>,
-    /// The address of the listener's own Sonora Sessions server.
+    /// The address of the listener's own Audify Sessions server.
     sessions_server: Entity<Input>,
     /// The address of the listener's own cover server for the Discord status.
     cover_server: Entity<Input>,
@@ -395,13 +395,13 @@ impl SettingsView {
         playback: Entity<Playback>,
         cx: &mut Context<Self>,
     ) -> Self {
-        let settings = Sonora::global(cx).settings.clone();
-        let scrobbling = Sonora::global(cx).scrobbling.clone();
-        let drm = Sonora::global(cx).drm.clone();
-        let equalizer = Sonora::global(cx).equalizer.clone();
-        let outputs = Sonora::global(cx).outputs.clone();
-        let soloist = Sonora::global(cx).soloist.clone();
-        let updates = Sonora::global(cx).updates.clone();
+        let settings = Audify::global(cx).settings.clone();
+        let scrobbling = Audify::global(cx).scrobbling.clone();
+        let drm = Audify::global(cx).drm.clone();
+        let equalizer = Audify::global(cx).equalizer.clone();
+        let outputs = Audify::global(cx).outputs.clone();
+        let soloist = Audify::global(cx).soloist.clone();
+        let updates = Audify::global(cx).updates.clone();
         accounts::install(cx);
         cx.observe(&updates, |this, _, cx| this.remeasure(cx))
             .detach();
@@ -433,7 +433,7 @@ impl SettingsView {
         let trail = router::trail(cx);
         cx.observe(&trail, |this, _, cx| this.poll_storage(cx))
             .detach();
-        cx.observe(&Sonora::global(cx).radio_stations.clone(), |this, _, cx| {
+        cx.observe(&Audify::global(cx).radio_stations.clone(), |this, _, cx| {
             this.remeasure(cx)
         })
         .detach();
@@ -499,7 +499,7 @@ impl SettingsView {
         sessions_server.update(cx, |input, cx| input.set_text(typed, cx));
         // the Save button stands held while the server it saves is checked, and the field wears a
         // red border from a save that was turned down until one goes through
-        let listening = Sonora::global(cx).listening.clone();
+        let listening = Audify::global(cx).listening.clone();
         cx.observe(&listening, |this: &mut Self, listening, cx| {
             let rejected = listening.read(cx).rejected();
             this.sessions_server

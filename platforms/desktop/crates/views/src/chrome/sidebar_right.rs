@@ -1,6 +1,6 @@
 use gpui::prelude::*;
 use gpui::{App, Context, Entity, Pixels, Render, StyleRefinement, Window, div, px};
-use state::{AppSettings, Playback, Queue, SideTab, Sonora};
+use state::{AppSettings, Audify, Playback, Queue, SideTab};
 use ui::{ActiveTheme as _, Entrance, MIN_CONTENT, Panel, Room, Side, Veiled as _};
 
 use crate::chrome::{Aside, Comments, Members};
@@ -34,7 +34,7 @@ impl SidebarRight {
         playback: Entity<Playback>,
         cx: &mut Context<Self>,
     ) -> Self {
-        let settings = Sonora::global(cx).settings.clone();
+        let settings = Audify::global(cx).settings.clone();
         let width = px(settings.read(cx).sidebar_right_width()).clamp(MIN_WIDTH, MAX_WIDTH);
         let open = settings.read(cx).sidebar_right_open();
         let tab = settings.read(cx).sidebar_right_tab();
@@ -227,7 +227,7 @@ impl SidebarRight {
     /// Tells the comments whether their panel shows, so they load only while it does.
     fn attend(&self, cx: &mut App) {
         let shown = self.open && self.tab == SideTab::Comments;
-        Sonora::global(cx)
+        Audify::global(cx)
             .comments
             .clone()
             .update(cx, |comments, cx| comments.want(shown, cx));

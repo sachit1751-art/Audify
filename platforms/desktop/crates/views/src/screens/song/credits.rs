@@ -341,7 +341,7 @@ fn section_key(section: CreditSection) -> &'static str {
     }
 }
 
-/// A role in the user's language when Sonora knows it, and as the provider wrote it otherwise,
+/// A role in the user's language when Audify knows it, and as the provider wrote it otherwise,
 /// which for Apple Music is already the storefront's language.
 fn role_label(role: &str) -> String {
     let key = match role.to_ascii_lowercase().as_str() {

@@ -13,7 +13,7 @@ use gpui::{
     AnyElement, App, Context, EdgesRefinement, Entity, Pixels, SharedString, Task, Window, div,
 };
 use i18n::t;
-use state::Sonora;
+use state::Audify;
 use ui::{ActiveTheme as _, Smooth as _};
 
 use super::SettingsView;
@@ -77,7 +77,7 @@ pub(super) struct Tick {
 impl Previews {
     pub(super) fn new(cx: &mut Context<SettingsView>) -> Self {
         // history may still be loading when settings first draw, and the last play waits for it
-        let history = Sonora::global(cx).history.clone();
+        let history = Audify::global(cx).history.clone();
         cx.observe(&history, |_, _, cx| cx.notify()).detach();
 
         let stage = Rc::new(Stage {
@@ -119,9 +119,9 @@ impl Stage {
     /// The track playing, or while nothing is loaded the last one played, or a placeholder
     /// while history is empty.
     pub(super) fn sample(&self, cx: &App) -> Sample {
-        let sonora = Sonora::global(cx);
-        let track = sonora.playback.read(cx).track();
-        match track.or_else(|| sonora.history.read(cx).tracks().first()) {
+        let audify = Audify::global(cx);
+        let track = audify.playback.read(cx).track();
+        match track.or_else(|| audify.history.read(cx).tracks().first()) {
             Some(track) => Sample::of(track),
             None => Sample::placeholder(),
         }
@@ -173,7 +173,7 @@ impl Sample {
     pub(super) fn large_cover(&self, cx: &App) -> Option<String> {
         self.album_id
             .as_ref()
-            .and_then(|album| Sonora::global(cx).cover.read(cx).large_for(album))
+            .and_then(|album| Audify::global(cx).cover.read(cx).large_for(album))
             .map(str::to_owned)
             .or_else(|| self.cover.clone())
     }
@@ -188,7 +188,7 @@ impl Tick {
         }
         let saved = match window.is_window_active() {
             true => None,
-            false => Sonora::global(cx).settings.read(cx).battery_saver(),
+            false => Audify::global(cx).settings.read(cx).battery_saver(),
         };
         let wait = wait.max(saved.unwrap_or_default());
         self.pending.set(true);

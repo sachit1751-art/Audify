@@ -89,7 +89,7 @@ jobs:
         shell: pwsh
         env:
           TARGET: ${{ matrix.target }}
-        run: cargo build --release --locked --package sonora --target "$env:TARGET"
+        run: cargo build --release --locked --package audify --target "$env:TARGET"
 
       - name: Install Inno Setup
         shell: pwsh

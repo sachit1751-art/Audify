@@ -192,7 +192,7 @@ impl Io {
             .worker_threads(WORKERS)
             .max_blocking_threads(BLOCKING)
             .thread_keep_alive(LINGER)
-            .thread_name("sonora-io")
+            .thread_name("audify-io")
             .enable_all()
             .build()?;
 
@@ -309,7 +309,7 @@ pub(crate) fn settled<T>(result: Result<T>, cx: &mut gpui::App) -> std::result::
     }
 }
 
-pub struct Sonora {
+pub struct Audify {
     pub session: Entity<Session>,
     /// Reads the page of the link the pointer rests on before it is pressed.
     pub ahead: Entity<Ahead>,
@@ -361,13 +361,9 @@ pub struct Sonora {
     pub autostart: Entity<Autostart>,
 }
 
-impl Global for Sonora {}
+impl Global for Audify {}
 
-/// The Audify application state, retained under its original internal name for compatibility
-/// with the existing state modules.
-pub use self::Sonora as Audify;
-
-impl Sonora {
+impl Audify {
     pub fn global(cx: &App) -> &Self {
         cx.global()
     }
@@ -569,7 +565,7 @@ pub fn init(
         cx,
     );
 
-    cx.set_global(Sonora {
+    cx.set_global(Audify {
         ahead,
         sponsorblock,
         ai_filter,
@@ -609,7 +605,7 @@ pub fn init(
     });
     ui::ClipboardCopy::observe(
         |cx| {
-            let links = Sonora::global(cx).links.clone();
+            let links = Audify::global(cx).links.clone();
             links.update(cx, |links, _| links.supersede_copy());
         },
         cx,

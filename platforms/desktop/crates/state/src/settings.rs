@@ -53,14 +53,15 @@ use crate::panels::{Item, Panels, StoredPanels};
 use crate::pins::PinSort;
 use crate::queue::{KeptQueues, Owner, Resume};
 use crate::updates::{Channel, updates_itself};
-use crate::{Hit, Outcome, Repeat, Shuffle, Sonora, Toasts};
+use crate::{Audify, Hit, Outcome, Repeat, Shuffle, Toasts};
 
-/// How Sonora is named on the device list of the provider's apps. `Both` is the app's name with
+/// How Audify is named on the device list of the provider's apps. `Both` is the app's name with
 /// the computer's in brackets, so two machines on one account tell apart.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum ConnectName {
-    Sonora,
+    #[serde(alias = "sonora")]
+    Audify,
     #[default]
     Both,
     Computer,
@@ -68,11 +69,11 @@ pub enum ConnectName {
 }
 
 impl ConnectName {
-    pub const ALL: [Self; 4] = [Self::Sonora, Self::Both, Self::Computer, Self::Custom];
+    pub const ALL: [Self; 4] = [Self::Audify, Self::Both, Self::Computer, Self::Custom];
 
     pub fn id(self) -> &'static str {
         match self {
-            Self::Sonora => "sonora",
+            Self::Audify => "audify",
             Self::Both => "both",
             Self::Computer => "computer",
             Self::Custom => "custom",
@@ -81,7 +82,7 @@ impl ConnectName {
 
     pub fn key(self) -> &'static str {
         match self {
-            Self::Sonora => "common-audify",
+            Self::Audify => "common-audify",
             Self::Both => "settings-spotify-connect-name-both",
             Self::Computer => "settings-spotify-connect-name-computer",
             Self::Custom => "settings-spotify-connect-name-custom",
@@ -90,7 +91,7 @@ impl ConnectName {
 }
 
 /// The small picture on the Discord status's cover. `Provider` is the service the track came
-/// from, `Artist` the track's first artist's picture and `Sonora` the app's icon. Settings saved
+/// from, `Artist` the track's first artist's picture and `Audify` the app's icon. Settings saved
 /// before the choice existed read `true` as `Provider` and `false` as `Off`.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "kebab-case")]
@@ -99,18 +100,18 @@ pub enum DiscordBadge {
     Off,
     Provider,
     Artist,
-    Sonora,
+    Audify,
 }
 
 impl DiscordBadge {
-    pub const ALL: [Self; 4] = [Self::Provider, Self::Artist, Self::Sonora, Self::Off];
+    pub const ALL: [Self; 4] = [Self::Provider, Self::Artist, Self::Audify, Self::Off];
 
     pub fn id(self) -> &'static str {
         match self {
             Self::Off => "off",
             Self::Provider => "provider",
             Self::Artist => "artist",
-            Self::Sonora => "sonora",
+            Self::Audify => "audify",
         }
     }
 
@@ -119,12 +120,14 @@ impl DiscordBadge {
             Self::Off => "settings-discord-badge-off",
             Self::Provider => "settings-discord-badge-provider",
             Self::Artist => "settings-discord-badge-artist",
-            Self::Sonora => "common-audify",
+            Self::Audify => "common-audify",
         }
     }
 
     pub fn from_id(id: &str) -> Option<Self> {
-        Self::ALL.into_iter().find(|badge| badge.id() == id)
+        Self::ALL
+            .into_iter()
+            .find(|badge| badge.id() == id || (id == "sonora" && matches!(badge, Self::Audify)))
     }
 }
 
@@ -151,7 +154,8 @@ impl<'de> Deserialize<'de> for DiscordBadge {
 #[serde(rename_all = "kebab-case")]
 pub enum DiscordName {
     #[default]
-    Sonora,
+    #[serde(alias = "sonora")]
+    Audify,
     Provider,
     Music,
     Title,
@@ -162,7 +166,7 @@ pub enum DiscordName {
 
 impl DiscordName {
     pub const ALL: [Self; 7] = [
-        Self::Sonora,
+        Self::Audify,
         Self::Provider,
         Self::Music,
         Self::Title,
@@ -173,7 +177,7 @@ impl DiscordName {
 
     pub fn id(self) -> &'static str {
         match self {
-            Self::Sonora => "sonora",
+            Self::Audify => "audify",
             Self::Provider => "provider",
             Self::Music => "music",
             Self::Title => "title",
@@ -185,7 +189,7 @@ impl DiscordName {
 
     pub fn key(self) -> &'static str {
         match self {
-            Self::Sonora => "common-audify",
+            Self::Audify => "common-audify",
             Self::Provider => "settings-discord-name-provider",
             Self::Music => "settings-discord-name-music",
             Self::Title => "settings-discord-name-title",
@@ -196,13 +200,15 @@ impl DiscordName {
     }
 
     pub fn from_id(id: &str) -> Option<Self> {
-        Self::ALL.into_iter().find(|name| name.id() == id)
+        Self::ALL
+            .into_iter()
+            .find(|name| name.id() == id || (id == "sonora" && matches!(name, Self::Audify)))
     }
 
     /// Whether this name says which track is playing.
     fn names_track(self) -> bool {
         match self {
-            Self::Sonora | Self::Provider | Self::Music => false,
+            Self::Audify | Self::Provider | Self::Music => false,
             Self::Title | Self::Artist | Self::AlbumArtist | Self::ArtistTitle => true,
         }
     }
@@ -284,7 +290,7 @@ pub enum SideTab {
     #[default]
     Queue,
     Lyrics,
-    /// The people in the Sonora Session or Spotify Jam the listener is in.
+    /// The people in the Audify Session or Spotify Jam the listener is in.
     Members,
     /// The listeners' comments on the song playing, on a provider that keeps them.
     Comments,
@@ -460,7 +466,7 @@ struct Values {
     keybinds: BTreeMap<String, Vec<String>>,
 }
 
-/// The `[general]` table: language, the first screen and how Sonora sits on the desktop.
+/// The `[general]` table: language, the first screen and how Audify sits on the desktop.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(default)]
 struct General {
@@ -477,7 +483,7 @@ struct General {
     /// Whether the Windows taskbar button fills with the track's progress while it plays. Off
     /// clears the fill, so the button shows only its icon.
     taskbar_progress: bool,
-    /// Whether Sonora starts by itself when the user logs in. `Autostart` keeps the system's
+    /// Whether Audify starts by itself when the user logs in. `Autostart` keeps the system's
     /// entry in step with it.
     launch_at_login: bool,
     close_to_tray: bool,
@@ -490,7 +496,7 @@ struct General {
 struct Updates {
     check: bool,
     /// Whether a release found is downloaded in the background and installed the next time
-    /// Sonora starts, rather than only offered.
+    /// Audify starts, rather than only offered.
     install: bool,
     /// The release channel chosen in settings, by its id. Empty follows the running build's own
     /// channel, and a copy a package manager installed ignores it.
@@ -557,7 +563,7 @@ struct WindowStyle {
     rounding: String,
     controls: bool,
     controls_on_left: bool,
-    /// Whether the window controls Sonora draws are colored dots. Set only in settings.toml.
+    /// Whether the window controls Audify draws are colored dots. Set only in settings.toml.
     #[cfg(not(target_os = "macos"))]
     traffic_lights: bool,
     /// Whether the dots swap minimize and maximize, so they keep the order of the plain controls
@@ -635,7 +641,7 @@ struct Output {
     /// The sample rate to open the output device at, in hertz, or `None` for the rate it runs
     /// at. A device that does not offer it opens at its own.
     rate: Option<u32>,
-    /// The buffer to ask the output device for, in frames, or `None` for Sonora's own. A device
+    /// The buffer to ask the output device for, in frames, or `None` for Audify's own. A device
     /// that does not allow it gets the nearest it does.
     buffer: Option<u32>,
     /// Whether an output device that can is switched to the sample rate of each track that plays.
@@ -651,7 +657,7 @@ struct Equalizer {
     /// play without a preamp turning everything down.
     limiter: bool,
     /// The name of the profile that plays, empty for the unnamed one presets load into. An older
-    /// Sonora stored a position here, which reads as empty.
+    /// Audify stored a position here, which reads as empty.
     #[serde(deserialize_with = "read_profile_name")]
     profile: String,
     /// The bass and treble shelves laid over whichever sound plays, in decibels, read leniently
@@ -674,7 +680,7 @@ struct Equalizer {
 #[serde(default)]
 struct Library {
     folders: Vec<PathBuf>,
-    /// Whether the listener put Sonora offline, so it shows and plays only what was downloaded
+    /// Whether the listener put Audify offline, so it shows and plays only what was downloaded
     /// until they go online again.
     offline: bool,
     /// Whether played tracks are kept, sealed, so playing one again downloads nothing.
@@ -735,13 +741,13 @@ struct Spotify {
     connect_custom_name: String,
 }
 
-/// The `[sessions]` table: sonora Sessions.
+/// The `[sessions]` table: audify Sessions.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(default)]
 struct Sessions {
-    /// Whether Sonora Sessions go through the official server rather than `server`.
+    /// Whether Audify Sessions go through the official server rather than `server`.
     official: bool,
-    /// The WebSocket address of the Sonora Sessions server to use instead of the official one.
+    /// The WebSocket address of the Audify Sessions server to use instead of the official one.
     server: String,
 }
 
@@ -1223,7 +1229,7 @@ impl Default for Discord {
     fn default() -> Self {
         Self {
             presence: false,
-            name: DiscordName::Sonora,
+            name: DiscordName::Audify,
             display: DiscordDisplay::Name,
             show_paused: false,
             badge: DiscordBadge::Off,
@@ -1253,7 +1259,7 @@ impl Default for Scrobbling {
 }
 
 impl Values {
-    /// The values as they are used, with whatever a hand edit or an older Sonora left settled
+    /// The values as they are used, with whatever a hand edit or an older Audify left settled
     /// against the stored equalizer `profiles`.
     fn settled(mut self, profiles: &[Profile]) -> Self {
         settle_rules(&mut self.equalizer.rules, profiles);
@@ -1539,7 +1545,7 @@ pub struct AppSettings {
     disk: Option<Vec<u8>>,
     /// The line to fix while `settings.toml` does not read.
     broken: Option<usize>,
-    /// Whether the `settings.json` of an older Sonora could not be moved over, which leaves the
+    /// Whether the `settings.json` of an older Audify could not be moved over, which leaves the
     /// settings read-only until a launch where it can.
     unmoved: bool,
     /// The watch on the config folder. Dropping it ends the watch.
@@ -1576,7 +1582,7 @@ impl AppSettings {
     }
 
     /// A missing or unreadable `state.sqlite` row yields the default runtime state. Without a
-    /// `settings.toml`, the `settings.json` an older Sonora kept beside it is moved over once,
+    /// `settings.toml`, the `settings.json` an older Audify kept beside it is moved over once,
     /// and without either a file holding only the header is made, so there is one to edit.
     fn load_from(path: PathBuf, store: StateStore) -> Self {
         let mut state = match store.load() {
@@ -1743,17 +1749,17 @@ impl AppSettings {
         self.values.library.offline
     }
 
-    /// Whether Sonora shows up as a Spotify Connect device while a Spotify account is signed in.
+    /// Whether Audify shows up as a Spotify Connect device while a Spotify account is signed in.
     pub fn spotify_connect(&self) -> bool {
         self.values.spotify.connect
     }
 
-    /// How Sonora is named in the device list of Spotify's apps.
+    /// How Audify is named in the device list of Spotify's apps.
     pub fn spotify_connect_name(&self) -> ConnectName {
         self.values.spotify.connect_name
     }
 
-    /// The name Sonora goes by in that list when it is `ConnectName::Custom`.
+    /// The name Audify goes by in that list when it is `ConnectName::Custom`.
     pub fn spotify_connect_custom_name(&self) -> &str {
         &self.values.spotify.connect_custom_name
     }
@@ -1771,7 +1777,7 @@ impl AppSettings {
         }
     }
 
-    /// Whether Sonora Sessions go through the official server.
+    /// Whether Audify Sessions go through the official server.
     pub fn sessions_official(&self) -> bool {
         self.values.sessions.official
     }
@@ -1792,11 +1798,11 @@ impl AppSettings {
     }
 
     /// The name the Discord status goes out with. While details are hidden, a name that says which
-    /// track is playing gives way to Sonora's.
+    /// track is playing gives way to Audify's.
     pub fn discord_shown_name(&self) -> DiscordName {
         match self.values.discord.name {
             name if self.values.discord.without_details && name.names_track() => {
-                DiscordName::Sonora
+                DiscordName::Audify
             }
             name => name,
         }
@@ -1833,8 +1839,8 @@ impl AppSettings {
         self.values.discord.show_album
     }
 
-    /// Whether the Discord status carries a button that opens the Sonora project page.
-    pub fn discord_sonora_button(&self) -> bool {
+    /// Whether the Discord status carries a button that opens the Audify project page.
+    pub fn discord_audify_button(&self) -> bool {
         self.values.discord.sonora_button
     }
 
@@ -2038,7 +2044,7 @@ impl AppSettings {
         self.values.general.launch_at_login
     }
 
-    /// Whether the values come from a `settings.toml` Sonora can save to. It is false while the
+    /// Whether the values come from a `settings.toml` Audify can save to. It is false while the
     /// file cannot be read or does not parse, when defaults stand in for what the user chose.
     pub fn writable(&self) -> bool {
         self.writable
@@ -2291,7 +2297,7 @@ impl AppSettings {
         }
     }
 
-    /// Whether the visualizer ignores Sonora's volume and draws the track at its own level.
+    /// Whether the visualizer ignores Audify's volume and draws the track at its own level.
     pub fn visualizer_absolute(&self) -> bool {
         self.values.visualizer.absolute
     }
@@ -2687,7 +2693,7 @@ impl AppSettings {
         self.schedule_save(cx);
     }
 
-    pub fn set_discord_sonora_button(&mut self, enabled: bool, cx: &mut Context<Self>) {
+    pub fn set_discord_audify_button(&mut self, enabled: bool, cx: &mut Context<Self>) {
         self.values.discord.sonora_button = enabled;
         self.schedule_save(cx);
     }
@@ -4041,7 +4047,7 @@ impl AppSettings {
 
 /// The saved window frame and its display, if its centre still lands on a connected display.
 pub fn window_placement(least: Size<Pixels>, cx: &App) -> Option<(WindowBounds, DisplayId)> {
-    let frame = Sonora::global(cx).settings.read(cx).state.window?;
+    let frame = Audify::global(cx).settings.read(cx).state.window?;
     if !frame.sane() {
         return None;
     }
@@ -4056,13 +4062,13 @@ pub fn window_placement(least: Size<Pixels>, cx: &App) -> Option<(WindowBounds, 
 
 /// Starts saving the window frame for the next launch.
 pub fn remember_window(window: &mut Window, cx: &mut App) {
-    let settings = Sonora::global(cx).settings.clone();
+    let settings = Audify::global(cx).settings.clone();
     settings.update(cx, |settings, cx| settings.watch_window(window, cx));
 }
 
 /// Restores the mini player on a connected display, keeping its frame inside the usable area.
 pub fn mini_player_placement(least: Size<Pixels>, cx: &App) -> Option<(WindowBounds, DisplayId)> {
-    let frame = Sonora::global(cx).settings.read(cx).state.mini_player?;
+    let frame = Audify::global(cx).settings.read(cx).state.mini_player?;
     if !frame.sane() {
         return None;
     }
@@ -4087,7 +4093,7 @@ pub fn mini_player_placement(least: Size<Pixels>, cx: &App) -> Option<(WindowBou
 
 /// Starts saving the mini player's position and size for the next launch.
 pub fn remember_mini_player(window: &mut Window, cx: &mut App) {
-    let settings = Sonora::global(cx).settings.clone();
+    let settings = Audify::global(cx).settings.clone();
     settings.update(cx, |settings, cx| settings.watch_mini_player(window, cx));
 }
 
@@ -4272,7 +4278,7 @@ fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
 fn settings_path() -> PathBuf {
     dirs::config_dir()
         .unwrap_or_else(|| PathBuf::from("."))
-        .join("sonora")
+        .join("audify")
         .join("settings.toml")
 }
 
@@ -4281,7 +4287,7 @@ fn warn_unknown(path: &Path, text: &str) {
     let unknown = file::unknown(text);
     if !unknown.is_empty() {
         log::warn!(
-            "settings: {} has keys Sonora does not know, which are ignored: {}",
+            "settings: {} has keys Audify does not know, which are ignored: {}",
             path.display(),
             unknown.join(", ")
         );
@@ -4294,7 +4300,7 @@ fn profiles_path(settings: &Path) -> PathBuf {
 }
 
 /// The name of the equalizer profile that plays, or empty for anything that is not a name, such
-/// as the position an older Sonora stored.
+/// as the position an older Audify stored.
 fn read_profile_name<'de, D: serde::Deserializer<'de>>(
     deserializer: D,
 ) -> Result<String, D::Error> {
@@ -4535,7 +4541,7 @@ mod tests {
             AppSettings::load_from(path, store).discord_shown_name()
         };
         assert_eq!(shown("artist-title", false), DiscordName::ArtistTitle);
-        assert_eq!(shown("artist-title", true), DiscordName::Sonora);
+        assert_eq!(shown("artist-title", true), DiscordName::Audify);
         assert_eq!(shown("music", true), DiscordName::Music);
     }
 

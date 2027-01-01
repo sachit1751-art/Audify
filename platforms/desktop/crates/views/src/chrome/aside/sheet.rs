@@ -17,7 +17,7 @@ use gpui::{
 use i18n::t;
 use lyrics::romanize::{Reading, Wording};
 use music::{LyricsAttribution, LyricsHit, LyricsLine};
-use state::{AppSettings, Lyrics, LyricsState, Network, Place, Playback, Queue, Sonora};
+use state::{AppSettings, Audify, Lyrics, LyricsState, Network, Place, Playback, Queue};
 use ui::{
     ActiveTheme as _, Button, Label, Motion, Scrollbar, Scroller, Smooth as _, Springs, Sprung,
     Text, mix, snapped,
@@ -418,10 +418,10 @@ impl LyricsSheet {
         let chrome = Chrome::entity(cx);
         cx.observe(&chrome, |this, _, cx| this.panel.redraw(cx))
             .detach();
-        let lyrics = Sonora::global(cx).lyrics.clone();
+        let lyrics = Audify::global(cx).lyrics.clone();
         cx.observe(&lyrics, |this, _, cx| this.panel.redraw(cx))
             .detach();
-        let settings = Sonora::global(cx).settings.clone();
+        let settings = Audify::global(cx).settings.clone();
         cx.observe(&settings, |this, _, cx| this.panel.redraw(cx))
             .detach();
         let me = cx.entity_id();

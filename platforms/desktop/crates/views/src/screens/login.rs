@@ -15,7 +15,7 @@ use music::{AccountChoices, SignIn, SignInPrompt};
 use crate::shared::row_button::RowButton as _;
 use crate::shared::sign_in::SignInChoice as _;
 #[cfg(any(target_os = "linux", target_os = "freebsd"))]
-use state::Sonora;
+use state::Audify;
 use state::{ProviderInfo, Session, SessionState};
 use ui::Label;
 use ui::{ActiveTheme as _, Smooth as _};
@@ -249,7 +249,7 @@ impl LoginView {
         }));
     }
 
-    /// The Sonora icon, the welcome and the line under it saying what the screen is waiting on.
+    /// The Audify icon, the welcome and the line under it saying what the screen is waiting on.
     fn welcome(&self, status: SharedString, cx: &App) -> impl IntoElement {
         let theme = cx.theme();
         let title = t!("login-welcome-title");
@@ -643,7 +643,7 @@ impl Render for LoginView {
         };
 
         #[cfg(any(target_os = "linux", target_os = "freebsd"))]
-        let radius = crate::chrome::window_radius(Sonora::global(cx).settings.read(cx), cx, window);
+        let radius = crate::chrome::window_radius(Audify::global(cx).settings.read(cx), cx, window);
         #[cfg(not(any(target_os = "linux", target_os = "freebsd")))]
         let radius: Option<Pixels> = None;
 

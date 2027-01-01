@@ -10,10 +10,10 @@ use tokio::sync::mpsc::{self, UnboundedSender};
 use tokio::sync::oneshot;
 
 const SOCKET: &str = match cfg!(debug_assertions) {
-    true => "sonora-dev.sock",
-    false => "sonora.sock",
+    true => "audify-dev.sock",
+    false => "audify.sock",
 };
-/// How long the running Sonora waits for a connection to say what it wants, so a stalled peer
+/// How long the running Audify waits for a connection to say what it wants, so a stalled peer
 /// never holds a thread for good.
 const PATIENCE: Duration = Duration::from_secs(5);
 /// How long a command line waits for its answer. A provider switch signs in and a playlist to
@@ -24,7 +24,7 @@ const ANSWER: Duration = Duration::from_secs(60);
 pub enum Asked {
     /// A command answered once.
     Once(Request, oneshot::Sender<Reply>),
-    /// `sonora watch`, answered again on every change until the command line hangs up and the
+    /// `audify watch`, answered again on every change until the command line hangs up and the
     /// receiver goes with it.
     Watch(Watch, UnboundedSender<Reply>),
 }
@@ -90,7 +90,7 @@ pub fn claim(
 
         Err(error) => {
             // Windows reports an occupied pipe with an error other than
-            // AddrInUse, so any failure may mean another Sonora owns the socket.
+            // AddrInUse, so any failure may mean another Audify owns the socket.
             if hand_over(name.clone(), args) {
                 return Instance::Running;
             }
@@ -135,7 +135,7 @@ pub fn claim(
     Instance::First(owner)
 }
 
-/// The running Sonora's instance socket, for a command line that talks to it. One whose answer
+/// The running Audify's instance socket, for a command line that talks to it. One whose answer
 /// `streams` waits for each reply as long as it takes, since a watch is quiet until something
 /// changes.
 pub fn connect(streams: bool) -> io::Result<Stream> {
@@ -203,7 +203,7 @@ fn serve(
     sender.send(items).ok();
 }
 
-/// Keeps a `sonora watch` connection open, writing each reply the app sends until the command
+/// Keeps a `audify watch` connection open, writing each reply the app sends until the command
 /// line hangs up. A write that fails ends it, which drops the receiver, so the app stops
 /// sending to it.
 fn follow(connection: &Stream, watch: Watch, commands: &UnboundedSender<Asked>) {
@@ -277,7 +277,7 @@ fn private_dir() -> io::Result<std::path::PathBuf> {
         (Some(runtime), None) => return Ok(runtime),
         (None, _) => dirs::cache_dir()
             .ok_or_else(|| io::Error::new(ErrorKind::NotFound, "no runtime or cache folder"))?
-            .join("sonora"),
+            .join("audify"),
     };
     std::fs::DirBuilder::new()
         .recursive(true)
@@ -311,7 +311,7 @@ fn private_dir() -> io::Result<std::path::PathBuf> {
     Ok(OsString::from_vec(buffer).into())
 }
 
-/// The listener for the instance socket, open to every Sonora this user launches.
+/// The listener for the instance socket, open to every Audify this user launches.
 fn options(name: Name<'_>) -> ListenerOptions<'_> {
     let options = ListenerOptions::new().name(name);
     #[cfg(windows)]
@@ -327,7 +327,7 @@ fn options(name: Name<'_>) -> ListenerOptions<'_> {
 
 /// Access to the pipe for this user's account alone, elevated or not. Windows owns an elevated
 /// process's objects as Administrators, so neither the default descriptor nor one granting the
-/// owner lets the same user's taskbar launch reach a Sonora the updater relaunched elevated, and
+/// owner lets the same user's taskbar launch reach an Audify the updater relaunched elevated, and
 /// that launch would exit without a window. `None` keeps the default, and is logged.
 #[cfg(windows)]
 fn reachable() -> Option<interprocess::os::windows::security_descriptor::SecurityDescriptor> {

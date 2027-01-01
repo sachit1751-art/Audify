@@ -8,7 +8,7 @@ use crate::{AppSettings, Io, Outcome, Toasts};
 const RUN_VALUE: &str = "Audify";
 /// The previous product name, removed when the new entry is written or disabled.
 #[cfg(target_os = "windows")]
-const LEGACY_RUN_VALUE: &str = "Sonora";
+const LEGACY_RUN_VALUE: &str = "Audify";
 /// Where Windows looks for the programs to start at login.
 #[cfg(target_os = "windows")]
 const RUN_KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
@@ -20,11 +20,11 @@ const APPROVED_KEY: &str =
 #[cfg(not(any(target_os = "windows", target_os = "macos")))]
 const MARKER: &str = "X-Audify-Autostart=true";
 #[cfg(not(any(target_os = "windows", target_os = "macos")))]
-const LEGACY_MARKER: &str = "X-Sonora-Autostart=true";
+const LEGACY_MARKER: &str = "X-Audify-Autostart=true";
 
 /// Keeps the system's launch-at-login entry in step with `AppSettings::launch_at_login`. Each
-/// launch applies the setting once: on writes the entry again, so it follows Sonora to wherever an
-/// update moved it, and off quietly removes one Sonora left behind. Writes land in the order they
+/// launch applies the setting once: on writes the entry again, so it follows Audify to wherever an
+/// update moved it, and off quietly removes one Audify left behind. Writes land in the order they
 /// were asked for. A write that fails flips the setting back and says so.
 pub struct Autostart {
     settings: Entity<AppSettings>,
@@ -111,7 +111,7 @@ impl Autostart {
     }
 }
 
-/// Adds Sonora's login entry when `on`, and removes it otherwise. Inside Flatpak the background
+/// Adds Audify's login entry when `on`, and removes it otherwise. Inside Flatpak the background
 /// portal keeps the entry, since the sandbox cannot write the host's autostart folder. `launch`
 /// marks the first write of a launch, which for off only tidies up and on Windows leaves a Task
 /// Manager disable in place.
@@ -152,7 +152,7 @@ async fn portal(on: bool) -> Result<()> {
     Ok(())
 }
 
-/// Writes or removes `~/.config/autostart/sonora.desktop`, launching the AppImage Sonora came
+/// Writes or removes `~/.config/autostart/audify.desktop`, launching the AppImage Audify came
 /// from when there is one. Only an entry carrying `MARKER` is removed, since GNOME Tweaks and
 /// other tools copy the menu entry to this same name.
 #[cfg(not(any(target_os = "windows", target_os = "macos")))]
@@ -160,7 +160,7 @@ fn entry(on: bool) -> Result<()> {
     let path = dirs::config_dir()
         .context("no config folder")?
         .join("autostart")
-        .join("sonora.desktop");
+        .join("audify.desktop");
     if !on {
         return remove_ours(&path);
     }
@@ -169,11 +169,11 @@ fn entry(on: bool) -> Result<()> {
         .map_or_else(|| std::env::current_exe().map(launcher), Ok)
         .context("cannot find the running program")?;
     let file = format!(
-        "[Desktop Entry]\nType=Application\nName=Audify\nIcon=sonora\nExec={}\n\
+        "[Desktop Entry]\nType=Application\nName=Audify\nIcon=audify\nExec={}\n\
          X-GNOME-Autostart-enabled=true\n{MARKER}\n",
         exec_quoted(&program)
     );
-    // the switch turns off after a failed write, so an older entry must not keep starting Sonora
+    // the switch turns off after a failed write, so an older entry must not keep starting Audify
     write(&path, &file).inspect_err(|_| {
         remove_ours(&path).ok();
     })
@@ -197,10 +197,10 @@ fn remove_ours(path: &std::path::Path) -> Result<()> {
     }
 }
 
-/// Writes or removes a LaunchAgent that opens Sonora at login.
+/// Writes or removes a LaunchAgent that opens Audify at login.
 #[cfg(target_os = "macos")]
 fn entry(on: bool) -> Result<()> {
-    const LABEL: &str = "dev.nolight.sonora";
+    const LABEL: &str = "dev.nolight.audify";
 
     let path = dirs::home_dir()
         .context("no home folder")?
@@ -232,13 +232,13 @@ fn entry(on: bool) -> Result<()> {
 </plist>
 "#
     );
-    // the switch turns off after a failed write, so an older agent must not keep starting Sonora
+    // the switch turns off after a failed write, so an older agent must not keep starting Audify
     write(&path, &file).inspect_err(|_| {
         remove(&path).ok();
     })
 }
 
-/// Sets or deletes Sonora's value under the current user's Run key.
+/// Sets or deletes Audify's value under the current user's Run key.
 #[cfg(target_os = "windows")]
 fn entry(on: bool) -> Result<()> {
     use std::os::windows::ffi::OsStrExt as _;
@@ -297,7 +297,7 @@ fn entry(on: bool) -> Result<()> {
     }
 }
 
-/// Clears a startup disable that Task Manager recorded for Sonora, since it outranks the Run key.
+/// Clears a startup disable that Task Manager recorded for Audify, since it outranks the Run key.
 /// Only an enable the user asks for calls this, so a launch never undoes their choice there.
 #[cfg(target_os = "windows")]
 fn approve() {
@@ -359,7 +359,7 @@ fn exec_quoted(program: &std::path::Path) -> String {
 }
 
 /// The launcher beside a binary that nixpkgs' `wrapProgram` renamed to `.name-wrapped`, since only
-/// the launcher sets the audio and GStreamer environment Sonora needs. Any other path comes back
+/// the launcher sets the audio and GStreamer environment Audify needs. Any other path comes back
 /// as it is.
 #[cfg(not(any(target_os = "windows", target_os = "macos")))]
 fn launcher(program: std::path::PathBuf) -> std::path::PathBuf {

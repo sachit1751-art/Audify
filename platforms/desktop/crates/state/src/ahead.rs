@@ -8,7 +8,7 @@ use gpui::{App, Context, Entity, Task};
 use logic::pages::Peek;
 use tokio::task::AbortHandle;
 
-use crate::{Io, Library, Network, Session, SessionEvent, Shelf, Sonora};
+use crate::{Audify, Io, Library, Network, Session, SessionEvent, Shelf};
 
 /// How long the pointer rests on a link before its page is read. A pointer passing over a row of
 /// cards on its way somewhere else stays on each for less.
@@ -80,7 +80,7 @@ impl Ahead {
 
     /// The app's one reader ahead.
     pub fn global(cx: &App) -> Entity<Self> {
-        Sonora::global(cx).ahead.clone()
+        Audify::global(cx).ahead.clone()
     }
 
     /// Tells it the pointer came to a `spot` leading to `peek`'s page, or left it when `resting`

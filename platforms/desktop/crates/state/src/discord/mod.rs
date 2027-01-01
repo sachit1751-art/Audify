@@ -35,12 +35,12 @@ const MAX_IMAGE_UTF16_UNITS: usize = 300;
 const MAX_LINK_UTF16_UNITS: usize = 256;
 /// What the status says when it names the music rather than a service.
 const MUSIC: &str = "Music";
-/// The key of Sonora's icon among the images uploaded to the Discord application, and its
+/// The key of Audify's icon among the images uploaded to the Discord application, and its
 /// tooltip.
-const SONORA_KEY: &str = "sonora";
-const SONORA: &str = "Audify";
-/// Where the Sonora button sends a friend who presses it.
-const SONORA_URL: &str = "https://github.com/sachit1751-art/Audify";
+const DISCORD_APP_ICON_KEY: &str = "sonora";
+const AUDIFY_NAME: &str = "Audify";
+/// Where the Audify button sends a friend who presses it.
+const AUDIFY_URL: &str = "https://github.com/sachit1751-art/Audify";
 /// The longest link Discord takes behind a button.
 const MAX_BUTTON_UTF16_UNITS: usize = 512;
 /// How long an uploaded cover is shown before it is uploaded again. The cover server keeps it for
@@ -79,7 +79,7 @@ enum Shown {
 
 #[derive(Clone, Debug, PartialEq)]
 struct Presence {
-    /// What the status calls itself, or `None` for Discord's own name, which is Sonora.
+    /// What the status calls itself, or `None` for Discord's own name, which is Audify.
     listening: Option<String>,
     /// Which line Discord's member list shows.
     display: DiscordDisplay,
@@ -504,9 +504,9 @@ impl Discord {
         match choice {
             DiscordBadge::Off => None,
             DiscordBadge::Provider => provider_badge(),
-            DiscordBadge::Sonora => Some(Badge {
-                image: SONORA_KEY.to_owned(),
-                text: SONORA.to_owned(),
+            DiscordBadge::Audify => Some(Badge {
+                image: DISCORD_APP_ICON_KEY.to_owned(),
+                text: AUDIFY_NAME.to_owned(),
             }),
             DiscordBadge::Artist => {
                 let artist = (!hidden && provider.is_some_and(|provider| provider.public_art()))
@@ -525,7 +525,7 @@ impl Discord {
                 match picture {
                     Some(image) => Some(Badge {
                         image,
-                        text: fit_text(name).unwrap_or_else(|| SONORA.to_owned()),
+                        text: fit_text(name).unwrap_or_else(|| AUDIFY_NAME.to_owned()),
                     }),
                     None => provider_badge(),
                 }
@@ -868,10 +868,10 @@ fn buttons(settings: &AppSettings, session: &Session, track: Option<&str>) -> Op
             url,
         });
     }
-    if settings.discord_sonora_button() {
+    if settings.discord_audify_button() {
         buttons.push(Button {
             label: "Get Audify".to_string(),
-            url: SONORA_URL.to_string(),
+            url: AUDIFY_URL.to_string(),
         });
     }
     (!buttons.is_empty()).then_some(buttons)
@@ -937,13 +937,13 @@ fn shareable(url: &str) -> bool {
 }
 
 /// What the status calls itself for `name`, or `None` to leave Discord's own name, which is
-/// Sonora. `provider` is what the provider the track came from calls listening to it, and is
+/// Audify. `provider` is what the provider the track came from calls listening to it, and is
 /// `None` for a radio station, which no provider plays. A value the track leaves empty, such as
 /// an album artist the provider does not name, says Music rather than borrowing another field.
 fn listening(name: DiscordName, track: &Track, provider: Option<&str>) -> Option<String> {
     let music = || Some(MUSIC.to_owned());
     match name {
-        DiscordName::Sonora => None,
+        DiscordName::Audify => None,
         DiscordName::Provider => provider.map(str::to_owned),
         DiscordName::Music => music(),
         DiscordName::Title => fit_text(&track.name).or_else(music),

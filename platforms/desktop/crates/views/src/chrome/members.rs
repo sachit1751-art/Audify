@@ -1,4 +1,4 @@
-//! The Members panel of the right sidebar: who is in the Sonora Session or Spotify Jam the
+//! The Members panel of the right sidebar: who is in the Audify Session or Spotify Jam the
 //! listener is in, with the session's code and the way out of it. `state::Listening` and
 //! `state::Devices` answer everything, and this only draws it.
 
@@ -11,7 +11,7 @@ use i18n::t;
 use music::Contributor;
 use music::connect::JamMember;
 use router::Link as _;
-use state::{Devices, Listening, Shelf, Sonora, member_account};
+use state::{Audify, Devices, Listening, Shelf, member_account};
 use ui::{ActiveTheme as _, Button, Glowing as _, Label, Smooth as _, Text, snapped};
 
 use crate::chrome::{jam, session};
@@ -24,7 +24,7 @@ const FACES: usize = 6;
 const PICK_RING: Pixels = px(1.5);
 const PICK_GAP: Pixels = px(1.5);
 
-/// What the panel lists: a Sonora Session first, since the two never play together, or else a
+/// What the panel lists: an Audify Session first, since the two never play together, or else a
 /// Jam on a provider with a device network the listener keeps on.
 enum Gathering {
     Session {
@@ -45,12 +45,12 @@ pub(crate) struct Members {
 
 impl Members {
     pub fn new(cx: &mut Context<Self>) -> Self {
-        let listening = Sonora::global(cx).listening.clone();
-        let devices = Sonora::global(cx).devices.clone();
+        let listening = Audify::global(cx).listening.clone();
+        let devices = Audify::global(cx).devices.clone();
         cx.observe(&listening, |_, _, cx| cx.notify()).detach();
         cx.observe(&devices, |_, _, cx| cx.notify()).detach();
         // the face of whoever queued the song playing now is ringed, so a new song redraws
-        let playback = Sonora::global(cx).playback.clone();
+        let playback = Audify::global(cx).playback.clone();
         cx.observe(&playback, |_, _, cx| cx.notify()).detach();
         Self { listening, devices }
     }
@@ -192,7 +192,7 @@ impl Render for Members {
             // the mark on the face is read out with the name
             let spoken = match member.provider.as_deref() {
                 Some(slug) => {
-                    let service = Sonora::global(cx)
+                    let service = Audify::global(cx)
                         .session
                         .read(cx)
                         .account(slug)
@@ -205,7 +205,7 @@ impl Render for Members {
                 }
                 None => shown.clone(),
             };
-            // a Sonora Session names people by ids of its own, which lead to no account
+            // an Audify Session names people by ids of its own, which lead to no account
             let page = match session {
                 true => None,
                 false => account_page(member_account(member), Shelf::Streaming, cx),
@@ -357,13 +357,13 @@ impl Render for Members {
     }
 }
 
-/// The people in the Sonora Session or Jam the listener is in, the host first, or none.
+/// The people in the Audify Session or Jam the listener is in, the host first, or none.
 pub(crate) fn gathered(cx: &gpui::App) -> Vec<JamMember> {
-    let sonora = Sonora::global(cx);
-    if let Some(room) = sonora.listening.read(cx).room() {
+    let audify = Audify::global(cx);
+    if let Some(room) = audify.listening.read(cx).room() {
         return session::people(room);
     }
-    let devices = sonora.devices.read(cx);
+    let devices = audify.devices.read(cx);
     devices
         .jam()
         .filter(|_| devices.available())
@@ -372,10 +372,10 @@ pub(crate) fn gathered(cx: &gpui::App) -> Vec<JamMember> {
 }
 
 /// Who queued the song playing now, while the listener shares playback with someone else in a
-/// Sonora Session or a Jam. Alone, the song is always the listener's own and names nobody.
+/// Audify Session or a Jam. Alone, the song is always the listener's own and names nobody.
 pub(crate) fn picked_by(cx: &gpui::App) -> Option<Arc<Contributor>> {
     if gathered(cx).len() < 2 {
         return None;
     }
-    Sonora::global(cx).playback.read(cx).shown_adder(cx)
+    Audify::global(cx).playback.read(cx).shown_adder(cx)
 }

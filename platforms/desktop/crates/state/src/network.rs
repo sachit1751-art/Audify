@@ -4,7 +4,7 @@ use logic::library::Shelf;
 use logic::session::{PATIENCE, PROBE};
 
 use crate::session::Session;
-use crate::{AppSettings, Io, Sonora};
+use crate::{AppSettings, Audify, Io};
 
 /// Raised when the network came back, so a screen that gave up can load again.
 pub struct Reconnected;
@@ -39,15 +39,15 @@ impl Network {
     }
 
     pub fn global(cx: &App) -> Entity<Self> {
-        Sonora::global(cx).network.clone()
+        Audify::global(cx).network.clone()
     }
 
     /// Whether the network is gone, or offline mode is on. Every screen that needs one asks this
     /// rather than waiting for its own load to fail.
     pub fn lost(cx: &App) -> bool {
-        match cx.try_global::<Sonora>() {
-            Some(sonora) => {
-                let network = sonora.network.read(cx);
+        match cx.try_global::<Audify>() {
+            Some(audify) => {
+                let network = audify.network.read(cx);
                 network.lost || network.offline
             }
             None => false,
@@ -57,8 +57,8 @@ impl Network {
     /// Whether the listener turned offline mode on, which a screen tells apart from a lost
     /// connection by offering to go online rather than to try again.
     pub fn offline(cx: &App) -> bool {
-        cx.try_global::<Sonora>()
-            .is_some_and(|sonora| sonora.network.read(cx).offline)
+        cx.try_global::<Audify>()
+            .is_some_and(|audify| audify.network.read(cx).offline)
     }
 
     /// Whether offline mode keeps the lists of `shelf` to what was downloaded. Local files need
@@ -102,8 +102,8 @@ impl Network {
             return;
         }
         let Some(network) = cx
-            .try_global::<Sonora>()
-            .map(|sonora| sonora.network.clone())
+            .try_global::<Audify>()
+            .map(|audify| audify.network.clone())
         else {
             return;
         };
@@ -122,8 +122,8 @@ impl Network {
     /// Notes that something reached the network, which is the quickest way back online.
     pub fn reached(cx: &mut App) {
         let Some(network) = cx
-            .try_global::<Sonora>()
-            .map(|sonora| sonora.network.clone())
+            .try_global::<Audify>()
+            .map(|audify| audify.network.clone())
         else {
             return;
         };

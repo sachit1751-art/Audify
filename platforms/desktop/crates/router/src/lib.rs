@@ -411,7 +411,7 @@ pub enum Destination {
     Picks,
     /// A shelf of the provider's home feed in full, by the provider's id of the shelf.
     Shelf(SharedString),
-    /// The internet radio stations Sonora and the signed-in server keep.
+    /// The internet radio stations Audify and the signed-in server keep.
     Radio,
     Search,
     Settings(SettingsPage),

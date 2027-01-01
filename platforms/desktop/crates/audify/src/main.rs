@@ -128,7 +128,7 @@ fn main() -> ExitCode {
     let io = match state::Io::new() {
         Ok(io) => io,
         Err(error) => {
-            eprintln!("sonora: cannot start runtime: {error:#}");
+            eprintln!("audify: cannot start runtime: {error:#}");
             return ExitCode::FAILURE;
         }
     };
@@ -144,13 +144,13 @@ fn main() -> ExitCode {
 
     app.run(move |cx: &mut App| {
         #[cfg(debug_assertions)]
-        if let Some(branch) = option_env!("SONORA_BRANCH").filter(|name| !name.is_empty()) {
+        if let Some(branch) = option_env!("AUDIFY_BRANCH").filter(|name| !name.is_empty()) {
             cx.set_global(views::BuildBranch(branch));
         }
         #[cfg(target_os = "macos")]
         dock::install_icon();
         if let Err(error) = assets::Assets.load_fonts(cx) {
-            log::error!("sonora: cannot load bundled fonts: {error:#}");
+            log::error!("audify: cannot load bundled fonts: {error:#}");
         }
 
         let database = storage::Database::standard();
@@ -172,7 +172,7 @@ fn main() -> ExitCode {
         let local_provider: Arc<dyn music::MusicProvider> = Arc::new(local::LocalProvider::new(
             dirs::cache_dir()
                 .unwrap_or_else(std::env::temp_dir)
-                .join("sonora"),
+                .join("audify"),
             database.clone(),
             storage::Cache::standard(),
         ));
@@ -375,7 +375,7 @@ fn finish_renewals(runtime: &tokio::runtime::Handle) {
     let finished = runtime
         .block_on(async { tokio::time::timeout(RENEWAL_WAIT, spotify::finish_renewals()).await });
     if finished.is_err() {
-        log::warn!("sonora: quitting before spotify answered the sign-in renewal");
+        log::warn!("audify: quitting before spotify answered the sign-in renewal");
     }
 }
 
@@ -772,7 +772,7 @@ fn set_toolbar_style(window: &gpui::Window, rounding: ui::Rounding) {
             if native.toolbar().is_none() {
                 let toolbar = NSToolbar::initWithIdentifier(
                     NSToolbar::alloc(mtm),
-                    &NSString::from_str("sonora.corners"),
+                    &NSString::from_str("audify.corners"),
                 );
                 native.setToolbar(Some(&toolbar));
             }

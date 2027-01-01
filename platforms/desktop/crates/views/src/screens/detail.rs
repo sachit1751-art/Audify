@@ -10,8 +10,8 @@ use music::features::PlaylistArrival;
 use music::{Album, AlbumDetail, Arrival, ItemId, Playlist, ReleaseType, Track};
 use router::navigate;
 use state::{
-    AppSettings, Collection, Detail, DownloadsChanged, LibraryEvent, Origin, Outcome, Playback,
-    PlaybackStatus, Progress, Reorder, Shelf, Sonora, Toasts,
+    AppSettings, Audify, Collection, Detail, DownloadsChanged, LibraryEvent, Origin, Outcome,
+    Playback, PlaybackStatus, Progress, Reorder, Shelf, Toasts,
 };
 use ui::{
     ActiveTheme as _, ArrowRing, Button, Card, InlineLink, InlineLinks, Label, Menu, Picker,
@@ -87,7 +87,7 @@ impl Tracks for DetailTracks {
             return None;
         }
         let shelf = Shelf::of(detail.id()?);
-        Sonora::global(cx)
+        Audify::global(cx)
             .session
             .read(cx)
             .features_of(shelf)
@@ -107,7 +107,7 @@ impl Tracks for DetailTracks {
         let Some(id) = detail.id() else {
             return true;
         };
-        !Sonora::global(cx)
+        !Audify::global(cx)
             .session
             .read(cx)
             .features_of(Shelf::of(id))
@@ -153,7 +153,7 @@ impl DetailView {
         section: &'static str,
         cx: &mut Context<Self>,
     ) -> Self {
-        let settings = Sonora::global(cx).settings.clone();
+        let settings = Audify::global(cx).settings.clone();
         let saved = settings.read(cx).table(section);
         let width = MIN_CONTENT;
 
@@ -170,7 +170,7 @@ impl DetailView {
                 cx,
             );
             let source = match show_liked {
-                true => source.with_liked(Sonora::global(cx).library.clone()),
+                true => source.with_liked(Audify::global(cx).library.clone()),
                 false => source,
             };
             let source = match section == "playlist" {
@@ -222,7 +222,7 @@ impl DetailView {
         })
         .detach();
 
-        let library = Sonora::global(cx).library.clone();
+        let library = Audify::global(cx).library.clone();
         cx.observe(&library, move |this, _, cx| {
             // The library also reports changes that leave these rows alone, and sorting a long
             // playlist again for each of those would be wasted.
@@ -240,7 +240,7 @@ impl DetailView {
         .detach();
 
         if section == "playlist" {
-            let library = Sonora::global(cx).library.clone();
+            let library = Audify::global(cx).library.clone();
             cx.subscribe(&library, |_, _, event, cx| {
                 let LibraryEvent::PlaylistGone(id) = event else {
                     return;
@@ -274,7 +274,7 @@ impl DetailView {
 
         // Progress only redraws the download button. A filtered table rebuilds when what it
         // shows may have changed, since a rebuild drops the open menu and the selection.
-        let downloads = Sonora::global(cx).downloads.clone();
+        let downloads = Audify::global(cx).downloads.clone();
         cx.observe(&downloads, |_, _, cx| cx.notify()).detach();
         cx.subscribe(&downloads, |this, _, _: &DownloadsChanged, cx| {
             if this.table.narrowed(cx) {
@@ -670,7 +670,7 @@ impl DetailView {
 
     fn library_button(&self, cx: &App) -> Option<Button> {
         let theme = *cx.theme();
-        let library = Sonora::global(cx).library.clone();
+        let library = Audify::global(cx).library.clone();
         let detail = self.detail.read(cx);
         let id = detail.id()?.to_owned();
 
@@ -734,8 +734,8 @@ impl DetailView {
     /// downloaded.
     fn download_button(&self, cx: &App) -> Option<Button> {
         let theme = *cx.theme();
-        let sonora = Sonora::global(cx);
-        let downloads = sonora.downloads.clone();
+        let audify = Audify::global(cx);
+        let downloads = audify.downloads.clone();
         let detail = self.detail.read(cx);
         let id = detail.id()?.clone();
         if id.is_local() {
@@ -743,7 +743,7 @@ impl DetailView {
         }
         let kind = detail.header()?.kind;
         let progress = downloads.read(cx).set(kind, &id);
-        if progress.is_none() && !sonora.session.read(cx).downloads() {
+        if progress.is_none() && !audify.session.read(cx).downloads() {
             return None;
         }
         let album = detail.album().cloned();
@@ -910,7 +910,7 @@ impl DetailView {
         let item = match header.kind {
             Collection::Album => Item::Album(detail.album()?.clone()),
             Collection::Playlist => {
-                let saved = Sonora::global(cx).library.read(cx).playlist(&id).cloned();
+                let saved = Audify::global(cx).library.read(cx).playlist(&id).cloned();
                 Item::Playlist(saved.or_else(|| detail.playlist().cloned())?)
             }
         };
@@ -1019,7 +1019,7 @@ impl DetailView {
         let detail = self.detail.read(cx);
         let id = detail.id()?.to_owned();
         let kept = detail.kind().is_some_and(|kind| {
-            Sonora::global(cx)
+            Audify::global(cx)
                 .downloads
                 .read(cx)
                 .set(kind, &id)

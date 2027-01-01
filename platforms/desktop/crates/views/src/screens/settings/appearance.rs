@@ -21,7 +21,7 @@ use super::{Group, SettingsView, Slot};
 use crate::shared::popups::matches_query;
 use crate::shared::row_button::RowButton as _;
 
-/// The website's gallery of themes people made, whose install buttons hand a theme to Sonora.
+/// The website's gallery of themes people made, whose install buttons hand a theme to Audify.
 const COMMUNITY_THEMES: &str =
     "https://github.com/sachit1751-art/Audify/tree/main/platforms/desktop/assets/themes";
 /// How large a pack's sample glyphs draw on its card.
@@ -806,7 +806,7 @@ impl SettingsView {
         .into_any_element()
     }
 
-    /// Whether Sonora draws the window's controls itself, which the side only shapes while it
+    /// Whether Audify draws the window's controls itself, which the side only shapes while it
     /// does. On Linux and FreeBSD it reads the decorations the window got, as the title bar does,
     /// since a compositor may answer a request for server-side ones with the client's own.
     #[cfg(not(target_os = "macos"))]

@@ -4,7 +4,7 @@
 //! Spotify uses the built-in player until the listener sets Soloist up. The setup walks
 //! through three steps in order: consent to downloading the program from Spotify, the
 //! listener's API key, and pairing the program with the account. Pairing signs the program in
-//! with Sonora's own sign-in, and only when that fails does it wait to be picked in one of
+//! with Audify's own sign-in, and only when that fails does it wait to be picked in one of
 //! Spotify's apps. Once all three are done the playback engine is rebuilt on Soloist. The
 //! `soloist` crate runs the pairing, and this entity keeps track of where it stands.
 
@@ -30,7 +30,7 @@ pub enum SoloistStep {
     Fetching,
     /// Taking the API key.
     Key,
-    /// The program is being signed in with Sonora's own sign-in, or, when [`Soloist::manual`]
+    /// The program is being signed in with Audify's own sign-in, or, when [`Soloist::manual`]
     /// says so, waits on the account's device list to be picked in a Spotify app.
     Pairing,
 }
@@ -40,7 +40,7 @@ pub enum SoloistStep {
 pub enum SoloistState {
     /// Reading the disk, which is only a moment after sign-in.
     Looking,
-    /// Not set up. Spotify plays through Sonora's own engine.
+    /// Not set up. Spotify plays through Audify's own engine.
     Off,
     /// The setup dialog is open on this step.
     Setup(SoloistStep),
@@ -73,7 +73,7 @@ pub struct Soloist {
     problem: Option<SoloistProblem>,
     /// The build of the installed program, when one is installed, set up or not.
     build: Option<Build>,
-    /// The update Sonora runs by itself once a run, kept apart from `task` so sign-outs, disk
+    /// The update Audify runs by itself once a run, kept apart from `task` so sign-outs, disk
     /// reads and removals do not lose what it installs.
     updating: Option<Task<()>>,
     /// Whether this run looks or already looked for a newer build. A look that failed is tried
@@ -93,7 +93,7 @@ pub struct Soloist {
     blocked: Option<u16>,
     /// Waits for that port and that long.
     hint: Option<Task<()>>,
-    /// Whether pairing could not sign the program in with Sonora's own sign-in and waits for
+    /// Whether pairing could not sign the program in with Audify's own sign-in and waits for
     /// a Spotify app to pick it.
     manual: bool,
     /// The download the listener asked for, kept apart from `task` so closing the dialog or
@@ -227,7 +227,7 @@ impl Soloist {
     }
 
     /// Whether pairing waits for the device to be picked in a Spotify app, because it could not
-    /// sign the program in with Sonora's own sign-in.
+    /// sign the program in with Audify's own sign-in.
     pub fn manual(&self) -> bool {
         self.manual
     }
@@ -276,7 +276,7 @@ impl Soloist {
         }));
     }
 
-    /// Spotify denied the account an audio key, so nothing plays through Sonora's own engine. The
+    /// Spotify denied the account an audio key, so nothing plays through Audify's own engine. The
     /// setup is offered for it, once a run.
     pub(crate) fn refused(&mut self, cx: &mut Context<Self>) {
         self.denied = true;

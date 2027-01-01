@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <!--
-	The hardened runtime exceptions Sonora.app is signed with. The CDM host is the Sonora
+	The hardened runtime exceptions Audify.app is signed with. The CDM host is Audify
 	executable itself loading Google's Widevine module out of a browser's folder, so it needs
 	what Chrome grants its own plugin helper to run that module.
 -->

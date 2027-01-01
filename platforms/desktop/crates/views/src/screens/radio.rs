@@ -8,7 +8,7 @@ use gpui::{
 };
 use i18n::t;
 use music::Track;
-use state::{Listed, Playback, RadioStations, Sonora};
+use state::{Audify, Listed, Playback, RadioStations};
 use ui::{
     ActiveTheme as _, Button, Card, DraggedPin, Flight, Label, Listing as _, Menu, MenuItem, Mode,
     Pinnable as _, Popovers, Popup, Scrollbar, Spot, TableDelegate, TableEvent, TableState,
@@ -53,7 +53,7 @@ impl Tracks for StationTracks {
     }
 }
 
-/// The Radio page: every station Sonora and the signed-in server keep, as cards or as a list.
+/// The Radio page: every station Audify and the signed-in server keep, as cards or as a list.
 /// Pressing a station tunes in to it, and the page's own menu adds, imports and exports them.
 pub(crate) struct RadioView {
     stations: Entity<RadioStations>,
@@ -80,7 +80,7 @@ impl RadioView {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
-        let stations = Sonora::global(cx).radio_stations.clone();
+        let stations = Audify::global(cx).radio_stations.clone();
         let width = Page::table_width(window, cx);
         let id = cx.entity_id();
         let scrollbar = cx.new(|_| Scrollbar::new(ScrollHandle::new()).watching(id));
@@ -110,7 +110,7 @@ impl RadioView {
         .detach();
         let chrome = Chrome::entity(cx);
         cx.observe(&chrome, |_, _, cx| cx.notify()).detach();
-        let settings = Sonora::global(cx).settings.clone();
+        let settings = Audify::global(cx).settings.clone();
         cx.observe(&settings, |_, _, cx| cx.notify()).detach();
         cx.subscribe(&table, |this, _, event, cx| match event {
             TableEvent::DoubleClicked(display) => this.table.play(*display, cx),
@@ -155,14 +155,14 @@ impl RadioView {
 
     /// Whether the stations show as cards or as a list. Cards until the listener picks.
     fn mode(&self, cx: &App) -> Mode {
-        Sonora::global(cx)
+        Audify::global(cx)
             .settings
             .read(cx)
             .view_or(VIEW, Mode::Grid)
     }
 
     fn set_mode(&mut self, mode: Mode, cx: &mut Context<Self>) {
-        Sonora::global(cx)
+        Audify::global(cx)
             .settings
             .clone()
             .update(cx, |settings, cx| settings.set_view(VIEW, mode, cx));
@@ -475,7 +475,7 @@ impl Tooled for RadioView {
 /// The menu of the space around the stations, which adds one, imports a list of them, and
 /// exports them once there are any.
 fn page_menu(cx: &App) -> Menu {
-    let exportable = Sonora::global(cx).radio_stations.read(cx).any();
+    let exportable = Audify::global(cx).radio_stations.read(cx).any();
     Menu::new("radio-background-menu")
         .item(
             MenuItem::new("create-station", t!("station-create"))

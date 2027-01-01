@@ -10,7 +10,7 @@ use input::{
 };
 use music::Contributor;
 use router::{Destination, LibraryTab, NavEntry, SettingsPage, navigate, open_settings};
-use state::{AccountIcon, Item, SessionState, SideTab, Slot, Sonora};
+use state::{AccountIcon, Audify, Item, SessionState, SideTab, Slot};
 use ui::ActiveTheme as _;
 
 use crate::chrome::{SidebarRight, jam};
@@ -439,17 +439,17 @@ impl Tool for Side {
     /// Lyrics show while they are turned on, and comments only while the song playing can have
     /// any.
     fn present(&self, window: &Window, cx: &App) -> bool {
-        let sonora = Sonora::global(cx);
+        let audify = Audify::global(cx);
         SidebarRight::available(window)
             && match self.0 {
-                SideTab::Lyrics => sonora.settings.read(cx).lyrics_enabled(),
-                SideTab::Comments => sonora.comments.read(cx).available(cx),
+                SideTab::Lyrics => audify.settings.read(cx).lyrics_enabled(),
+                SideTab::Comments => audify.comments.read(cx).available(cx),
                 SideTab::Queue | SideTab::Members => true,
             }
     }
 
     fn on(&self, cx: &App) -> Option<bool> {
-        let settings = Sonora::global(cx).settings.read(cx);
+        let settings = Audify::global(cx).settings.read(cx);
         Some(settings.sidebar_right_open() && settings.sidebar_right_tab() == self.0)
     }
 
@@ -481,8 +481,8 @@ impl Tool for Sessions {
     }
 
     fn present(&self, _window: &Window, cx: &App) -> bool {
-        let sonora = Sonora::global(cx);
-        sonora.devices.read(cx).available() || sonora.listening.read(cx).available(cx)
+        let audify = Audify::global(cx);
+        audify.devices.read(cx).available() || audify.listening.read(cx).available(cx)
     }
 
     fn follows_fullscreen(&self) -> bool {
@@ -490,11 +490,11 @@ impl Tool for Sessions {
     }
 
     fn on(&self, cx: &App) -> Option<bool> {
-        let sonora = Sonora::global(cx);
-        let devices = sonora.devices.read(cx);
+        let audify = Audify::global(cx);
+        let devices = audify.devices.read(cx);
         let connect = devices.available();
         Some(
-            sonora.listening.read(cx).room().is_some()
+            audify.listening.read(cx).room().is_some()
                 || (connect && (devices.jam().is_some() || devices.away().is_some())),
         )
     }
@@ -541,12 +541,12 @@ impl Tool for Account {
     /// show: the logo while Offline is the source, and the picture for a guest or before the
     /// account is signed in.
     fn picture(&self, side: Pixels, cx: &App) -> Option<AnyElement> {
-        let sonora = Sonora::global(cx);
-        let session = sonora.session.read(cx);
+        let audify = Audify::global(cx);
+        let session = audify.session.read(cx);
         if session.local_only() {
             return None;
         }
-        match sonora.settings.read(cx).account_icon() {
+        match audify.settings.read(cx).account_icon() {
             AccountIcon::Person => None,
             AccountIcon::Provider => {
                 let mark = ProviderMark::of(session.provider_slug()?);

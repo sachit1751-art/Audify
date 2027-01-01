@@ -8,8 +8,8 @@ use logic::tables::within;
 use music::ItemId;
 use music::Playlist;
 use state::{
-    Collection, Folder, Library, LibraryPart, LibraryState, Network, Origin, Playback, Shelf,
-    Sonora,
+    Audify, Collection, Folder, Library, LibraryPart, LibraryState, Network, Origin, Playback,
+    Shelf,
 };
 use ui::rank::{ESSENTIAL, HANDY, NICE, SPARE};
 use ui::{Cell, ColumnSpec, Menu, Pin, PinKind, Sort, TableSource, Width};
@@ -363,7 +363,7 @@ impl TableSource for PlaylistSource {
             }));
         }
         // Offline mode already keeps the shelf to its downloads, so the filter would do nothing.
-        let offered = self.downloaded || !Sonora::global(cx).downloads.read(cx).is_empty();
+        let offered = self.downloaded || !Audify::global(cx).downloads.read(cx).is_empty();
         if offered && !self.downloads_only(cx) {
             axes.push(Filter::Flag(FlagAxis {
                 key: "filter-downloaded",
@@ -505,7 +505,7 @@ impl TableSource for PlaylistSource {
 
 /// Whether a playlist was downloaded whole, or is on its way.
 fn downloaded(id: &ItemId, cx: &App) -> bool {
-    Sonora::global(cx)
+    Audify::global(cx)
         .downloads
         .read(cx)
         .set(Collection::Playlist, id)

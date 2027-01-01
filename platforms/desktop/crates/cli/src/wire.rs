@@ -7,7 +7,7 @@ use serde_json::value::RawValue;
 
 use crate::commands::{Kind, Repeat, Request};
 
-/// The protocol both ends speak. Bump it on any change an older Sonora would misread.
+/// The protocol both ends speak. Bump it on any change an older Audify would misread.
 pub const VERSION: u32 = 2;
 
 /// One line on the socket: the protocol version and the request or reply it carries. The body
@@ -19,7 +19,7 @@ struct Envelope<T> {
     body: T,
 }
 
-/// What the running Sonora answers to a request.
+/// What the running Audify answers to a request.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum Reply {
@@ -45,42 +45,42 @@ pub enum Value {
     Provider(Option<String>),
     /// What a search found, best first.
     Hits(Vec<Hit>),
-    /// The Sonora Session Sonora is in, `None` while it is in none.
+    /// The Audify Session Audify is in, `None` while it is in none.
     Session(Option<SessionInfo>),
-    /// A read-only snapshot of the queue, as `sonora queue` prints it.
+    /// A read-only snapshot of the queue, as `audify queue` prints it.
     Queue(QueueSnapshot),
-    /// The lyrics of the current track as Sonora holds them, as `sonora lyrics` prints them.
+    /// The lyrics of the current track as Audify holds them, as `audify lyrics` prints them.
     Lyrics(LyricsSnapshot),
-    /// Whether the current track is a favorite, as `sonora like` prints it.
+    /// Whether the current track is a favorite, as `audify like` prints it.
     Liked(bool),
-    /// The listener's playlists, as `sonora playlist list` prints them.
+    /// The listener's playlists, as `audify playlist list` prints them.
     Playlists(Vec<PlaylistSummary>),
-    /// Every track of a playlist in its own order, as `sonora playlist tracks` prints them.
+    /// Every track of a playlist in its own order, as `audify playlist tracks` prints them.
     Tracks(Vec<Track>),
-    /// The output devices the system offers, as `sonora outputs` lists them.
+    /// The output devices the system offers, as `audify outputs` lists them.
     Outputs(Vec<Output>),
-    /// The output device chosen, `None` while Sonora follows the system's default.
+    /// The output device chosen, `None` while Audify follows the system's default.
     Output(Option<Output>),
 }
 
-/// An audio output device as `sonora outputs` lists it.
+/// An audio output device as `audify outputs` lists it.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Output {
-    /// What `sonora output` takes to play on it.
+    /// What `audify output` takes to play on it.
     pub id: String,
     pub name: String,
     /// What the system says of the device beyond its name.
     pub detail: Option<String>,
-    /// Whether it is the device chosen in Sonora. None is while Sonora follows the system.
+    /// Whether it is the device chosen in Audify. None is while Audify follows the system.
     pub current: bool,
     /// Whether it is the system's default right now.
     pub system: bool,
-    /// Whether Sonora takes the device for itself for bit-perfect output. Such an entry can
+    /// Whether Audify takes the device for itself for bit-perfect output. Such an entry can
     /// carry the name of the shared one beside it.
     pub direct: bool,
 }
 
-/// One playlist in `sonora playlist list`.
+/// One playlist in `audify playlist list`.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PlaylistSummary {
     pub id: String,
@@ -97,7 +97,7 @@ pub struct PlaylistSummary {
 /// makes an unbounded reply. `current` and `next` are picked before the cut.
 pub const LYRICS_LIMIT: usize = 500;
 
-/// The lyrics of the current track as `sonora lyrics` prints them. This is a public contract,
+/// The lyrics of the current track as `audify lyrics` prints them. This is a public contract,
 /// so a field is only ever added, never renamed or removed, without bumping `VERSION`.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct LyricsSnapshot {
@@ -189,7 +189,7 @@ impl LyricsSnapshot {
 /// `upcoming` its next ones, both in play order; `truncated` says when either was cut.
 pub const QUEUE_LIMIT: usize = 100;
 
-/// The queue as `sonora queue` prints it: what played, what plays and what follows, in play
+/// The queue as `audify queue` prints it: what played, what plays and what follows, in play
 /// order. This is a public contract, so a field is only ever added, never renamed or
 /// removed, without bumping `VERSION`.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -251,20 +251,20 @@ pub enum QueueEntryKind {
     Suggested,
 }
 
-/// A Sonora Session as `sonora session` prints it.
+/// An Audify Session as `audify session` prints it.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SessionInfo {
     /// The six digits friends join with.
     pub code: String,
     /// The slug of the provider the session plays from.
     pub provider: String,
-    /// Whether this Sonora hosts the session.
+    /// Whether this Audify hosts the session.
     pub hosting: bool,
     /// Everyone in the session by name, the host first.
     pub members: Vec<String>,
 }
 
-/// A search hit as `sonora search` lists it.
+/// A search hit as `audify search` lists it.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Hit {
     pub kind: Kind,
@@ -276,21 +276,21 @@ pub struct Hit {
     pub by: String,
     /// In whole seconds, for a song.
     pub duration: Option<u64>,
-    /// What `sonora add` and `sonora play-next` take.
+    /// What `audify add` and `audify play-next` take.
     pub link: String,
 }
 
-/// A provider as `sonora providers` lists it.
+/// A provider as `audify providers` lists it.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Provider {
-    /// What `sonora provider` takes to switch to it.
+    /// What `audify provider` takes to switch to it.
     pub slug: String,
     /// Whether an account, or a guest session, is stored to switch to.
     pub stored: bool,
     pub current: bool,
 }
 
-/// What plays now, as `sonora current` prints it. This is a public contract, so a field is
+/// What plays now, as `audify current` prints it. This is a public contract, so a field is
 /// only ever added, never renamed or removed, without bumping `VERSION`.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Current {
@@ -301,7 +301,7 @@ pub struct Current {
     pub volume: u8,
     pub shuffle: bool,
     pub repeat: Repeat,
-    /// The provider the track comes from, as `sonora providers` lists it, `local` for a file.
+    /// The provider the track comes from, as `audify providers` lists it, `local` for a file.
     /// `None` while no provider is chosen.
     #[serde(default)]
     pub provider: Option<String>,
@@ -317,7 +317,7 @@ pub struct Current {
     pub audio: Option<Box<Audio>>,
 }
 
-/// The track's way from its source to the output device, as `sonora current` prints it. Whatever
+/// The track's way from its source to the output device, as `audify current` prints it. Whatever
 /// is not known is `None`.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Audio {
@@ -336,7 +336,7 @@ pub struct Audio {
     pub output_device: Option<String>,
 }
 
-/// A collection a track plays from, as `sonora current` prints it.
+/// A collection a track plays from, as `audify current` prints it.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Origin {
     pub kind: OriginKind,
@@ -395,12 +395,12 @@ pub struct Track {
     pub link: Option<String>,
 }
 
-/// Why the running Sonora refused a request. Each is turned into a Fluent message on the
+/// Why the running Audify refused a request. Each is turned into a Fluent message on the
 /// side that prints it.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum Failure {
-    /// The request spoke another protocol version; this is the one the running Sonora speaks.
+    /// The request spoke another protocol version; this is the one the running Audify speaks.
     Version(u32),
     /// The request was not a request at all.
     Malformed,
@@ -456,7 +456,7 @@ pub enum Failure {
 #[derive(Debug)]
 pub enum Error {
     Io(io::Error),
-    /// The other end closed without a line. An older Sonora that never answers looks like this.
+    /// The other end closed without a line. An older Audify that never answers looks like this.
     Closed,
     /// The line spoke this protocol version instead of ours.
     Version(u32),

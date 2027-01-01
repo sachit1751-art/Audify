@@ -30,14 +30,14 @@ const AGENTS: [&str; 9] = [
     "jules",
 ];
 
-/// A person who contributed to Sonora, as GitHub knows them.
+/// A person who contributed to Audify, as GitHub knows them.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Contributor {
     pub login: SharedString,
     pub avatar: SharedString,
 }
 
-/// Everyone who contributed to Sonora, loaded from GitHub once the first time it is asked for.
+/// Everyone who contributed to Audify, loaded from GitHub once the first time it is asked for.
 /// Bots and the accounts of AI agents are left out. Until the load succeeds it knows nobody, and
 /// a failed load is not retried before the next launch.
 #[derive(Default)]

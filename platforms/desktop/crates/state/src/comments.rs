@@ -15,7 +15,7 @@ use music::{Comment, Contributor, Feature, MusicApi, Pages, TrackId};
 
 use crate::tally::Tally;
 use crate::{
-    Io, Outcome, Playback, PlaybackState, Reposts, Session, SessionEvent, Sonora, Toasts, join,
+    Audify, Io, Outcome, Playback, PlaybackState, Reposts, Session, SessionEvent, Toasts, join,
 };
 
 /// What the panel has to show for the song playing.
@@ -172,7 +172,7 @@ impl Comments {
     pub fn reposted(&self, cx: &App) -> bool {
         self.track
             .as_ref()
-            .is_some_and(|track| Sonora::global(cx).reposts.read(cx).reposted(track))
+            .is_some_and(|track| Audify::global(cx).reposts.read(cx).reposted(track))
     }
 
     /// Whether the listener can repost the song playing.
@@ -185,7 +185,7 @@ impl Comments {
         let Some(track) = self.track.clone() else {
             return;
         };
-        let reposts = Sonora::global(cx).reposts.clone();
+        let reposts = Audify::global(cx).reposts.clone();
         reposts.update(cx, |reposts, cx| reposts.toggle(&track, cx));
     }
 

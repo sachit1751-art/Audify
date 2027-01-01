@@ -8,7 +8,7 @@ use std::time::{Duration, Instant};
 
 use gpui::prelude::*;
 use gpui::{Bounds, Context, EntityId, FontWeight, Pixels, Render, Window, canvas, div};
-use state::Sonora;
+use state::Audify;
 use ui::{ActiveTheme as _, Artwork, Levels, Room, Text, Visualizer};
 
 use super::PreviewFrame;
@@ -160,7 +160,7 @@ impl Render for NowPlayingPreview {
         };
         let sample = self.stage.sample(cx);
         let cover = sample.large_cover(cx);
-        let settings = Sonora::global(cx).settings.read(cx);
+        let settings = Audify::global(cx).settings.read(cx);
         let ambient = settings.ambient();
         let style = settings.visualizer_style();
 

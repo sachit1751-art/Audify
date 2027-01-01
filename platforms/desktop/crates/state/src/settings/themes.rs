@@ -382,7 +382,7 @@ pub fn read_link(text: &str) -> Result<ThemeOffer> {
 
 /// Reads the family object of a theme link into the family and its files, the variants sorted
 /// by file name the way the themes folder lists them. The folder and file names have to be what
-/// `slug` makes of them, so a link never names anything on disk Sonora would not name itself.
+/// `slug` makes of them, so a link never names anything on disk Audify would not name itself.
 fn read_family(value: &serde_json::Value) -> Result<(ThemeFamily, Vec<Vec<u8>>)> {
     let object = value
         .as_object()

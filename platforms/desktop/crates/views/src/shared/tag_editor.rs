@@ -3,7 +3,7 @@ use gpui::prelude::*;
 use gpui::{App, Context, Entity, Global, Render, SharedString, Window, div};
 use i18n::t;
 use music::{Track, TrackTags};
-use state::{AppSettings, Io, Sonora, TagState, Tags};
+use state::{AppSettings, Audify, Io, TagState, Tags};
 use ui::{
     ActiveTheme as _, Button, Checkbox, Form, Input, Modal, ModalFocus, NextField, TabBar, Text,
 };
@@ -233,10 +233,10 @@ impl Global for Installed {}
 impl TagEditor {
     pub fn entity(cx: &mut App) -> Entity<Self> {
         if cx.try_global::<Installed>().is_none() {
-            let sonora = Sonora::global(cx);
-            let session = sonora.session.clone();
-            let library = sonora.library.clone();
-            let settings = sonora.settings.clone();
+            let audify = Audify::global(cx);
+            let session = audify.session.clone();
+            let library = audify.library.clone();
+            let settings = audify.settings.clone();
             let editor = cx.new(|cx| {
                 let io = Io::global(cx);
                 let tags = cx.new(|cx| Tags::new(session, library, settings.clone(), io, cx));

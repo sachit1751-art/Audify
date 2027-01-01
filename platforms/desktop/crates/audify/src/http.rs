@@ -23,7 +23,7 @@ use reqwest::StatusCode;
 use sha2::{Digest, Sha256};
 use tokio::runtime::Handle;
 
-const USER_AGENT: &str = "sonora";
+const USER_AGENT: &str = "audify";
 const CACHE_BYTES: u64 = 128 * 1024 * 1024;
 const CACHE_AGE: Duration = Duration::from_secs(30 * 24 * 60 * 60);
 const CACHE_SWEEP: Duration = Duration::from_secs(60 * 60);
@@ -48,7 +48,7 @@ pub struct Client {
 
 impl Client {
     pub fn new(handle: Handle) -> Self {
-        let root = dirs::cache_dir().map(|root| root.join("sonora").join("images"));
+        let root = dirs::cache_dir().map(|root| root.join("audify").join("images"));
         Self::with_cache(handle, root)
     }
 

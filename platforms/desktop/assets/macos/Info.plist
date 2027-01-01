@@ -7,9 +7,9 @@
 	<key>CFBundleExecutable</key>
 	<string>audify</string>
 	<key>CFBundleIconFile</key>
-	<string>sonora</string>
+	<string>audify</string>
 	<key>CFBundleIconName</key>
-	<string>sonora</string>
+	<string>audify</string>
 	<key>CFBundleIdentifier</key>
 	<string>com.music.audify</string>
 	<key>CFBundleInfoDictionaryVersion</key>

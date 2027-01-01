@@ -17,7 +17,7 @@ use music::{
     Condition, FieldKind, Operand, OperandShape, Operator, Playlist, Problem, Rule, RuleGroup,
     RuleVocabulary, SmartPlaylistUpdate, SmartRules, field_kind, parse_number,
 };
-use state::{LibraryEvent, SessionEvent, Shelf, Sonora};
+use state::{Audify, LibraryEvent, SessionEvent, Shelf};
 use ui::{
     ActiveTheme as _, Button, Input, MenuItem, Modal, ModalFocus, NextField, Notice, Picker,
     Popovers, PreviousField, step_focus,
@@ -242,7 +242,7 @@ fn is_untouched_placeholder(rules: &SmartRules) -> bool {
 
 /// The vocabulary of the provider behind `shelf`, Navidrome's when it names none.
 fn vocabulary_of(shelf: Shelf, cx: &App) -> RuleVocabulary {
-    Sonora::global(cx)
+    Audify::global(cx)
         .session
         .read(cx)
         .features_of(shelf)
@@ -317,7 +317,7 @@ impl SmartPlaylistEditor {
     pub fn entity(cx: &mut App) -> Entity<Self> {
         if cx.try_global::<Installed>().is_none() {
             let editor = cx.new(|cx| {
-                let library = Sonora::global(cx).library.clone();
+                let library = Audify::global(cx).library.clone();
                 let listen = cx.subscribe(&library, |this: &mut Self, _, event, cx| {
                     if let LibraryEvent::SmartPlaylistReady(_) = event {
                         this.ready(cx);
@@ -326,7 +326,7 @@ impl SmartPlaylistEditor {
                 // A sign-out or a new account closes the editor, creating included: the
                 // working rules belong to the account that was signed in when they were
                 // read or started, and a save under the next one would go to its library.
-                let session = Sonora::global(cx).session.clone();
+                let session = Audify::global(cx).session.clone();
                 let listen_session = cx.subscribe(&session, |this: &mut Self, _, event, cx| {
                     if matches!(event, SessionEvent::SignedIn | SessionEvent::SignedOut) {
                         this.reset(cx);
@@ -394,7 +394,7 @@ impl SmartPlaylistEditor {
                     .update(cx, |input, cx| input.set_text(playlist.name.clone(), cx));
                 let id = playlist.id.clone();
                 let shelf = Shelf::of(&playlist.id);
-                let library = Sonora::global(cx).library.clone();
+                let library = Audify::global(cx).library.clone();
                 library.update(cx, |library, cx| library.open_smart_playlist(id, shelf, cx));
             }
         }
@@ -410,7 +410,7 @@ impl SmartPlaylistEditor {
         let Some(SmartEdit::Rules { playlist }) = &self.edit else {
             return;
         };
-        let Some(editing) = Sonora::global(cx).library.read(cx).smart_editing.clone() else {
+        let Some(editing) = Audify::global(cx).library.read(cx).smart_editing.clone() else {
             return;
         };
         if editing.id != playlist.id {
@@ -454,7 +454,7 @@ impl SmartPlaylistEditor {
     }
 
     fn close(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let library = Sonora::global(cx).library.clone();
+        let library = Audify::global(cx).library.clone();
         library.update(cx, |library, cx| library.close_smart_playlist(cx));
         self.focus.release(window, cx);
         self.reset(cx);
@@ -783,7 +783,7 @@ impl SmartPlaylistEditor {
                         .ok();
                 });
             };
-        let library = Sonora::global(cx).library.clone();
+        let library = Audify::global(cx).library.clone();
         match edit {
             SmartEdit::Create { shelf } => {
                 library.update(cx, |library, cx| {

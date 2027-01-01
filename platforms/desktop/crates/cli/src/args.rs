@@ -187,7 +187,7 @@ enum Sub {
         #[arg(value_parser = output)]
         device: Option<OutputChoice>,
     },
-    /// Print the Audify Session Audify is in, or start, join or leave one.
+    /// Print the Audify Session the listener is in, or start, join or leave one.
     Session {
         #[command(subcommand)]
         action: Option<SessionSub>,
@@ -239,7 +239,7 @@ enum PlaylistArg {
     Delete { id: String },
 }
 
-/// What `audify session` does with a Audify Session.
+/// What `audify session` does with an Audify Session.
 #[derive(Subcommand)]
 enum SessionSub {
     /// Start a session on the current provider and print its code.

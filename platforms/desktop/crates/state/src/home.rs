@@ -324,7 +324,7 @@ impl Home {
     }
 
     /// Fetches the feed again and refreshes the library it mixes Quick picks from. Local folders
-    /// are rescanned first, so files added outside Sonora appear too.
+    /// are rescanned first, so files added outside Audify appear too.
     pub fn refresh(&mut self, cx: &mut Context<Self>) {
         let shelf = self.shelf(cx);
         self.library.update(cx, |library, cx| match shelf.local() {

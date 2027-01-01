@@ -1,5 +1,5 @@
 //! The Jam as the app shows it: the question before a shared link is joined, the code a phone
-//! scans to join the one the listener started, and the faces of the people in a Jam or a Sonora
+//! scans to join the one the listener started, and the faces of the people in a Jam or an Audify
 //! Session. All of it is `state::Devices`' to answer, and this only draws it.
 
 use gpui::accesskit::Role;
@@ -14,7 +14,7 @@ use i18n::t;
 use music::Contributor;
 use music::connect::{Jam, JamMember};
 use router::Link;
-use state::{Devices, Sonora, member_account};
+use state::{Audify, Devices, member_account};
 use ui::{
     ActiveTheme as _, Avatar, Button, Field, Form, Input, Label, Modal, ModalFocus, Perch, Qr,
     Text, Theme, Tipped as _, single_line, snapped,
@@ -80,7 +80,7 @@ pub(crate) struct JamInvite {
 
 impl JamInvite {
     pub fn new(cx: &mut Context<Self>) -> Self {
-        let devices = Sonora::global(cx).devices.clone();
+        let devices = Audify::global(cx).devices.clone();
         cx.observe(&devices, |_, _, cx| cx.notify()).detach();
         Self {
             devices,
@@ -158,7 +158,7 @@ pub(crate) struct JamJoin {
 
 impl JamJoin {
     pub fn new(cx: &mut Context<Self>) -> Self {
-        let devices = Sonora::global(cx).devices.clone();
+        let devices = Audify::global(cx).devices.clone();
         cx.observe(&devices, |_, _, cx| cx.notify()).detach();
         let link = cx.new(|cx| Input::new("devices-jam-link-hint", cx));
         cx.observe(&link, |_, _, cx| cx.notify()).detach();
@@ -276,7 +276,7 @@ pub(crate) struct JamCode {
 
 impl JamCode {
     pub fn new(cx: &mut Context<Self>) -> Self {
-        let devices = Sonora::global(cx).devices.clone();
+        let devices = Audify::global(cx).devices.clone();
         cx.observe(&devices, |_, _, cx| cx.notify()).detach();
         Self {
             devices,

@@ -5,7 +5,7 @@ use music::{
     Album, ArtistRef, Genre, GenreItem, ItemId, Playlist, ReleaseType, SavedArtist, Station, Track,
 };
 use router::{Destination, navigate};
-use state::{Folder, Origin, Peek, Playback, PlaybackStatus, Sonora};
+use state::{Audify, Folder, Origin, Peek, Playback, PlaybackStatus};
 use ui::{ActiveTheme as _, Card, InlineLinks, Pin, PinKind, Pinnable, Text, Theme};
 
 use crate::shared::ahead::CardAhead as _;
@@ -159,7 +159,7 @@ pub(crate) fn folder_card(
 
 /// The pin of a folder, wearing the cover its card shows.
 pub(crate) fn folder_pin(folder: &Folder, cx: &App) -> Pin {
-    let cover = Sonora::global(cx).library.read(cx).folder_cover(&folder.id);
+    let cover = Audify::global(cx).library.read(cx).folder_cover(&folder.id);
     Pin::new(PinKind::Folder, folder.id.to_string(), folder.name.clone()).cover(cover)
 }
 
@@ -178,7 +178,7 @@ pub(crate) fn holding(folder: &Folder) -> SharedString {
 /// The cover the library has for one of the listener's playlists, such as the mosaic it painted
 /// for one with no picture of its own, which a shelf on Home lists without any.
 fn library_cover(id: &ItemId, cx: &App) -> Option<String> {
-    Sonora::global(cx)
+    Audify::global(cx)
         .library
         .read(cx)
         .playlist(id)?

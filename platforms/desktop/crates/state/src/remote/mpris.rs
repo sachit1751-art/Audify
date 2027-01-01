@@ -10,9 +10,9 @@ use music::{MediaKind, Track};
 use tokio::sync::mpsc;
 
 use super::{BUS_NAME, Command, DISPLAY_NAME};
-use crate::{PlaybackState, Repeat, Shelf, Sonora};
+use crate::{Audify, PlaybackState, Repeat, Shelf};
 
-/// The desktop entry a native install ships, `sonora.desktop`.
+/// The desktop entry a native install ships, `audify.desktop`.
 const DESKTOP_ENTRY: &str = "audify";
 
 /// A change to publish on the MPRIS player, applied in the order it was sent.
@@ -219,7 +219,7 @@ fn metadata(track: &Track, cover: Option<&str>, cx: &App) -> Metadata {
     metadata.set_art_url(cover);
     // a station's address may carry the listener's own token, so it is never published
     if let Some(id) = track.id.as_ref().filter(|id| !id.is_station()) {
-        let url = Sonora::global(cx)
+        let url = Audify::global(cx)
             .session
             .read(cx)
             .client_of(Shelf::of_track(id))
@@ -237,7 +237,7 @@ fn track_id(track: &Track) -> TrackId {
         Some(id) => id.to_string().hash(&mut hasher),
         None => track.name.hash(&mut hasher),
     }
-    TrackId::try_from(format!("/app/sonora/track/t{:016x}", hasher.finish()))
+    TrackId::try_from(format!("/app/audify/track/t{:016x}", hasher.finish()))
         .unwrap_or(TrackId::NO_TRACK)
 }
 

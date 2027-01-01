@@ -55,7 +55,7 @@ published OSTree repository, set `AUDIFY_FLATPAK_REPO_URL` and
 
 ## Arch Linux (AUR)
 
-The inherited AUR templates pointed at Sonora's repository and release assets. They have been
+The inherited AUR templates pointed at the upstream Sonora repository and release assets. They have been
 removed rather than republished under Audify names with broken download URLs. Add AUR packages
 only after Audify has Linux release artifacts and a maintained publishing workflow.
 

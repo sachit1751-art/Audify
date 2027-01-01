@@ -1,4 +1,4 @@
-//! The marks of the services Sonora signs in to, read once from the slug or id that names them.
+//! The marks of the services Audify signs in to, read once from the slug or id that names them.
 
 use gpui::{App, Hsla, SharedString, rgb};
 use i18n::t;
