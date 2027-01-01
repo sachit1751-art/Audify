@@ -5,13 +5,13 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleExecutable</key>
-	<string>sonora</string>
+	<string>audify</string>
 	<key>CFBundleIconFile</key>
 	<string>sonora</string>
 	<key>CFBundleIconName</key>
 	<string>sonora</string>
 	<key>CFBundleIdentifier</key>
-	<string>dev.nolight.sonora</string>
+	<string>com.music.audify</string>
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
@@ -31,7 +31,7 @@
 			<string>Audify link</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
-				<string>sonora</string>
+				<string>audify</string>
 			</array>
 		</dict>
 		<dict>

@@ -117,7 +117,7 @@ const SIGNALS: usize = 4;
 const WARM_DWELL: Duration = Duration::from_millis(40);
 /// How long a fetched collection may start a press without being asked for again.
 const WARM_TTL: Duration = Duration::from_secs(120);
-const KEYS_FAQ: &str = "https://sonorahq.org/faq#spotify-playback-keys";
+const KEYS_FAQ: &str = "https://github.com/sachit1751-art/Audify/blob/main/platforms/desktop/docs/FAQ.md#spotify-playback-keys";
 
 /// A collection fetched for a play button, so a press on it need not wait for its tracks.
 struct Warm {

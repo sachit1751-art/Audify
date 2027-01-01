@@ -43,7 +43,6 @@ login-cookie-named-step-4 = 按兩下其值並複製。
 login-cookie-named-note = 只需 { $cookie } 的值即可。從網路（Network）標籤頁複製的完整 Cookie 請求標頭也可以。
 login-guest-title = 訪客模式
 login-guest-use = 使用訪客模式
-login-usage-consent = 幫助我們估算有多少人使用 Audify。
 login-device-code = 在 { $url } 輸入此代碼
 login-server-title = 連線到你的 Subsonic 伺服器
 login-server-detail = Navidrome、Gonic 或任意 OpenSubsonic 伺服器。

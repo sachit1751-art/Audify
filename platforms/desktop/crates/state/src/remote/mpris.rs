@@ -13,7 +13,7 @@ use super::{BUS_NAME, Command, DISPLAY_NAME};
 use crate::{PlaybackState, Repeat, Shelf, Sonora};
 
 /// The desktop entry a native install ships, `sonora.desktop`.
-const DESKTOP_ENTRY: &str = "sonora";
+const DESKTOP_ENTRY: &str = "audify";
 
 /// A change to publish on the MPRIS player, applied in the order it was sent.
 enum Update {
@@ -103,7 +103,7 @@ impl Controls {
     }
 }
 
-/// Registers `org.mpris.MediaPlayer2.sonora` and routes every request the player accepts
+/// Registers `org.mpris.MediaPlayer2.audify` and routes every request the player accepts
 /// into `commands`.
 async fn build(commands: mpsc::UnboundedSender<Command>) -> mpris_server::zbus::Result<Player> {
     let desktop_entry = std::env::var("FLATPAK_ID").unwrap_or_else(|_| DESKTOP_ENTRY.to_owned());

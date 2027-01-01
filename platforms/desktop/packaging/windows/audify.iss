@@ -47,7 +47,7 @@ InfoBeforeFile={#PrivacyPolicy}
 [Messages]
 WizardInfoBefore=Privacy Policy
 InfoBeforeLabel=This policy lists where Audify sends data and what it sends.
-InfoBeforeClickLabel=You can decline the installation count when Audify first starts, and turn off update checks, lyrics and Spotify Connect in its settings. Click Next to continue.
+InfoBeforeClickLabel=You can turn off update checks, lyrics and Spotify Connect in Audify's settings. Click Next to continue.
 
 [Tasks]
 Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription: "Additional shortcuts:"

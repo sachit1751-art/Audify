@@ -5,7 +5,7 @@ runtime: org.gnome.Platform
 runtime-version: '50'
 sdk: org.gnome.Sdk
 
-command: sonora
+command: audify
 finish-args:
   - --socket=wayland # Permission needed to show the window
   - --socket=fallback-x11 # Permission needed to show the window on legacy windowing systems
@@ -38,7 +38,7 @@ finish-args:
   - --talk-name=org.kde.StatusNotifierWatcher
 
   # MPRIS media controls
-  - --own-name=org.mpris.MediaPlayer2.sonora
+  - --own-name=org.mpris.MediaPlayer2.audify
 
 modules:
   - name: sonora
@@ -95,7 +95,7 @@ modules:
 
       # Collect info as suggested by: https://v2.tauri.app/distribute/flatpak/
       # Install binary to /app/bin
-      - install -Dm755 "target/release/sonora" /app/bin/sonora
+      - install -Dm755 "target/release/audify" /app/bin/audify
 
       # Install desktop icons
       - for icon in assets/linux/icons/hicolor/*/apps/sonora.png; do install -Dm644 "$icon" "/app/share/icons/hicolor/$(basename "$(dirname "$(dirname "$icon")")")/apps/io.github.nolight132.sonora.png"; done

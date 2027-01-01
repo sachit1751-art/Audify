@@ -43,7 +43,6 @@ login-cookie-named-step-4 = روی مقدارش دو بار کلیک کنید و
 login-cookie-named-note = فقط مقدار { $cookie } کافی است. سربرگ کامل Cookie که از زبانه Network کپی شده هم کار می‌کند.
 login-guest-title = حالت مهمان
 login-guest-use = استفاده از حالت مهمان
-login-usage-consent = به ما کمک کنید تخمین بزنیم چند نفر از Audify استفاده می‌کنند.
 login-device-code = این کد را در { $url } وارد کنید
 login-server-title = اتصال به سرور Subsonic شما
 login-server-detail = Navidrome، Gonic یا هر سرور OpenSubsonic.

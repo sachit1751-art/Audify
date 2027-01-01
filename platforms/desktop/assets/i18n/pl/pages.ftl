@@ -41,7 +41,6 @@ login-cookie-named-step-4 = Kliknij dwukrotnie jego wartość i skopiuj ją.
 login-cookie-named-note = Sama wartość { $cookie } wystarczy. Cały nagłówek Cookie skopiowany z karty Sieć też zadziała.
 login-guest-title = Tryb gościa
 login-guest-use = Otwórz tryb gościa
-login-usage-consent = Pomóż nam oszacować, ile osób korzysta z Audify.
 login-device-code = Wpisz ten kod na stronie { $url }
 login-server-title = Połącz się ze swoim serwerem Subsonic
 login-server-detail = Navidrome, Gonic lub dowolny serwer OpenSubsonic.

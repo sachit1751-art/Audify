@@ -41,7 +41,6 @@ login-cookie-named-step-4 = Dvojklikni na jeho hodnotu a zkopíruj ji.
 login-cookie-named-note = Stačí samotná hodnota { $cookie }. Funguje i celá hlavička Cookie zkopírovaná z karty Network.
 login-guest-title = Režim hosta
 login-guest-use = Použít režim hosta
-login-usage-consent = Pomoz nám odhadnout, kolik lidí používá Audify.
 login-device-code = Zadej tento kód na { $url }
 login-server-title = Připojit se k tvému serveru Subsonic
 login-server-detail = Navidrome, Gonic nebo jakýkoli server OpenSubsonic.

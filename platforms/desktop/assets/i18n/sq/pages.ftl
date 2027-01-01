@@ -41,7 +41,6 @@ login-cookie-named-step-4 = Kliko dy herë vlerën dhe kopjoje.
 login-cookie-named-note = Vetëm vlera e { $cookie } mjafton. Edhe një header i plotë Cookie i kopjuar nga skeda Network funksionon.
 login-guest-title = Modaliteti mysafir
 login-guest-use = Përdor modalitetin mysafir
-login-usage-consent = Na ndihmo të vlerësojmë sa njerëz përdorin Audify.
 login-device-code = Shkruaj këtë kod te { $url }
 login-server-title = Lidhu me serverin tënd Subsonic
 login-server-detail = Navidrome, Gonic ose çdo server OpenSubsonic.

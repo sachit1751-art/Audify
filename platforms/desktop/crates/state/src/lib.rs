@@ -57,7 +57,6 @@ mod tags;
 mod tally;
 mod toast;
 mod updates;
-mod usage;
 mod vault;
 mod wake;
 mod window_shape;
@@ -148,7 +147,6 @@ pub use toast::{Outcome, Target, Toast, ToastAction, Toasts};
 pub use updates::{
     Channel, Release, UpdateState, Updates, commit, start_staged, updates_itself, version,
 };
-pub use usage::Usage;
 pub use vault::CACHE_GB_RANGE;
 pub use wake::Wake;
 pub use window_shape::{apply_window_rounding, install_rounded_window_hook};
@@ -359,7 +357,6 @@ pub struct Sonora {
     pub settings: Entity<AppSettings>,
     pub signal: Entity<Signal>,
     pub updates: Entity<Updates>,
-    pub usage: Entity<Usage>,
     pub wake: Entity<Wake>,
     pub autostart: Entity<Autostart>,
 }
@@ -520,7 +517,6 @@ pub fn init(
     });
     let radio_stations =
         cx.new(|cx| RadioStations::new(session.clone(), database.clone(), io.clone(), cx));
-    let usage = cx.new(|cx| Usage::new(session.clone(), database, io.clone(), cx));
     let pins = cx.new(|cx| Pins::new(settings.clone(), library.clone(), session.clone(), cx));
     let potoken = potoken::attach(cx);
     let challenges = challenge::attach(cx);
@@ -608,7 +604,6 @@ pub fn init(
         settings,
         signal,
         updates,
-        usage,
         wake,
         autostart,
     });

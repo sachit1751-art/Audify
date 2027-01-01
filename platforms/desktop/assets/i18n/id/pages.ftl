@@ -41,7 +41,6 @@ login-cookie-named-step-4 = Klik dua kali nilainya, lalu salin.
 login-cookie-named-note = Nilai { $cookie } saja sudah cukup. Seluruh header Cookie yang disalin dari tab Network juga bisa digunakan.
 login-guest-title = Mode Tamu
 login-guest-use = Gunakan Mode Tamu
-login-usage-consent = Bantu kami memperkirakan jumlah pengguna aktif Audify.
 login-device-code = Masukkan kode ini di { $url }
 login-server-title = Hubungkan ke server Subsonic Anda
 login-server-detail = Navidrome, Gonic, atau server OpenSubsonic apa pun.

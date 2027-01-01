@@ -2,22 +2,7 @@
 
 Audify does not require an account. It does not collect or store users' music libraries, listening history, streaming credentials or personal profiles on any server of its own.
 
-Audify does reach the network on its own in a few cases: the installation count, update checks and lyrics lookups. Everything else on this page happens only after the user does something that needs it, such as signing in to a service, turning a feature on, opening a shared link or opening the About page. This page lists every place Audify sends data and what it sends.
-
-## Installation count
-
-On the first launch, the sign-in screen asks whether Audify may send a one-time installation report to the project installation counter, which estimates how many times the application has been installed. The checkbox is ticked by default, and the report is sent with the first action on that screen.
-
-The report only contains:
-
-- application version
-- operating system
-
-Audify does not assign an installation identifier, device identifier, streaming account identifier, listening history, music library information, or other application data in this request.
-
-Unticking the checkbox stops the report for good, and Audify does not ask again. Opting out does not affect Audify's functionality.
-
-As with any network request, the hosting and network infrastructure (Cloudflare) may process standard connection metadata such as an IP address as necessary to deliver the request. Audify does not include the IP address in the report or use it as an identifier.
+Audify does reach the network on its own in a few cases: update checks and lyrics lookups. Everything else on this page happens only after the user does something that needs it, such as signing in to a service, turning a feature on, opening a shared link or opening the About page. Audify does not send installation-count or usage-analytics reports. This page lists every place Audify sends data and what it sends.
 
 ## Update checks
 
@@ -120,7 +105,7 @@ SponsorBlock is off by default. When it is on, Audify asks SponsorBlock (sponsor
 
 ## Discord rich presence
 
-Discord rich presence is off by default. When it is turned on and Discord is running on the same computer, Audify sends Discord the title, artist and album of the playing track, a link to its cover, links to their pages on the service, and when the track started and will end. Discord shows this on the user's profile. By default the status also carries a button that opens the track through the upstream short-link service. Audify sends nothing to that service for this button. When someone clicks it, their browser sends the service the track's link on the music service. The settings can hide the track details, so the status only says that music is playing.
+Discord rich presence is off by default. When it is turned on and Discord is running on the same computer, Audify sends Discord the title, artist and album of the playing track, a link to its cover, links to their pages on the service, and when the track started and will end. Discord shows this on the user's profile. When enabled, the status can include a button that opens the track directly on its streaming provider. The button is shown only when the provider supplies a public track page; local files and private-server tracks do not have one. Clicking it opens that provider page in the listener's browser. The settings can hide the track details, so the status only says that music is playing.
 
 Discord can only show a cover it can download. When the track's own cover is not public, as for local files and Subsonic, Jellyfin or Plex tracks, Audify by default uploads a copy of the cover, at most 512 pixels wide, to Audify's hosted cover relay. The relay keeps the picture in memory, serves it to anyone who has its link and deletes it after three hours. Audify uploads it again every two and a half hours while the status stays up. The settings take the address of another cover server, such as one the user runs, and uploading can be turned off there too.
 
