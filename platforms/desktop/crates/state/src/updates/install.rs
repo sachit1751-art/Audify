@@ -336,7 +336,7 @@ fn writable(folder: &Path) -> bool {
     }
 }
 
-/// Copies Sonora.app off the disk image into `staged`, a hidden bundle beside the running one.
+/// Copies Audify.app off the disk image into `staged`, accepting Sonora.app from older releases.
 /// Returns the hidden bundle.
 #[cfg(target_os = "macos")]
 fn unpack_bundle(image: &Path, staged: &Path) -> Result<PathBuf> {
@@ -367,10 +367,13 @@ fn unpack_bundle(image: &Path, staged: &Path) -> Result<PathBuf> {
             log::warn!("updates: cannot clean up the partial bundle: {error:#}");
         }
     });
-    run(Command::new("/usr/bin/ditto")
-        .arg(mount.path().join("Sonora.app"))
-        .arg(*staged))
-    .context("cannot copy the new version off the disk image")?;
+    let bundle = ["Audify.app", "Sonora.app"]
+        .into_iter()
+        .map(|name| mount.path().join(name))
+        .find(|bundle| bundle.is_dir())
+        .context("the disk image contains no Audify.app")?;
+    run(Command::new("/usr/bin/ditto").arg(bundle).arg(*staged))
+        .context("cannot copy the new version off the disk image")?;
     let staged = DropGuard::dismiss(staged);
     Ok(staged.to_path_buf())
 }

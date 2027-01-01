@@ -7,7 +7,7 @@
 let
   toml = pkgs.formats.toml { };
 
-  # The map from each key of the settings.json an older Sonora kept to its place in
+  # The map from each key of the settings.json an older installation kept to its place in
   # settings.toml, shared with the app's own import of that file.
   moved = lib.importJSON ../../crates/state/src/settings/legacy-keys.json;
   split = lib.splitString ".";
@@ -28,11 +28,11 @@ let
   );
   warnings =
     lib.optional (renamed != [ ]) ''
-      programs.sonora.settings uses the key names of the settings.json an older Sonora kept.
+      programs.audify.settings uses the key names of the settings.json an older installation kept.
       They are applied under their new names for now, but rename them in your configuration:
       ${lib.concatMapStringsSep "\n" (from: "  ${from} -> ${moved.${from}}") renamed}''
     ++ lib.optional (dropped != [ ]) ''
-      programs.sonora.settings holds keys settings.toml no longer has, so they are left out:
+      programs.audify.settings holds keys settings.toml no longer has, so they are left out:
       ${lib.concatStringsSep ", " dropped}'';
 
   without =
@@ -55,10 +55,10 @@ let
     lib.foldl' (acc: from: without (split from) acc) settings renamed
   );
   # A key already spelt the new way wins over its old spelling.
-  generated = toml.generate "sonora-settings.toml" (lib.recursiveUpdate fromOld rest);
+  generated = toml.generate "audify-settings.toml" (lib.recursiveUpdate fromOld rest);
 
   apply = pkgs.writeShellApplication {
-    name = "sonora-apply-settings";
+    name = "audify-apply-settings";
     runtimeInputs = [
       pkgs.jq
       pkgs.yj
@@ -70,7 +70,7 @@ let
       mkdir -p "$dir"
       if [[ -f "$dest" ]]; then
         if ! current=$(yj -tj < "$dest" | jq -S .); then
-          echo "sonora: $dest is not valid TOML, so the Nix settings were not applied" >&2
+          echo "Audify: $dest is not valid TOML, so the Nix settings were not applied" >&2
           exit 0
         fi
         merged=$(jq -S -s '.[0] * .[1]' <(printf '%s' "$current") <(yj -tj < "$generated"))
@@ -88,20 +88,20 @@ let
   };
   merge = "${lib.getExe apply} ${generated}";
   alsaPluginDir = pkgs.symlinkJoin {
-    name = "sonora-alsa-plugins";
+    name = "audify-alsa-plugins";
     paths = [
       "${pkgs.pipewire}/lib/alsa-lib"
       "${pkgs.alsa-plugins}/lib/alsa-lib"
     ];
   };
-  # The wrapper runs under `bash -e`, so a settings merge that fails still lets Sonora start.
+  # The wrapper runs under `bash -e`, so a settings merge that fails still lets Audify start.
   wrapped = pkgs.symlinkJoin {
-    name = "sonora";
+    name = "audify";
     paths = [ package ];
     nativeBuildInputs = [ pkgs.makeWrapper ];
     postBuild = ''
-      rm -f $out/bin/sonora
-      makeWrapper ${lib.getExe package} $out/bin/sonora \
+      rm -f $out/bin/audify
+      makeWrapper ${lib.getExe package} $out/bin/audify \
         ${lib.optionalString pkgs.stdenv.hostPlatform.isLinux "--set ALSA_PLUGIN_DIR ${alsaPluginDir}"} \
         ${lib.optionalString (settings != { }) "--run ${lib.escapeShellArg "${merge} || true"}"}
     '';

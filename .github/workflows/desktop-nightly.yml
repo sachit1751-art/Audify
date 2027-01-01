@@ -103,8 +103,28 @@ jobs:
           path: platforms/desktop/dist/${{ matrix.setup }}.exe
           if-no-files-found: error
 
+  macos:
+    needs: version
+    uses: ./.github/workflows/desktop-macos.yml
+    with:
+      ref: ${{ needs.version.outputs.commit }}
+      channel: nightly
+      version: ${{ needs.version.outputs.version }}
+      commit: ${{ needs.version.outputs.commit }}
+    secrets: inherit
+
+  linux:
+    needs: version
+    uses: ./.github/workflows/desktop-linux.yml
+    with:
+      ref: ${{ needs.version.outputs.commit }}
+      channel: nightly
+      version: ${{ needs.version.outputs.version }}
+      commit: ${{ needs.version.outputs.commit }}
+    secrets: inherit
+
   publish:
-    needs: [version, build]
+    needs: [version, build, macos, linux]
     runs-on: windows-latest
     steps:
       - uses: actions/download-artifact@v4
@@ -119,9 +139,11 @@ jobs:
             $file = Join-Path "dist" $name
             if (-not (Test-Path $file)) { throw "Missing nightly OTA installer: $file" }
           }
-          $lines = foreach ($name in $installers) {
-            $hash = (Get-FileHash (Join-Path "dist" $name) -Algorithm SHA256).Hash.ToLowerInvariant()
-            "$hash  $name"
+          $files = Get-ChildItem "dist" -File
+          if ($files.Count -lt 10) { throw "Expected Windows, macOS and Linux nightly artifacts; found $($files.Count)." }
+          $lines = foreach ($file in $files) {
+            $hash = (Get-FileHash $file.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+            "$hash  $($file.Name)"
           }
           Set-Content -Path "dist/SHA256SUMS" -Value $lines -Encoding ascii
       - name: Publish or refresh the Audify nightly OTA release
@@ -134,10 +156,10 @@ jobs:
         run: |
           gh release view $env:TAG --repo $env:REPOSITORY *> $null
           if ($LASTEXITCODE -eq 0) {
-            gh release upload $env:TAG dist/Audify-Setup.exe dist/Audify-Setup-x86.exe dist/Audify-Setup-arm64.exe dist/SHA256SUMS --repo $env:REPOSITORY --clobber
+            gh release upload $env:TAG dist/* --repo $env:REPOSITORY --clobber
             if ($LASTEXITCODE -ne 0) { throw "Could not refresh nightly release assets." }
-            gh release edit $env:TAG --repo $env:REPOSITORY --title "Nightly $env:VERSION" --notes "Audify desktop nightly $env:VERSION. Windows x64, x86 and ARM64 installers with SHA-256 checksums." --prerelease
+            gh release edit $env:TAG --repo $env:REPOSITORY --title "Nightly $env:VERSION" --notes "Audify desktop nightly $env:VERSION. Windows x86/x64/ARM64 installers, a universal macOS DMG, Linux DEB/RPM/AppImage packages and SHA-256 checksums." --prerelease
           } else {
-            gh release create $env:TAG dist/Audify-Setup.exe dist/Audify-Setup-x86.exe dist/Audify-Setup-arm64.exe dist/SHA256SUMS --repo $env:REPOSITORY --title "Nightly $env:VERSION" --notes "Audify desktop nightly $env:VERSION. Windows x64, x86 and ARM64 installers with SHA-256 checksums." --prerelease
+            gh release create $env:TAG dist/* --repo $env:REPOSITORY --title "Nightly $env:VERSION" --notes "Audify desktop nightly $env:VERSION. Windows x86/x64/ARM64 installers, a universal macOS DMG, Linux DEB/RPM/AppImage packages and SHA-256 checksums." --prerelease
           }
           if ($LASTEXITCODE -ne 0) { throw "Failed to publish the Audify nightly OTA release." }

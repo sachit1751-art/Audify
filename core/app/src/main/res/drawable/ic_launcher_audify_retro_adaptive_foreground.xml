@@ -1,4 +1,3 @@
 <?xml version="1.0" encoding="utf-8"?>
-<inset xmlns:android="http://schemas.android.com/apk/res/android"
-    android:drawable="@drawable/audify_icon"
-    android:inset="18%" />
+<!-- Keep the Retro artwork inside Android's adaptive-icon safe zone so launcher masks do not clip its edges. -->
+<inset xmlns:android="http://schemas.android.com/apk/res/android" android:drawable="@drawable/launcher_art_audify_retro" android:inset="18%" />

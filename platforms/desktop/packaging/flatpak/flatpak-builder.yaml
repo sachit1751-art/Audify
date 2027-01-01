@@ -41,12 +41,12 @@ finish-args:
   - --own-name=org.mpris.MediaPlayer2.audify
 
 modules:
-  - name: sonora
+  - name: audify
     buildsystem: simple
     build-options:
-      append-path: /run/build/sonora/rust/bin
+      append-path: /run/build/audify/rust/bin
       env:
-        CARGO_HOME: /run/build/sonora/cargo
+        CARGO_HOME: /run/build/audify/cargo
         CARGO_NET_OFFLINE: 'true'
     sources:
       # The toolchain rust-toolchain.toml pins, since Flathub's rust-stable extension lags behind
@@ -64,7 +64,7 @@ modules:
 
       # Use source from GitHub:
       #- type: git
-      #  url: https://github.com/sonorahq/sonora.git
+      #  url: https://github.com/sachit1751-art/Audify.git
       #  tag: v0.28.0
 
       # Use source from this machine:

@@ -23,7 +23,7 @@
 	<key>CFBundleShortVersionString</key>
 	<string>@VERSION@</string>
 	<key>CFBundleVersion</key>
-	<string>@VERSION@</string>
+	<string>@BUILD_NUMBER@</string>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>
@@ -145,6 +145,143 @@
 			<array>
 				<string>public.m3u-playlist</string>
 			</array>
+		</dict>
+		<dict>
+			<key>CFBundleTypeName</key><string>Ogg Audio</string>
+			<key>CFBundleTypeRole</key><string>Viewer</string>
+			<key>LSHandlerRank</key><string>Alternate</string>
+			<key>LSItemContentTypes</key><array><string>com.music.audify.audio.ogg</string></array>
+		</dict>
+		<dict>
+			<key>CFBundleTypeName</key><string>Opus Audio</string>
+			<key>CFBundleTypeRole</key><string>Viewer</string>
+			<key>LSHandlerRank</key><string>Alternate</string>
+			<key>LSItemContentTypes</key><array><string>com.music.audify.audio.opus</string></array>
+		</dict>
+		<dict>
+			<key>CFBundleTypeName</key><string>WebM Audio</string>
+			<key>CFBundleTypeRole</key><string>Viewer</string>
+			<key>LSHandlerRank</key><string>Alternate</string>
+			<key>LSItemContentTypes</key><array><string>com.music.audify.audio.webm</string></array>
+		</dict>
+		<dict>
+			<key>CFBundleTypeName</key><string>Matroska Audio</string>
+			<key>CFBundleTypeRole</key><string>Viewer</string>
+			<key>LSHandlerRank</key><string>Alternate</string>
+			<key>LSItemContentTypes</key><array><string>com.music.audify.audio.matroska</string></array>
+		</dict>
+		<dict>
+			<key>CFBundleTypeName</key><string>WavPack Audio</string>
+			<key>CFBundleTypeRole</key><string>Viewer</string>
+			<key>LSHandlerRank</key><string>Alternate</string>
+			<key>LSItemContentTypes</key><array><string>com.music.audify.audio.wavpack</string></array>
+		</dict>
+		<dict>
+			<key>CFBundleTypeName</key><string>Monkey's Audio</string>
+			<key>CFBundleTypeRole</key><string>Viewer</string>
+			<key>LSHandlerRank</key><string>Alternate</string>
+			<key>LSItemContentTypes</key><array><string>com.music.audify.audio.ape</string></array>
+		</dict>
+		<dict>
+			<key>CFBundleTypeName</key><string>Extended M3U Playlist</string>
+			<key>CFBundleTypeRole</key><string>Viewer</string>
+			<key>LSHandlerRank</key><string>Alternate</string>
+			<key>LSItemContentTypes</key><array><string>com.music.audify.playlist.m3u8</string></array>
+		</dict>
+	</array>
+	<key>UTImportedTypeDeclarations</key>
+	<array>
+		<dict>
+			<key>UTTypeIdentifier</key>
+			<string>com.music.audify.audio.ogg</string>
+			<key>UTTypeDescription</key>
+			<string>Ogg Audio</string>
+			<key>UTTypeConformsTo</key>
+			<array><string>public.audio</string></array>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key>
+				<array><string>ogg</string><string>oga</string></array>
+				<key>public.mime-type</key><string>audio/ogg</string>
+			</dict>
+		</dict>
+		<dict>
+			<key>UTTypeIdentifier</key>
+			<string>com.music.audify.audio.opus</string>
+			<key>UTTypeDescription</key>
+			<string>Opus Audio</string>
+			<key>UTTypeConformsTo</key>
+			<array><string>public.audio</string></array>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key><array><string>opus</string></array>
+				<key>public.mime-type</key><string>audio/opus</string>
+			</dict>
+		</dict>
+		<dict>
+			<key>UTTypeIdentifier</key>
+			<string>com.music.audify.audio.webm</string>
+			<key>UTTypeDescription</key>
+			<string>WebM Audio</string>
+			<key>UTTypeConformsTo</key>
+			<array><string>public.audio</string></array>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key><array><string>webm</string></array>
+				<key>public.mime-type</key><string>audio/webm</string>
+			</dict>
+		</dict>
+		<dict>
+			<key>UTTypeIdentifier</key>
+			<string>com.music.audify.audio.matroska</string>
+			<key>UTTypeDescription</key>
+			<string>Matroska Audio</string>
+			<key>UTTypeConformsTo</key>
+			<array><string>public.audio</string></array>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key><array><string>mka</string><string>mkv</string></array>
+				<key>public.mime-type</key><string>audio/x-matroska</string>
+			</dict>
+		</dict>
+		<dict>
+			<key>UTTypeIdentifier</key>
+			<string>com.music.audify.audio.wavpack</string>
+			<key>UTTypeDescription</key>
+			<string>WavPack Audio</string>
+			<key>UTTypeConformsTo</key>
+			<array><string>public.audio</string></array>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key><array><string>wv</string></array>
+				<key>public.mime-type</key><string>audio/x-wavpack</string>
+			</dict>
+		</dict>
+		<dict>
+			<key>UTTypeIdentifier</key>
+			<string>com.music.audify.audio.ape</string>
+			<key>UTTypeDescription</key>
+			<string>Monkey's Audio</string>
+			<key>UTTypeConformsTo</key>
+			<array><string>public.audio</string></array>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key><array><string>ape</string></array>
+				<key>public.mime-type</key><string>audio/x-ape</string>
+			</dict>
+		</dict>
+		<dict>
+			<key>UTTypeIdentifier</key>
+			<string>com.music.audify.playlist.m3u8</string>
+			<key>UTTypeDescription</key>
+			<string>Extended M3U Playlist</string>
+			<key>UTTypeConformsTo</key>
+			<array><string>public.playlist</string></array>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key><array><string>m3u8</string></array>
+				<key>public.mime-type</key><string>application/vnd.apple.mpegurl</string>
+			</dict>
 		</dict>
 	</array>
 	<key>LSApplicationCategoryType</key>

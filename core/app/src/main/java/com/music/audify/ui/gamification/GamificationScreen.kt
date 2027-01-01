@@ -282,42 +282,37 @@ fun GamificationScreen(
             return@Column
         }
 
-        Surface(
-            modifier = Modifier.fillMaxWidth().widthIn(max = 760.dp).align(Alignment.CenterHorizontally).padding(horizontal = 12.dp, vertical = 8.dp),
-            shape = RoundedCornerShape(28.dp),
-            color = screenColors.surface.copy(alpha = 0.94f),
-            border = androidx.compose.foundation.BorderStroke(1.dp, screenColors.outlineVariant.copy(alpha = 0.42f)),
+        Column(
+            modifier = Modifier.fillMaxWidth().widthIn(max = 760.dp).align(Alignment.CenterHorizontally)
+                .padding(top = 4.dp, bottom = 24.dp)
+                .then(if (reduceMotion) Modifier else Modifier.animateContentSize()),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Column(
-                modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 20.dp)
-                    .then(if (reduceMotion) Modifier else Modifier.animateContentSize()),
-            ) {
-                LevelCard(profile, reduceMotion)
-                SectionPicker(selected = section, onSelect = { section = it })
-                AnimatedContent(
-                    targetState = section,
-                    transitionSpec = {
-                        if (reduceMotion) {
-                            EnterTransition.None togetherWith ExitTransition.None
-                        } else {
-                            (fadeIn(tween(MotionTokens.SHORT_FADE_MS, easing = MotionTokens.STANDARD_EASING)) +
-                                slideInVertically(tween(MotionTokens.CONTENT_TRANSITION_MS, easing = MotionTokens.STANDARD_EASING)) { it / 40 }) togetherWith
-                                fadeOut(tween(MotionTokens.SHORT_FADE_MS, easing = MotionTokens.STANDARD_EASING))
-                        }
-                    },
-                    label = "listenerHubSection",
-                ) { activeSection ->
-                    when (activeSection) {
-                        GamificationSection.OVERVIEW -> OverviewSection(
-                            profile,
-                            onOpenQuests = { section = GamificationSection.QUESTS },
-                            onOpenAchievements = { section = GamificationSection.ACHIEVEMENTS },
-                        )
-                        GamificationSection.QUESTS -> QuestsSection(profile, reduceMotion)
-                        GamificationSection.ACHIEVEMENTS -> AchievementsSection(profile, reduceMotion, onSelect = { selectedAchievement = it })
-                        GamificationSection.STREAKS -> StreaksSection(profile, reduceMotion, currentDate)
-                        GamificationSection.ABOUT -> AboutSection(onReplayIntro = { showIntro = true })
+            LevelCard(profile, reduceMotion)
+            SectionPicker(selected = section, onSelect = { section = it })
+            AnimatedContent(
+                targetState = section,
+                transitionSpec = {
+                    if (reduceMotion) {
+                        EnterTransition.None togetherWith ExitTransition.None
+                    } else {
+                        (fadeIn(tween(MotionTokens.SHORT_FADE_MS, easing = MotionTokens.STANDARD_EASING)) +
+                            slideInVertically(tween(MotionTokens.CONTENT_TRANSITION_MS, easing = MotionTokens.STANDARD_EASING)) { it / 40 }) togetherWith
+                            fadeOut(tween(MotionTokens.SHORT_FADE_MS, easing = MotionTokens.STANDARD_EASING))
                     }
+                },
+                label = "listenerHubSection",
+            ) { activeSection ->
+                when (activeSection) {
+                    GamificationSection.OVERVIEW -> OverviewSection(
+                        profile,
+                        onOpenQuests = { section = GamificationSection.QUESTS },
+                        onOpenAchievements = { section = GamificationSection.ACHIEVEMENTS },
+                    )
+                    GamificationSection.QUESTS -> QuestsSection(profile, reduceMotion)
+                    GamificationSection.ACHIEVEMENTS -> AchievementsSection(profile, reduceMotion, onSelect = { selectedAchievement = it })
+                    GamificationSection.STREAKS -> StreaksSection(profile, reduceMotion, currentDate)
+                    GamificationSection.ABOUT -> AboutSection(onReplayIntro = { showIntro = true })
                 }
             }
         }
@@ -513,52 +508,49 @@ private fun LevelCard(profile: GamificationProfile, reduceMotion: Boolean) {
         label = "listenerHubLevelProgress",
     )
     Surface(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
-        shape = RoundedCornerShape(22.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp),
+        shape = RoundedCornerShape(20.dp),
         color = colors.surfaceContainerLow,
         border = androidx.compose.foundation.BorderStroke(1.dp, colors.primary.copy(alpha = 0.18f)),
     ) {
       Column(Modifier.fillMaxWidth().drawBehind {
           drawRect(Brush.linearGradient(listOf(colors.primary.copy(alpha = 0.10f), androidx.compose.ui.graphics.Color.Transparent, colors.tertiary.copy(alpha = 0.04f))))
-      }.padding(horizontal = 18.dp, vertical = 18.dp).then(if (reduceMotion) Modifier else Modifier.animateContentSize())) {
+      }.padding(horizontal = 16.dp, vertical = 15.dp).then(if (reduceMotion) Modifier else Modifier.animateContentSize())) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text("YOUR LEVEL", color = colors.onSurfaceVariant, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, letterSpacing = 1.1.sp)
-                    Text("${profile.level}", color = colors.onSurface, style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Bold)
-                    Text("${profile.xp} lifetime XP", color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                    Text("LEVEL ${profile.level}", color = colors.primary, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, letterSpacing = 1.1.sp)
+                    Text("${profile.xp} XP", color = colors.onSurface, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+                    Text("Lifetime listening experience", color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                 }
-                Surface(
-                    shape = RoundedCornerShape(16.dp),
-                    color = colors.primaryContainer,
-                ) {
-                    Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("NEXT", color = colors.onPrimaryContainer.copy(alpha = 0.78f), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
-                        Text("${profile.level + 1}", color = colors.onPrimaryContainer, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+                Surface(shape = RoundedCornerShape(12.dp), color = colors.primaryContainer) {
+                    Row(Modifier.padding(horizontal = 12.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text("NEXT", color = colors.onPrimaryContainer.copy(alpha = 0.78f), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp)
+                        Text("${profile.level + 1}", color = colors.onPrimaryContainer, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                     }
                 }
             }
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(13.dp))
             LinearProgressIndicator(
                 progress = { animatedProgress },
                 modifier = Modifier.fillMaxWidth().height(7.dp),
                 color = colors.primary,
                 trackColor = colors.outlineVariant,
             )
-            Row(Modifier.fillMaxWidth().padding(top = 9.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+            Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Text("${profile.xpIntoLevel} / ${profile.xpForNextLevel} XP", color = colors.onSurface, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
-                Text("${profile.xpForNextLevel - profile.xpIntoLevel} XP to next level", color = colors.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
+                Text("${profile.xpForNextLevel - profile.xpIntoLevel} XP to go", color = colors.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
             }
             Row(
-                modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
+                modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Surface(shape = CircleShape, color = colors.surfaceContainerHigh, modifier = Modifier.size(38.dp)) {
-                    Icon(Icons.Rounded.MusicNote, contentDescription = null, tint = colors.primary, modifier = Modifier.padding(9.dp))
+                Surface(shape = CircleShape, color = colors.primary.copy(alpha = 0.12f), modifier = Modifier.size(32.dp)) {
+                    Icon(Icons.Rounded.MusicNote, contentDescription = null, tint = colors.primary, modifier = Modifier.padding(8.dp))
                 }
                 Column(Modifier.weight(1f)) {
                     Text(profile.identity, color = colors.onSurface, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                    Text(profile.identityDescription, color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                    Text(profile.identityDescription, color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, maxLines = 2)
                 }
             }
       }
@@ -567,26 +559,33 @@ private fun LevelCard(profile: GamificationProfile, reduceMotion: Boolean) {
 
 @Composable
 private fun SectionPicker(selected: GamificationSection, onSelect: (GamificationSection) -> Unit) {
-    Row(
-        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(7.dp),
-        verticalAlignment = Alignment.CenterVertically,
+    Surface(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp),
+        shape = RoundedCornerShape(18.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.78f),
+        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.38f)),
     ) {
-        GamificationSection.entries.forEach { item ->
-            val isSelected = selected == item
-            Surface(
-                modifier = Modifier
-                    .heightIn(min = 48.dp)
-                    .clickable(role = Role.Button, onClick = { onSelect(item) })
-                    .semantics {
-                        this.selected = isSelected
-                        stateDescription = if (isSelected) "Selected" else "Not selected"
-                    },
-                shape = RoundedCornerShape(13.dp),
-                color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
-                contentColor = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
-            ) {
-                Text(item.label, style = MaterialTheme.typography.labelLarge, fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium, maxLines = 1, modifier = Modifier.padding(horizontal = 14.dp, vertical = 11.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(5.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            GamificationSection.entries.forEach { item ->
+                val isSelected = selected == item
+                Surface(
+                    modifier = Modifier
+                        .heightIn(min = 44.dp)
+                        .clickable(role = Role.Button, onClick = { onSelect(item) })
+                        .semantics {
+                            this.selected = isSelected
+                            stateDescription = if (isSelected) "Selected" else "Not selected"
+                        },
+                    shape = RoundedCornerShape(13.dp),
+                    color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else androidx.compose.ui.graphics.Color.Transparent,
+                    contentColor = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                ) {
+                    Text(item.label, style = MaterialTheme.typography.labelLarge, fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium, maxLines = 1, modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp))
+                }
             }
         }
     }
@@ -604,30 +603,40 @@ private fun OverviewSection(
         Text("Your listening", color = colors.onSurface, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         OverviewStatsCard(profile)
         nextMilestone?.let { milestone ->
-            Column(
-                modifier = Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onOpenAchievements)
-                    .heightIn(min = 48.dp).padding(vertical = 14.dp),
+            Surface(
+                modifier = Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onOpenAchievements),
+                shape = RoundedCornerShape(18.dp),
+                color = colors.surfaceContainerLow,
+                border = androidx.compose.foundation.BorderStroke(1.dp, colors.primary.copy(alpha = 0.14f)),
             ) {
+                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("Next milestone", color = colors.onSurfaceVariant, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                        Text("UP NEXT", color = colors.primary, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
                         Spacer(Modifier.weight(1f))
-                        Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = "Explore achievements", tint = colors.onSurfaceVariant, modifier = Modifier.size(18.dp))
+                        Text("Achievements", color = colors.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
+                        Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = "Explore achievements", tint = colors.onSurfaceVariant, modifier = Modifier.padding(start = 5.dp).size(17.dp))
                     }
-                    Text(milestone.title, color = colors.onSurface, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 5.dp))
-                    LinearProgressIndicator(progress = { milestone.fraction }, modifier = Modifier.fillMaxWidth().padding(top = 11.dp).height(5.dp), color = colors.primary, trackColor = colors.outlineVariant)
-                    Text("${milestone.progress.coerceAtMost(milestone.target)} / ${milestone.target} ${milestone.unit}", color = colors.onSurfaceVariant, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 6.dp))
+                    Text(milestone.title, color = colors.onSurface, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    LinearProgressIndicator(progress = { milestone.fraction }, modifier = Modifier.fillMaxWidth().height(6.dp), color = colors.primary, trackColor = colors.outlineVariant)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("${milestone.progress.coerceAtMost(milestone.target)} / ${milestone.target} ${milestone.unit}", color = colors.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
+                        Text("${(milestone.fraction * 100).toInt()}%", color = colors.primary, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                    }
+                }
             }
         }
-        Row(
-            modifier = Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onOpenQuests)
-                .heightIn(min = 48.dp).padding(vertical = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
+        Surface(
+            modifier = Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onOpenQuests),
+            shape = RoundedCornerShape(16.dp),
+            color = colors.surfaceContainerLow.copy(alpha = 0.78f),
         ) {
-                    Icon(Icons.Rounded.TaskAlt, null, tint = colors.primary, modifier = Modifier.size(19.dp))
-                    Text("  Quests", color = colors.onSurface, fontWeight = FontWeight.SemiBold)
-                    Spacer(Modifier.weight(1f))
-                    Text("${profile.completedQuests} completed", color = colors.onSurfaceVariant, style = MaterialTheme.typography.labelLarge)
-                    Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = "View quests", tint = colors.onSurfaceVariant, modifier = Modifier.padding(start = 8.dp).size(18.dp))
+            Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 15.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Rounded.TaskAlt, null, tint = colors.primary, modifier = Modifier.size(20.dp))
+                Text("Quests", color = colors.onSurface, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 10.dp))
+                Spacer(Modifier.weight(1f))
+                Text("${profile.completedQuests} completed", color = colors.onSurfaceVariant, style = MaterialTheme.typography.labelLarge)
+                Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = "View quests", tint = colors.onSurfaceVariant, modifier = Modifier.padding(start = 8.dp).size(18.dp))
+            }
         }
     }
 }
@@ -640,36 +649,29 @@ private fun OverviewStatsCard(profile: GamificationProfile) {
         shape = RoundedCornerShape(18.dp),
         color = colors.surfaceContainerLow,
     ) {
-      Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(vertical = 14.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            listOf(
-                "Listened" to formatHours(profile.snapshot.totalListenedMs),
-                "Plays" to profile.snapshot.qualifiedPlays.toString(),
-                "Tracks" to profile.snapshot.distinctTracks.toString(),
-            ).forEach { (label, value) ->
-                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(value, color = colors.onSurface, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                    Text(label, color = colors.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
-                }
-            }
+      Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 15.dp), verticalArrangement = Arrangement.spacedBy(13.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text("TOTAL LISTENING", color = colors.onSurfaceVariant, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+            Text(formatHours(profile.snapshot.totalListenedMs), color = colors.onSurface, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
         }
         androidx.compose.material3.HorizontalDivider(color = colors.outlineVariant.copy(alpha = 0.55f))
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(vertical = 14.dp),
-            horizontalArrangement = Arrangement.SpaceEvenly,
-        ) {
-            listOf(
-                "Artists" to profile.snapshot.distinctArtists.toString(),
-                "Albums" to profile.snapshot.distinctAlbums.toString(),
-            ).forEach { (label, value) ->
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(value, color = colors.onSurface, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                    Text(label, color = colors.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
+        val secondaryStats = listOf(
+            "Qualified plays" to profile.snapshot.qualifiedPlays.toString(),
+            "Unique tracks" to profile.snapshot.distinctTracks.toString(),
+            "Artists" to profile.snapshot.distinctArtists.toString(),
+            "Albums" to profile.snapshot.distinctAlbums.toString(),
+        )
+        secondaryStats.chunked(2).forEachIndexed { index, pair ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                pair.forEach { (label, value) ->
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(value, color = colors.onSurface, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                        Text(label, color = colors.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
+                    }
                 }
+                if (pair.size == 1) Spacer(Modifier.weight(1f))
             }
+            if (index == 0) androidx.compose.material3.HorizontalDivider(color = colors.outlineVariant.copy(alpha = 0.35f))
         }
       }
     }

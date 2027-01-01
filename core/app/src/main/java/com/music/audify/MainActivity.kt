@@ -3469,10 +3469,16 @@ private fun AudifyApp(
                                             MotionTokens.NAVIGATION_FADE_MS,
                                             easing = MotionTokens.STANDARD_EASING,
                                         )) + slideInHorizontally(
-                                            animationSpec = tween(
-                                                MotionTokens.NAVIGATION_TRANSITION_MS,
-                                                easing = MotionTokens.STANDARD_EASING,
-                                            ),
+                                            // Match the bottom bar's GlassSpring so the page and
+                                            // selection pill settle as one coordinated movement.
+                                            animationSpec = if (tabSwap) {
+                                                spring(stiffness = 320f, dampingRatio = 0.72f)
+                                            } else {
+                                                tween(
+                                                    MotionTokens.NAVIGATION_TRANSITION_MS,
+                                                    easing = MotionTokens.STANDARD_EASING,
+                                                )
+                                            },
                                         ) { direction * when {
                                             tabSwap -> it
                                             settingsPageSwap -> it / 4
@@ -3482,10 +3488,14 @@ private fun AudifyApp(
                                                 MotionTokens.NAVIGATION_FADE_MS,
                                                 easing = MotionTokens.STANDARD_EASING,
                                             )) + slideOutHorizontally(
-                                                animationSpec = tween(
-                                                    MotionTokens.NAVIGATION_TRANSITION_MS,
-                                                    easing = MotionTokens.STANDARD_EASING,
-                                                ),
+                                                animationSpec = if (tabSwap) {
+                                                    spring(stiffness = 320f, dampingRatio = 0.72f)
+                                                } else {
+                                                    tween(
+                                                        MotionTokens.NAVIGATION_TRANSITION_MS,
+                                                        easing = MotionTokens.STANDARD_EASING,
+                                                    )
+                                                },
                                         ) { -direction * when {
                                             tabSwap -> it
                                             settingsPageSwap -> it / 4
