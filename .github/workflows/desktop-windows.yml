@@ -91,7 +91,14 @@ jobs:
           AUDIFY_ARCH: ${{ matrix.arch }}
           AUDIFY_SETUP: ${{ matrix.setup }}
         run: |
-          $version = if ($env:GITHUB_REF_NAME -match '^desktop-v') { $env:GITHUB_REF_NAME.Substring(9) } else { '0.0.0' }
+          if ($env:GITHUB_REF_NAME -match '^desktop-v') {
+            $version = $env:GITHUB_REF_NAME.Substring(9)
+          } else {
+            $cargo = Get-Content -Raw Cargo.toml
+            $match = [regex]::Match($cargo, '(?ms)^\[workspace\.package\].*?^version\s*=\s*"(\d+\.\d+\.\d+)"')
+            if (-not $match.Success) { throw "Could not read the desktop workspace version from Cargo.toml." }
+            $version = $match.Groups[1].Value
+          }
           ./packaging/windows/build-installer.ps1 -Version $version -Executable "target/$env:TARGET/release/sonora.exe" -Output "dist" -Arch $env:AUDIFY_ARCH -SetupName $env:AUDIFY_SETUP
 
       - uses: actions/upload-artifact@v4
