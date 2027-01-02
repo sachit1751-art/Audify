@@ -23,7 +23,7 @@ Your way.</h1>
 </p>
 
 <p align="center">
-  <a href="https://discord.gg/PUQ7BFryK"><img src="https://img.shields.io/badge/Discord-Join%20the%20community-5865F2?logo=discord&logoColor=white&style=for-the-badge" alt="Join the Audify Discord community" height="44"></a>
+  <a href="https://discord.gg/PUQ7BFryK"><img src="assets/branding/discord-community-button.svg" alt="Join the Audify Discord community" width="340" height="64"></a>
 </p>
 
 <p align="center">
