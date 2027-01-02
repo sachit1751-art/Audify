@@ -1,4 +1,4 @@
-﻿package com.music.audify.ui.screens
+package com.music.audify.ui.screens
 
 import com.music.audify.R
 
@@ -60,7 +60,7 @@ fun HistoryScreen(
                 text = stringResource(R.string.history),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 14.dp),
+                    .padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 16.dp),
                 style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.SemiBold),
                 color = MaterialTheme.colorScheme.onBackground,
             )

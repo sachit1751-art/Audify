@@ -42,7 +42,7 @@ const PLAYING_GLYPH: &str = "icons/audio-lines.svg";
 /// How thick `border_2` draws the ring round the cover of a chosen tile.
 const RING: Pixels = px(2.);
 /// The room between a card's title and its caption in rems, the `gap_1p5` of a track row.
-const TEXT_GAP: f32 = 0.375;
+const TEXT_GAP: f32 = 0.5;
 
 pub const CARD_GROUP: &str = "card";
 
@@ -855,7 +855,7 @@ impl RenderOnce for Card {
             true => div()
                 .flex()
                 .items_center()
-                .gap(px(3.))
+                .gap(px(4.))
                 .min_w_0()
                 .when(recommended, |this| this.child(Sparkle::new()))
                 .child(title)

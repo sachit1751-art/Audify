@@ -103,8 +103,8 @@ private fun TvMoodGrid(
         contentPadding = PaddingValues(
             start = TvDimensions.SafeMarginHorizontal,
             end = TvDimensions.SafeMarginHorizontal,
-            top = TvDimensions.ContentTop + 3.dp,
-            bottom = 38.dp,
+            top = TvDimensions.ContentTop + 4.dp,
+            bottom = 40.dp,
         ),
         horizontalArrangement = Arrangement.spacedBy(MOOD_SPACING),
         verticalArrangement = Arrangement.spacedBy(MOOD_SPACING),
@@ -180,7 +180,7 @@ private fun TvMoodPage(
                     modifier = Modifier.padding(
                         start = TvDimensions.SafeMarginHorizontal,
                         end = TvDimensions.SafeMarginHorizontal,
-                        bottom = 3.dp,
+                        bottom = 4.dp,
                     ),
                 )
             },
@@ -201,4 +201,4 @@ private fun TvMoodPage(
 
 /** The phone's own floor for a mood card's width; the grid fits as many columns as that allows. */
 private val MOOD_MIN_WIDTH = 176.dp
-private val MOOD_SPACING = 14.dp
+private val MOOD_SPACING = 16.dp

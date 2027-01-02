@@ -513,7 +513,7 @@ impl Powerbar {
                 .flex()
                 .flex_none()
                 .items_center()
-                .gap_1p5()
+                .gap_2()
                 .child(Kbd::new(keystroke).spoken(id))
                 .child(label)
         };

@@ -225,7 +225,7 @@ fun DownloadManagerPage(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(start = 20.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+                        .padding(start = 24.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     // The title is the bar's, in the same style as the new-playlist
@@ -273,7 +273,7 @@ fun DownloadManagerPage(
                         progress = { session.fraction },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 20.dp)
+                            .padding(horizontal = 24.dp)
                             .height(3.dp),
                         color = MaterialTheme.colorScheme.primary,
                         trackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.18f),
@@ -317,7 +317,7 @@ private fun DownloadManagerRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 20.dp, vertical = 8.dp),
+            .padding(horizontal = 24.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.size(ART_SIZE), contentAlignment = Alignment.Center) {
@@ -358,7 +358,7 @@ private fun DownloadManagerRow(
                 }
             }
         }
-        Spacer(Modifier.width(14.dp))
+        Spacer(Modifier.width(16.dp))
         Column(Modifier.weight(1f)) {
             ExplicitSongTitle(
                 song = item.song,
@@ -378,7 +378,7 @@ private fun DownloadManagerRow(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            Spacer(Modifier.height(4.dp))
+            Spacer(Modifier.height(8.dp))
             when (progress) {
                 is DownloadProgress.Queued -> RowStatus(stringResource(R.string.queued))
                 is DownloadProgress.Running -> {
@@ -395,7 +395,7 @@ private fun DownloadManagerRow(
                         gapSize = 0.dp,
                         drawStopIndicator = {},
                     )
-                    Spacer(Modifier.height(3.dp))
+                    Spacer(Modifier.height(4.dp))
                     RowStatus(
                         if (progress.fraction > 0f) {
                             stringResource(R.string.downloading_progress, (progress.fraction * 100).toInt())
@@ -422,7 +422,7 @@ private fun DownloadManagerRow(
         when {
             failed != null -> RowAction(Icons.Rounded.Refresh, stringResource(R.string.retry), onRetry)
             !progress.settled -> RowAction(Icons.Rounded.Close, stringResource(R.string.cancel), onCancel)
-            else -> Spacer(Modifier.width(36.dp))
+            else -> Spacer(Modifier.width(40.dp))
         }
     }
 }

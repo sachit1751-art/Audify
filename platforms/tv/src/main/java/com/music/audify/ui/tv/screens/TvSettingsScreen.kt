@@ -138,8 +138,8 @@ fun TvSettingsScreen(
             modifier = Modifier
                 .weight(0.58f)
                 .fillMaxHeight(),
-            contentPadding = PaddingValues(end = TvDimensions.SafeMarginHorizontal, bottom = 38.dp),
-            verticalArrangement = Arrangement.spacedBy(5.dp),
+            contentPadding = PaddingValues(end = TvDimensions.SafeMarginHorizontal, bottom = 40.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             item { TvListHeader("Account") }
             item {

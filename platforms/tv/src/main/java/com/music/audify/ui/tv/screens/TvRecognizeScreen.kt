@@ -180,11 +180,11 @@ fun TvRecognizeScreen(mediaController: MediaController?) {
     }
 
     Column(
-        modifier = Modifier.fillMaxSize().padding(start = 52.dp, end = 52.dp, top = 94.dp, bottom = 30.dp),
-        verticalArrangement = Arrangement.spacedBy(22.dp),
+        modifier = Modifier.fillMaxSize().padding(start = 52.dp, end = 52.dp, top = 96.dp, bottom = 32.dp),
+        verticalArrangement = Arrangement.spacedBy(24.dp),
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) { Text("Song recognition", style = TvType.Title, color = TvGlass.TextPrimary, fontWeight = FontWeight.SemiBold); Text("Identify music playing around your TV", style = TvType.Body, color = TvGlass.TextSecondary) }
-        Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(54.dp)) {
+        Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(56.dp)) {
             Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                 AnimatedContent(
                     targetState = state,
@@ -215,7 +215,7 @@ fun TvRecognizeScreen(mediaController: MediaController?) {
                     }
                 }
                 if (state == TvRecognitionState.Listening) {
-                    Spacer(Modifier.height(10.dp))
+                    Spacer(Modifier.height(8.dp))
                     Text("${seconds.coerceAtMost(RECORD_SECONDS)} / ${RECORD_SECONDS}s · Select to cancel", style = TvType.Caption, color = TvGlass.TextSecondary)
                 } else if (state == TvRecognitionState.Ready) {
                     Spacer(Modifier.height(12.dp))

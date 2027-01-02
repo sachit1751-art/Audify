@@ -1205,7 +1205,7 @@ impl RenderOnce for Button {
                             div()
                                 .flex()
                                 .items_center()
-                                .gap_1p5()
+                                .gap_2()
                                 .min_w_0()
                                 .when(grows, |this| this.flex_1())
                                 .child(text)

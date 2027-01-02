@@ -35,7 +35,7 @@ function Row({
 
   return (
     <li
-      className="group/row relative grid h-[55px] grid-cols-[40px_minmax(0,1fr)_40px] items-center gap-x-3 rounded-row px-2.5 hover:bg-quinary data-dragging:opacity-40 data-over:before:absolute data-over:before:inset-x-2.5 data-over:before:-top-px data-over:before:border-t-2 data-over:before:border-t-key"
+      className="group/row relative grid h-[55px] grid-cols-[40px_minmax(0,1fr)_40px] items-center gap-x-3 rounded-row px-2 hover:bg-quinary data-dragging:opacity-40 data-over:before:absolute data-over:before:inset-x-2.5 data-over:before:-top-px data-over:before:border-t-2 data-over:before:border-t-key"
       data-over={over || undefined}
       data-dragging={dragging || undefined}
       draggable
@@ -146,7 +146,7 @@ export function UpNext() {
 
   return (
     <>
-      <div className="flex items-center gap-1.5 px-5 pt-[23px] pb-3">
+      <div className="flex items-center gap-2 px-5 pt-[24px] pb-3">
         <h3 className="flex-1 type-title-2-emphasized">Up Next</h3>
         {canClear && (
           <button className="mr-1 type-title-3 text-key" onClick={clearUpNext}>
@@ -195,10 +195,10 @@ export function UpNext() {
           <ol className={list}>{rows(beforeAutoplay)}</ol>
           {afterAutoplay.length > 0 && (
             <>
-              <h4 className="mx-2.5 mt-[18px] mb-0.5 flex items-center gap-1.5 type-callout-emphasized">
+              <h4 className="mx-2 mt-[16px] mb-1 flex items-center gap-2 type-callout-emphasized">
                 <InfinityIcon size={14} strokeWidth={2.4} /> AutoPlay
               </h4>
-              <p className="mx-2.5 mb-2 type-callout text-secondary">Similar music, from YouTube Music’s radio.</p>
+              <p className="mx-2 mb-2 type-callout text-secondary">Similar music, from YouTube Music’s radio.</p>
               <ol className={list}>{rows(afterAutoplay)}</ol>
             </>
           )}

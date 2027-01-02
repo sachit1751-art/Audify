@@ -61,7 +61,7 @@ export function ShelfScroller({ kind, children }: { kind: ShelfKind; children: R
   return (
     <div className="group/shelf relative">
       <button
-        className={`${arrow} left-1.5`}
+        className={`${arrow} left-2`}
         aria-label="Previous Page"
         disabled={edges.start}
         onClick={() => page(-1)}
@@ -72,7 +72,7 @@ export function ShelfScroller({ kind, children }: { kind: ShelfKind; children: R
         {children}
       </ul>
       <button
-        className={`${arrow} right-1.5`}
+        className={`${arrow} right-2`}
         aria-label="Next Page"
         disabled={edges.end}
         onClick={() => page(1)}
@@ -89,7 +89,7 @@ function ShelfTitle({ title, to }: { title: string; to?: string | null }) {
     <div className={shelfHeader}>
       <h2 className="type-title-2-emphasized">
         {to ? (
-          <PrefetchLink to={to} className="group/title inline-flex items-center gap-0.5">
+          <PrefetchLink to={to} className="group/title inline-flex items-center gap-1">
             {title}
             <ChevronRight size={18} strokeWidth={2.6} className="text-secondary group-hover/title:text-primary" />
           </PrefetchLink>

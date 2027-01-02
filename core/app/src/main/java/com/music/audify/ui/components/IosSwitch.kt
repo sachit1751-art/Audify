@@ -263,4 +263,4 @@ private val TrackWidth = 64.dp
 private val TrackHeight = 28.dp
 private val ThumbWidth = 40.dp
 private val ThumbHeight = 24.dp
-private val ThumbPadding = 2.dp
+private val ThumbPadding = 4.dp

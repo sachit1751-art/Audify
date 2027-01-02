@@ -151,7 +151,7 @@ impl RenderOnce for Row {
                         div()
                             .flex()
                             .items_center()
-                            .gap_1p5()
+                            .gap_2()
                             .min_w_0()
                             .child(
                                 Label::new(title.clone())

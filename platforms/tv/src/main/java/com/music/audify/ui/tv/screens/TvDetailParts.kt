@@ -54,7 +54,7 @@ internal fun TvActionRow(
 ) {
     Row(
         modifier = modifier.onFocusChanged { if (it.hasFocus) onFocused() },
-        horizontalArrangement = Arrangement.spacedBy(18.dp),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         TvCircleAction(

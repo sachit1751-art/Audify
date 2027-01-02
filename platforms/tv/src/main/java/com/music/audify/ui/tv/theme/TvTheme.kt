@@ -3,6 +3,12 @@
 package com.music.audify.ui.tv.theme
 
 import androidx.core.graphics.toColorInt
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.Modifier
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
@@ -363,7 +369,7 @@ fun createTvTypography(palette: TvColorPalette): Typography = Typography(
     displayLarge = TextStyle(
         fontFamily = TvSFProDisplay,
         fontWeight = FontWeight.W800,
-        fontSize = 37.sp,
+        fontSize = 32.sp,
         lineHeight = 44.sp,
         letterSpacing = (-0.7).sp,
         color = palette.textPrimary,
@@ -371,7 +377,7 @@ fun createTvTypography(palette: TvColorPalette): Typography = Typography(
     displayMedium = TextStyle(
         fontFamily = TvSFProDisplay,
         fontWeight = FontWeight.W800,
-        fontSize = 31.sp,
+        fontSize = 32.sp,
         lineHeight = 37.sp,
         letterSpacing = (-0.5).sp,
         color = palette.textPrimary,
@@ -387,35 +393,35 @@ fun createTvTypography(palette: TvColorPalette): Typography = Typography(
     headlineLarge = TextStyle(
         fontFamily = TvSFProDisplay,
         fontWeight = FontWeight.W700,
-        fontSize = 20.sp,
+        fontSize = 24.sp,
         lineHeight = 27.sp,
         color = palette.textPrimary,
     ),
     headlineMedium = TextStyle(
         fontFamily = TvSFProDisplay,
         fontWeight = FontWeight.W700,
-        fontSize = 17.sp,
+        fontSize = 16.sp,
         lineHeight = 24.sp,
         color = palette.textPrimary,
     ),
     headlineSmall = TextStyle(
         fontFamily = TvSFProDisplay,
         fontWeight = FontWeight.W600,
-        fontSize = 15.sp,
+        fontSize = 16.sp,
         lineHeight = 20.sp,
         color = palette.textPrimary,
     ),
     titleLarge = TextStyle(
         fontFamily = TvSFProDisplay,
         fontWeight = FontWeight.W600,
-        fontSize = 15.sp,
+        fontSize = 16.sp,
         lineHeight = 20.sp,
         color = palette.textPrimary,
     ),
     titleMedium = TextStyle(
         fontFamily = TvSFProDisplay,
         fontWeight = FontWeight.W600,
-        fontSize = 14.sp,
+        fontSize = 16.sp,
         lineHeight = 19.sp,
         color = palette.textPrimary,
     ),
@@ -429,7 +435,7 @@ fun createTvTypography(palette: TvColorPalette): Typography = Typography(
     bodyLarge = TextStyle(
         fontFamily = TvSFProDisplay,
         fontWeight = FontWeight.W400,
-        fontSize = 14.sp,
+        fontSize = 16.sp,
         lineHeight = 20.sp,
         color = palette.textPrimary,
     ),
@@ -443,36 +449,36 @@ fun createTvTypography(palette: TvColorPalette): Typography = Typography(
     bodySmall = TextStyle(
         fontFamily = TvSFProDisplay,
         fontWeight = FontWeight.W400,
-        fontSize = 11.sp,
+        fontSize = 12.sp,
         lineHeight = 14.sp,
         color = palette.textMuted,
     ),
     labelLarge = TextStyle(
         fontFamily = TvSFProDisplay,
         fontWeight = FontWeight.W600,
-        fontSize = 13.sp,
+        fontSize = 12.sp,
         lineHeight = 17.sp,
         color = palette.textPrimary,
     ),
     labelMedium = TextStyle(
         fontFamily = TvSFProDisplay,
         fontWeight = FontWeight.W600,
-        fontSize = 11.sp,
+        fontSize = 12.sp,
         lineHeight = 15.sp,
         color = palette.textSecondary,
     ),
     labelSmall = TextStyle(
         fontFamily = TvSFProDisplay,
         fontWeight = FontWeight.W600,
-        fontSize = 11.sp,
+        fontSize = 12.sp,
         lineHeight = 14.sp,
         color = palette.textMuted,
     ),
 )
 
 object TvDimensions {
-    val SafeMarginHorizontal = 38.dp
-    val SafeMarginVertical = 22.dp
+    val SafeMarginHorizontal = 40.dp
+    val SafeMarginVertical = 24.dp
     val CardSpacing = 16.dp
     val ShelfSpacing = 24.dp
     val TopNavBarHeight = 51.dp
@@ -515,14 +521,14 @@ object TvGlass {
 
 /** The 10-foot type ramp, in the dp space of a 1080p panel (960 × 540 dp). */
 object TvType {
-    val LargeTitle = TextStyle(fontFamily = TvSFProDisplay, fontWeight = FontWeight.W700, fontSize = 29.sp, lineHeight = 34.sp, letterSpacing = (-0.3).sp)
-    val Title = TextStyle(fontFamily = TvSFProDisplay, fontWeight = FontWeight.W700, fontSize = 22.sp, lineHeight = 27.sp, letterSpacing = (-0.3).sp)
+    val LargeTitle = TextStyle(fontFamily = TvSFProDisplay, fontWeight = FontWeight.W700, fontSize = 32.sp, lineHeight = 34.sp, letterSpacing = (-0.3).sp)
+    val Title = TextStyle(fontFamily = TvSFProDisplay, fontWeight = FontWeight.W700, fontSize = 24.sp, lineHeight = 27.sp, letterSpacing = (-0.3).sp)
     val Headline = TextStyle(fontFamily = TvSFProDisplay, fontWeight = FontWeight.W600, fontSize = 16.sp, lineHeight = 20.sp)
-    val Body = TextStyle(fontFamily = TvSFProDisplay, fontWeight = FontWeight.W500, fontSize = 14.sp, lineHeight = 18.sp)
-    val Callout = TextStyle(fontFamily = TvSFProDisplay, fontWeight = FontWeight.W400, fontSize = 13.sp, lineHeight = 18.sp)
+    val Body = TextStyle(fontFamily = TvSFProDisplay, fontWeight = FontWeight.W500, fontSize = 16.sp, lineHeight = 18.sp)
+    val Callout = TextStyle(fontFamily = TvSFProDisplay, fontWeight = FontWeight.W400, fontSize = 12.sp, lineHeight = 18.sp)
     val CardTitle = TextStyle(fontFamily = TvSFProDisplay, fontWeight = FontWeight.W500, fontSize = 12.sp, lineHeight = 15.sp)
-    val Caption = TextStyle(fontFamily = TvSFProDisplay, fontWeight = FontWeight.W400, fontSize = 11.sp, lineHeight = 14.sp)
-    val Tab = TextStyle(fontFamily = TvSFProDisplay, fontWeight = FontWeight.W600, fontSize = 13.sp, lineHeight = 17.sp)
+    val Caption = TextStyle(fontFamily = TvSFProDisplay, fontWeight = FontWeight.W400, fontSize = 12.sp, lineHeight = 14.sp)
+    val Tab = TextStyle(fontFamily = TvSFProDisplay, fontWeight = FontWeight.W600, fontSize = 12.sp, lineHeight = 17.sp)
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -622,7 +628,32 @@ fun AudifyTvTheme(
         MaterialTheme(
             colorScheme = colorScheme,
             typography = typography,
-            content = content,
+            content = {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(palette.background)
+                        .drawBehind {
+                            val radius = size.maxDimension * 0.78f
+                            drawRect(
+                                brush = Brush.radialGradient(
+                                    colors = listOf(palette.accentRed.copy(alpha = 0.12f), Color.Transparent),
+                                    center = Offset(size.width * 0.84f, size.height * 0.10f),
+                                    radius = radius,
+                                ),
+                            )
+                            drawRect(
+                                brush = Brush.radialGradient(
+                                    colors = listOf(palette.accentPurple.copy(alpha = 0.08f), Color.Transparent),
+                                    center = Offset(size.width * 0.12f, size.height * 0.88f),
+                                    radius = radius * 0.86f,
+                                ),
+                            )
+                        },
+                ) {
+                    content()
+                }
+            },
         )
     }
 }

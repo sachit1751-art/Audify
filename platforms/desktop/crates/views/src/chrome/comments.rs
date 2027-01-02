@@ -260,7 +260,7 @@ impl Comments {
         div()
             .flex()
             .items_center()
-            .gap_1p5()
+            .gap_2()
             .min_w_0()
             .child(Label::new(t!("comments-title")).eyebrow())
             .children(count.map(|count| {
@@ -1005,7 +1005,7 @@ impl CommentList {
                     .flex_col()
                     .flex_1()
                     .min_w_0()
-                    .gap_0p5()
+                    .gap_1()
                     .child(
                         div()
                             .flex()

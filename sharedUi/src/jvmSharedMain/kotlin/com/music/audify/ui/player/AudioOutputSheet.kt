@@ -127,13 +127,13 @@ internal fun AudioOutputSheet(
         titleGap = 10.dp,
     ) {
         NowPlayingInfo(song = song, artworkUrl = artworkUrl)
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(8.dp))
         val volumeInPill = outputs.any { it.isActive }
         // The playing output is the lit pill and carries the volume itself;
         // the rest sit flat beside it.
         Column(
             modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             outputs.sortedByDescending { it.isActive }.forEach { device ->
                 if (device.isActive) {
@@ -191,7 +191,7 @@ internal fun AudioOutputSheet(
             VolumeRow(routeKey = outputs)
         }
 
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(16.dp))
         Box(
             Modifier
                 .fillMaxWidth()
@@ -199,7 +199,7 @@ internal fun AudioOutputSheet(
                 .height(0.5.dp)
                 .background(Color.White.copy(alpha = 0.10f)),
         )
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(8.dp))
         AudioPipelineRow(onClick = onOpenPipeline)
     }
 }
@@ -227,7 +227,7 @@ private fun AudioPipelineRow(onClick: () -> Unit) {
                 haptics.play(Haptic.Select)
                 onClick()
             }
-            .padding(horizontal = 16.dp, vertical = 10.dp),
+            .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
@@ -236,11 +236,11 @@ private fun AudioPipelineRow(onClick: () -> Unit) {
             tint = Color.White.copy(alpha = 0.55f),
             modifier = Modifier.size(22.dp),
         )
-        Spacer(Modifier.width(14.dp))
+        Spacer(Modifier.width(16.dp))
         Column(Modifier.weight(1f)) {
             Text(
                 text = stringResource(Res.string.audio_pipeline),
-                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp),
+                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 16.sp),
                 color = Color.White.copy(alpha = 0.85f),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -271,7 +271,7 @@ private fun NowPlayingInfo(song: Song, artworkUrl: String?) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 8.dp, vertical = 4.dp),
+            .padding(horizontal = 8.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
@@ -287,12 +287,12 @@ private fun NowPlayingInfo(song: Song, artworkUrl: String?) {
                 modifier = Modifier.fillMaxSize(),
             )
         }
-        Spacer(Modifier.width(12.dp))
+        Spacer(Modifier.width(16.dp))
         Column(Modifier.weight(1f)) {
             Text(
                 text = song.title,
                 color = Color.White,
-                fontSize = 15.sp,
+                fontSize = 16.sp,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -300,7 +300,7 @@ private fun NowPlayingInfo(song: Song, artworkUrl: String?) {
             Text(
                 text = song.artist,
                 color = Color.White.copy(alpha = 0.55f),
-                fontSize = 13.sp,
+                fontSize = 16.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -398,11 +398,11 @@ private fun VolumePillContent(
             tint = ink,
             modifier = Modifier.size(20.dp),
         )
-        Spacer(Modifier.width(12.dp))
+        Spacer(Modifier.width(16.dp))
         Text(
             text = title,
             color = ink,
-            fontSize = 15.sp,
+            fontSize = 16.sp,
             letterSpacing = (-0.2).sp,
             fontWeight = FontWeight.SemiBold,
             maxLines = 1,
@@ -500,7 +500,7 @@ private fun OutputItem(
             tint = ink.copy(alpha = if (active) 1f else 0.72f),
             modifier = Modifier.size(22.dp),
         )
-        Spacer(Modifier.width(14.dp))
+        Spacer(Modifier.width(16.dp))
         Column(Modifier.weight(1f)) {
             Text(
                 text = title,
@@ -578,7 +578,7 @@ private fun VolumeRow(routeKey: Any) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 8.dp, vertical = 6.dp),
+            .padding(horizontal = 8.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
@@ -587,7 +587,7 @@ private fun VolumeRow(routeKey: Any) {
             tint = Color.White.copy(alpha = 0.55f),
             modifier = Modifier.size(20.dp),
         )
-        Spacer(Modifier.width(12.dp))
+        Spacer(Modifier.width(16.dp))
         ThinSlider(
             value = level,
             onValueChange = {
@@ -600,7 +600,7 @@ private fun VolumeRow(routeKey: Any) {
             activeHeight = 10.dp,
             modifier = Modifier.weight(1f),
         )
-        Spacer(Modifier.width(12.dp))
+        Spacer(Modifier.width(16.dp))
         Icon(
             imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
             contentDescription = null,

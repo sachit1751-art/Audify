@@ -324,7 +324,7 @@ impl RenderOnce for Toast {
             .flex_col()
             .flex_1()
             .min_w_0()
-            .gap_0p5()
+            .gap_1()
             .child(
                 div()
                     .min_w_0()
@@ -360,7 +360,7 @@ impl RenderOnce for Toast {
                 .flex()
                 .flex_none()
                 .items_center()
-                .gap_1p5()
+                .gap_2()
                 .children(cancel.map(|(label, press)| {
                     Button::new((id.clone(), "cancel"))
                         .ghost()

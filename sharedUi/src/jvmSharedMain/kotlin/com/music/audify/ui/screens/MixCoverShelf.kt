@@ -88,12 +88,12 @@ internal fun MixCoverShelf(
     onItemLongPress: ((ShelfItem) -> Unit)?,
 ) {
     val orderedItems = remember(shelf.items) { orderNumberedMyMixes(shelf.items) }
-    Column(Modifier.padding(bottom = 26.dp)) {
+    Column(Modifier.padding(bottom = 24.dp)) {
         SectionHeader(shelf.title, shelf.subtitle)
         ShelfRow(
             state = rememberShelfListState("mix:${shelf.title}"),
             contentPadding = PaddingValues(horizontal = PAGE_GUTTER),
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             itemsIndexed(orderedItems) { index, item ->
                 Box(Modifier.shelfStagger(index)) {
@@ -119,7 +119,7 @@ private fun MixCoverCard(
     val background = LocalMixCoverBackground.current
     val motion = LocalArtworkMotion.current
     val coverStyle = MaterialTheme.typography.titleMedium.copy(
-        fontSize = 17.sp,
+        fontSize = 16.sp,
         lineHeight = 20.sp,
         shadow = Shadow(Color(0x40000000), Offset(0f, 1f), 6f),
     )
@@ -146,17 +146,17 @@ private fun MixCoverCard(
                     blurRadius = 24.dp,
                 )
             }
-            Column(Modifier.align(Alignment.TopStart).padding(start = 12.dp, top = 11.dp, end = 12.dp)) {
+            Column(Modifier.align(Alignment.TopStart).padding(start = 16.dp, top = 8.dp, end = 16.dp)) {
                 Text(
                     text = "Music",
                     color = Color.White.copy(alpha = 0.85f),
                     style = MaterialTheme.typography.labelSmall.copy(
-                        fontSize = 10.sp,
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,
                         shadow = Shadow(Color(0x40000000), Offset(0f, 1f), 4f),
                     ),
                 )
-                Spacer(Modifier.height(3.dp))
+                Spacer(Modifier.height(4.dp))
                 Text(
                     text = name,
                     color = Color.White,
@@ -174,7 +174,7 @@ private fun MixCoverCard(
                 }
             }
         }
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(8.dp))
         Text(
             text = item.title,
             style = MaterialTheme.typography.titleMedium,

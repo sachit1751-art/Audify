@@ -101,7 +101,7 @@ private fun SkeletonLine(fraction: Float, height: Dp, modifier: Modifier = Modif
  */
 @Composable
 fun SectionHeaderSkeleton(index: Int = 0) {
-    Column(Modifier.padding(horizontal = PAGE_GUTTER, vertical = 10.dp)) {
+    Column(Modifier.padding(horizontal = PAGE_GUTTER, vertical = 8.dp)) {
         SkeletonLine(fraction = TitleWidths[index % TitleWidths.size] * 0.7f, height = 22.dp)
     }
 }
@@ -119,10 +119,10 @@ fun SongRowSkeleton(index: Int = 0, circular: Boolean = false, modifier: Modifie
         verticalAlignment = Alignment.CenterVertically,
     ) {
         ShimmerBox(Modifier.size(52.dp), if (circular) CircleShape else RoundedCornerShape(8.dp))
-        Spacer(Modifier.width(14.dp))
+        Spacer(Modifier.width(16.dp))
         Column(Modifier.weight(1f)) {
             SkeletonLine(fraction = TitleWidths[index % TitleWidths.size], height = 14.dp)
-            Spacer(Modifier.height(7.dp))
+            Spacer(Modifier.height(8.dp))
             SkeletonLine(fraction = SubtitleWidths[index % SubtitleWidths.size], height = 11.dp)
         }
     }
@@ -151,13 +151,13 @@ fun LazyListScope.songListSkeleton(
  */
 @Composable
 private fun HeroShelfSkeleton() {
-    Column(Modifier.padding(bottom = 26.dp)) {
+    Column(Modifier.padding(bottom = 24.dp)) {
         SectionHeaderSkeleton()
         BoxWithConstraints {
             val cardWidth = heroCardWidth(maxWidth)
             LazyRow(
                 contentPadding = PaddingValues(horizontal = PAGE_GUTTER),
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
                 userScrollEnabled = false,
             ) {
                 items(2) {
@@ -178,8 +178,8 @@ private fun HeroShelfSkeleton() {
  */
 @Composable
 fun EditorialShelfSkeleton() {
-    Column(Modifier.padding(bottom = 26.dp)) {
-        Column(Modifier.padding(horizontal = PAGE_GUTTER, vertical = 10.dp)) {
+    Column(Modifier.padding(bottom = 24.dp)) {
+        Column(Modifier.padding(horizontal = PAGE_GUTTER, vertical = 8.dp)) {
             SkeletonLine(fraction = 0.5f, height = 22.dp)
             Spacer(Modifier.height(8.dp))
             SkeletonLine(fraction = 0.66f, height = 14.dp)
@@ -188,13 +188,13 @@ fun EditorialShelfSkeleton() {
             val cardWidth = maxWidth - PAGE_GUTTER - 36.dp
             LazyRow(
                 contentPadding = PaddingValues(horizontal = PAGE_GUTTER),
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
                 userScrollEnabled = false,
             ) {
                 items(2) { card ->
                     Column(Modifier.width(cardWidth)) {
                         SkeletonLine(fraction = TitleWidths[card % TitleWidths.size], height = 16.dp)
-                        Spacer(Modifier.height(4.dp))
+                        Spacer(Modifier.height(8.dp))
                         SkeletonLine(fraction = SubtitleWidths[card % SubtitleWidths.size] + 0.3f, height = 14.dp)
                         Spacer(Modifier.height(8.dp))
                         ShimmerBox(
@@ -211,13 +211,13 @@ fun EditorialShelfSkeleton() {
 /** Reserved at the top of Play while Recents loads. */
 fun LazyListScope.recentlyPlayedSkeleton(key: String = "skeleton:recently-played") {
     item(key = key) {
-        Column(Modifier.padding(bottom = 26.dp)) {
+        Column(Modifier.padding(bottom = 24.dp)) {
             RecentsHeaderSkeleton()
             BoxWithConstraints {
                 val columnWidth = trackColumnWidth(maxWidth)
                 LazyRow(
                     contentPadding = PaddingValues(horizontal = PAGE_GUTTER),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
                     userScrollEnabled = false,
                 ) {
                     item {
@@ -237,7 +237,7 @@ private fun RecentsHeaderSkeleton() {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = PAGE_GUTTER, vertical = 10.dp),
+            .padding(horizontal = PAGE_GUTTER, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.weight(1f)) {
@@ -249,11 +249,11 @@ private fun RecentsHeaderSkeleton() {
 /** The compact carousel of square cards used by every shelf below the first. */
 @Composable
 fun ShelfSkeleton(index: Int = 0, cardWidth: Dp = SHELF_CARD_WIDTH, cardCorner: Dp = 12.dp) {
-    Column(Modifier.padding(bottom = 26.dp)) {
+    Column(Modifier.padding(bottom = 24.dp)) {
         SectionHeaderSkeleton(index = index)
         LazyRow(
             contentPadding = PaddingValues(horizontal = PAGE_GUTTER),
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
             userScrollEnabled = false,
         ) {
             items(3) { card ->
@@ -262,9 +262,9 @@ fun ShelfSkeleton(index: Int = 0, cardWidth: Dp = SHELF_CARD_WIDTH, cardCorner: 
                         modifier = Modifier.width(cardWidth).aspectRatio(1f),
                         shape = RoundedCornerShape(cardCorner),
                     )
-                    Spacer(Modifier.height(12.dp))
+                    Spacer(Modifier.height(16.dp))
                     SkeletonLine(fraction = TitleWidths[card % TitleWidths.size], height = 13.dp)
-                    Spacer(Modifier.height(6.dp))
+                    Spacer(Modifier.height(8.dp))
                     SkeletonLine(fraction = SubtitleWidths[card % SubtitleWidths.size], height = 11.dp)
                 }
             }
@@ -317,9 +317,9 @@ fun LazyListScope.cardGridSkeleton(
                         modifier = Modifier.fillMaxWidth().aspectRatio(1f),
                         shape = RoundedCornerShape(cardCorner),
                     )
-                    Spacer(Modifier.height(10.dp))
+                    Spacer(Modifier.height(8.dp))
                     SkeletonLine(fraction = TitleWidths[index % TitleWidths.size], height = 13.dp)
-                    Spacer(Modifier.height(6.dp))
+                    Spacer(Modifier.height(8.dp))
                     SkeletonLine(fraction = SubtitleWidths[index % SubtitleWidths.size], height = 11.dp)
                 }
             }
@@ -338,17 +338,17 @@ fun LazyListScope.settingsRowsSkeleton(
 ) {
     items(rows, key = { "$keyPrefix:$it" }) { index ->
         Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = PAGE_GUTTER, vertical = 10.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = PAGE_GUTTER, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             ShimmerBox(Modifier.size(24.dp), RoundedCornerShape(7.dp))
-            Spacer(Modifier.width(14.dp))
+            Spacer(Modifier.width(16.dp))
             Column(Modifier.weight(1f)) {
                 SkeletonLine(fraction = TitleWidths[index % TitleWidths.size], height = 13.dp)
-                Spacer(Modifier.height(7.dp))
+                Spacer(Modifier.height(8.dp))
                 SkeletonLine(fraction = SubtitleWidths[index % SubtitleWidths.size] + 0.16f, height = 10.dp)
             }
-            Spacer(Modifier.width(14.dp))
+            Spacer(Modifier.width(16.dp))
             ShimmerBox(Modifier.width(42.dp).height(24.dp), RoundedCornerShape(50))
         }
     }
@@ -362,9 +362,9 @@ fun LazyListScope.settingsRowsSkeleton(
 @Composable
 fun ReplayCardRowSkeleton(modifier: Modifier = Modifier) {
     LazyRow(
-        modifier = modifier.padding(vertical = 6.dp),
+        modifier = modifier.padding(vertical = 8.dp),
         contentPadding = PaddingValues(horizontal = PAGE_GUTTER),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
         userScrollEnabled = false,
     ) {
         items(2) {
@@ -379,7 +379,7 @@ fun ReplayCardRowSkeleton(modifier: Modifier = Modifier) {
 /** Mirrors the Library's two leading playlist actions before the real playlist covers. */
 @Composable
 private fun LibraryPlaylistShelfSkeleton() {
-    Column(Modifier.padding(bottom = 26.dp)) {
+    Column(Modifier.padding(bottom = 24.dp)) {
         SectionHeaderSkeleton(index = 0)
         LazyRow(
             contentPadding = PaddingValues(horizontal = PAGE_GUTTER),
@@ -395,9 +395,9 @@ private fun LibraryPlaylistShelfSkeleton() {
                         modifier = Modifier.fillMaxWidth().aspectRatio(1f),
                         shape = RoundedCornerShape(12.dp),
                     )
-                    Spacer(Modifier.height(10.dp))
+                    Spacer(Modifier.height(8.dp))
                     SkeletonLine(fraction = if (index == 0) 0.78f else 0.86f, height = 14.dp)
-                    Spacer(Modifier.height(6.dp))
+                    Spacer(Modifier.height(8.dp))
                     SkeletonLine(fraction = if (index == 0) 0.58f else 0.72f, height = 11.dp)
                 }
             }
@@ -407,9 +407,9 @@ private fun LibraryPlaylistShelfSkeleton() {
                         modifier = Modifier.fillMaxWidth().aspectRatio(1f),
                         shape = RoundedCornerShape(12.dp),
                     )
-                    Spacer(Modifier.height(10.dp))
+                    Spacer(Modifier.height(8.dp))
                     SkeletonLine(fraction = TitleWidths[(index + 1) % TitleWidths.size], height = 13.dp)
-                    Spacer(Modifier.height(6.dp))
+                    Spacer(Modifier.height(8.dp))
                     SkeletonLine(fraction = SubtitleWidths[index % SubtitleWidths.size], height = 11.dp)
                 }
             }
@@ -433,7 +433,7 @@ private fun DetailActionsSkeleton(isArtist: Boolean) {
             // Matches the real pair's inset, height and corner, so the header
             // above them doesn't shift when the track list lands.
             .padding(horizontal = PAGE_GUTTER + 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
     ) {
         ShimmerBox(Modifier.size(50.dp), CircleShape)
         ShimmerBox(Modifier.width(130.dp).height(50.dp), CircleShape)
@@ -460,7 +460,7 @@ fun LazyListScope.detailSkeleton(isArtist: Boolean) {
         item(key = "skeleton:detail:actions") {
             Column(skeletonLeave().enterReveal(540).graphicsLayer { alpha = 0.4f }) {
                 DetailActionsSkeleton(isArtist = true)
-                Spacer(Modifier.height(22.dp))
+                Spacer(Modifier.height(24.dp))
             }
         }
         item(key = "skeleton:detail:top") {
@@ -472,7 +472,7 @@ fun LazyListScope.detailSkeleton(isArtist: Boolean) {
                     val columnWidth = trackColumnWidth(maxWidth)
                     LazyRow(
                         contentPadding = PaddingValues(horizontal = PAGE_GUTTER),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(16.dp),
                         userScrollEnabled = false,
                     ) {
                         item {
@@ -494,7 +494,7 @@ fun LazyListScope.detailSkeleton(isArtist: Boolean) {
     item(key = "skeleton:detail:actions") {
         Column(Modifier.graphicsLayer { alpha = 0.4f }) {
             DetailActionsSkeleton(isArtist = false)
-            Spacer(Modifier.height(20.dp))
+            Spacer(Modifier.height(24.dp))
         }
     }
     songListSkeleton(count = 8, keyPrefix = "skeleton:detail:song", alpha = 0.4f)
@@ -504,14 +504,14 @@ fun LazyListScope.detailSkeleton(isArtist: Boolean) {
 @Composable
 private fun CompactSongRowSkeleton(index: Int) {
     Row(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 7.dp),
+        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         ShimmerBox(Modifier.size(48.dp), RoundedCornerShape(7.dp))
-        Spacer(Modifier.width(12.dp))
+        Spacer(Modifier.width(16.dp))
         Column(Modifier.weight(1f)) {
             SkeletonLine(fraction = TitleWidths[index % TitleWidths.size], height = 14.dp)
-            Spacer(Modifier.height(6.dp))
+            Spacer(Modifier.height(8.dp))
             SkeletonLine(fraction = SubtitleWidths[index % SubtitleWidths.size], height = 11.dp)
         }
     }

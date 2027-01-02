@@ -185,7 +185,7 @@ fun TvEqualizerDialog(
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(max = 240.dp),
-                verticalArrangement = Arrangement.spacedBy(5.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 items(presets) { (preset, label) ->
                     val selected = if (preset == EqualizerPreset.FLAT) {
@@ -240,7 +240,7 @@ private fun TvBandFader(
 
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
         modifier = Modifier
             .graphicsLayer {
                 scaleX = faderScale
@@ -269,7 +269,7 @@ private fun TvBandFader(
                     else -> false
                 }
             }
-            .padding(horizontal = 5.dp, vertical = 6.dp),
+            .padding(horizontal = 4.dp, vertical = 8.dp),
     ) {
         // Gain Readout (+4 dB, 0 dB, -2 dB)
         val formattedGain = when {
@@ -280,7 +280,7 @@ private fun TvBandFader(
 
         Text(
             text = formattedGain,
-            fontSize = 11.sp,
+            fontSize = 12.sp,
             fontWeight = if (isFocused) FontWeight.Bold else FontWeight.Medium,
             fontFamily = TvSFProDisplay,
             color = if (isFocused) Color.White else if (abs(gainDb) >= 0.5f) Color.White else Color.White.copy(alpha = 0.5f),
@@ -362,7 +362,7 @@ private fun TvBandFader(
 
         Text(
             text = freqLabel,
-            fontSize = 11.sp,
+            fontSize = 12.sp,
             fontWeight = if (isFocused) FontWeight.Bold else FontWeight.Normal,
             fontFamily = TvSFProDisplay,
             color = if (isFocused) Color.White else Color.White.copy(alpha = 0.65f),

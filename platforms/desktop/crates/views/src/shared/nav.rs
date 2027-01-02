@@ -18,7 +18,7 @@ pub(crate) fn nav_row(
         .row()
         .label(i18n::lookup(key, None))
         .tint(tint)
-        .gap_2p5()
+        .gap_3()
         .justify_start()
         .lit(false, accent)
         .active(move |style| style.bg(accent))

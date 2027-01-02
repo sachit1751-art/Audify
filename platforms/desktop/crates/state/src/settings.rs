@@ -413,7 +413,7 @@ const MIN_FRAME_RATE: u32 = 15;
 const PICKS: usize = 40;
 const DEFAULT_SIDEBAR_WIDTH: f32 = 195.;
 const DEFAULT_SIDEBAR_RIGHT_WIDTH: f32 = 254.;
-const DEFAULT_FONT_SIZE: f32 = 14.;
+const DEFAULT_FONT_SIZE: f32 = 16.;
 const DEFAULT_LYRICS_SCALE: f32 = 1.;
 const DEFAULT_STARTUP: &str = "home";
 /// "Whatever the platform uses".

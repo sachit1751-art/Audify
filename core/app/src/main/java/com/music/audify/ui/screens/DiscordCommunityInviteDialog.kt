@@ -47,8 +47,8 @@ fun DiscordCommunityInviteDialog(
             tonalElevation = 6.dp,
         ) {
             Column(
-                modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(
@@ -93,7 +93,7 @@ fun DiscordCommunityInviteDialog(
                     shape = RoundedCornerShape(13.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
                 ) {
-                    Text("join me on discord", modifier = Modifier.padding(vertical = 5.dp), fontWeight = FontWeight.SemiBold)
+                    Text("join me on discord", modifier = Modifier.padding(vertical = 8.dp), fontWeight = FontWeight.SemiBold)
                 }
                 TextButton(onClick = onDismiss, modifier = Modifier.align(Alignment.CenterHorizontally)) {
                     Text("not now", color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.SemiBold)
@@ -105,7 +105,7 @@ fun DiscordCommunityInviteDialog(
 
 @Composable
 private fun InviteBenefit(text: String) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Box(Modifier.size(6.dp).background(Color(0xFFFFB21A), CircleShape))
         Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }

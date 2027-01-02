@@ -72,31 +72,31 @@ export default function DebugPage() {
       <PageHeader title="Debug" />
       <div className="mx-(--body-gutter) mt-5 max-w-[980px]">
         <form
-          className="flex gap-2.5"
+          className="flex gap-2"
           onSubmit={(e) => {
             e.preventDefault();
             if (id) void playVideo(id);
           }}
         >
           <input
-            className="h-9 flex-1 rounded-[10px] border-0 bg-quinary px-3.5 type-title-3"
+            className="h-9 flex-1 rounded-[10px] border-0 bg-quinary px-4 type-title-3"
             value={input}
             onChange={(e) => setInput(e.target.value)}
             placeholder="Video id or YouTube link"
             aria-label="Video id or YouTube link"
           />
-          <button className="h-9 rounded-pill bg-key-bg px-[18px] type-title-3-emphasized text-white disabled:opacity-40" type="submit" disabled={!id}>
+          <button className="h-9 rounded-pill bg-key-bg px-[16px] type-title-3-emphasized text-white disabled:opacity-40" type="submit" disabled={!id}>
             Play
           </button>
         </form>
         {nowPlaying?.streamInfo && <p className="mt-2 type-callout text-secondary">{nowPlaying.streamInfo}</p>}
 
         <h2 className={sectionHeader}>Test tracks</h2>
-        <ul className="grid grid-cols-[repeat(auto-fill,minmax(320px,1fr))] gap-x-5 gap-y-0.5">
+        <ul className="grid grid-cols-[repeat(auto-fill,minmax(320px,1fr))] gap-x-5 gap-y-1">
           {TEST_TRACKS.map((t) => (
             <li key={t.id}>
               <button
-                className="flex w-full justify-between gap-3 rounded-row px-2.5 py-[7px] text-left type-body hover:bg-tracklist-hover data-[current=true]:text-key"
+                className="flex w-full justify-between gap-3 rounded-row px-2 py-[8px] text-left type-body hover:bg-tracklist-hover data-[current=true]:text-key"
                 data-current={nowPlaying?.videoId === t.id}
                 onClick={() => void playVideo(t.id)}
               >
@@ -117,13 +117,13 @@ export default function DebugPage() {
           </div>
         </div>
         <ol
-          className="max-h-[420px] overflow-auto rounded-[10px] bg-quinary px-3 py-2.5 [font:400_12px/18px_ui-monospace,Menlo,Consolas,monospace]"
+          className="max-h-[420px] overflow-auto rounded-[10px] bg-quinary px-3 py-2 [font:400_12px/18px_ui-monospace,Menlo,Consolas,monospace]"
           data-testid="track-log"
         >
           {shown.map((line) => (
             <li
               key={line.id}
-              className="flex gap-2.5 data-[level=debug]:text-secondary data-[level=error]:text-red data-[level=warn]:text-[#d29a00]"
+              className="flex gap-2 data-[level=debug]:text-secondary data-[level=error]:text-red data-[level=warn]:text-[#d29a00]"
               data-level={line.level}
             >
               <span className="min-w-14 shrink-0 text-right text-tertiary">{(line.t / 1000).toFixed(2)}</span>

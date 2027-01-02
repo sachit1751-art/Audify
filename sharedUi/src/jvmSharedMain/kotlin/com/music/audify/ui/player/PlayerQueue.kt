@@ -339,7 +339,7 @@ internal fun InlineQueue(
     Column(modifier.fillMaxWidth()) {
         // The current song is already shown by the player's collapsed header
         // (the sleeve flies into it), so the playback modes sit directly under it.
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(8.dp))
         QueueModeRow(
             shuffleEnabled = shuffleEnabled,
             repeatMode = repeatMode,
@@ -348,7 +348,7 @@ internal fun InlineQueue(
             onCycleRepeat = onCycleRepeat,
             onToggleAutoplay = onToggleAutoplay,
         )
-        Spacer(Modifier.height(18.dp))
+        Spacer(Modifier.height(16.dp))
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
@@ -363,7 +363,7 @@ internal fun InlineQueue(
                 QueueClearButton(MaterialTheme.typography.titleMedium, controlsLocked, onClear)
             }
         }
-        Spacer(Modifier.height(4.dp))
+        Spacer(Modifier.height(8.dp))
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -387,7 +387,7 @@ internal fun InlineQueue(
                     item(key = "header-history") {
                         QueueHeading(
                             title = stringResource(Res.string.previously_played),
-                            modifier = Modifier.padding(top = 12.dp, bottom = 6.dp),
+                            modifier = Modifier.padding(top = 16.dp, bottom = 8.dp),
                         )
                     }
                     items(tracks.history, key = { it.key }) { track ->
@@ -421,7 +421,7 @@ internal fun InlineQueue(
                             } else {
                                 stringResource(Res.string.queue)
                             },
-                            modifier = Modifier.padding(top = 16.dp, bottom = 6.dp).then(queueMotion(reduceAnimation)),
+                            modifier = Modifier.padding(top = 16.dp, bottom = 8.dp).then(queueMotion(reduceAnimation)),
                         )
                     }
                     queueSection(tracks.context, QueueSection.CONTEXT, drag, controlsLocked, reduceAnimation, onJumpTo, onRemove, onOpenSongMenu)
@@ -438,7 +438,7 @@ internal fun InlineQueue(
                             text = "Finding more tracks…",
                             color = Color.White.copy(alpha = 0.62f),
                             style = MaterialTheme.typography.labelMedium,
-                            modifier = Modifier.fillMaxWidth().padding(vertical = 14.dp),
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
                         )
                     }
                 }
@@ -510,7 +510,7 @@ private fun AddSongsRow(onClick: () -> Unit, modifier: Modifier = Modifier) {
             .fillMaxWidth()
             .clip(RoundedCornerShape(10.dp))
             .clickable(onClick = onClick)
-            .padding(vertical = 6.dp),
+            .padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
@@ -527,7 +527,7 @@ private fun AddSongsRow(onClick: () -> Unit, modifier: Modifier = Modifier) {
                 modifier = Modifier.size(24.dp),
             )
         }
-        Spacer(Modifier.width(12.dp))
+        Spacer(Modifier.width(16.dp))
         Text(
             text = stringResource(Res.string.add_songs_to_queue),
             style = MaterialTheme.typography.bodyLarge,
@@ -562,7 +562,7 @@ private fun QueueClearButton(style: TextStyle, locked: Boolean, onClear: () -> U
         modifier = Modifier
             .clip(RoundedCornerShape(percent = 50))
             .clickable(enabled = !locked, onClick = onClear)
-            .padding(horizontal = 8.dp, vertical = 4.dp),
+            .padding(horizontal = 8.dp, vertical = 8.dp),
     )
 }
 
@@ -579,7 +579,7 @@ private fun QueueModeRow(
 ) {
     Row(
         modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         QueueModeButton(
             icon = AudifyIcons.Shuffle,
@@ -668,7 +668,7 @@ private fun QueueModeButton(
                 modifier = Modifier.size(20.dp),
             )
             if (label != null) {
-                Spacer(Modifier.width(4.dp))
+                Spacer(Modifier.width(8.dp))
                 Text(
                     text = label,
                     style = MaterialTheme.typography.labelLarge,
@@ -684,7 +684,7 @@ private fun AutoplayHeading(hasTracks: Boolean, modifier: Modifier = Modifier) {
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(vertical = 14.dp),
+            .padding(vertical = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
@@ -1017,7 +1017,7 @@ private fun InlineQueueRow(
                 onClick = onClick,
                 onLongClick = { onOpenSongMenu(song, rowBounds[0]) },
             )
-            .padding(vertical = 6.dp),
+            .padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (draggable) {
@@ -1042,7 +1042,7 @@ private fun InlineQueueRow(
                         )
                     },
             )
-            Spacer(Modifier.width(4.dp))
+            Spacer(Modifier.width(8.dp))
         }
         AsyncImage(
             model = if (song.isVideo) song.thumbnailUrl else rememberRemoteArtworkUrl(song),
@@ -1054,7 +1054,7 @@ private fun InlineQueueRow(
                 .thumbnailBorder(RoundedCornerShape(6.dp))
                 .background(Color.White.copy(alpha = 0.08f)),
         )
-        Spacer(Modifier.width(12.dp))
+        Spacer(Modifier.width(16.dp))
         Column(Modifier.weight(1f)) {
             ExplicitSongTitle(
                 song = song,
@@ -1076,7 +1076,7 @@ private fun InlineQueueRow(
                 tint = Color.White,
                 modifier = Modifier.size(18.dp),
             )
-            Spacer(Modifier.width(10.dp))
+            Spacer(Modifier.width(8.dp))
         }
         if (!locked) {
             Box(

@@ -187,7 +187,7 @@ fn pending_row(words: f32, window: &Window, cx: &App) -> AnyElement {
                 .flex_col()
                 .flex_1()
                 .min_w_0()
-                .gap_0p5()
+                .gap_1()
                 .child(line(theme.text(Text::Small), PENDING_NAME))
                 .child(line(theme.text(Text::Body), words)),
         )
@@ -268,7 +268,7 @@ fn row(
                 .flex_col()
                 .flex_1()
                 .min_w_0()
-                .gap_0p5()
+                .gap_1()
                 .child(
                     div()
                         .flex()

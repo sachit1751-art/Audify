@@ -9,8 +9,8 @@ const SIGN_IN_URL = 'https://accounts.google.com/ServiceLogin?service=youtube&co
 
 // The signed-out pill: Apple's red "Sign In" (report §1, .navigation__native-cta).
 const pill =
-  'self-start rounded-[16px] bg-key px-3.5 py-[5px] type-[600_13px/18px] text-white hover:brightness-[1.08] disabled:opacity-60';
-const avatar = 'inline-grid flex-none place-items-center rounded-full bg-quinary object-cover type-[600_11px/1] text-secondary';
+  'self-start rounded-[16px] bg-key px-4 py-[4px] type-[600_12px/16px] text-white hover:brightness-[1.08] disabled:opacity-60';
+const avatar = 'inline-grid flex-none place-items-center rounded-full bg-quinary object-cover type-[600_12px/1] text-secondary';
 
 function Avatar({ src, name, size }: { src: string | null; name: string; size: number }) {
   return src ? (
@@ -75,7 +75,7 @@ export function AccountButton() {
     <>
       <button
         // Signed in: a 24px avatar and the name, opening the account menu.
-        className="flex w-full min-w-0 items-center gap-2 rounded-nav px-1 py-1.5 text-start type-body-reduced text-primary hover:bg-quinary aria-expanded:bg-quinary"
+        className="flex w-full min-w-0 items-center gap-2 rounded-nav px-1 py-2 text-start type-body-reduced text-primary hover:bg-quinary aria-expanded:bg-quinary"
         aria-haspopup="menu"
         aria-expanded={anchor !== null}
         onClick={(event) => setAnchor(anchor ? null : event.currentTarget)}

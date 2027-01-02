@@ -221,17 +221,17 @@ internal fun PartyLanding(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 28.dp),
+            .padding(horizontal = 32.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Spacer(Modifier.height(28.dp))
+        Spacer(Modifier.height(32.dp))
         GlowingAvatar(url = avatarUrl)
-        Spacer(Modifier.height(20.dp))
+        Spacer(Modifier.height(24.dp))
         Text(
             text = stringResource(R.string.listen_together_landing_title),
             style = MaterialTheme.typography.headlineMedium.copy(
                 fontWeight = FontWeight.Bold,
-                fontSize = 30.sp,
+                fontSize = 32.sp,
             ),
             color = MaterialTheme.colorScheme.onBackground,
             textAlign = TextAlign.Center,
@@ -243,7 +243,7 @@ internal fun PartyLanding(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
         )
-        Spacer(Modifier.height(28.dp))
+        Spacer(Modifier.height(32.dp))
         Button(
             onClick = onCreate,
             enabled = enabled,
@@ -256,7 +256,7 @@ internal fun PartyLanding(
                 fontWeight = FontWeight.SemiBold,
             )
         }
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(8.dp))
         TextButton(
             onClick = onJoin,
             enabled = enabled,
@@ -287,7 +287,7 @@ private fun SheetHeader(title: String, subtitle: String? = null) {
         modifier = Modifier.fillMaxWidth(),
     )
     if (subtitle != null) {
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(8.dp))
         Text(
             text = subtitle,
             style = MaterialTheme.typography.bodyMedium,
@@ -309,7 +309,7 @@ private fun SheetHeader(title: String, subtitle: String? = null) {
 @Composable
 private fun SheetError(message: String?) {
     if (message.isNullOrBlank()) return
-    Spacer(Modifier.height(14.dp))
+    Spacer(Modifier.height(16.dp))
     Text(
         text = message,
         style = MaterialTheme.typography.bodyMedium,
@@ -347,7 +347,7 @@ internal fun CreatePartySheet(
             title = stringResource(R.string.listen_together_create),
             subtitle = stringResource(R.string.listen_together_create_sheet_subtitle),
         )
-        Spacer(Modifier.height(22.dp))
+        Spacer(Modifier.height(24.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             PartySheetAvatar(url = avatarUrl)
             Spacer(Modifier.width(ICON_GAP))
@@ -360,7 +360,7 @@ internal fun CreatePartySheet(
                 keyboardOptions = KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Done),
             )
         }
-        Spacer(Modifier.height(18.dp))
+        Spacer(Modifier.height(16.dp))
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
@@ -407,7 +407,7 @@ internal fun CreatePartySheet(
             )
         }
         SheetError(error)
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(16.dp))
     }
 }
 
@@ -468,14 +468,14 @@ internal fun JoinPartySheet(
             title = stringResource(R.string.listen_together_join),
             subtitle = stringResource(R.string.listen_together_code_hint),
         )
-        Spacer(Modifier.height(22.dp))
+        Spacer(Modifier.height(24.dp))
         PartyCodeField(
             code = code,
             onCodeChange = onCodeChange,
             enabled = enabled && !busy,
             onSubmit = onSubmit,
         )
-        Spacer(Modifier.height(20.dp))
+        Spacer(Modifier.height(24.dp))
         Button(
             onClick = onSubmit,
             enabled = enabled && !busy && code.length == ListenTogether.CODE_LENGTH,
@@ -584,7 +584,7 @@ internal fun JoinConfirmSheet(
             members = preview.members.map { it.displayName to it.avatarUrl },
             total = preview.memberCount,
         )
-        Spacer(Modifier.height(18.dp))
+        Spacer(Modifier.height(16.dp))
         Text(
             text = preview.hostName.takeIf { it.isNotBlank() }
                 ?.let { stringResource(R.string.listen_together_join_question, it) }
@@ -608,7 +608,7 @@ internal fun JoinConfirmSheet(
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(16.dp),
                 )
-                Spacer(Modifier.width(6.dp))
+                Spacer(Modifier.width(8.dp))
                 Text(
                     text = stringResource(
                         R.string.listen_together_listening,
@@ -620,7 +620,7 @@ internal fun JoinConfirmSheet(
                 )
             }
         }
-        Spacer(Modifier.height(20.dp))
+        Spacer(Modifier.height(24.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             PartySheetAvatar(url = avatarUrl)
             Spacer(Modifier.width(ICON_GAP))
@@ -633,7 +633,7 @@ internal fun JoinConfirmSheet(
                 keyboardOptions = KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Done),
             )
         }
-        Spacer(Modifier.height(20.dp))
+        Spacer(Modifier.height(24.dp))
         Button(
             onClick = onJoin,
             enabled = !busy && !preview.isFull,
@@ -653,7 +653,7 @@ internal fun JoinConfirmSheet(
             )
         }
         SheetError(error)
-        Spacer(Modifier.height(4.dp))
+        Spacer(Modifier.height(8.dp))
         TextButton(
             onClick = onDismiss,
             modifier = Modifier.fillMaxWidth().height(48.dp),
@@ -664,14 +664,14 @@ internal fun JoinConfirmSheet(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        Spacer(Modifier.height(4.dp))
+        Spacer(Modifier.height(8.dp))
         Text(
             text = stringResource(R.string.listen_together_preview_footer),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
         )
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(16.dp))
     }
 }
 
@@ -695,7 +695,7 @@ internal fun InviteSheet(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         SheetHeader(title = stringResource(R.string.listen_together_invite_title))
-        Spacer(Modifier.height(20.dp))
+        Spacer(Modifier.height(24.dp))
         Button(
             onClick = onShareLink,
             shape = RoundedCornerShape(percent = 50),
@@ -720,13 +720,13 @@ internal fun InviteSheet(
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
-                Spacer(Modifier.height(4.dp))
+                Spacer(Modifier.height(8.dp))
                 Text(
                     text = stringResource(R.string.listen_together_scan_qr_subtitle),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                Spacer(Modifier.height(10.dp))
+                Spacer(Modifier.height(8.dp))
                 // The code under the square, because the square is useless to
                 // somebody on the phone the party was made on — reading six
                 // characters out is still the fastest way into a party in the

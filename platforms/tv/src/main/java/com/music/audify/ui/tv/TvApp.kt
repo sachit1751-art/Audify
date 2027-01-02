@@ -578,7 +578,7 @@ private fun TvTopBar(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .padding(top = 18.dp, start = 38.dp, end = 38.dp),
+            .padding(top = 16.dp, start = 40.dp, end = 40.dp),
     ) {
         // The mark only, as the phone's Home heading shows it.
         Icon(
@@ -603,7 +603,7 @@ private fun TvTopBar(
                 .padding(4.dp)
                 .focusRestorer(tabFocus)
                 .focusGroup(),
-            horizontalArrangement = Arrangement.spacedBy(2.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             listOf(TvDestination.HOME, TvDestination.EXPLORE, TvDestination.LIBRARY).forEach { tab ->

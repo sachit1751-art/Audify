@@ -115,14 +115,14 @@ private fun EditorialShelf(
     val releases = remember(shelf) {
         shelf.items.filter { it.isRelease() }.distinctBy { it.browseId }.take(EDITORIAL_MAX)
     }
-    Column(Modifier.padding(bottom = 26.dp)) {
+    Column(Modifier.padding(bottom = 24.dp)) {
         SectionHeader(title = shelf.title, subtitle = shelf.subtitle)
         BoxWithConstraints {
             // The next card peeks in at the edge, as on Apple's New tab.
             val cardWidth = maxWidth - PAGE_GUTTER - 36.dp
             ShelfRow(
                 contentPadding = PaddingValues(horizontal = PAGE_GUTTER),
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 items(releases, key = { it.browseId ?: it.title }) { item ->
                     EditorialCard(
@@ -168,7 +168,7 @@ private fun EditorialCard(
             Text(
                 text = kind.uppercase(Locale.getDefault()),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                fontSize = 11.sp,
+                fontSize = 12.sp,
                 fontWeight = FontWeight.Medium,
                 letterSpacing = 0.4.sp,
                 maxLines = 1,
@@ -178,7 +178,7 @@ private fun EditorialCard(
         Text(
             text = item.title,
             style = MaterialTheme.typography.titleMedium.copy(
-                fontSize = 15.sp,
+                fontSize = 16.sp,
                 lineHeight = 20.sp,
                 fontWeight = FontWeight.SemiBold,
             ),
@@ -190,7 +190,7 @@ private fun EditorialCard(
             Text(
                 text = artist,
                 style = MaterialTheme.typography.bodyMedium.copy(
-                    fontSize = 15.sp,
+                    fontSize = 16.sp,
                     lineHeight = 20.sp,
                     fontWeight = FontWeight.Normal,
                 ),
@@ -228,14 +228,14 @@ private fun EditorialCard(
             Text(
                 text = blurb ?: item.subtitle,
                 color = Color.White,
-                fontSize = 14.sp,
+                fontSize = 16.sp,
                 lineHeight = 18.sp,
                 fontWeight = FontWeight.Medium,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier
                     .align(Alignment.BottomStart)
-                    .padding(start = 16.dp, end = 16.dp, bottom = 14.dp),
+                    .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
             )
         }
     }

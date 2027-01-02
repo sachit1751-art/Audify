@@ -122,8 +122,8 @@ fun TvLibraryScreen(
             modifier = Modifier
                 .width(240.dp)
                 .fillMaxHeight(),
-            contentPadding = PaddingValues(start = TvDimensions.SafeMarginHorizontal - 10.dp, end = 6.dp, bottom = 32.dp, top = 5.dp),
-            verticalArrangement = Arrangement.spacedBy(3.dp),
+            contentPadding = PaddingValues(start = TvDimensions.SafeMarginHorizontal - 8.dp, end = 8.dp, bottom = 32.dp, top = 4.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             items(categories, key = { it.key }) { category ->
                 TvListRow(
@@ -249,13 +249,13 @@ private fun TvLibrarySongs(
     }
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = TvDimensions.SafeMarginHorizontal, top = 5.dp, bottom = 38.dp),
-        verticalArrangement = Arrangement.spacedBy(2.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = TvDimensions.SafeMarginHorizontal, top = 4.dp, bottom = 40.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         item(key = "libraryPlaybackActions") {
             Row(
                 modifier = Modifier.padding(start = 8.dp, bottom = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 TvButton(
@@ -293,9 +293,9 @@ private fun TvLibraryGrid(
     LazyVerticalGrid(
         columns = GridCells.Adaptive(120.dp),
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 22.dp, end = TvDimensions.SafeMarginHorizontal, top = 11.dp, bottom = 38.dp),
+        contentPadding = PaddingValues(start = 24.dp, end = TvDimensions.SafeMarginHorizontal, top = 12.dp, bottom = 40.dp),
         horizontalArrangement = Arrangement.spacedBy(TvDimensions.CardSpacing),
-        verticalArrangement = Arrangement.spacedBy(18.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         items(shelf.items, key = { it.browseId ?: it.videoId ?: it.title }) { item ->
             val artist = item.browseId?.startsWith("UC") == true
@@ -321,8 +321,8 @@ private fun TvPaneLoading() {
 /** The library failed to load; Recently Played still works, so this sits at the bottom instead of replacing it. */
 @Composable
 private fun TvLibraryBanner(message: String, onRetry: () -> Unit) {
-    Box(modifier = Modifier.fillMaxSize().padding(bottom = 22.dp), contentAlignment = Alignment.BottomCenter) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(13.dp)) {
+    Box(modifier = Modifier.fillMaxSize().padding(bottom = 24.dp), contentAlignment = Alignment.BottomCenter) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             androidx.compose.material3.Text(
                 text = message,
                 style = com.music.audify.ui.tv.theme.TvType.Caption,

@@ -129,7 +129,7 @@ private fun CastDeviceRow(
             .fillMaxWidth()
             .background(if (pressed) Color.White.copy(alpha = 0.09f) else Color.Transparent)
             .clickable(interactionSource = interactionSource, indication = null, onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(horizontal = 16.dp, vertical = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) {
@@ -145,7 +145,7 @@ private fun CastDeviceRow(
             Text(
                 text = name,
                 style = MaterialTheme.typography.bodyLarge.copy(
-                    fontSize = 15.sp,
+                    fontSize = 16.sp,
                     fontWeight = if (connected) FontWeight.W600 else FontWeight.Normal,
                 ),
                 color = Color.White,
@@ -157,8 +157,8 @@ private fun CastDeviceRow(
                     text = stringResource(
                         if (connecting) R.string.cast_device_connecting else R.string.cast_device_connected,
                     ),
-                    modifier = Modifier.padding(top = 1.dp),
-                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp),
+                    modifier = Modifier.padding(top = 4.dp),
+                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 16.sp),
                     color = Color.White.copy(alpha = 0.6f),
                 )
             }
@@ -185,7 +185,7 @@ private fun SearchingRow() {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 24.dp, vertical = 22.dp),
+            .padding(horizontal = 24.dp, vertical = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         CircularProgressIndicator(
@@ -193,16 +193,16 @@ private fun SearchingRow() {
             color = Color.White.copy(alpha = 0.7f),
             strokeWidth = 2.dp,
         )
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(16.dp))
         Text(
             text = stringResource(R.string.cast_searching),
-            style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp),
+            style = MaterialTheme.typography.bodyLarge.copy(fontSize = 16.sp),
             color = Color.White,
         )
         Text(
             text = stringResource(R.string.cast_searching_hint),
-            modifier = Modifier.padding(top = 4.dp),
-            style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp, lineHeight = 17.sp),
+            modifier = Modifier.padding(top = 8.dp),
+            style = MaterialTheme.typography.bodySmall.copy(fontSize = 16.sp, lineHeight = 17.sp),
             color = Color.White.copy(alpha = 0.6f),
             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
         )
@@ -218,13 +218,13 @@ private fun CastActionRow(label: String, onClick: () -> Unit) {
             .fillMaxWidth()
             .background(if (pressed) Color.White.copy(alpha = 0.09f) else Color.Transparent)
             .clickable(interactionSource = interactionSource, indication = null, onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 14.dp),
+            .padding(horizontal = 16.dp, vertical = 16.dp),
         contentAlignment = Alignment.CenterStart,
     ) {
         Text(
             text = label,
             style = MaterialTheme.typography.bodyLarge.copy(
-                fontSize = 15.sp,
+                fontSize = 16.sp,
                 fontWeight = FontWeight.W600,
             ),
             color = Color(0xFFFF6B63),

@@ -267,7 +267,7 @@ fun PlayerDrawer(
                 }
                 .navigationBarsPadding()
                 .padding(horizontal = 16.dp)
-                .padding(top = 10.dp, bottom = 20.dp)
+                .padding(top = 8.dp, bottom = 24.dp)
                 .verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -275,7 +275,7 @@ fun PlayerDrawer(
             // drawer can be pulled away before anybody tries it.
             Box(
                 Modifier
-                    .padding(bottom = 12.dp)
+                    .padding(bottom = 16.dp)
                     .size(width = 36.dp, height = 4.dp)
                     .clip(CircleShape)
                     .background(Color.White.copy(alpha = 0.25f)),
@@ -283,13 +283,13 @@ fun PlayerDrawer(
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleLarge.copy(
-                    fontSize = 19.sp,
+                    fontSize = 24.sp,
                     fontWeight = FontWeight.Bold,
                 ),
                 color = Color.White,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 4.dp, bottom = titleGap),
+                    .padding(start = 8.dp, bottom = titleGap),
             )
             content()
         }

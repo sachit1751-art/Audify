@@ -104,7 +104,7 @@ fun WearOsScreen(contentPadding: PaddingValues, modifier: Modifier = Modifier) {
     ) {
         LargePageHeading(
             title = stringResource(if (installingNode != null) R.string.wear_os_install_title else R.string.wear_os_page_title),
-            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 14.dp),
+            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 16.dp),
         )
 
         val node = installingNode
@@ -212,7 +212,7 @@ private fun ActionPill(text: String, onClick: () -> Unit, enabled: Boolean = tru
             .background(if (enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .heightIn(min = 48.dp)
-            .padding(horizontal = 16.dp, vertical = 6.dp),
+            .padding(horizontal = 16.dp, vertical = 8.dp),
     ) {
         Text(
             text = text.uppercase(),
@@ -240,20 +240,20 @@ private fun InstallSteps(nodeId: String, watchName: String, onDone: () -> Unit) 
     }
 
     SettingsGroup(header = watchName) {
-        Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 16.dp)) {
             Step(1, stringResource(R.string.wear_os_step_wifi))
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(16.dp))
             Step(2, stringResource(R.string.wear_os_step_developer))
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(16.dp))
             Step(3, stringResource(R.string.wear_os_step_debugging))
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(16.dp))
             Step(4, stringResource(R.string.wear_os_step_pair))
         }
     }
 
-    Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 22.dp)) {
+    Column(Modifier.padding(start = 24.dp, end = 24.dp, top = 24.dp)) {
         StatusLine(state)
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(16.dp))
         val busy = state is WatchPairingState.Pairing || state is WatchPairingState.Installing
         val installed = state is WatchPairingState.Installed
         if (!installed) {
@@ -293,7 +293,7 @@ private fun Step(number: Int, text: String) {
                 color = MaterialTheme.colorScheme.onBackground,
             )
         }
-        Spacer(Modifier.width(12.dp))
+        Spacer(Modifier.width(16.dp))
         Text(
             text = text,
             style = MaterialTheme.typography.bodyMedium,
@@ -320,7 +320,7 @@ private fun StatusLine(state: WatchPairingState) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         if (spinning) {
             CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
-            Spacer(Modifier.width(10.dp))
+            Spacer(Modifier.width(8.dp))
         } else if (state is WatchPairingState.Found || state is WatchPairingState.Installed) {
             Icon(
                 Icons.Rounded.Check,

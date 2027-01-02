@@ -721,7 +721,7 @@ impl RenderOnce for Pop {
             .child(jam::adder_face(&self.comment.author, self.face));
         let said = div()
             .flex()
-            .gap_1p5()
+            .gap_2()
             .min_w_0()
             .child(
                 div()

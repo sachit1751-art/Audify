@@ -133,8 +133,8 @@ internal fun TvArtistContent(
             LazyColumn(
                 state = listState,
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(bottom = 45.dp),
-                verticalArrangement = Arrangement.spacedBy(TvDimensions.ShelfSpacing - 11.dp),
+                contentPadding = PaddingValues(bottom = 44.dp),
+                verticalArrangement = Arrangement.spacedBy(TvDimensions.ShelfSpacing - 12.dp),
             ) {
                 item(key = "hero", contentType = "hero") {
                     TvArtistHero(
@@ -158,7 +158,7 @@ internal fun TvArtistContent(
 
                 when (val state = page?.songs) {
                     null, UiState.Loading -> item(key = "loading") {
-                        Box(Modifier.fillMaxWidth().padding(22.dp), contentAlignment = Alignment.Center) {
+                        Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
                             TvActivityIndicator()
                         }
                     }
@@ -177,8 +177,8 @@ internal fun TvArtistContent(
                                 onClick = { openShelfItem(topRelease, { onPlay(listOf(it), 0) }, onNavigateToDetail) },
                                 modifier = Modifier.padding(
                                     start = TvDimensions.SafeMarginHorizontal,
-                                    top = 11.dp,
-                                    bottom = 6.dp,
+                                    top = 12.dp,
+                                    bottom = 8.dp,
                                 ),
                             )
                         }
@@ -247,7 +247,7 @@ internal fun TvArtistContent(
                                 text = about,
                                 stats = stats,
                                 modifier = Modifier.padding(
-                                    start = TvDimensions.SafeMarginHorizontal - 13.dp,
+                                    start = TvDimensions.SafeMarginHorizontal - 12.dp,
                                     end = TvDimensions.SafeMarginHorizontal,
                                     top = 8.dp,
                                 ),
@@ -325,14 +325,14 @@ private fun TvArtistHero(
             if (!logoShown) {
                 Text(
                     text = name,
-                    style = TvType.LargeTitle.copy(fontSize = 39.sp, lineHeight = 44.sp, fontWeight = FontWeight.W800),
+                    style = TvType.LargeTitle.copy(fontSize = 32.sp, lineHeight = 44.sp, fontWeight = FontWeight.W800),
                     color = Color.White,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
             if (stats.isNotBlank()) {
-                Spacer(Modifier.height(5.dp))
+                Spacer(Modifier.height(4.dp))
                 Text(text = stats, style = TvType.Callout, color = Color.White.copy(alpha = 0.72f), maxLines = 1)
             }
             Spacer(Modifier.height(16.dp))
@@ -370,7 +370,7 @@ private fun TvLatestRelease(item: ShelfItem, onClick: () -> Unit, modifier: Modi
             .tvLift(interaction, RoundedCornerShape(13.dp), focusedScale = 1.04f, elevation = 14.dp)
             .tvPlatter(interaction, resting = TvGlass.Fill)
             .tvClick(interaction, onClick = onClick)
-            .padding(11.dp),
+            .padding(12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
@@ -383,7 +383,7 @@ private fun TvLatestRelease(item: ShelfItem, onClick: () -> Unit, modifier: Modi
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
-            Spacer(Modifier.height(3.dp))
+            Spacer(Modifier.height(4.dp))
             Text(
                 text = item.subtitle,
                 style = TvType.Callout,
@@ -411,7 +411,7 @@ private fun TvAbout(text: String?, stats: List<String>, modifier: Modifier = Mod
             .tvLift(interaction, RoundedCornerShape(13.dp), focusedScale = 1.02f, elevation = 11.dp)
             .tvPlatter(interaction, resting = Color.Transparent)
             .tvClick(interaction, onClick = { expanded = !expanded })
-            .padding(13.dp),
+            .padding(12.dp),
     ) {
         if (text != null) {
             Text(
@@ -423,7 +423,7 @@ private fun TvAbout(text: String?, stats: List<String>, modifier: Modifier = Mod
             )
         }
         if (stats.isNotEmpty()) {
-            if (text != null) Spacer(Modifier.height(10.dp))
+            if (text != null) Spacer(Modifier.height(8.dp))
             Text(
                 text = stats.joinToString(" · "),
                 style = TvType.Callout.copy(fontWeight = FontWeight.W600),

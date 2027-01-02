@@ -78,7 +78,7 @@ fun QuickPickStackShelf(
         return
     }
 
-    Column(Modifier.padding(bottom = 26.dp)) {
+    Column(Modifier.padding(bottom = 24.dp)) {
         SectionHeader(shelf.title, shelf.subtitle)
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -287,12 +287,12 @@ private fun RandomDiceButton(
                 Box(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
-                        .padding(4.dp)
+                        .padding(8.dp)
                         .background(
                             MaterialTheme.colorScheme.primary,
                             RoundedCornerShape(4.dp),
                         )
-                        .padding(horizontal = 6.dp, vertical = 2.dp),
+                        .padding(horizontal = 8.dp, vertical = 4.dp),
                 ) {
                     Text(
                         text = "${idx + 1}",

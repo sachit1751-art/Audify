@@ -85,7 +85,7 @@ impl RenderOnce for FinePrint {
                                 .flex()
                                 .flex_none()
                                 .items_baseline()
-                                .gap_1p5()
+                                .gap_2()
                                 .child(name)
                                 .child(div().text_color(theme.foreground).child(value))
                         }))

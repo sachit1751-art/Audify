@@ -183,8 +183,8 @@ internal fun ProviderActionsSheet(
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 32.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Text(
                 text = if (mode == ProviderSheetMode.CHANGE) "Change provider" else "Search on provider",
@@ -215,7 +215,7 @@ internal fun ProviderActionsSheet(
                             modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
                                 .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f))
                                 .clickable(enabled = !busy && !current) { startChange(source) }
-                                .padding(vertical = 12.dp, horizontal = 12.dp),
+                                .padding(vertical = 16.dp, horizontal = 16.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             ProviderKindIcon(entry.config.kind, Modifier.size(28.dp))
@@ -259,11 +259,11 @@ internal fun ProviderActionsSheet(
                             border = if (selected) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
                         ) {
                             Row(
-                                modifier = Modifier.padding(horizontal = 11.dp, vertical = 8.dp),
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 ProviderKindIcon(entry.config.kind, Modifier.size(20.dp))
-                                Spacer(Modifier.size(7.dp))
+                                Spacer(Modifier.size(8.dp))
                                 Text(
                                     entry.config.displayName,
                                     color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
@@ -280,10 +280,10 @@ internal fun ProviderActionsSheet(
                         .clip(RoundedCornerShape(16.dp))
                         .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.42f))
                         .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f), RoundedCornerShape(16.dp))
-                        .padding(horizontal = 14.dp, vertical = 11.dp),
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
                 ) {
                     Icon(Icons.Rounded.Search, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(19.dp))
-                    Spacer(Modifier.size(10.dp))
+                    Spacer(Modifier.size(8.dp))
                     Box(Modifier.weight(1f)) {
                         if (query.isEmpty()) {
                             Text("Search this provider", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
@@ -339,7 +339,7 @@ internal fun ProviderActionsSheet(
                                         onDismiss()
                                     }
                                 }
-                            }.padding(vertical = 10.dp, horizontal = 10.dp),
+                            }.padding(vertical = 8.dp, horizontal = 8.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             AsyncImage(
@@ -361,12 +361,12 @@ internal fun ProviderActionsSheet(
                     }
                 }
             }
-            if (busy) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            if (busy) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 CircularProgressIndicator()
                 Text("Searching provider…", style = MaterialTheme.typography.bodySmall)
             }
             status?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-            Spacer(Modifier.height(4.dp))
+            Spacer(Modifier.height(8.dp))
         }
     }
 }

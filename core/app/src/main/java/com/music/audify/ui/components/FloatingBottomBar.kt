@@ -84,13 +84,13 @@ data class BottomTab(
  * Shared with [GlassNavBar], which is meant to measure the same as this bar
  * rather than merely near it.
  */
-internal val PILL_INSET = 4.dp
+internal val PILL_INSET = 8.dp
 
 /**
  * The tab bar's margin at either side of the screen: Apple's is 19pt, wider
  * than the page's own [BAR_GUTTER].
  */
-internal val NAV_BAR_GUTTER = 19.dp
+internal val NAV_BAR_GUTTER = 16.dp
 
 /**
  * How far above [floatingBarInsets] the bar sits: on a gesture inset of 15dp
@@ -116,10 +116,10 @@ private val GESTURE_BAR_FLOOR = 15.dp
 // The non-Liquid-Glass navigation bar keeps the original 1.9.2 geometry.
 // These are deliberately separate from the newer glass measurements below:
 // changing the glass pill must not silently resize the classic navigation bar.
-private val CLASSIC_PILL_INSET = 6.dp
-private val CLASSIC_BAR_BOTTOM_PADDING = 2.dp
-private val CLASSIC_TAB_VERTICAL_PADDING = 9.dp
-private val CLASSIC_TAB_ICON_LABEL_GAP = 2.dp
+private val CLASSIC_PILL_INSET = 8.dp
+private val CLASSIC_BAR_BOTTOM_PADDING = 4.dp
+private val CLASSIC_TAB_VERTICAL_PADDING = 8.dp
+private val CLASSIC_TAB_ICON_LABEL_GAP = 4.dp
 private val CLASSIC_TAB_ICON_SIZE = 25.dp
 
 /**
@@ -132,10 +132,10 @@ private val CLASSIC_TAB_ICON_SIZE = 25.dp
  * numbers are a pair: change one and the bar's height moves unless the other
  * moves against it.
  */
-internal val TAB_VERTICAL_PADDING = 6.5.dp
+internal val TAB_VERTICAL_PADDING = 8.dp
 
 /** The gap between a tab's glyph and its label, in both bars. */
-internal val TAB_ICON_LABEL_GAP = 1.dp
+internal val TAB_ICON_LABEL_GAP = 4.dp
 
 /**
  * A tab's glyph box. Apple's glyphs stand 21 to 24pt in a bar 61pt tall, a
@@ -147,7 +147,7 @@ internal val TAB_ICON_SIZE = 28.dp
 /** A tab's label: Apple's 10pt, letter-spaced as SF Pro Text sets it. */
 @Composable
 internal fun tabLabelStyle(): TextStyle =
-    MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, letterSpacing = 0.5.sp)
+    MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp, letterSpacing = 0.5.sp)
 
 /**
  * The spring the selection indicator and the tab glyphs both travel on.
@@ -390,7 +390,7 @@ fun FloatingBottomBar(
                         },
                     )
                 },
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             // A real glass pill samples whatever artwork is behind it, not the

@@ -145,7 +145,7 @@ private val ROW_PADDING_VERTICAL = 8.dp
  * vertical figure would leave the artwork touching the curve; 12 clears it
  * with room, and reads as centred rather than jammed into the round.
  */
-private val ROW_PADDING_HORIZONTAL = 12.dp
+private val ROW_PADDING_HORIZONTAL = 16.dp
 
 /**
  * The artwork's corner, on the 8dp every other thumbnail in the app carries.
@@ -582,7 +582,7 @@ fun MiniPlayer(
                         )
                     }
                 }
-                Spacer(Modifier.width(10.dp))
+                Spacer(Modifier.width(8.dp))
                 TrackTextSwitch(song, Modifier.weight(1f)) { shown ->
                     Column {
                         ExplicitSongTitle(

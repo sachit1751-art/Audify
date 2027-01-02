@@ -1,5 +1,7 @@
 package com.music.audify.ui.screens
 
+import com.music.audify.ui.components.AudifyCardDefaults
+
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -30,6 +32,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.Surface
@@ -175,7 +178,7 @@ fun LibraryReplayEntry(
         ReplayCardRow(
             cards = cards,
             onCardClick = onOpenReplay,
-            modifier = Modifier.padding(vertical = 6.dp),
+            modifier = Modifier.padding(vertical = 8.dp),
             contentPadding = PaddingValues(horizontal = PAGE_GUTTER),
         )
     } else {
@@ -185,23 +188,24 @@ fun LibraryReplayEntry(
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = PAGE_GUTTER, vertical = 6.dp)
-                .background(Color(0xFF171719), shape)
+                .padding(horizontal = PAGE_GUTTER, vertical = 8.dp)
                 .clickable { onOpenReplay(ReplayStoryPage.INTRO) },
             shape = shape,
-            color = Color.Transparent,
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
+            border = AudifyCardDefaults.border(),
+            shadowElevation = 2.dp,
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(Icons.Rounded.GraphicEq, contentDescription = null, tint = Color.White, modifier = Modifier.size(25.dp))
-                Spacer(Modifier.width(13.dp))
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Text("Your Replay", color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
-                    Text("Your listening highlights will appear here as you listen.", color = Color(0xFFB8B8BC), fontSize = 12.sp)
+                Icon(Icons.Rounded.GraphicEq, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(25.dp))
+                Spacer(Modifier.width(16.dp))
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("Your Replay", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
+                    Text("Your listening highlights will appear here as you listen.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
                 }
-                Icon(Icons.Rounded.ChevronRight, contentDescription = "Open Replay", tint = Color(0xFFB8B8BC))
+                Icon(Icons.Rounded.ChevronRight, contentDescription = "Open Replay", tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }
@@ -213,19 +217,21 @@ fun LibraryGamificationEntry(onClick: () -> Unit) {
         onClick = onClick,
         modifier = Modifier.fillMaxWidth().padding(horizontal = PAGE_GUTTER, vertical = 8.dp),
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF111113)),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        border = AudifyCardDefaults.border(),
+        elevation = AudifyCardDefaults.elevation(),
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 15.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(Icons.Rounded.EmojiEvents, contentDescription = null, tint = Color(0xFFFAFAFA), modifier = Modifier.size(22.dp))
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text("Your listening journey", color = Color(0xFFFAFAFA), fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                Text("Levels, quests and achievements", color = Color(0xFFA1A1AA), fontSize = 11.sp)
+            Icon(Icons.Rounded.EmojiEvents, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
+            Spacer(Modifier.width(16.dp))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text("Your listening journey", color = MaterialTheme.colorScheme.onSurface, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                Text("Levels, quests and achievements", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
             }
-            Icon(Icons.Rounded.ChevronRight, contentDescription = "Open", tint = Color(0xFFA1A1AA))
+            Icon(Icons.Rounded.ChevronRight, contentDescription = "Open", tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

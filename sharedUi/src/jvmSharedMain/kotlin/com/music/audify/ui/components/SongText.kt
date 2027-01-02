@@ -79,7 +79,7 @@ fun ExplicitSongTitle(
     Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
         if (song.isExplicit == true) {
             ExplicitBadge(badgeColor)
-            Spacer(Modifier.width(6.dp))
+            Spacer(Modifier.width(8.dp))
         }
         if (fadeOverflow) {
             FadingLine(text = song.title, style = style, color = color, modifier = Modifier.weight(1f, fill = false))
@@ -302,6 +302,6 @@ fun ExplicitBadge(color: Color, modifier: Modifier = Modifier) {
  * 0.52, measured off Apple Music's — which with SF Pro's capital height, 0.705
  * of the size, makes the tile about the 13dp it has always been.
  */
-private val BADGE_LETTER_SIZE = 9.5.sp
+private val BADGE_LETTER_SIZE = 12.sp
 private const val BADGE_CAP_SHARE = 0.52f
 private const val CAP_HEIGHT = 0.705f

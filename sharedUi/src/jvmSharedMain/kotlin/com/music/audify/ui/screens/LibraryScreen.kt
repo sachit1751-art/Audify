@@ -1,4 +1,4 @@
-﻿package com.music.audify.ui.screens
+package com.music.audify.ui.screens
 
 import com.music.audify.sharedui.resources.*
 import org.jetbrains.compose.resources.DrawableResource
@@ -361,7 +361,7 @@ fun LibraryScreen(
             }
             section(LIBRARY_SLOT_REPLAY) {
                 item(key = "replay-heading") {
-                    Column(Modifier.padding(horizontal = PAGE_GUTTER).padding(top = 12.dp, bottom = 2.dp)) {
+                    Column(Modifier.padding(horizontal = PAGE_GUTTER).padding(top = 16.dp, bottom = 4.dp)) {
                         Text(
                             text = "Replay",
                             style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
@@ -438,7 +438,7 @@ data class LibraryLink(val item: ShelfItem, val icon: ImageVector, val logo: Dra
  */
 @Composable
 private fun LibraryLinkList(links: List<LibraryLink>, onClick: (ShelfItem) -> Unit) {
-    Column(Modifier.padding(top = 4.dp, bottom = 22.dp)) {
+    Column(Modifier.padding(top = 8.dp, bottom = 24.dp)) {
         links.forEachIndexed { index, link ->
             val interaction = remember(link.item.browseId, link.item.title) { MutableInteractionSource() }
             Row(
@@ -474,7 +474,7 @@ private fun LibraryLinkList(links: List<LibraryLink>, onClick: (ShelfItem) -> Un
                 Spacer(Modifier.width(LINK_ICON_GAP))
                 Text(
                     text = link.item.title,
-                    style = MaterialTheme.typography.bodyLarge.copy(fontSize = 17.sp),
+                    style = MaterialTheme.typography.bodyLarge.copy(fontSize = 16.sp),
                     color = MaterialTheme.colorScheme.onBackground,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -600,7 +600,7 @@ internal fun LibraryGridShelf(
 ) {
     val leadingCount = leadingCards.size
     val visibleItems = shelf.items.take((LIBRARY_ROW_MAX_ITEMS - leadingCount).coerceAtLeast(0))
-    Column(Modifier.padding(bottom = 26.dp)) {
+    Column(Modifier.padding(bottom = 24.dp)) {
         SectionHeader(
             title = shelf.title,
             subtitle = shelf.subtitle,
@@ -661,7 +661,7 @@ private fun LibraryTwoColumnShelf(
     onShowAll: () -> Unit,
     headerAction: (@Composable () -> Unit)? = null,
 ) {
-    Column(Modifier.padding(bottom = 26.dp)) {
+    Column(Modifier.padding(bottom = 24.dp)) {
         SectionHeader(
             title = shelf.title,
             subtitle = shelf.subtitle,
@@ -715,7 +715,7 @@ private fun LibraryRowShelf(
 ) {
     val leadingCount = leadingCards.size
     val visibleItems = shelf.items
-    Column(Modifier.padding(bottom = 26.dp)) {
+    Column(Modifier.padding(bottom = 24.dp)) {
         SectionHeader(
             title = shelf.title,
             subtitle = shelf.subtitle,
@@ -754,7 +754,7 @@ private fun LibraryPinnedGrid(
     onClick: (ShelfItem) -> Unit,
     onLongPress: (ShelfItem) -> Unit,
 ) {
-    Column(Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 20.dp).animateContentSize()) {
+    Column(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 24.dp).animateContentSize()) {
         // A named area, so a freshly pinned playlist is easy to find: without a
         // heading the grid reads as a stray row of covers above "Playlists".
         SectionHeader(title = stringResource(Res.string.pinned))
@@ -818,7 +818,7 @@ fun LibraryGridPage(
             state = gridState,
             contentPadding = contentPadding,
             horizontalArrangement = Arrangement.spacedBy(LIBRARY_GRID_SPACING),
-            verticalArrangement = Arrangement.spacedBy(20.dp),
+            verticalArrangement = Arrangement.spacedBy(24.dp),
             modifier = Modifier
                 .fillMaxSize().padding(horizontal = PAGE_GUTTER),
         ) {

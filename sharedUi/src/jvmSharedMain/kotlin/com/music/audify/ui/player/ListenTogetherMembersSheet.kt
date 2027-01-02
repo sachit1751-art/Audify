@@ -66,14 +66,14 @@ internal fun ListenTogetherMembersSheet(
     ) {
         Column(
             modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             state.members.forEach { member ->
                 MemberDrawerRow(member = member, isYou = member.memberId == state.you?.memberId)
             }
         }
 
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(8.dp))
         ManageRow(code = state.code, onClick = onManage)
     }
 }
@@ -86,7 +86,7 @@ private fun MemberDrawerRow(member: PartyMember, isYou: Boolean) {
             .fillMaxWidth()
             .clip(ROW_SHAPE)
             .background(Color.White.copy(alpha = if (isYou) 0.10f else 0.05f))
-            .padding(horizontal = 14.dp, vertical = 12.dp),
+            .padding(horizontal = 16.dp, vertical = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
@@ -110,7 +110,7 @@ private fun MemberDrawerRow(member: PartyMember, isYou: Boolean) {
                 )
             }
         }
-        Spacer(Modifier.width(13.dp))
+        Spacer(Modifier.width(16.dp))
         Column(Modifier.weight(1f)) {
             Text(
                 text = member.displayName,
@@ -132,7 +132,7 @@ private fun MemberDrawerRow(member: PartyMember, isYou: Boolean) {
                 else -> null
             }
             if (subtitle != null) {
-                Spacer(Modifier.height(2.dp))
+                Spacer(Modifier.height(4.dp))
                 Text(
                     text = subtitle,
                     style = MaterialTheme.typography.labelMedium,
@@ -159,7 +159,7 @@ private fun ManageRow(code: String?, onClick: () -> Unit) {
                 haptics.play(Haptic.Select)
                 onClick()
             }
-            .padding(horizontal = 14.dp, vertical = 12.dp),
+            .padding(horizontal = 16.dp, vertical = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
@@ -176,7 +176,7 @@ private fun ManageRow(code: String?, onClick: () -> Unit) {
                 modifier = Modifier.size(20.dp),
             )
         }
-        Spacer(Modifier.width(13.dp))
+        Spacer(Modifier.width(16.dp))
         Column(Modifier.weight(1f)) {
             Text(
                 text = stringResource(Res.string.listen_together_manage),
@@ -186,7 +186,7 @@ private fun ManageRow(code: String?, onClick: () -> Unit) {
                 overflow = TextOverflow.Ellipsis,
             )
             if (code != null) {
-                Spacer(Modifier.height(2.dp))
+                Spacer(Modifier.height(4.dp))
                 Text(
                     text = stringResource(Res.string.listen_together_in_party, code),
                     style = MaterialTheme.typography.labelMedium,

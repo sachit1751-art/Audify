@@ -409,7 +409,7 @@ impl RenderOnce for Modal {
                                     .flex_1()
                                     .min_w_0()
                                     .flex_col()
-                                    .gap_1p5()
+                                    .gap_2()
                                     .child(
                                         div()
                                             .text_size(heading)

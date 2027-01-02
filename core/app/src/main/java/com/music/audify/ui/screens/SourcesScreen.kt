@@ -693,7 +693,7 @@ private fun AddSourceRow(onClick: () -> Unit) {
             .fillMaxWidth()
             .clickable(onClick = onClick)
             .heightIn(min = 60.dp)
-            .padding(horizontal = ROW_INSET, vertical = 10.dp),
+            .padding(horizontal = ROW_INSET, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         // Aligned with the numbers above it rather than with their icons, so
@@ -771,7 +771,7 @@ private fun BluetoothCodecPermissionRow() {
                 }
             }
             .heightIn(min = 60.dp)
-            .padding(horizontal = ROW_INSET, vertical = 10.dp),
+            .padding(horizontal = ROW_INSET, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Spacer(Modifier.width(24.dp))
@@ -849,7 +849,7 @@ private fun SourceRow(
                 endInset = ROW_INSET,
                 modifier = Modifier
                     .alpha(if (dimmed) 0.4f else 1f)
-                    .padding(bottom = 10.dp),
+                    .padding(bottom = 8.dp),
             )
         }
     }
@@ -887,7 +887,7 @@ private fun SourceRowHeader(
             .fillMaxWidth()
             .clickable(enabled = onClick != null) { onClick?.invoke() }
             .heightIn(min = 60.dp)
-            .padding(horizontal = ROW_INSET, vertical = 10.dp),
+            .padding(horizontal = ROW_INSET, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
@@ -898,7 +898,7 @@ private fun SourceRowHeader(
                 .width(18.dp)
                 .alpha(if (dimmed) 0.4f else 1f),
         )
-        Spacer(Modifier.width(6.dp))
+        Spacer(Modifier.width(8.dp))
         Box(
             modifier = Modifier.width(36.dp).height(ICON_SIZE),
             contentAlignment = Alignment.Center,
@@ -985,7 +985,7 @@ private fun SourceRowHeader(
             // down too.
             if (config.kind == SourceKind.ADDON && config.isComplete) {
                 Row(
-                    modifier = Modifier.padding(top = 2.dp),
+                    modifier = Modifier.padding(top = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(
@@ -998,7 +998,7 @@ private fun SourceRowHeader(
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(14.dp),
                     )
-                    Spacer(Modifier.width(4.dp))
+                    Spacer(Modifier.width(8.dp))
                     Text(
                         text = stringResource(
                             if (config.allowDownloads) R.string.source_downloads_on else R.string.source_downloads_off,
@@ -1029,7 +1029,7 @@ private fun SourceRowHeader(
         // still has a position worth setting for when it is switched back on,
         // so the grip stays at full strength on a row that is otherwise faded.
         if (handle != null) {
-            Spacer(Modifier.width(4.dp))
+            Spacer(Modifier.width(8.dp))
             handle()
         }
     }
@@ -1065,7 +1065,7 @@ private fun AddonQualityStrip(
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(13.dp),
             )
-            Spacer(Modifier.width(4.dp))
+            Spacer(Modifier.width(8.dp))
             Text(
                 text = stringResource(R.string.audio_quality),
                 style = MaterialTheme.typography.labelMedium,
@@ -1075,12 +1075,12 @@ private fun AddonQualityStrip(
         }
         Row(
             modifier = Modifier
-                .padding(top = 6.dp)
+                .padding(top = 8.dp)
                 .fillMaxWidth()
                 .horizontalEdgeFade(scroll, 28.dp)
                 .horizontalScroll(scroll)
                 .padding(start = startInset, end = endInset),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             options.forEach { option ->
                 val isSelected = option.value == selected?.value
@@ -1112,7 +1112,7 @@ private fun AddonQualityStrip(
                         .clickable(role = Role.RadioButton, onClickLabel = option.label) {
                             if (!isSelected) onPick(option.value)
                         }
-                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
                 )
             }
         }

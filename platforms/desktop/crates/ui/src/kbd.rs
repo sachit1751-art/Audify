@@ -115,7 +115,7 @@ impl RenderOnce for Kbd {
             .flex()
             .flex_none()
             .items_center()
-            .gap_0p5()
+            .gap_1()
             .children(keys);
         kbd.style().refine(&overrides);
         match spoken {

@@ -507,7 +507,7 @@ impl RenderOnce for TextCell {
             (None, true) => base
                 .flex()
                 .items_center()
-                .gap_1p5()
+                .gap_2()
                 .child(said(div().min_w_0(), id, value, tipped))
                 .child(LocalBadge::new(row))
                 .into_any_element(),
@@ -641,7 +641,7 @@ impl RenderOnce for TitleCell {
         let top = top
             .flex()
             .items_center()
-            .gap_1p5()
+            .gap_2()
             .child(text)
             .when_some(self.explicit, |this, label| {
                 this.child(
@@ -664,7 +664,7 @@ impl RenderOnce for TitleCell {
             .flex_col()
             .items_start()
             .justify_center()
-            .gap_1p5()
+            .gap_2()
             .when_some(color, |this, color| this.text_color(color))
             .child(top)
             .child(under)

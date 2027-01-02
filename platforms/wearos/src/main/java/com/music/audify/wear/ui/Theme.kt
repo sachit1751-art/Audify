@@ -49,13 +49,13 @@ val Cell: Color
     get() = MaterialTheme.colorScheme.surfaceContainer
 
 object WearType {
-    val title = TextStyle(fontFamily = SFPro, fontWeight = FontWeight.W600, fontSize = 15.sp, letterSpacing = (-0.2).sp)
-    val subtitle = TextStyle(fontFamily = SFPro, fontWeight = FontWeight.W400, fontSize = 13.sp, letterSpacing = (-0.1).sp)
-    val header = TextStyle(fontFamily = SFPro, fontWeight = FontWeight.W700, fontSize = 17.sp, letterSpacing = (-0.3).sp)
-    val row = TextStyle(fontFamily = SFPro, fontWeight = FontWeight.W500, fontSize = 14.sp, letterSpacing = (-0.15).sp)
+    val title = TextStyle(fontFamily = SFPro, fontWeight = FontWeight.W600, fontSize = 16.sp, letterSpacing = (-0.2).sp)
+    val subtitle = TextStyle(fontFamily = SFPro, fontWeight = FontWeight.W400, fontSize = 12.sp, letterSpacing = (-0.1).sp)
+    val header = TextStyle(fontFamily = SFPro, fontWeight = FontWeight.W700, fontSize = 16.sp, letterSpacing = (-0.3).sp)
+    val row = TextStyle(fontFamily = SFPro, fontWeight = FontWeight.W500, fontSize = 16.sp, letterSpacing = (-0.15).sp)
     val rowSub = TextStyle(fontFamily = SFPro, fontWeight = FontWeight.W400, fontSize = 12.sp)
-    val button = TextStyle(fontFamily = SFPro, fontWeight = FontWeight.W600, fontSize = 14.sp)
-    val caption = TextStyle(fontFamily = SFPro, fontWeight = FontWeight.W500, fontSize = 11.sp, letterSpacing = 0.2.sp)
+    val button = TextStyle(fontFamily = SFPro, fontWeight = FontWeight.W600, fontSize = 16.sp)
+    val caption = TextStyle(fontFamily = SFPro, fontWeight = FontWeight.W500, fontSize = 12.sp, letterSpacing = 0.2.sp)
 }
 
 @Composable

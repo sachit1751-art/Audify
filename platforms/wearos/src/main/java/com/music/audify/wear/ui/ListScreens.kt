@@ -261,7 +261,7 @@ private fun QueueCell(row: QueueRow, isCurrent: Boolean, isPast: Boolean, onClic
                 Image(it, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.size(34.dp))
             }
         }
-        Spacer(Modifier.width(10.dp))
+        Spacer(Modifier.width(8.dp))
         Column(Modifier.weight(1f)) {
             if (isCurrent) {
                 Text(
@@ -433,13 +433,13 @@ private fun ToggleCell(
             if (badge != null) {
                 Text(
                     text = badge,
-                    style = WearType.caption.copy(fontSize = WearType.caption.fontSize * 0.8f),
+                    style = WearType.caption.copy(fontSize = WearType.caption.fontSize),
                     color = glyph,
                     modifier = Modifier.align(Alignment.Center),
                 )
             }
         }
-        Spacer(Modifier.width(10.dp))
+        Spacer(Modifier.width(8.dp))
         Text(
             text = label,
             style = WearType.row,
@@ -506,7 +506,7 @@ private fun Cell(
             .semantics {
                 if (stateDescription != null) this.stateDescription = stateDescription
             }
-            .padding(PaddingValues(horizontal = 12.dp, vertical = 9.dp)),
+            .padding(PaddingValues(horizontal = 12.dp, vertical = 8.dp)),
         verticalAlignment = Alignment.CenterVertically,
         content = content,
     )
@@ -635,7 +635,7 @@ private fun OutputCell(
                 modifier = Modifier.size(18.dp),
             )
         }
-        Spacer(Modifier.width(10.dp))
+        Spacer(Modifier.width(8.dp))
         Column(Modifier.weight(1f)) {
             Text(label, style = WearType.row, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(detail, style = WearType.rowSub, color = Secondary, maxLines = 1, overflow = TextOverflow.Ellipsis)

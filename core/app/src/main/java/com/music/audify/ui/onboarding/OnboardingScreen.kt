@@ -233,11 +233,11 @@ private fun ColumnScope.MusicSetupPage(onBack: () -> Unit, onFinish: () -> Unit,
     BackButton(onBack)
     Spacer(Modifier.height(32.dp))
     Title(stringResource(R.string.onboarding_music_heading))
-    Spacer(Modifier.height(14.dp))
+    Spacer(Modifier.height(16.dp))
     Text(
         text = stringResource(R.string.onboarding_music_description),
         style = MaterialTheme.typography.bodyLarge,
-        fontSize = 17.sp,
+        fontSize = 16.sp,
         lineHeight = 25.sp,
         color = Color.White.copy(alpha = 0.78f),
     )
@@ -249,11 +249,11 @@ private fun ColumnScope.MusicSetupPage(onBack: () -> Unit, onFinish: () -> Unit,
 /** First-run introduction: a concise product overview before asking for details. */
 @Composable
 private fun ColumnScope.WelcomePage(onNext: () -> Unit, reduceMotion: Boolean) {
-    Spacer(Modifier.height(30.dp))
+    Spacer(Modifier.height(32.dp))
     Text(
         text = stringResource(R.string.onboarding_welcome_heading),
         style = MaterialTheme.typography.displayLarge.copy(
-            fontSize = 52.sp,
+            fontSize = 32.sp,
             lineHeight = 52.sp,
             letterSpacing = (-1.8).sp,
         ),
@@ -262,7 +262,7 @@ private fun ColumnScope.WelcomePage(onNext: () -> Unit, reduceMotion: Boolean) {
         textAlign = TextAlign.Start,
         modifier = Modifier.fillMaxWidth(),
     )
-    Spacer(Modifier.height(18.dp))
+    Spacer(Modifier.height(16.dp))
     Text(
         text = stringResource(R.string.onboarding_welcome_description),
         style = MaterialTheme.typography.bodyLarge,
@@ -271,7 +271,7 @@ private fun ColumnScope.WelcomePage(onNext: () -> Unit, reduceMotion: Boolean) {
         textAlign = TextAlign.Start,
         modifier = Modifier.fillMaxWidth(),
     )
-    Spacer(Modifier.height(52.dp))
+    Spacer(Modifier.height(56.dp))
     PillButton(label = stringResource(R.string.onboarding_get_started), onClick = onNext, primary = true, reduceMotion = reduceMotion)
     Spacer(Modifier.height(24.dp))
 }
@@ -285,7 +285,7 @@ private fun OnboardingPage(page: Int, onSkip: () -> Unit, content: @Composable C
                 .fillMaxWidth()
                 .widthIn(max = 520.dp)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 28.dp),
+                .padding(horizontal = 32.dp),
         ) {
             if (page != PAGE_DISCOVERY) OnboardingHeader(page = page, onSkip = onSkip)
             content()
@@ -301,7 +301,7 @@ private fun OnboardingHeader(page: Int, onSkip: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Image(
                 painter = painterResource(Res.drawable.ic_logo),
                 contentDescription = null,
@@ -315,7 +315,7 @@ private fun OnboardingHeader(page: Int, onSkip: () -> Unit) {
                 .widthIn(min = 64.dp)
                 .clip(CircleShape)
                 .clickable(role = Role.Button, onClick = onSkip)
-                .padding(horizontal = 12.dp),
+                .padding(horizontal = 16.dp),
             contentAlignment = Alignment.Center,
         ) {
             Text(stringResource(R.string.onboarding_skip), style = MaterialTheme.typography.labelLarge, color = Color.White.copy(alpha = 0.82f))
@@ -324,12 +324,12 @@ private fun OnboardingHeader(page: Int, onSkip: () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
-            .padding(top = 8.dp, bottom = 12.dp)
+            .padding(top = 8.dp, bottom = 16.dp)
             .semantics {
                 contentDescription = progressDescription
                 progressBarRangeInfo = ProgressBarRangeInfo(page + 1f, 1f..4f)
             },
-        horizontalArrangement = Arrangement.spacedBy(5.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         repeat(4) { index ->
             Box(
@@ -362,7 +362,7 @@ private fun ColumnScope.NamePage(
         exit = if (reduceMotion) ExitTransition.None else fadeOut() + shrinkVertically(),
     ) {
         Column {
-            Spacer(Modifier.height(28.dp))
+            Spacer(Modifier.height(32.dp))
             Image(
                 painter = painterResource(Res.drawable.ic_logo),
                 contentDescription = null,
@@ -372,33 +372,33 @@ private fun ColumnScope.NamePage(
     }
     Spacer(Modifier.height(16.dp))
     BackButton(onBack)
-    Spacer(Modifier.height(20.dp))
+    Spacer(Modifier.height(24.dp))
     Title(stringResource(R.string.onboarding_name_heading))
 
-    Spacer(Modifier.height(36.dp))
+    Spacer(Modifier.height(40.dp))
 
     Text(
         text = stringResource(R.string.onboarding_name_prompt),
         style = MaterialTheme.typography.titleMedium,
-        fontSize = 17.sp,
+        fontSize = 16.sp,
         color = Color.White.copy(alpha = 0.78f),
-        modifier = Modifier.padding(start = 4.dp),
+        modifier = Modifier.padding(start = 8.dp),
     )
-    Spacer(Modifier.height(12.dp))
+    Spacer(Modifier.height(16.dp))
     NameField(value = name, onValueChange = onNameChange, onDone = onNext)
-    Spacer(Modifier.height(10.dp))
+    Spacer(Modifier.height(8.dp))
     Text(
         text = stringResource(R.string.onboarding_name_footer),
         style = MaterialTheme.typography.bodyMedium,
         color = Color.White.copy(alpha = 0.55f),
-        modifier = Modifier.padding(horizontal = 4.dp),
+        modifier = Modifier.padding(horizontal = 8.dp),
     )
     Spacer(Modifier.height(24.dp))
     PillButton(label = stringResource(R.string.onboarding_continue), onClick = onNext, primary = true, reduceMotion = reduceMotion)
-    Spacer(Modifier.height(10.dp))
+    Spacer(Modifier.height(8.dp))
     Text(
         text = stringResource(R.string.onboarding_skip_for_now),
-        modifier = Modifier.fillMaxWidth().clip(CircleShape).clickable(role = Role.Button, onClick = onSkip).padding(14.dp),
+        modifier = Modifier.fillMaxWidth().clip(CircleShape).clickable(role = Role.Button, onClick = onSkip).padding(16.dp),
         textAlign = TextAlign.Center,
         color = Color.White.copy(alpha = 0.72f),
         style = MaterialTheme.typography.labelLarge,
@@ -417,13 +417,13 @@ private fun ColumnScope.DiscoveryPage(
     onContinue: () -> Unit,
     reduceMotion: Boolean,
 ) {
-    Spacer(Modifier.height(10.dp))
+    Spacer(Modifier.height(8.dp))
     BackButton(onBack)
-    Spacer(Modifier.height(18.dp))
+    Spacer(Modifier.height(16.dp))
     Text(
         text = stringResource(R.string.onboarding_discovery_heading),
         style = MaterialTheme.typography.displaySmall.copy(
-            fontSize = 30.sp,
+            fontSize = 32.sp,
             lineHeight = 34.sp,
             letterSpacing = (-0.8).sp,
         ),
@@ -434,11 +434,11 @@ private fun ColumnScope.DiscoveryPage(
     Text(
         text = stringResource(R.string.onboarding_discovery_description),
         style = MaterialTheme.typography.bodyMedium,
-        fontSize = 14.sp,
+        fontSize = 16.sp,
         lineHeight = 20.sp,
         color = Color.White.copy(alpha = 0.72f),
     )
-    Spacer(Modifier.height(20.dp))
+    Spacer(Modifier.height(24.dp))
     DiscoveryOption(
         title = "YouTube Music",
         description = stringResource(
@@ -453,7 +453,7 @@ private fun ColumnScope.DiscoveryPage(
             }
         },
     )
-    Spacer(Modifier.height(10.dp))
+    Spacer(Modifier.height(8.dp))
     DiscoveryOption(
         title = "Spotify",
         description = stringResource(
@@ -468,7 +468,7 @@ private fun ColumnScope.DiscoveryPage(
             }
         },
     )
-    Spacer(Modifier.height(10.dp))
+    Spacer(Modifier.height(8.dp))
     DiscoveryOption(
         title = "Listen Together",
         description = stringResource(R.string.onboarding_listen_together_description),
@@ -481,11 +481,11 @@ private fun ColumnScope.DiscoveryPage(
             }
         },
     )
-    Spacer(Modifier.height(14.dp))
+    Spacer(Modifier.height(16.dp))
     Text(stringResource(R.string.onboarding_local_music_no_account), color = Color.White.copy(alpha = 0.72f), style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
-    Spacer(Modifier.height(14.dp))
+    Spacer(Modifier.height(16.dp))
     PillButton(label = stringResource(R.string.onboarding_continue_without_connecting), onClick = onContinue, primary = true, reduceMotion = reduceMotion)
-    Spacer(Modifier.height(18.dp))
+    Spacer(Modifier.height(16.dp))
 }
 
 @Composable
@@ -503,14 +503,14 @@ private fun DiscoveryOption(
             .background(androidx.compose.ui.graphics.lerp(Color(0xFF182333), accent, 0.14f))
             .border(1.dp, accent.copy(alpha = 0.30f), RoundedCornerShape(16.dp))
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 12.dp),
+            .padding(horizontal = 16.dp, vertical = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         leading()
-        Spacer(Modifier.width(12.dp))
+        Spacer(Modifier.width(16.dp))
         Column(Modifier.weight(1f)) {
             Text(title, color = Color.White, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-            Spacer(Modifier.height(3.dp))
+            Spacer(Modifier.height(4.dp))
             Text(description, color = Color.White.copy(alpha = 0.66f), style = MaterialTheme.typography.bodySmall, lineHeight = 17.sp)
         }
         Spacer(Modifier.width(8.dp))
@@ -518,7 +518,7 @@ private fun DiscoveryOption(
             Modifier
                 .clip(CircleShape)
                 .background(accent.copy(alpha = 0.14f))
-                .padding(horizontal = 12.dp, vertical = 7.dp),
+                .padding(horizontal = 16.dp, vertical = 8.dp),
         ) {
             Text(actionLabel, color = accent, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, maxLines = 1)
         }
@@ -531,7 +531,7 @@ private fun Title(text: String) {
     Text(
         text = text,
         style = MaterialTheme.typography.displayLarge.copy(
-            fontSize = 36.sp,
+            fontSize = 32.sp,
             lineHeight = 40.sp,
             letterSpacing = (-1.0).sp,
         ),
@@ -547,7 +547,7 @@ private fun Title(text: String) {
 private fun NameField(value: String, onValueChange: (String) -> Unit, onDone: () -> Unit) {
     val nameHint = stringResource(R.string.onboarding_name_hint)
     val style = MaterialTheme.typography.displayLarge.copy(
-        fontSize = 26.sp,
+        fontSize = 24.sp,
         lineHeight = 30.sp,
         letterSpacing = (-0.6).sp,
         color = Color.White,
@@ -635,12 +635,12 @@ private fun PillButton(
     ) {
         if (leading != null) {
             leading()
-            Spacer(Modifier.width(10.dp))
+            Spacer(Modifier.width(8.dp))
         }
         Text(
             text = label,
             style = MaterialTheme.typography.titleMedium,
-            fontSize = 17.sp,
+            fontSize = 16.sp,
             fontWeight = FontWeight.W700,
             color = if (primary) Color(0xFF090B12) else Color(0xFFF2F3F7),
             textAlign = TextAlign.Center,

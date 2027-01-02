@@ -25,7 +25,7 @@ interface DetailHeaderProps {
 
 /** Shuffle (circle) · Play (pill), report §14; also the Spotify playlist's Import button. */
 export const detailButton = {
-  pill: 'inline-flex h-9 min-w-[150px] items-center justify-center gap-1.5 rounded-[24px] bg-pill-bg px-3 type-title-3-emphasized text-pill disabled:opacity-40 enabled:hover:opacity-90',
+  pill: 'inline-flex h-9 min-w-[150px] items-center justify-center gap-2 rounded-[24px] bg-pill-bg px-3 type-title-3-emphasized text-pill disabled:opacity-40 enabled:hover:opacity-90',
   circle:
     'grid size-9 place-items-center rounded-full border-[0.75px] border-quaternary bg-quinary text-primary disabled:opacity-40 enabled:hover:bg-quaternary',
 };
@@ -41,7 +41,7 @@ export function DetailHeader({ info, onPlay, onShuffle, canPlay, extra, motion }
   const library = signedIn ? info.library : null;
   return (
     // Artwork beside the headings, description and actions; stacked and centred below 768px.
-    <div className="mx-(--body-gutter) mb-10 grid grid-cols-[auto_minmax(0,1fr)] grid-rows-[auto_1fr_auto] gap-x-[34px] pt-11 [grid-template-areas:'artwork_headings'_'artwork_description'_'artwork_actions'] max-md:grid-cols-[1fr] max-md:grid-rows-[auto] max-md:justify-items-center max-md:pt-4 max-md:text-center max-md:[grid-template-areas:'artwork'_'headings'_'actions'_'description']">
+    <div className="mx-(--body-gutter) mb-10 grid grid-cols-[auto_minmax(0,1fr)] grid-rows-[auto_1fr_auto] gap-x-[32px] pt-11 [grid-template-areas:'artwork_headings'_'artwork_description'_'artwork_actions'] max-md:grid-cols-[1fr] max-md:grid-rows-[auto] max-md:justify-items-center max-md:pt-4 max-md:text-center max-md:[grid-template-areas:'artwork'_'headings'_'actions'_'description']">
       <div className="relative w-[270px] self-start rounded-artwork-lg shadow-[0_10px_20px_0_var(--radiosityShadowColor)] [grid-area:artwork] max-lg:w-[220px] max-md:w-[min(270px,70vw)]">
         {info.thumbnail && (
           // A blurred copy behind the artwork: Apple's radiosity glow.
@@ -59,7 +59,7 @@ export function DetailHeader({ info, onPlay, onShuffle, canPlay, extra, motion }
           />
         )}
       </div>
-      <div className="flex flex-col pt-[37px] [grid-area:headings] max-md:items-center max-md:pt-5">
+      <div className="flex flex-col pt-[36px] [grid-area:headings] max-md:items-center max-md:pt-5">
         <h1 className="flex items-center type-large-title-emphasized leading-[30px] max-md:justify-center">
           {info.title}
           {info.explicit && <ExplicitBadge size={16} />}
@@ -86,18 +86,18 @@ export function DetailHeader({ info, onPlay, onShuffle, canPlay, extra, motion }
         <div className="mt-1 type-callout-emphasized text-secondary">{[info.subtitle, info.meta].filter(Boolean).join(' · ')}</div>
       </div>
       {info.description && (
-        <div className="mt-[38px] flex max-w-[440px] items-end type-body-tall text-secondary [grid-area:description] max-md:mt-5">
+        <div className="mt-[40px] flex max-w-[440px] items-end type-body-tall text-secondary [grid-area:description] max-md:mt-5">
           <p className={expanded ? 'min-w-0' : 'min-w-0 line-clamp-3'}>
             {info.description}
           </p>
           {!expanded && info.description.length > 180 && (
-            <button className="shrink-0 ps-[5px] type-subhead-emphasized text-primary" onClick={() => setExpanded(true)}>
+            <button className="shrink-0 ps-[4px] type-subhead-emphasized text-primary" onClick={() => setExpanded(true)}>
               MORE
             </button>
           )}
         </div>
       )}
-      <div className="mt-3.5 flex items-center gap-3.5 self-end [grid-area:actions]">
+      <div className="mt-4 flex items-center gap-4 self-end [grid-area:actions]">
         <button className={detailButton.circle} aria-label="Shuffle" onClick={onShuffle} disabled={!canPlay}>
           <Shuffle size={18} strokeWidth={2.2} />
         </button>

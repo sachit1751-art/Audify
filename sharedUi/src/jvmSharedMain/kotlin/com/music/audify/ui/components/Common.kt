@@ -302,7 +302,7 @@ data class LibraryGridSpec(val columns: Int, val cardWidth: Dp)
 private val LIBRARY_GRID_MIN_CARD_WIDTH = 140.dp
 
 /** Gap between cards in a library grid, in both directions. */
-val LIBRARY_GRID_SPACING = 12.dp
+val LIBRARY_GRID_SPACING = 16.dp
 
 private const val LIBRARY_GRID_MIN_COLUMNS = 2
 
@@ -707,7 +707,7 @@ private fun QueueSwipeLabel(playNext: Boolean, swipeState: SwipeToDismissBoxStat
         Box(
             modifier = Modifier
                 .size(44.dp)
-                .padding(5.dp)
+                .padding(8.dp)
                 .graphicsLayer {
                     val s = 1f + 0.16f * pop
                     scaleX = s
@@ -724,7 +724,7 @@ private fun QueueSwipeLabel(playNext: Boolean, swipeState: SwipeToDismissBoxStat
                 modifier = Modifier.size(18.dp),
             )
         }
-        Spacer(Modifier.width(10.dp))
+        Spacer(Modifier.width(8.dp))
         Text(
             text = stringResource(if (playNext) Res.string.play_next else Res.string.queue),
             style = MaterialTheme.typography.labelLarge,
@@ -844,7 +844,7 @@ private fun SongRowContent(
             }
             .then(rowGesture)
             .contextClick(onMore ?: onLongPress)
-            .padding(horizontal = PAGE_GUTTER, vertical = 4.dp),
+            .padding(horizontal = PAGE_GUTTER, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (onSelectionChange != null) {
@@ -912,7 +912,7 @@ private fun SongRowContent(
                 style = MaterialTheme.typography.titleMedium,
                 color = titleColor,
             )
-            Spacer(Modifier.height(2.dp))
+            Spacer(Modifier.height(4.dp))
             val hideArtist = hideArtistOf != null &&
                 song.artist.trim().equals(hideArtistOf.trim(), ignoreCase = true)
             val subtitle = remember(song.artist, song.downloadFormat, hideArtist) {
@@ -987,7 +987,7 @@ private fun SongRowContent(
             }
         }
         if (trailing != null && !matching && !unavailable) {
-            Spacer(Modifier.width(4.dp))
+            Spacer(Modifier.width(8.dp))
             trailing()
         }
         // Same sheet the long-press opens, for anyone who doesn't think to hold.
@@ -1031,7 +1031,7 @@ fun RowMoreButton(
 }
 
 /** How far a row's [RowMoreButton] reaches past the content edge into the gutter. */
-val ROW_MORE_OUTSET = 14.dp
+val ROW_MORE_OUTSET = 16.dp
 
 /**
  * Lays a trailing control out [outset] narrower than it draws, so it overhangs
@@ -1475,7 +1475,7 @@ private fun ElasticRefreshHint(state: ElasticRefreshState, topInset: Dp) {
                     }
                 }
             }
-            Spacer(Modifier.height(3.dp))
+            Spacer(Modifier.height(4.dp))
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelSmall,
@@ -1531,7 +1531,7 @@ fun SignInBanner(
             colorFadeMillis = MESH_CYCLE_MILLIS,
             paused = !motion,
         )
-        Column(Modifier.padding(start = 20.dp, end = 56.dp, top = 20.dp, bottom = 18.dp)) {
+        Column(Modifier.padding(start = 24.dp, end = 56.dp, top = 24.dp, bottom = 16.dp)) {
             Text(
                 text = stringResource(Res.string.sign_in_youtube_music),
                 style = MaterialTheme.typography.headlineMedium,
@@ -1543,7 +1543,7 @@ fun SignInBanner(
                 Modifier
                     .clip(CircleShape)
                     .background(Color.White)
-                    .padding(start = 16.dp, end = 20.dp, top = 10.dp, bottom = 10.dp),
+                    .padding(start = 16.dp, end = 24.dp, top = 8.dp, bottom = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Image(
@@ -1555,7 +1555,7 @@ fun SignInBanner(
                 Text(
                     text = stringResource(Res.string.sign_in_with_google),
                     style = MaterialTheme.typography.titleMedium,
-                    fontSize = 15.sp,
+                    fontSize = 16.sp,
                     fontWeight = FontWeight.W700,
                     color = Color.Black,
                 )
@@ -1564,7 +1564,7 @@ fun SignInBanner(
         if (onDismiss != null) {
             IconButton(
                 onClick = onDismiss,
-                modifier = Modifier.align(Alignment.TopEnd).padding(6.dp).size(36.dp),
+                modifier = Modifier.align(Alignment.TopEnd).padding(8.dp).size(36.dp),
             ) {
                 Icon(
                     imageVector = Icons.Rounded.Close,
@@ -1591,7 +1591,7 @@ fun MessageState(
             .padding(horizontal = PAGE_GUTTER, vertical = 32.dp)
             .semantics { liveRegion = LiveRegionMode.Polite },
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Surface(
             modifier = Modifier.fillMaxWidth(),
@@ -1599,9 +1599,9 @@ fun MessageState(
             color = containerColor,
         ) {
             Column(
-                modifier = Modifier.padding(horizontal = 20.dp, vertical = 22.dp),
+                modifier = Modifier.padding(horizontal = 24.dp, vertical = 24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Icon(
                     imageVector = if (isError) Icons.Rounded.ErrorOutline else Icons.Rounded.Info,
@@ -1669,13 +1669,13 @@ fun PillTextField(
             .fillMaxWidth()
             .height(40.dp)
             .background(container, RoundedCornerShape(11.dp))
-            .padding(horizontal = 12.dp),
+            .padding(horizontal = 16.dp),
         contentAlignment = Alignment.CenterStart,
     ) {
         if (value.isEmpty()) {
             Text(
                 text = placeholder,
-                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 15.sp),
+                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 16.sp),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -1687,7 +1687,7 @@ fun PillTextField(
             enabled = enabled,
             singleLine = true,
             textStyle = MaterialTheme.typography.bodyMedium.copy(
-                fontSize = 15.sp,
+                fontSize = 16.sp,
                 color = MaterialTheme.colorScheme.onBackground,
             ),
             cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),

@@ -19,7 +19,7 @@ export function NerdStats() {
   if (!show || !nowPlaying) return null;
   return (
     // The phone's shadow: free on the dark mesh, and what keeps it legible over a bright music video.
-    <div className="mt-1 flex min-w-0 flex-col gap-px type-[500_11px/14px] tabular-nums [text-shadow:0_1px_4px_rgb(0_0_0/0.55)]">
+    <div className="mt-1 flex min-w-0 flex-col gap-px type-[500_12px/14px] tabular-nums [text-shadow:0_1px_4px_rgb(0_0_0/0.55)]">
       <span className="truncate text-secondary">{describeStream(nowPlaying) ?? 'Measuring the stream…'}</span>
       {automix && <AutomixLine videoId={nowPlaying.videoId} />}
     </div>

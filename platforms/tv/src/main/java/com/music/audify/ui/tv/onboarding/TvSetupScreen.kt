@@ -128,7 +128,7 @@ fun TvSetupScreen(
                 title = "Choose a Look",
                 message = "You can change this later in Settings.",
                 hero = {
-                    Row(horizontalArrangement = Arrangement.spacedBy(22.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
                         AppThemeOption.entries.forEach { option ->
                             TvThemeSwatch(
                                 option = option,
@@ -175,7 +175,7 @@ private fun TvSetupPage(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(horizontal = 38.dp, vertical = 35.dp),
+            .padding(horizontal = 40.dp, vertical = 36.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Spacer(modifier = Modifier.weight(1f))
@@ -260,7 +260,7 @@ private fun TvPreferencesStep(onContinue: () -> Unit) {
         hero = {
             Column(
                 modifier = Modifier.width(416.dp),
-                verticalArrangement = Arrangement.spacedBy(5.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 TvListRow(
                     title = "Synced Lyrics",
@@ -324,7 +324,7 @@ private fun TvThemeSwatch(
                         ),
                     ),
                 )
-                .padding(13.dp),
+                .padding(12.dp),
         ) {
             Row(
                 modifier = Modifier.align(Alignment.BottomStart),

@@ -65,8 +65,8 @@ internal fun GamificationOnboardingDialog(
     GlassAlertDialog(onDismiss = onDismiss) {
             Column(
                 modifier = Modifier.fillMaxWidth().heightIn(max = 680.dp)
-                    .verticalScroll(rememberScrollState()).padding(22.dp),
-                verticalArrangement = Arrangement.spacedBy(18.dp),
+                    .verticalScroll(rememberScrollState()).padding(24.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -74,12 +74,12 @@ internal fun GamificationOnboardingDialog(
                         Text("Audify", color = colors.onSurface, fontWeight = FontWeight.Bold)
                     }
                     Spacer(Modifier.weight(1f))
-                    Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                         repeat(4) { index ->
                             BoxDot(active = index <= step)
                         }
                     }
-                    Spacer(Modifier.width(12.dp))
+                    Spacer(Modifier.width(16.dp))
                     TextButton(onClick = onComplete, modifier = Modifier.heightIn(min = 48.dp)) { Text("Skip") }
                 }
                 AnimatedContent(
@@ -95,13 +95,13 @@ internal fun GamificationOnboardingDialog(
                 }
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     if (step > 0) {
                         TextButton(onClick = { step-- }, modifier = Modifier.heightIn(min = 52.dp)) { Text("Back") }
                     } else {
-                        Spacer(Modifier.width(1.dp))
+                        Spacer(Modifier.width(4.dp))
                     }
                     Spacer(Modifier.weight(1f))
                     Button(onClick = { if (step == 3) onComplete() else step++ }, modifier = Modifier.heightIn(min = 52.dp)) {
@@ -163,7 +163,7 @@ private fun OnboardingIllustration(icon: ImageVector) {
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
             Icon(icon, contentDescription = null, tint = colors.onSurface, modifier = Modifier.size(54.dp))
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(8.dp))
             Text("YOUR LISTENING, YOUR STORY", color = colors.onSurfaceVariant, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold)
         }
     }
@@ -173,7 +173,7 @@ private fun OnboardingIllustration(icon: ImageVector) {
 private fun DataPreview(title: String, subtitle: String, progress: Float?) {
     val colors = MaterialTheme.colorScheme
     Surface(shape = RoundedCornerShape(16.dp), color = colors.surfaceContainerHigh, modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(title, color = colors.onSurface, fontWeight = FontWeight.SemiBold)
             Text(subtitle, color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
             progress?.let {
@@ -192,7 +192,7 @@ private fun DataPreview(title: String, subtitle: String, progress: Float?) {
 private fun IconMark(icon: ImageVector) {
     val colors = MaterialTheme.colorScheme
     Surface(shape = RoundedCornerShape(9.dp), color = colors.surfaceContainerHigh, modifier = Modifier.size(30.dp)) {
-        androidx.compose.material3.Icon(icon, null, tint = colors.onSurface, modifier = Modifier.padding(6.dp))
+        androidx.compose.material3.Icon(icon, null, tint = colors.onSurface, modifier = Modifier.padding(8.dp))
     }
 }
 

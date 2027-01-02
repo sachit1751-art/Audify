@@ -652,7 +652,7 @@ fun TvTabPill(
             .tvClick(interactionSource, onClick = onClick)
             .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         leading?.invoke()
         Text(
@@ -712,8 +712,8 @@ fun TvSegmented(
         modifier = modifier
             .clip(CircleShape)
             .background(TvGlass.Bar)
-            .padding(3.dp),
-        horizontalArrangement = Arrangement.spacedBy(2.dp),
+            .padding(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         options.forEachIndexed { index, label ->
@@ -765,9 +765,9 @@ fun TvListRow(
             .tvLift(interaction, RoundedCornerShape(11.dp), focusedScale = 1.03f, elevation = 11.dp)
             .tvPlatter(interaction, resting = resting)
             .tvClick(interaction, enabled = enabled, onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 9.dp),
+            .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(11.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         if (leadingIcon != null) {
             Icon(
@@ -822,7 +822,7 @@ fun TvListHeader(title: String, modifier: Modifier = Modifier) {
         text = title,
         style = TvType.Caption.copy(fontSize = 12.sp),
         color = TvGlass.TextSecondary,
-        modifier = modifier.padding(start = 16.dp, top = 14.dp, bottom = 6.dp),
+        modifier = modifier.padding(start = 16.dp, top = 16.dp, bottom = 8.dp),
     )
 }
 
@@ -855,9 +855,9 @@ fun TvSongRow(
             .tvPlatter(interaction, resting = Color.Transparent)
             .tvRemotePress(onClick, onLongClick)
             .tvClick(interaction, onLongClick = onLongClick, onClick = onClick)
-            .padding(horizontal = 11.dp),
+            .padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(11.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         if (showArtwork) {
             TvArtwork(
@@ -881,7 +881,7 @@ fun TvSongRow(
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = song.title,
-                style = TvType.Body.copy(fontSize = 13.sp),
+                style = TvType.Body.copy(fontSize = 12.sp),
                 color = if (isCurrent && !focused) themeAccent else primary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -916,7 +916,7 @@ fun TvMoodCard(
     val interaction = remember { MutableInteractionSource() }
     MoodGenreSleeve(
         item = item,
-        titleStyle = TvType.Body.copy(fontSize = 14.sp),
+        titleStyle = TvType.Body.copy(fontSize = 16.sp),
         modifier = modifier
             .aspectRatio(MOOD_CARD_ASPECT)
             .tvLift(interaction, RoundedCornerShape(13.dp), focusedScale = 1.07f)
@@ -1026,7 +1026,7 @@ fun TvTextField(
         onValueChange = onValueChange,
         singleLine = true,
         interactionSource = interaction,
-        textStyle = TvType.Body.copy(fontSize = 14.sp, color = textColor),
+        textStyle = TvType.Body.copy(fontSize = 16.sp, color = textColor),
         cursorBrush = androidx.compose.ui.graphics.SolidColor(textColor),
         keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
             capitalization = capitalization,
@@ -1057,9 +1057,9 @@ fun TvTextField(
             .tvPlatter(interaction, resting = TvGlass.Fill),
         decorationBox = { inner ->
             Row(
-                modifier = Modifier.padding(horizontal = 14.dp),
+                modifier = Modifier.padding(horizontal = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 if (leadingIcon != null) {
                     Icon(
@@ -1073,7 +1073,7 @@ fun TvTextField(
                     if (value.isEmpty()) {
                         Text(
                             text = placeholder,
-                            style = TvType.Body.copy(fontSize = 14.sp),
+                            style = TvType.Body.copy(fontSize = 16.sp),
                             color = if (focused) TvGlass.OnPlatterSecondary else TvGlass.TextTertiary,
                             maxLines = 1,
                         )
@@ -1088,7 +1088,7 @@ fun TvTextField(
                         modifier = Modifier
                             .size(28.dp)
                             .tvClick(remember { MutableInteractionSource() }, onClick = onClear)
-                            .padding(5.dp),
+                            .padding(4.dp),
                     )
                 }
             }

@@ -144,14 +144,14 @@ fun TvSongActionMenuDialog(
             px = 320,
             shape = RoundedCornerShape(8.dp),
             modifier = Modifier
-                .padding(bottom = 18.dp)
+                .padding(bottom = 16.dp)
                 .size(77.dp),
         )
         LazyColumn(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(max = 288.dp),
-            verticalArrangement = Arrangement.spacedBy(5.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             item {
                 TvListRow(
@@ -325,7 +325,7 @@ fun TvAddToPlaylistDialog(
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(max = 272.dp),
-                verticalArrangement = Arrangement.spacedBy(5.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 item {
                     TvListRow(
@@ -370,7 +370,7 @@ fun TvSleepTimerDialog(onDismiss: () -> Unit) {
     val active = deadline != null || afterTrack
 
     TvDialog(title = "Sleep Timer", message = "Stop playing music after", onDismissRequest = onDismiss) {
-        Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             listOf(15, 30, 45, 60).forEachIndexed { index, minutes ->
                 TvListRow(
                     title = "$minutes Minutes",

@@ -202,7 +202,7 @@ fun MotionLyricLine(
                 )
                 if (rt.layout == null || rt.measuredW != maxW) {
                     rt.measuredW = maxW
-                    rt.fontPx = if (motionStyle.fontSize.isSpecified) motionStyle.fontSize.toPx() else 18.sp.toPx()
+                    rt.fontPx = if (motionStyle.fontSize.isSpecified) motionStyle.fontSize.toPx() else 16.sp.toPx()
                     rt.layout = buildMotionLayout(res, measurer, motionStyle, words)
                 }
                 val w = res.size.width

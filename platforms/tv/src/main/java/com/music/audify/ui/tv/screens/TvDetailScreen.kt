@@ -209,7 +209,7 @@ private fun TvReleaseContent(
                         ),
                     )
                 },
-            contentPadding = PaddingValues(top = TvDimensions.ContentTop + 5.dp, bottom = 45.dp),
+            contentPadding = PaddingValues(top = TvDimensions.ContentTop + 4.dp, bottom = 44.dp),
         ) {
             item(key = "header") {
                 TvReleaseHeader(
@@ -270,7 +270,7 @@ private fun TvReleaseContent(
             // the playlist's own — as the phone does.
             if (suggested.isNotEmpty()) {
                 item(key = "suggestedTitle") {
-                    TvShelfTitle(title = "Suggestions", modifier = Modifier.padding(top = 24.dp, bottom = 6.dp))
+                    TvShelfTitle(title = "Suggestions", modifier = Modifier.padding(top = 24.dp, bottom = 8.dp))
                 }
                 itemsIndexed(suggested, key = { index, song -> "s:${song.videoId}#$index" }) { index, song ->
                     TvTrackLine(
@@ -292,7 +292,7 @@ private fun TvReleaseContent(
                         title = shelf.title,
                         items = shelf.items,
                         key = { it.videoId ?: it.browseId ?: it.title },
-                        modifier = Modifier.padding(top = 21.dp),
+                        modifier = Modifier.padding(top = 20.dp),
                     ) { item ->
                         TvLockup(
                             title = item.title,
@@ -342,13 +342,13 @@ private fun TvReleaseHeader(
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
-                style = TvType.LargeTitle.copy(fontSize = 31.sp, lineHeight = 36.sp, fontWeight = FontWeight.W800),
+                style = TvType.LargeTitle.copy(fontSize = 32.sp, lineHeight = 36.sp, fontWeight = FontWeight.W800),
                 color = TvGlass.TextPrimary,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
             if (subtitle.isNotBlank()) {
-                Spacer(Modifier.height(5.dp))
+                Spacer(Modifier.height(4.dp))
                 Text(
                     text = subtitle,
                     style = TvType.Body.copy(fontSize = 16.sp, fontWeight = FontWeight.W600),
@@ -358,11 +358,11 @@ private fun TvReleaseHeader(
                 )
             }
             if (!summary.isNullOrBlank()) {
-                Spacer(Modifier.height(3.dp))
+                Spacer(Modifier.height(4.dp))
                 Text(text = summary, style = TvType.Callout, color = TvGlass.TextSecondary, maxLines = 1)
             }
             if (!description.isNullOrBlank()) {
-                Spacer(Modifier.height(10.dp))
+                Spacer(Modifier.height(8.dp))
                 Text(
                     text = description,
                     style = TvType.Callout,
@@ -372,7 +372,7 @@ private fun TvReleaseHeader(
                     modifier = Modifier.widthIn(max = 512.dp),
                 )
             }
-            Spacer(Modifier.height(19.dp))
+            Spacer(Modifier.height(20.dp))
             TvActionRow(
                 canPlay = canPlay,
                 onPlay = onPlay,
@@ -394,7 +394,7 @@ private fun TvTrackLine(
     onClick: () -> Unit,
     onLongClick: () -> Unit,
 ) {
-    Column(modifier = Modifier.padding(horizontal = TvDimensions.SafeMarginHorizontal - 11.dp)) {
+    Column(modifier = Modifier.padding(horizontal = TvDimensions.SafeMarginHorizontal - 12.dp)) {
         TvSongRow(
             song = song,
             number = number,

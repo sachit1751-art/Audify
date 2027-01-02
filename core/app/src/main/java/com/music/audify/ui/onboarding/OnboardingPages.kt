@@ -151,25 +151,25 @@ internal fun WelcomeStep(footer: @Composable ColumnScope.() -> Unit) {
                 Text(
                     "AUDIFY",
                     color = Color.White,
-                    fontSize = 38.sp,
+                    fontSize = 32.sp,
                     fontWeight = FontWeight.Black,
                     letterSpacing = 0.22.em,
                 )
-                Spacer(Modifier.height(10.dp))
+                Spacer(Modifier.height(8.dp))
                 Text(
                     "LISTEN BEYOND",
                     color = Color.White.copy(alpha = 0.9f),
-                    fontSize = 11.sp,
+                    fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 0.28.em,
                 )
             }
         }
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(16.dp))
         Text(
             "A listening experience built around you — discover, connect, and make every session yours.",
             color = Onb.Subtitle,
-            fontSize = 14.sp,
+            fontSize = 16.sp,
             lineHeight = 21.sp,
         )
     }
@@ -210,7 +210,7 @@ internal fun NameStep(
         footer = footer,
     ) {
         NameCard(name = name, tilt = tilt)
-        Spacer(Modifier.height(18.dp))
+        Spacer(Modifier.height(16.dp))
         OnbField(
             value = name,
             onValueChange = onName,
@@ -256,7 +256,7 @@ private fun NameCard(name: String, tilt: () -> Pair<Float, Float>) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(20.dp),
+                .padding(24.dp),
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -269,11 +269,11 @@ private fun NameCard(name: String, tilt: () -> Pair<Float, Float>) {
                 ) {
                     Text("A", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Black)
                 }
-                Spacer(Modifier.width(10.dp))
+                Spacer(Modifier.width(8.dp))
                 Text(
                     "AUDIFY",
                     color = Onb.Ink.copy(alpha = 0.72f),
-                    fontSize = 13.sp,
+                    fontSize = 16.sp,
                     fontWeight = FontWeight.Black,
                     letterSpacing = 0.22.em,
                 )
@@ -281,7 +281,7 @@ private fun NameCard(name: String, tilt: () -> Pair<Float, Float>) {
                 Text(
                     "LISTENER CARD",
                     color = Onb.Ink.copy(alpha = 0.45f),
-                    fontSize = 9.sp,
+                    fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 0.14.em,
                 )
@@ -290,12 +290,12 @@ private fun NameCard(name: String, tilt: () -> Pair<Float, Float>) {
                 Text(
                     text = name.trim().ifEmpty { "your name" },
                     color = Onb.Ink.copy(alpha = if (name.isBlank()) 0.32f else 1f),
-                    fontSize = 30.sp,
+                    fontSize = 32.sp,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = OnbTitleTracking,
                     maxLines = 1,
                 )
-                Spacer(Modifier.height(6.dp))
+                Spacer(Modifier.height(8.dp))
                 Text(
                     "Your music, your sound, your listening space.",
                     color = Onb.Ink.copy(alpha = 0.55f),
@@ -344,7 +344,7 @@ internal fun SoundStep(
         footer = footer,
     ) {
         OnbCard(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(18.dp)) {
+            Column(Modifier.padding(16.dp)) {
                 // The readout: what this rung costs, in the biggest type on the
                 // page, because it is the only part of the choice a listener
                 // feels — on a metered plan, in money. It rolls rather than
@@ -363,7 +363,7 @@ internal fun SoundStep(
                     Text(
                         text = hourly,
                         color = Onb.Title,
-                        fontSize = 34.sp,
+                        fontSize = 32.sp,
                         fontWeight = FontWeight.Bold,
                         letterSpacing = OnbTitleTracking,
                     )
@@ -374,7 +374,7 @@ internal fun SoundStep(
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Medium,
                 )
-                Spacer(Modifier.height(14.dp))
+                Spacer(Modifier.height(16.dp))
                 // Which connection is being set. The two are one control, so
                 // the highlight travels between them rather than the page
                 // swapping to a second set of rows.
@@ -385,7 +385,7 @@ internal fun SoundStep(
                 )
             }
         }
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(16.dp))
         OnbCard(Modifier.fillMaxWidth()) {
             Column {
                 rungs.forEachIndexed { index, rung ->
@@ -401,7 +401,7 @@ internal fun SoundStep(
             }
         }
 
-        Spacer(Modifier.height(20.dp))
+        Spacer(Modifier.height(24.dp))
         OnbSectionLabel("Downloads")
         OnbCard(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp)) {
@@ -417,7 +417,7 @@ internal fun SoundStep(
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Medium,
                 )
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(16.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     DownloadQuality.entries.forEach { quality ->
                         val active = quality == download
@@ -430,7 +430,7 @@ internal fun SoundStep(
                                     else Onb.SurfaceHigh.copy(alpha = 0.7f),
                                 )
                                 .clickable { onDownloadChange(quality) }
-                                .padding(vertical = 10.dp),
+                                .padding(vertical = 8.dp),
                             contentAlignment = Alignment.Center,
                         ) {
                             Text(
@@ -446,11 +446,11 @@ internal fun SoundStep(
             }
         }
 
-        Spacer(Modifier.height(20.dp))
+        Spacer(Modifier.height(24.dp))
         OnbSectionLabel("More sources")
         OnbCard(Modifier.fillMaxWidth()) {
             Row(
-                modifier = Modifier.padding(18.dp),
+                modifier = Modifier.padding(16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Box(
@@ -467,10 +467,10 @@ internal fun SoundStep(
                         modifier = Modifier.size(20.dp),
                     )
                 }
-                Spacer(Modifier.width(14.dp))
+                Spacer(Modifier.width(16.dp))
                 Column(Modifier.weight(1f)) {
                     Text("Your sources", color = Onb.Title, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                    Spacer(Modifier.height(3.dp))
+                    Spacer(Modifier.height(4.dp))
                     Text(
                         text = if (addonCount > 0) {
                             "$addonCount installed · manage them in Settings → Sources"
@@ -490,12 +490,12 @@ internal fun SoundStep(
                 )
             }
         }
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(8.dp))
         Text(
             text = "You can add or remove sources any time in Settings › Sources.",
             color = Onb.Faint,
-            fontSize = 11.sp,
-            modifier = Modifier.padding(start = 4.dp),
+            fontSize = 12.sp,
+            modifier = Modifier.padding(start = 8.dp),
         )
     }
 }
@@ -513,25 +513,25 @@ private fun QualityRung(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .padding(horizontal = 18.dp, vertical = 14.dp),
+            .padding(horizontal = 16.dp, vertical = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
             Text(
                 text = label,
                 color = if (selected) Onb.Title else Onb.Subtitle,
-                fontSize = 15.sp,
+                fontSize = 16.sp,
                 fontWeight = FontWeight.Bold,
             )
             Text(
                 text = detail,
                 color = Onb.Faint,
-                fontSize = 11.sp,
+                fontSize = 12.sp,
                 fontWeight = FontWeight.Medium,
             )
         }
-        Text(meta, color = Onb.Faint, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
-        Spacer(Modifier.width(10.dp))
+        Text(meta, color = Onb.Faint, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+        Spacer(Modifier.width(8.dp))
         Box(
             modifier = Modifier
                 .size(22.dp)
@@ -586,7 +586,7 @@ internal fun FeelStep(
         footer = footer,
     ) {
         NowPlayingPreview(song = song, glass = liquidGlass, frosted = frosted)
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(16.dp))
         OnbToggle(
             icon = Icons.Rounded.Animation,
             title = "Liquid glass",
@@ -599,7 +599,7 @@ internal fun FeelStep(
             onCheckedChange = { onLiquidGlass(it) },
             enabled = glassAvailable,
         )
-        Spacer(Modifier.height(9.dp))
+        Spacer(Modifier.height(8.dp))
         OnbToggle(
             icon = Icons.Rounded.BlurOn,
             title = "Frosted glass",
@@ -609,11 +609,11 @@ internal fun FeelStep(
             enabled = liquidGlass,
         )
         if (liquidGlass && glassAvailable) {
-            Spacer(Modifier.height(9.dp))
+            Spacer(Modifier.height(8.dp))
             OnbCard(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(horizontal = 18.dp, vertical = 16.dp)) {
+                Column(Modifier.padding(horizontal = 16.dp, vertical = 16.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("Glass strength", color = Onb.Title, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                        Text("Glass strength", color = Onb.Title, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                         Spacer(Modifier.weight(1f))
                         Text(
                             "${(intensity * 100).toInt()}%",
@@ -631,7 +631,7 @@ internal fun FeelStep(
         // phone want the glass" is how this phone draws this page, measured
         // while the page is up — the probe restarts when the step does.
         if (pace != null && pace > 0.18f && liquidGlass) {
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(16.dp))
             OnbCard(Modifier.fillMaxWidth()) {
                 Row(
                     modifier = Modifier.padding(16.dp),
@@ -643,7 +643,7 @@ internal fun FeelStep(
                         tint = Onb.Muted,
                         modifier = Modifier.size(18.dp),
                     )
-                    Spacer(Modifier.width(12.dp))
+                    Spacer(Modifier.width(16.dp))
                     Text(
                         text = "This phone is dropping ${(pace * 100).toInt()}% of frames drawing this page. " +
                             "Frosted glass keeps the look for less.",
@@ -745,14 +745,14 @@ internal fun NowPlayingPreview(song: Song?, glass: Boolean, frosted: Boolean) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(20.dp),
+                .padding(24.dp),
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     "NOW PLAYING",
                     color = Onb.Title.copy(alpha = 0.6f),
-                    fontSize = 10.sp,
+                    fontSize = 12.sp,
                     fontWeight = FontWeight.Black,
                     letterSpacing = 0.2.em,
                 )
@@ -761,12 +761,12 @@ internal fun NowPlayingPreview(song: Song?, glass: Boolean, frosted: Boolean) {
                     modifier = Modifier
                         .clip(RoundedCornerShape(50))
                         .background(Onb.Surface.copy(alpha = 0.5f))
-                        .padding(horizontal = 10.dp, vertical = 4.dp),
+                        .padding(horizontal = 8.dp, vertical = 8.dp),
                 ) {
                     Text(
                         text = if (glass) (if (frosted) "FROSTED" else "LIQUID GLASS") else "SOLID",
                         color = Onb.Title.copy(alpha = 0.8f),
-                        fontSize = 9.sp,
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
                         letterSpacing = 0.1.em,
                     )
@@ -793,16 +793,16 @@ internal fun NowPlayingPreview(song: Song?, glass: Boolean, frosted: Boolean) {
                     Text(
                         text = song?.title ?: "Looking for a record…",
                         color = Onb.Title,
-                        fontSize = 18.sp,
+                        fontSize = 16.sp,
                         fontWeight = FontWeight.Bold,
                         letterSpacing = OnbSubtitleTracking,
                         maxLines = 2,
                     )
-                    Spacer(Modifier.height(4.dp))
+                    Spacer(Modifier.height(8.dp))
                     Text(
                         text = song?.artist.orEmpty(),
                         color = Onb.Title.copy(alpha = 0.62f),
-                        fontSize = 13.sp,
+                        fontSize = 16.sp,
                         fontWeight = FontWeight.Medium,
                         maxLines = 1,
                     )
@@ -826,7 +826,7 @@ internal fun NowPlayingPreview(song: Song?, glass: Boolean, frosted: Boolean) {
                             .background(Onb.Title.copy(alpha = 0.85f)),
                     )
                 }
-                Spacer(Modifier.height(14.dp))
+                Spacer(Modifier.height(16.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.Center,
@@ -838,7 +838,7 @@ internal fun NowPlayingPreview(song: Song?, glass: Boolean, frosted: Boolean) {
                         tint = Onb.Title.copy(alpha = 0.5f),
                         modifier = Modifier.size(20.dp),
                     )
-                    Spacer(Modifier.width(28.dp))
+                    Spacer(Modifier.width(32.dp))
                     Box(
                         modifier = Modifier
                             .size(52.dp)
@@ -854,7 +854,7 @@ internal fun NowPlayingPreview(song: Song?, glass: Boolean, frosted: Boolean) {
                             modifier = Modifier.size(28.dp),
                         )
                     }
-                    Spacer(Modifier.width(28.dp))
+                    Spacer(Modifier.width(32.dp))
                     Icon(
                         Icons.Rounded.Download,
                         contentDescription = null,
@@ -909,7 +909,7 @@ internal fun AccountStep(
             connected = state.youtube,
             onClick = onYouTube,
         )
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(8.dp))
         ProviderCard(
             provider = HomeProvider.SPOTIFY,
             name = "Spotify",
@@ -918,14 +918,14 @@ internal fun AccountStep(
             onClick = onSpotify,
         )
 
-        Spacer(Modifier.height(22.dp))
+        Spacer(Modifier.height(24.dp))
         OnbSectionLabel("Preferred catalogue")
         Text(
             text = "Home, Flow and Autoplay are built from this one. Search always looks in both.",
             color = Onb.Subtitle,
             fontSize = 12.sp,
             lineHeight = 16.sp,
-            modifier = Modifier.padding(start = 4.dp, end = 4.dp, bottom = 10.dp),
+            modifier = Modifier.padding(start = 8.dp, end = 8.dp, bottom = 8.dp),
         )
         OnbSegmented(
             options = listOf("YouTube", "Spotify"),
@@ -950,13 +950,13 @@ private fun ProviderCard(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             ProviderMark(provider = provider, size = 46.dp)
-            Spacer(Modifier.width(14.dp))
+            Spacer(Modifier.width(16.dp))
             Column(Modifier.weight(1f)) {
                 Text(name, color = Onb.Title, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                Spacer(Modifier.height(3.dp))
+                Spacer(Modifier.height(4.dp))
                 Text(detail, color = Onb.Subtitle, fontSize = 12.sp, lineHeight = 16.sp)
             }
-            Spacer(Modifier.width(10.dp))
+            Spacer(Modifier.width(8.dp))
             if (connected) {
                 Box(
                     modifier = Modifier
@@ -973,7 +973,7 @@ private fun ProviderCard(
                     )
                 }
             } else {
-                Text("Connect", color = Onb.Muted, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                Text("Connect", color = Onb.Muted, fontSize = 16.sp, fontWeight = FontWeight.Bold)
             }
         }
     }
@@ -1087,7 +1087,7 @@ internal fun ArtistsStep(
             },
         )
         if (picked.isNotEmpty()) {
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(16.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -1121,18 +1121,18 @@ internal fun ArtistsStep(
         }
         Spacer(Modifier.height(16.dp))
         if (loading && results.isEmpty()) {
-            Text("Finding artists…", color = Onb.Faint, fontSize = 13.sp)
+            Text("Finding artists…", color = Onb.Faint, fontSize = 16.sp)
         } else if (results.isEmpty()) {
             Text(
                 "Nothing came back — you can search again from the Artists tab later.",
                 color = Onb.Faint,
-                fontSize = 13.sp,
+                fontSize = 16.sp,
             )
         } else {
             LazyVerticalGrid(
                 columns = GridCells.Fixed(3),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(330.dp),
@@ -1212,10 +1212,10 @@ private fun ArtistTile(
         Text(
             text = artist.name,
             color = if (picked) Onb.Title else Onb.Subtitle,
-            fontSize = 11.sp,
+            fontSize = 12.sp,
             fontWeight = FontWeight.SemiBold,
             maxLines = 1,
-            modifier = Modifier.padding(horizontal = 2.dp),
+            modifier = Modifier.padding(horizontal = 4.dp),
         )
     }
 }
@@ -1254,7 +1254,7 @@ internal fun DoneStep(
                         listOf(Color(0xFF171A2C), Color(0xFF25213D), Color(0xFF123A3D)),
                     ),
                 )
-                .padding(horizontal = 18.dp, vertical = 17.dp),
+                .padding(horizontal = 16.dp, vertical = 16.dp),
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1264,36 +1264,36 @@ internal fun DoneStep(
                     ) {
                         Icon(Icons.Rounded.Check, contentDescription = null, tint = Color(0xFF72E0B1), modifier = Modifier.size(19.dp))
                     }
-                    Spacer(Modifier.width(9.dp))
-                    Text("SETUP COMPLETE", color = Color.White.copy(alpha = 0.76f), fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.12.em)
+                    Spacer(Modifier.width(8.dp))
+                    Text("SETUP COMPLETE", color = Color.White.copy(alpha = 0.76f), fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.12.em)
                 }
                 Text(
                     "Everything is in place.",
                     color = Color.White,
-                    fontSize = 20.sp,
+                    fontSize = 24.sp,
                     fontWeight = FontWeight.Bold,
                     lineHeight = 25.sp,
                 )
                 Text(
                     "Your choices are saved. You can change them any time in Settings.",
                     color = Color.White.copy(alpha = 0.76f),
-                    fontSize = 13.sp,
+                    fontSize = 16.sp,
                     lineHeight = 18.sp,
                 )
             }
         }
         OnbCard(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(horizontal = 16.dp, vertical = 5.dp)) {
+            Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
                 SummaryRow("AUDIO QUALITY", quality.label)
                 Box(Modifier.fillMaxWidth().height(1.dp).background(Onb.Hairline))
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 13.dp),
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
                         "HOME CATALOGUE",
                         color = Onb.Faint,
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
                     )
@@ -1303,7 +1303,7 @@ internal fun DoneStep(
                     Text(
                         if (provider == HomeProvider.SPOTIFY) "Spotify" else "YouTube Music",
                         color = Onb.Title,
-                        fontSize = 14.sp,
+                        fontSize = 16.sp,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -1317,15 +1317,15 @@ internal fun DoneStep(
 @Composable
 private fun SummaryRow(label: String, value: String) {
     Row(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 13.dp),
+        modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(label, color = Onb.Faint, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        Text(label, color = Onb.Faint, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)
         Spacer(Modifier.weight(1f))
         Text(
             value,
             color = Onb.Title,
-            fontSize = 14.sp,
+            fontSize = 16.sp,
             fontWeight = FontWeight.Bold,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,

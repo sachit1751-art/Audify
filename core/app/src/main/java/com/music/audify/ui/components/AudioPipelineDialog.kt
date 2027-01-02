@@ -808,7 +808,7 @@ private fun PipelineSection(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = 14.dp, end = 16.dp, top = 12.dp, bottom = 12.dp),
+            .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 16.dp),
     ) {
         // Left Column: Dedicated Icon / Signal Node lane (icon size strictly preserved at 15dp)
         Box(
@@ -835,7 +835,7 @@ private fun PipelineSection(
             )
         }
 
-        Spacer(Modifier.width(14.dp))
+        Spacer(Modifier.width(16.dp))
 
         // Right Column: Dedicated Information lane (Title + Telemetry Rows)
         Column(
@@ -844,19 +844,19 @@ private fun PipelineSection(
             Text(
                 text = title.uppercase(),
                 style = MaterialTheme.typography.bodyMedium.copy(
-                    fontSize = 11.5.sp,
+                    fontSize = 12.sp,
                     fontWeight = FontWeight.W600,
                     letterSpacing = 0.5.sp,
                 ),
                 color = Color.White,
                 modifier = Modifier
-                    .padding(top = 3.dp)
+                    .padding(top = 4.dp)
                     .graphicsLayer {
                         val act = stageActivationProvider(stageIndex)
                         alpha = (0.65f + 0.32f * act).coerceIn(0f, 1f)
                     },
             )
-            Spacer(Modifier.height(7.dp))
+            Spacer(Modifier.height(8.dp))
             content()
         }
     }
@@ -867,7 +867,7 @@ private fun PipelineRow(label: String, value: String) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 1.dp),
+            .padding(vertical = 4.dp),
     ) {
         val text = buildAnnotatedString {
             withStyle(SpanStyle(fontWeight = FontWeight.SemiBold, color = Color.White)) {
@@ -880,7 +880,7 @@ private fun PipelineRow(label: String, value: String) {
         Text(
             text = text,
             style = MaterialTheme.typography.bodySmall.copy(
-                fontSize = 12.5.sp,
+                fontSize = 16.sp,
                 lineHeight = 17.sp,
             ),
         )
@@ -920,7 +920,7 @@ internal fun PipelineDoneAction(label: String, onClick: () -> Unit) {
         Text(
             text = label,
             style = MaterialTheme.typography.bodyLarge.copy(
-                fontSize = 17.sp,
+                fontSize = 16.sp,
                 fontWeight = FontWeight.W600,
             ),
             color = Color.White,
@@ -933,13 +933,13 @@ private fun PipelineNote(text: String) {
     Text(
         text = text,
         style = MaterialTheme.typography.bodySmall.copy(
-            fontSize = 11.sp,
+            fontSize = 12.sp,
             lineHeight = 14.sp,
             color = Color.White.copy(alpha = 0.60f),
         ),
         modifier = Modifier
             .fillMaxWidth()
-            .padding(top = 1.dp, bottom = 4.dp),
+            .padding(top = 4.dp, bottom = 8.dp),
     )
 }
 

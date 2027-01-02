@@ -97,14 +97,14 @@ internal fun AndroidLyricsShareSheet(
         Column(
             modifier = Modifier.fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Text(
                 text = stringResource(R.string.lyrics_share_description),
                 style = MaterialTheme.typography.bodyMedium,
                 color = Color.White.copy(alpha = 0.7f),
                 textAlign = TextAlign.Start,
-                modifier = Modifier.fillMaxWidth().padding(start = 4.dp),
+                modifier = Modifier.fillMaxWidth().padding(start = 8.dp),
             )
 
             val bitmap = image
@@ -159,7 +159,7 @@ internal fun AndroidLyricsShareSheet(
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 ShareAction(
                     label = stringResource(R.string.save),

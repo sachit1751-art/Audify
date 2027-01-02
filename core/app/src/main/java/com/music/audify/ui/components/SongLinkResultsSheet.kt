@@ -63,17 +63,17 @@ internal fun SongLinkResultsSheet(
         containerColor = MaterialTheme.colorScheme.surface,
         dragHandle = {
             Surface(
-                modifier = Modifier.padding(top = 10.dp, bottom = 8.dp).size(width = 34.dp, height = 4.dp),
+                modifier = Modifier.padding(top = 8.dp, bottom = 8.dp).size(width = 34.dp, height = 4.dp),
                 shape = CircleShape,
                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f),
             ) {}
         },
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 24.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text("Listen anywhere", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
                 Text(
                     "Choose a service for this track",
@@ -86,8 +86,8 @@ internal fun SongLinkResultsSheet(
                 modifier = Modifier.fillMaxWidth()
                     .clip(RoundedCornerShape(22.dp))
                     .background(MaterialTheme.colorScheme.surfaceContainerLow)
-                    .padding(14.dp),
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    .padding(16.dp),
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (!match.artworkUrl.isNullOrBlank()) {
@@ -106,12 +106,12 @@ internal fun SongLinkResultsSheet(
                         Icon(
                             painter = painterResource(R.drawable.ic_provider_generic),
                             contentDescription = null,
-                            modifier = Modifier.padding(20.dp),
+                            modifier = Modifier.padding(24.dp),
                             tint = androidx.compose.ui.graphics.Color.Unspecified,
                         )
                     }
                 }
-                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
                         match.title,
                         style = MaterialTheme.typography.titleMedium,
@@ -144,7 +144,7 @@ internal fun SongLinkResultsSheet(
 
             LazyColumn(
                 modifier = Modifier.heightIn(max = 390.dp),
-                verticalArrangement = Arrangement.spacedBy(7.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 items(match.links, key = { it.platform }) { link ->
                     PlatformLinkRow(link = link, context = context)
@@ -162,9 +162,9 @@ private fun PlatformLinkRow(link: SongPlatformLink, context: Context) {
             .clip(RoundedCornerShape(17.dp))
             .background(MaterialTheme.colorScheme.surfaceContainerLow)
             .clickable { openProviderLink(context, link) }
-            .padding(start = 12.dp, end = 7.dp, top = 10.dp, bottom = 10.dp),
+            .padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         val icon = providerIcon(link.platform)
         if (icon != null) {
@@ -183,7 +183,7 @@ private fun PlatformLinkRow(link: SongPlatformLink, context: Context) {
                 fontWeight = FontWeight.Bold,
             )
         }
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(label, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
             Text(
                 if (link.isMatched) "Exact track match" else "Search this track",

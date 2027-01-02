@@ -41,7 +41,7 @@ export function VideoQuality({ className = '' }: { className?: string }) {
         {/* Keyed on the reading, so each new one melts in over the last. */}
         <span
           key={label}
-          className="animate-morph type-[700_11px/14px] tracking-[0.04em] text-white/70 tabular-nums mix-blend-plus-lighter motion-reduce:animate-none"
+          className="animate-morph type-[700_12px/14px] tracking-[0.04em] text-white/70 tabular-nums mix-blend-plus-lighter motion-reduce:animate-none"
         >
           {label}
         </span>

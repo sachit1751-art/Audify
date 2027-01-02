@@ -120,7 +120,7 @@ fun ReorderPlaylistPage(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 8.dp, end = 22.dp, bottom = 8.dp),
+                .padding(start = 8.dp, end = 24.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             IconButton(onClick = onClose) {
@@ -175,7 +175,7 @@ fun ReorderPlaylistPage(
 
             is UiState.Error -> MessageState(
                 message = entries.message,
-                modifier = Modifier.padding(horizontal = 22.dp),
+                modifier = Modifier.padding(horizontal = 24.dp),
                 actionLabel = stringResource(R.string.retry),
                 onAction = onRetry,
             )
@@ -339,7 +339,7 @@ private fun ReorderRow(
             // Opaque when lifted: it is drawn over the rows it passes.
             .background(if (lifted) palette.elevated.compositeOver(palette.background) else Color.Transparent)
             .then(gestures)
-            .padding(start = 22.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+            .padding(start = 24.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         AsyncImage(
@@ -373,7 +373,7 @@ private fun ReorderRow(
             tint = palette.onBackgroundVariant,
             modifier = Modifier
                 .size(48.dp)
-                .padding(12.dp)
+                .padding(16.dp)
                 .pointerInput(enabled) {
                     if (!enabled) return@pointerInput
                     detectDragGestures(

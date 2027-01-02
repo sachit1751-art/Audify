@@ -209,14 +209,14 @@ fun SmartPlaylistsScreen(
                 "Playlists update as your library changes. Rules are stored on this device.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 4.dp),
+                modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 8.dp),
             )
         }
         if (!initialShowEditor) item(key = "actions") {
             Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Button(
                     onClick = { openEditor(null) },
@@ -238,7 +238,7 @@ fun SmartPlaylistsScreen(
                 "${definitions.size} playlists  \u00B7  ${candidates.size} tracks in library",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 2.dp),
+                modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 4.dp),
             )
         }
         if (!initialShowEditor && loadingLibrary && definitions.isEmpty()) {
@@ -268,11 +268,11 @@ fun SmartPlaylistsScreen(
                 Column(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)
                         .animateContentSize(animationSpec = tween(220)),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Text("YOUR PLAYLISTS", style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(start = 4.dp, top = 4.dp, bottom = 2.dp))
+                        modifier = Modifier.padding(start = 8.dp, top = 8.dp, bottom = 4.dp))
                     definitions.forEach { definition ->
                         SmartPlaylistRow(
                             definition = definition,
@@ -347,13 +347,13 @@ private fun SmartPlaylistRow(
             shape = RoundedCornerShape(22.dp),
             tonalElevation = 1.dp,
         ) {
-            Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Box(Modifier.clip(RoundedCornerShape(14.dp)).background(MaterialTheme.colorScheme.primaryContainer).padding(12.dp)) {
+            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    Box(Modifier.clip(RoundedCornerShape(14.dp)).background(MaterialTheme.colorScheme.primaryContainer).padding(16.dp)) {
                         Icon(if (definition.paused) SfIcons.MusicOff else SfIcons.AutoAwesome,
                             contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                     }
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(definition.title, style = MaterialTheme.typography.titleMedium,
                             maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text("${songs.size} tracks · ${if (definition.paused) "Paused" else "Updates automatically"}",
@@ -371,7 +371,7 @@ private fun SmartPlaylistRow(
                         style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     TextButton(onClick = onClick) { Text("Open") }
                     TextButton(onClick = onEdit) { Text("Edit") }
                     TextButton(onClick = onTogglePaused) { Text(if (definition.paused) "Resume" else "Pause") }
@@ -478,7 +478,7 @@ private fun SmartPlaylistEditorSheet(
     ) {
         Column(Modifier.fillMaxSize().statusBarsPadding().imePadding()) {
             Row(
-                modifier = Modifier.fillMaxWidth().padding(start = 8.dp, end = 18.dp, top = 4.dp, bottom = 8.dp),
+                modifier = Modifier.fillMaxWidth().padding(start = 8.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 IconButton(onClick = onDismiss) {
@@ -498,7 +498,7 @@ private fun SmartPlaylistEditorSheet(
                 modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
             ) {
                 SettingsGroup(header = "Name", topSpacing = 4.dp) {
-                    Box(Modifier.padding(horizontal = 12.dp, vertical = 12.dp)) {
+                    Box(Modifier.padding(horizontal = 16.dp, vertical = 16.dp)) {
                         PillTextField(
                             value = title,
                             onValueChange = { title = it; error = null },
@@ -513,7 +513,7 @@ private fun SmartPlaylistEditorSheet(
                     footer = "A preset sets the rules for you. You can change every rule below.",
                 ) {
                     Column(
-                        modifier = Modifier.padding(12.dp),
+                        modifier = Modifier.padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         val current = draft()
@@ -593,7 +593,7 @@ private fun SmartPlaylistEditorSheet(
                         }
                     }
                     RowDivider()
-                    Column(Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
+                    Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
                                 "Tracks in this playlist",
@@ -630,7 +630,7 @@ private fun SmartPlaylistEditorSheet(
                 }
 
                 SettingsGroup(header = "Result", topSpacing = 16.dp) {
-                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(
                             when {
                                 previewing -> "Counting matching tracks…"
@@ -652,18 +652,18 @@ private fun SmartPlaylistEditorSheet(
                             it,
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.error,
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp),
                         )
                     }
                 }
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(16.dp))
             }
 
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             Row(
                 modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface)
-                    .navigationBarsPadding().padding(horizontal = 18.dp, vertical = 12.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    .navigationBarsPadding().padding(horizontal = 16.dp, vertical = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(Modifier.weight(1f)) {
@@ -741,7 +741,7 @@ private fun PresetChip(
                 shape,
             )
             .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 10.dp),
+            .padding(horizontal = 16.dp, vertical = 8.dp),
     ) {
         Text(
             preset.label,

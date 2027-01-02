@@ -151,7 +151,7 @@ pub(crate) fn pill(id: &'static str, left: Left, cx: &App) -> AnyElement {
                                 .items_center()
                                 .min_w(UNIT_WIDTH)
                                 .px_3()
-                                .gap_0p5()
+                                .gap_1()
                                 .child(
                                     div()
                                         .overflow_hidden()

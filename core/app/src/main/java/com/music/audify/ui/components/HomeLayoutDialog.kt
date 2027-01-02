@@ -197,13 +197,13 @@ fun HomeLayoutDialog(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 19.dp),
+                    .padding(horizontal = 16.dp, vertical = 16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(
                     text = stringResource(if (tab == 1) R.string.customize_library else R.string.customize_home),
                     style = MaterialTheme.typography.bodyLarge.copy(
-                        fontSize = 17.sp,
+                        fontSize = 16.sp,
                         fontWeight = FontWeight.W600,
                     ),
                     color = MaterialTheme.colorScheme.onSurface,
@@ -213,9 +213,9 @@ fun HomeLayoutDialog(
                     text = stringResource(
                         if (tab == 1) R.string.library_layout_description else R.string.home_layout_description,
                     ),
-                    modifier = Modifier.padding(top = 4.dp),
+                    modifier = Modifier.padding(top = 8.dp),
                     style = MaterialTheme.typography.bodyMedium.copy(
-                        fontSize = 13.sp,
+                        fontSize = 16.sp,
                         lineHeight = 17.sp,
                     ),
                     color = MaterialTheme.colorScheme.onSurface,
@@ -227,7 +227,7 @@ fun HomeLayoutDialog(
                 options = listOf(stringResource(R.string.home), stringResource(R.string.library)),
                 selectedIndex = tab,
                 onSelect = { tab = it },
-                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 14.dp),
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
             )
 
             if (tab == 1) {
@@ -250,7 +250,7 @@ fun HomeLayoutDialog(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp, vertical = 16.dp),
-                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp, lineHeight = 17.sp),
+                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 16.sp, lineHeight = 17.sp),
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f),
                     textAlign = TextAlign.Center,
                 )
@@ -442,7 +442,7 @@ private fun ReorderableHomeSlotList(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(start = 4.dp, end = 12.dp, top = 8.dp, bottom = 6.dp),
+                            .padding(start = 8.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
                     ) {
                         // Keep the title on its own line. On phone-width screens,
                         // putting five controls beside it reduced shelf names to
@@ -453,7 +453,7 @@ private fun ReorderableHomeSlotList(
                                 contentDescription = stringResource(R.string.drag_to_reorder),
                                 tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.45f),
                                 modifier = Modifier
-                                    .padding(horizontal = 6.dp)
+                                    .padding(horizontal = 8.dp)
                                     .size(22.dp)
                                     .pointerInput(Unit) {
                                         detectDragGestures(
@@ -486,7 +486,7 @@ private fun ReorderableHomeSlotList(
                             Text(
                                 text = slotTitle,
                                 style = MaterialTheme.typography.bodyLarge.copy(
-                                    fontSize = 15.sp,
+                                    fontSize = 16.sp,
                                     fontWeight = FontWeight.Medium,
                                 ),
                                 color = MaterialTheme.colorScheme.onSurface
@@ -495,13 +495,13 @@ private fun ReorderableHomeSlotList(
                                 overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier
                                     .weight(1f)
-                                    .padding(start = 4.dp, end = 8.dp),
+                                    .padding(start = 8.dp, end = 8.dp),
                             )
                         }
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(start = 28.dp),
+                                .padding(start = 32.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Checkbox(

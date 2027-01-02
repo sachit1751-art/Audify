@@ -187,7 +187,7 @@ fun TvAccountDialog(
             message = "Your library, playlists and recommendations follow your account.",
             onDismissRequest = backFromSignIn,
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 TvListRow(
                     title = "Sign In on This TV",
                     subtitle = "Use the remote to sign in to Google.",
@@ -681,12 +681,12 @@ private fun TvAccountSettingsDialog(
                     px = 240,
                     shape = CircleShape,
                     modifier = Modifier
-                        .padding(bottom = 21.dp)
+                        .padding(bottom = 20.dp)
                         .size(77.dp),
                 )
 
                 Column(
-                    verticalArrangement = Arrangement.spacedBy(5.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     TvListRow(
@@ -905,7 +905,7 @@ private fun TvPinDialog(
                         ) {
                             Text(
                                 text = if (filled) "●" else "",
-                                style = TvType.Title.copy(fontSize = 22.sp),
+                                style = TvType.Title.copy(fontSize = 24.sp),
                                 color = TvGlass.TextPrimary,
                             )
                         }
@@ -1047,7 +1047,7 @@ private fun TvPhoneSignIn(viewModel: MainViewModel, onBack: () -> Unit) {
 
     TvDialog(title = "Sign In with Your Phone", width = 576.dp, onDismissRequest = onBack) {
         Row(
-            horizontalArrangement = Arrangement.spacedBy(29.dp),
+            horizontalArrangement = Arrangement.spacedBy(28.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
@@ -1060,7 +1060,7 @@ private fun TvPhoneSignIn(viewModel: MainViewModel, onBack: () -> Unit) {
                 val link = url
                 if (link != null) TvQrCodeView(content = link, size = 147.dp) else TvActivityIndicator(color = Color.Black)
             }
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(11.dp)) {
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 TvStep(1, "Connect your phone to the same Wi-Fi as this TV.")
                 TvStep(2, "Scan the code, or open ${url ?: "the address shown here"}.")
                 TvStep(3, "Follow the steps on your phone. This TV signs in by itself.")
@@ -1073,7 +1073,7 @@ private fun TvPhoneSignIn(viewModel: MainViewModel, onBack: () -> Unit) {
 
 @Composable
 private fun TvStep(number: Int, text: String) {
-    Row(horizontalArrangement = Arrangement.spacedBy(11.dp), verticalAlignment = Alignment.Top) {
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top) {
         Box(
             modifier = Modifier
                 .size(21.dp)
@@ -1110,7 +1110,7 @@ private fun TvGoogleSignIn(viewModel: MainViewModel, onBack: () -> Unit, onSigne
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 32.dp, vertical = 14.dp)
+                    .padding(horizontal = 32.dp, vertical = 16.dp)
                     .onFocusChanged { headerHasFocus = it.hasFocus },
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -1184,7 +1184,7 @@ fun TvScrobbleDialog(onDismiss: () -> Unit) {
         message = "Connect these on the Audify phone app; the TV uses the same accounts.",
         onDismissRequest = onDismiss,
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             TvListRow(
                 title = "Last.fm",
                 value = if (lastfmEnabled && lastfmUser.isNotBlank()) lastfmUser else "Not Connected",
@@ -1206,8 +1206,8 @@ fun TvScrobbleDialog(onDismiss: () -> Unit) {
 @Composable
 fun TvAboutDialog(onDismiss: () -> Unit) {
     TvDialog(title = "Audify", message = "Version ${BuildConfig.VERSION_NAME}", onDismissRequest = onDismiss) {
-        TvAppMark(size = 77.dp, modifier = Modifier.padding(bottom = 21.dp))
-        Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+        TvAppMark(size = 77.dp, modifier = Modifier.padding(bottom = 20.dp))
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             TvListRow(title = "Kushagra Singh", value = "Creator", enabled = false, onClick = {})
             TvListRow(title = "Nithyanantha", value = "TV App", enabled = false, onClick = {})
         }
@@ -1235,7 +1235,7 @@ fun TvRefreshRateDialog(onDismiss: () -> Unit) {
             String.format(java.util.Locale.US, "%.0f Hz", capabilities.actualRefreshRateHz),
         onDismissRequest = onDismiss,
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             TvRefreshRatePreference.entries.forEach { preference ->
                 val supported = when (preference) {
                     TvRefreshRatePreference.SYSTEM_AUTO -> true
@@ -1267,7 +1267,7 @@ fun TvThemeDialog(onDismiss: () -> Unit) {
     TvDialog(title = "Appearance", onDismissRequest = onDismiss) {
         LazyColumn(
             modifier = Modifier.heightIn(max = 520.dp),
-            verticalArrangement = Arrangement.spacedBy(5.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             itemsIndexed(themes, key = { _, theme -> theme.id }) { index, theme ->
                 val selected = theme.id == selectedId
@@ -1306,7 +1306,7 @@ fun TvLyricsSourcesDialog(onDismiss: () -> Unit) {
     ) {
         LazyColumn(
             modifier = Modifier.heightIn(max = 304.dp),
-            verticalArrangement = Arrangement.spacedBy(5.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             itemsIndexed(order, key = { _, source -> source.name }) { index, source ->
                 val checked = source in selected

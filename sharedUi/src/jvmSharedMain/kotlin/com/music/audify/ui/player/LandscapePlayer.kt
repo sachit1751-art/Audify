@@ -105,7 +105,7 @@ private val LANDSCAPE_COMPACT_HEIGHT = 440.dp
  * Side margin of the landscape player's sleeve column and credits on a
  * phone-height window, in place of [PLAYER_GUTTER].
  */
-private val LANDSCAPE_GUTTER_COMPACT = 20.dp
+private val LANDSCAPE_GUTTER_COMPACT = 24.dp
 
 /**
  * Width of the full-bleed cover as a share of the window. Half the window is
@@ -626,7 +626,7 @@ internal fun LandscapeMainPane(
                 text = caption,
                 onClick = onOpenCaption,
                 textAlign = TextAlign.Start,
-                contentPadding = PaddingValues(vertical = 2.dp),
+                contentPadding = PaddingValues(vertical = 4.dp),
             )
             Spacer(Modifier.height(if (compact) 4.dp else 8.dp))
         }
@@ -687,7 +687,7 @@ internal fun LandscapeCredits(
                     },
                     modifier = Modifier.opensPage(song.albumId, onOpenAlbum),
                 )
-                Spacer(Modifier.height(2.dp))
+                Spacer(Modifier.height(4.dp))
                 ArtistCreditsMarquee(
                     text = song.artist,
                     credits = remember(song.artist, song.artists, song.artistId) {
@@ -702,7 +702,7 @@ internal fun LandscapeCredits(
                 )
             }
         }
-        Spacer(Modifier.width(10.dp))
+        Spacer(Modifier.width(8.dp))
         // Same gate as the portrait player's: no account to like against for a
         // guest — but a local file or a finished download is liked on the
         // device, which needs none.
@@ -786,7 +786,7 @@ internal fun LandscapeLyricsPane(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = 10.dp),
+                .padding(top = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             // Fixed slots either side whether or not the toggles are drawn, so
@@ -795,7 +795,7 @@ internal fun LandscapeLyricsPane(
             Box(
                 modifier = Modifier
                     .weight(1f)
-                    .padding(horizontal = 12.dp),
+                    .padding(horizontal = 16.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 LyricsStatusWithChange(

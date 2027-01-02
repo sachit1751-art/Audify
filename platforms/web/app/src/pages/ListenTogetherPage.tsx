@@ -27,10 +27,10 @@ import { settingsUi } from './settingsStyles';
 
 const lede = 'mx-4 mb-4 type-body-tall text-secondary';
 const error = 'mx-4 mt-3 type-callout text-red';
-const primary = 'flex-none rounded-pill bg-key-bg px-4 py-1.5 type-body-emphasized text-white disabled:opacity-45';
+const primary = 'flex-none rounded-pill bg-key-bg px-4 py-2 type-body-emphasized text-white disabled:opacity-45';
 // The code, large, as the phone shows it.
-const invite = 'flex flex-col items-center gap-2.5 rounded-[10px] bg-quinary px-4 py-7 text-center';
-const inviteCode = 'type-[700_40px/48px] tracking-[0.18em]';
+const invite = 'flex flex-col items-center gap-2 rounded-[10px] bg-quinary px-4 py-7 text-center';
+const inviteCode = 'type-[700_32px/48px] tracking-[0.18em]';
 
 /**
  * Listen Together (ListenTogetherScreen on the phone): start a party or join
@@ -111,7 +111,7 @@ function StartOrJoin({ signedIn }: { signedIn: boolean }) {
           <span>Join with a Code</span>
           <span className="flex gap-2">
             <input
-              className="w-[110px] flex-none rounded-[8px] border-0 bg-quaternary px-2.5 py-[5px] text-center type-body tracking-[0.12em] text-primary uppercase"
+              className="w-[110px] flex-none rounded-[8px] border-0 bg-quaternary px-2 py-[4px] text-center type-body tracking-[0.12em] text-primary uppercase"
               value={code}
               maxLength={7}
               placeholder="ABC123"
@@ -168,7 +168,7 @@ function InviteCard({ code, server, signedIn }: { code: string; server: string |
             {data.hostName ? `${data.hostName}’s party` : 'A Listen Together party'}
             {data.memberCount ? ` · ${data.memberCount} of ${data.maxMembers} listening` : ''}
           </p>
-          <div className="flex gap-1.5">
+          <div className="flex gap-2">
             {data.members.map((m, i) => (
               <Avatar key={i} name={m.displayName} url={m.avatarUrl} large />
             ))}
@@ -177,7 +177,7 @@ function InviteCard({ code, server, signedIn }: { code: string; server: string |
       )}
       {!signedIn && <SignInFirst />}
       <button
-        className="mt-1.5 flex-none rounded-pill bg-key-bg px-7 py-2.5 type-title-3-emphasized text-white disabled:opacity-45"
+        className="mt-2 flex-none rounded-pill bg-key-bg px-7 py-2 type-title-3-emphasized text-white disabled:opacity-45"
         disabled={!signedIn || join.isPending || data?.isFull || preview.isError}
         onClick={() => join.mutate()}
       >
@@ -225,7 +225,7 @@ function InParty() {
         <p className={inviteCode}>{state.code}</p>
         <p className={settingsUi.footer}>{status}</p>
         <button
-          className="inline-flex items-center gap-1.5 rounded-pill bg-quaternary px-3.5 py-1.5 type-callout-emphasized"
+          className="inline-flex items-center gap-2 rounded-pill bg-quaternary px-4 py-2 type-callout-emphasized"
           onClick={() => void navigator.clipboard.writeText(link).then(() => setCopied(true))}
           title={link}
         >
@@ -296,7 +296,7 @@ function InParty() {
         </>
       )}
 
-      <button className="mx-4 mt-6 inline-flex items-center gap-1.5 type-body-emphasized text-red" onClick={() => void leaveParty().then(() => navigate('/settings/listen-together'))}>
+      <button className="mx-4 mt-6 inline-flex items-center gap-2 type-body-emphasized text-red" onClick={() => void leaveParty().then(() => navigate('/settings/listen-together'))}>
         <LogOut size={15} />
         Leave Party
       </button>

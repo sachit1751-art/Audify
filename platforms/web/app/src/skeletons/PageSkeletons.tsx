@@ -41,7 +41,7 @@ export function SearchSkeleton() {
         <SkeletonBlock width="min(492px, 100%)" height={38} radius="var(--radius-pill)" />
       </div>
       <div className={sectionTitle} aria-hidden="true">
-        <SkeletonLine lineHeight={22} fontSize={17} width={160} />
+        <SkeletonLine lineHeight={22} fontSize={16} width={160} />
       </div>
       <div
         className="mx-(--body-gutter) mt-3 mb-8 grid grid-cols-[repeat(4,1fr)] gap-5 max-lg:grid-cols-[repeat(3,1fr)] max-[607px]:grid-cols-[repeat(2,1fr)]"
@@ -79,7 +79,7 @@ export function ArtistSkeleton() {
 export function PlainSkeleton() {
   return (
     <div aria-busy="true" className={sectionTitle}>
-      <SkeletonLine lineHeight={40} fontSize={34} width={220} style={{ marginTop: 32 }} />
+      <SkeletonLine lineHeight={40} fontSize={32} width={220} style={{ marginTop: 32 }} />
     </div>
   );
 }

@@ -155,7 +155,7 @@ internal fun FullscreenVideoPlayer(
                         Text(
                             text = song.title,
                             color = Color.White,
-                            fontSize = 18.sp,
+                            fontSize = 16.sp,
                             fontWeight = FontWeight.SemiBold,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -163,7 +163,7 @@ internal fun FullscreenVideoPlayer(
                         Text(
                             text = song.artist,
                             color = Color.White.copy(alpha = 0.7f),
-                            fontSize = 14.sp,
+                            fontSize = 16.sp,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -220,7 +220,7 @@ internal fun VideoCornerControls(
 ) {
     Row(
         modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         VideoQualityBox(onClick = onOpenQuality)
@@ -283,7 +283,7 @@ private fun VideoQualityBox(onClick: () -> Unit) {
                 Text(
                     text = text,
                     color = Color.White.copy(alpha = 0.85f),
-                    fontSize = 11.sp,
+                    fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 0.4.sp,
                     maxLines = 1,
@@ -309,7 +309,7 @@ internal fun VideoQualitySheet(hazeState: HazeState, onDismiss: () -> Unit) {
     ) {
         Column(
             modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             QualityRow(
                 name = stringResource(Res.string.video_quality_auto),
@@ -350,7 +350,7 @@ private fun QualityRow(name: String, detail: String?, active: Boolean, onSelect:
                 haptics.play(Haptic.Select)
                 onSelect()
             }
-            .padding(horizontal = 16.dp, vertical = 15.dp),
+            .padding(horizontal = 16.dp, vertical = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
@@ -367,7 +367,7 @@ private fun QualityRow(name: String, detail: String?, active: Boolean, onSelect:
                 text = detail,
                 style = MaterialTheme.typography.labelMedium,
                 color = Color.White.copy(alpha = 0.55f),
-                modifier = Modifier.padding(horizontal = 10.dp),
+                modifier = Modifier.padding(horizontal = 8.dp),
             )
         }
         Box(Modifier.size(20.dp), contentAlignment = Alignment.Center) {

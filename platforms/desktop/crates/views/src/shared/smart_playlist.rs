@@ -1116,7 +1116,7 @@ impl SmartPlaylistEditor {
                     .flex()
                     .items_center()
                     .gap_2()
-                    .pl(px(indent as f32 * 18.));
+                    .pl(px(indent as f32 * 16.));
                 header = header.child(
                     Button::new(gpui::ElementId::Name(SharedString::from(format!(
                         "smart-group-kind-{key}"
@@ -1184,7 +1184,7 @@ impl SmartPlaylistEditor {
                 if empty {
                     column = column.child(
                         div()
-                            .pl(px((indent + 1) as f32 * 18.))
+                            .pl(px((indent + 1) as f32 * 16.))
                             .text_sm()
                             .text_color(theme.muted_foreground)
                             .child(t!("smart-rules-empty-group")),
@@ -1199,7 +1199,7 @@ impl SmartPlaylistEditor {
                     .flex()
                     .items_center()
                     .gap_2()
-                    .pl(px(indent as f32 * 18.))
+                    .pl(px(indent as f32 * 16.))
                     .child(
                         div()
                             .flex_1()
@@ -1410,7 +1410,7 @@ impl SmartPlaylistEditor {
             .flex()
             .items_center()
             .gap_2()
-            .pl(px(indent as f32 * 18.))
+            .pl(px(indent as f32 * 16.))
             .child(field_control)
             .when_some(
                 custom.then(|| self.name_input(&key, &field, cx)),

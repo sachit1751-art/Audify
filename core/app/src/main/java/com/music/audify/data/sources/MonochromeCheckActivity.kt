@@ -80,19 +80,19 @@ class MonochromeCheckActivity : Activity() {
         }
         card.addView(TextView(this).apply {
             text = "Verify Monochrome"
-            textSize = 18f
+            textSize = 16f
             setTextColor(Color.WHITE)
             setPadding(dp(20), 0, dp(20), 0)
         }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         card.addView(TextView(this).apply {
             text = "Complete the security check below to enable Monochrome. Keep this screen open while it loads."
-            textSize = 14f
+            textSize = 16f
             setTextColor(Color.LTGRAY)
             setPadding(dp(20), dp(8), dp(20), dp(16))
         }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         timerText = TextView(this).apply {
             text = "Time remaining: 02:00"
-            textSize = 13f
+            textSize = 12f
             setTextColor(Color.rgb(190, 198, 210))
             setPadding(dp(20), 0, dp(20), dp(12))
         }
@@ -115,7 +115,7 @@ class MonochromeCheckActivity : Activity() {
         })
         retryText = TextView(this).apply {
             text = "Retry loading"
-            textSize = 13f
+            textSize = 12f
             gravity = Gravity.CENTER
             setTextColor(Color.WHITE)
             visibility = View.GONE

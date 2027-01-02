@@ -1010,9 +1010,9 @@ fun PixelCatSpeechBubble(
     ) {
         Text(
             text = message,
-            modifier = Modifier.padding(horizontal = 13.dp, vertical = 10.dp),
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
             style = MaterialTheme.typography.labelLarge.copy(
-                fontSize = 13.sp,
+                fontSize = 16.sp,
                 lineHeight = 17.sp,
                 fontWeight = FontWeight.Medium,
             ),

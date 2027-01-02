@@ -71,7 +71,7 @@ fun QueueActionNoticeHost(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 32.dp)
-                    .padding(bottom = 10.dp),
+                    .padding(bottom = 8.dp),
                 contentAlignment = androidx.compose.ui.Alignment.Center,
             ) {
                 Surface(
@@ -88,7 +88,7 @@ fun QueueActionNoticeHost(
                         fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
                         textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                         maxLines = 2,
-                        modifier = Modifier.padding(horizontal = 22.dp, vertical = 12.dp),
+                        modifier = Modifier.padding(horizontal = 24.dp, vertical = 16.dp),
                     )
                 }
             }

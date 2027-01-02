@@ -246,9 +246,9 @@ private const val LIGHT_TRACK_ALPHA = 0.12f
 /** The selected segment on dark, Apple's lifted grey; on light it is white. */
 private val DARK_PILL = Color(0xFF636366)
 
-private val TRACK_PADDING = 4.dp
+private val TRACK_PADDING = 8.dp
 /** Air either side of a label: past this a segment reads as a word, not a cramped tab. */
-private val LABEL_PADDING = 18.dp
-private val LABEL_VERTICAL_PADDING = 9.dp
+private val LABEL_PADDING = 16.dp
+private val LABEL_VERTICAL_PADDING = 8.dp
 private val EDGE_FADE = 28.dp
 private const val PILL_DAMPING = 0.8f

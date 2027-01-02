@@ -18,29 +18,29 @@ Project: AUDIFY
   --font-family: 'DM Sans', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
 
   /* font: <weight> <size>/<line-height> (report §10) */
-  --header-emphasized: 700 34px / 40px var(--font-family);
-  --large-title: 400 26px / 32px var(--font-family);
-  --large-title-emphasized: 700 26px / 32px var(--font-family);
-  --title-1-emphasized: 700 22px / 26px var(--font-family);
-  --title-2: 400 17px / 22px var(--font-family);
-  --title-2-emphasized: 700 17px / 22px var(--font-family);
-  --title-3: 400 15px / 20px var(--font-family);
-  --title-3-emphasized: 600 15px / 20px var(--font-family);
-  --body: 400 13px / 16px var(--font-family);
-  --body-emphasized: 600 13px / 16px var(--font-family);
-  --body-tall: 400 13px / 18px var(--font-family);
-  --headline: 700 13px / 16px var(--font-family);
-  --body-reduced: 400 14px / 20px var(--font-family);
-  --callout: 400 12px / 15px var(--font-family);
-  --callout-medium: 500 12px / 15px var(--font-family);
-  --callout-emphasized: 600 12px / 15px var(--font-family);
-  --subhead-emphasized: 600 11px / 14px var(--font-family);
-  --caption-2: 500 10px / 13px var(--font-family);
-  --footnote: 400 11px / 14px var(--font-family);
+  --header-emphasized: 700 32px / 40px var(--font-family);
+  --large-title: 400 24px / 32px var(--font-family);
+  --large-title-emphasized: 700 24px / 32px var(--font-family);
+  --title-1-emphasized: 700 24px / 32px var(--font-family);
+  --title-2: 400 16px / 24px var(--font-family);
+  --title-2-emphasized: 700 16px / 24px var(--font-family);
+  --title-3: 400 16px / 24px var(--font-family);
+  --title-3-emphasized: 600 16px / 24px var(--font-family);
+  --body: 400 16px / 24px var(--font-family);
+  --body-emphasized: 600 16px / 24px var(--font-family);
+  --body-tall: 400 16px / 24px var(--font-family);
+  --headline: 700 16px / 24px var(--font-family);
+  --body-reduced: 400 16px / 24px var(--font-family);
+  --callout: 400 12px / 16px var(--font-family);
+  --callout-medium: 500 12px / 16px var(--font-family);
+  --callout-emphasized: 600 12px / 16px var(--font-family);
+  --subhead-emphasized: 600 12px / 16px var(--font-family);
+  --caption-2: 500 12px / 16px var(--font-family);
+  --footnote: 400 12px / 16px var(--font-family);
 
   /* ---- Layout ------------------------------------------------------------ */
   --web-navigation-width: 260px;
-  --body-gutter: 25px;
+  --body-gutter: 24px;
   --player-pill-height: 56px;
   --player-bottom-offset: 20px;
   --side-panel-width: 300px;

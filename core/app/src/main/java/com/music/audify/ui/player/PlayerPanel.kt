@@ -308,7 +308,7 @@ private fun PanelMiniRow(
     // follows whichever of them is underneath.
     val titleStyle = if (glass) {
         MaterialTheme.typography.titleMedium.copy(
-            fontSize = 13.sp,
+            fontSize = 16.sp,
             fontWeight = FontWeight.W700,
             letterSpacing = 0.15.sp,
         )

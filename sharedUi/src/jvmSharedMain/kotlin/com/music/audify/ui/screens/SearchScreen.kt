@@ -1,4 +1,4 @@
-﻿package com.music.audify.ui.screens
+package com.music.audify.ui.screens
 
 import com.music.audify.ui.components.trackArtSize
 import androidx.compose.ui.layout.ContentScale
@@ -269,7 +269,7 @@ fun SearchScreen(
                     } else {
                         stringResource(Res.string.search_hint)
                     },
-                    modifier = Modifier.padding(start = PAGE_GUTTER, end = PAGE_GUTTER, bottom = 4.dp),
+                    modifier = Modifier.padding(start = PAGE_GUTTER, end = PAGE_GUTTER, bottom = 8.dp),
                 )
             }
             if (sourceSwitcher != null) {
@@ -278,7 +278,7 @@ fun SearchScreen(
                     enter = fadeIn() + expandVertically(),
                     exit = fadeOut() + shrinkVertically(),
                 ) {
-                    Box(Modifier.padding(start = PAGE_GUTTER, end = PAGE_GUTTER, bottom = 4.dp)) {
+                    Box(Modifier.padding(start = PAGE_GUTTER, end = PAGE_GUTTER, bottom = 8.dp)) {
                         sourceSwitcher()
                     }
                 }
@@ -294,7 +294,7 @@ fun SearchScreen(
                     options = SearchFilter.entries.map { it.label },
                     selectedIndex = filter.ordinal,
                     onSelect = { onFilterChange(SearchFilter.entries[it]) },
-                    modifier = Modifier.padding(start = PAGE_GUTTER, end = PAGE_GUTTER, bottom = 6.dp),
+                    modifier = Modifier.padding(start = PAGE_GUTTER, end = PAGE_GUTTER, bottom = 8.dp),
                 )
             }
         }
@@ -408,13 +408,13 @@ fun SearchScreen(
                                 Column(Modifier.fillMaxWidth()) {
                                     Text(
                                         text = "Playlists",
-                                        modifier = Modifier.padding(start = PAGE_GUTTER, end = PAGE_GUTTER, top = 12.dp, bottom = 8.dp),
+                                        modifier = Modifier.padding(start = PAGE_GUTTER, end = PAGE_GUTTER, top = 16.dp, bottom = 8.dp),
                                         style = MaterialTheme.typography.titleSmall,
                                         color = MaterialTheme.colorScheme.onSurface,
                                     )
                                     LazyRow(
                                         contentPadding = PaddingValues(horizontal = PAGE_GUTTER),
-                                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                        horizontalArrangement = Arrangement.spacedBy(16.dp),
                                     ) {
                                         items(section.rows, key = { row -> (row as SearchResult.Browse).item.browseId }) { row ->
                                             val item = (row as SearchResult.Browse).item
@@ -437,7 +437,7 @@ fun SearchScreen(
                                         start = PAGE_GUTTER,
                                         end = PAGE_GUTTER,
                                         top = 16.dp,
-                                        bottom = 6.dp,
+                                        bottom = 8.dp,
                                     ),
                                     style = MaterialTheme.typography.titleSmall,
                                     color = MaterialTheme.colorScheme.onSurface,
@@ -529,7 +529,7 @@ private fun PlaylistSearchCard(item: BrowseItem, onClick: () -> Unit, onLongPres
                 .thumbnailBorder(RoundedCornerShape(8.dp))
                 .background(MaterialTheme.colorScheme.surfaceVariant),
         )
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(8.dp))
         Text(
             text = item.title,
             style = MaterialTheme.typography.bodyMedium,
@@ -552,7 +552,7 @@ private fun SearchWelcomeState() {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = PAGE_GUTTER, end = PAGE_GUTTER, top = 44.dp, bottom = 32.dp),
+            .padding(start = PAGE_GUTTER, end = PAGE_GUTTER, top = 48.dp, bottom = 32.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(
@@ -572,7 +572,7 @@ private fun SearchWelcomeState() {
                 Box(
                     Modifier
                         .align(Alignment.BottomEnd)
-                        .padding(12.dp)
+                        .padding(16.dp)
                         .size(12.dp)
                         .background(MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.35f), CircleShape),
                 )
@@ -608,7 +608,7 @@ private fun SearchWelcomeState() {
             Box(
                 Modifier
                     .align(Alignment.TopEnd)
-                    .padding(top = 17.dp, end = 17.dp)
+                    .padding(top = 16.dp, end = 16.dp)
                     .size(38.dp)
                     .background(MaterialTheme.colorScheme.secondaryContainer, CircleShape),
                 contentAlignment = Alignment.Center,
@@ -623,8 +623,8 @@ private fun SearchWelcomeState() {
             Row(
                 Modifier
                     .align(Alignment.BottomStart)
-                    .padding(start = 16.dp, bottom = 22.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    .padding(start = 16.dp, bottom = 24.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 listOf(12.dp, 22.dp, 16.dp, 28.dp, 14.dp).forEach { barHeight ->
@@ -637,7 +637,7 @@ private fun SearchWelcomeState() {
                 }
             }
         }
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(16.dp))
         Text(
             text = "A soundtrack for every moment",
             style = MaterialTheme.typography.titleLarge,
@@ -818,8 +818,8 @@ private fun SuggestionRow(
             .padding(
                 start = PAGE_GUTTER,
                 end = 8.dp,
-                top = 6.dp,
-                bottom = 6.dp,
+                top = 8.dp,
+                bottom = 8.dp,
             ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -949,7 +949,7 @@ private fun TypeaheadSongRow(
                 liftPadding = PaddingValues(horizontal = PAGE_GUTTER),
             )
             .contextClick(onLongPress)
-            .padding(horizontal = PAGE_GUTTER, vertical = 6.dp),
+            .padding(horizontal = PAGE_GUTTER, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.trackArtSize(52.dp, song.isVideo)) {
@@ -965,7 +965,7 @@ private fun TypeaheadSongRow(
             )
             if (isCurrent && isPlaying) SearchPlayingBars(Modifier.align(Alignment.Center))
         }
-        Spacer(Modifier.width(14.dp))
+        Spacer(Modifier.width(16.dp))
         Column(Modifier.weight(1f)) {
             Text(
                 text = song.title,
@@ -974,7 +974,7 @@ private fun TypeaheadSongRow(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            Spacer(Modifier.height(2.dp))
+            Spacer(Modifier.height(4.dp))
             Text(
                 text = listOfNotNull(song.artist).joinToString(" · "),
                 style = MaterialTheme.typography.bodyMedium,
@@ -1006,7 +1006,7 @@ private fun LazyListScope.recentSearches(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = PAGE_GUTTER, vertical = 10.dp),
+                .padding(horizontal = PAGE_GUTTER, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
@@ -1022,7 +1022,7 @@ private fun LazyListScope.recentSearches(
                 modifier = Modifier
                     .clip(RoundedCornerShape(percent = 50))
                     .clickable(onClick = onClear)
-                    .padding(horizontal = 10.dp, vertical = 4.dp),
+                    .padding(horizontal = 8.dp, vertical = 8.dp),
             )
         }
     }
@@ -1061,7 +1061,7 @@ private fun LazyListScope.recentAddonSearches(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = PAGE_GUTTER, vertical = 10.dp),
+                .padding(horizontal = PAGE_GUTTER, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
@@ -1077,7 +1077,7 @@ private fun LazyListScope.recentAddonSearches(
                 modifier = Modifier
                     .clip(RoundedCornerShape(percent = 50))
                     .clickable(onClick = onClear)
-                    .padding(horizontal = 10.dp, vertical = 4.dp),
+                    .padding(horizontal = 8.dp, vertical = 8.dp),
             )
         }
     }
@@ -1086,7 +1086,7 @@ private fun LazyListScope.recentAddonSearches(
             modifier = Modifier
                 .fillMaxWidth()
                 .clickable { onClick(term) }
-                .padding(start = PAGE_GUTTER, end = 8.dp, top = 6.dp, bottom = 6.dp),
+                .padding(start = PAGE_GUTTER, end = 8.dp, top = 8.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
@@ -1121,7 +1121,7 @@ private fun LazyListScope.recentAddonSearches(
         }
         if (term != history.last()) {
             HorizontalDivider(
-                modifier = Modifier.padding(start = PAGE_GUTTER + 38.dp),
+                modifier = Modifier.padding(start = PAGE_GUTTER + 40.dp),
                 thickness = 0.5.dp,
                 color = MaterialTheme.colorScheme.outline,
             )
@@ -1158,7 +1158,7 @@ private fun RecentSearchEntityRow(
                     liftPadding = PaddingValues(start = PAGE_GUTTER, end = 8.dp),
                 )
                 .contextClick(onLongPress)
-                .padding(start = PAGE_GUTTER, end = 8.dp, top = 6.dp, bottom = 6.dp),
+                .padding(start = PAGE_GUTTER, end = 8.dp, top = 8.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(Modifier.size(52.dp)) {
@@ -1175,7 +1175,7 @@ private fun RecentSearchEntityRow(
                     SearchPlayingBars(Modifier.align(Alignment.Center))
                 }
             }
-            Spacer(Modifier.width(14.dp))
+            Spacer(Modifier.width(16.dp))
             Column(Modifier.weight(1f)) {
                 Text(
                     text = entity.title,
@@ -1184,7 +1184,7 @@ private fun RecentSearchEntityRow(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                Spacer(Modifier.height(2.dp))
+                Spacer(Modifier.height(4.dp))
                 Text(
                     text = entity.subtitle.ifBlank { entity.entityType.name.lowercase(Locale.ROOT).replaceFirstChar { it.uppercase(Locale.ROOT) } },
                     style = MaterialTheme.typography.bodyMedium,
@@ -1241,7 +1241,7 @@ private fun BrowseRow(item: BrowseItem, onClick: () -> Unit, onLongPress: (() ->
                 )
                 .background(MaterialTheme.colorScheme.surfaceVariant),
         )
-        Spacer(Modifier.width(14.dp))
+        Spacer(Modifier.width(16.dp))
         Column(Modifier.weight(1f)) {
             Text(
                 text = item.title,

@@ -126,8 +126,8 @@ fun SearchField(
                 },
             )
             .then(
-                if (hostedByTopBar) Modifier.padding(start = 8.dp, end = 12.dp)
-                else Modifier.padding(horizontal = 4.dp),
+                if (hostedByTopBar) Modifier.padding(start = 8.dp, end = 16.dp)
+                else Modifier.padding(horizontal = 8.dp),
             ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -160,7 +160,7 @@ fun SearchField(
                     },
             )
         }
-        Spacer(Modifier.width(4.dp))
+        Spacer(Modifier.width(8.dp))
         Box(Modifier.weight(1f)) {
             if (query.isEmpty()) {
                 Text(

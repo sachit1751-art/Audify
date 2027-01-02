@@ -125,7 +125,7 @@ fun LiquidThemeSelector(
     modifier: Modifier = Modifier,
 ) {
     val modes = remember { ThemeMode.entries.toList() }
-    val labelStyle = MaterialTheme.typography.labelMedium.copy(fontSize = 13.5.sp)
+    val labelStyle = MaterialTheme.typography.labelMedium.copy(fontSize = 16.sp)
     LiquidSegmentedControl(
         count = modes.size,
         selection = modes.indexOf(selectedTheme),
@@ -742,7 +742,7 @@ private fun SegmentContent(
     style: androidx.compose.ui.text.TextStyle,
 ) {
     Row(
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         ThemeGlyph(mode, color)
@@ -882,7 +882,7 @@ private fun liquidPillRect(
 }
 
 private val SELECTOR_HEIGHT = 50.dp
-private val SELECTOR_INSET = 4.dp
+private val SELECTOR_INSET = 8.dp
 private val TRACK_FILL = Color(0xFF767680)
 private val FALLBACK_DARK_PILL = Color(0xFF636366)
 private const val REST_GLASS = 0.35f

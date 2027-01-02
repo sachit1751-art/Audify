@@ -1273,7 +1273,7 @@ impl RenderOnce for Menu {
                     let panel = panel.clone();
                     move |bounds, _, _| panel.observe(bounds)
                 })
-                .gap(px(2.))
+                .gap(px(4.))
                 .children(rows)
                 .into_any_element(),
         };

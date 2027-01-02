@@ -284,7 +284,7 @@ private val SLEEVE_SHADOW = 18.dp
 
 /** Shuffle and Add to Library either side of the release page's Play pill. */
 private val RELEASE_SIDE_BUTTON = 50.dp
-private val RELEASE_ACTION_GAP = 14.dp
+private val RELEASE_ACTION_GAP = 16.dp
 
 /**
  * Past this the Play pill stops growing, so neither a tablet nor a wide phone
@@ -928,7 +928,7 @@ fun DetailScreen(
                             LazyRow(
                                 state = topSongsState,
                                 contentPadding = PaddingValues(horizontal = ARTIST_CONTENT_GUTTER),
-                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                horizontalArrangement = Arrangement.spacedBy(16.dp),
                                 flingBehavior = rememberSnapFlingBehavior(lazyListState = topSongsState),
                             ) {
                                 itemsIndexed(
@@ -1102,7 +1102,7 @@ fun DetailScreen(
                     if (canShowAll) shelf.items.take(ARTIST_ROW_MAX_ITEMS) else shelf.items
                 }
                 Column(
-                    Modifier.padding(top = 22.dp).revealOnAppear(
+                    Modifier.padding(top = 24.dp).revealOnAppear(
                         key = "artist:${page.browseId}:section:${shelf.title}",
                         seenState = revealSeenState,
                         enabled = !songsLoading,
@@ -1118,7 +1118,7 @@ fun DetailScreen(
                     LazyRow(
                         state = carouselState,
                         contentPadding = PaddingValues(horizontal = ARTIST_CONTENT_GUTTER),
-                        horizontalArrangement = Arrangement.spacedBy(14.dp),
+                        horizontalArrangement = Arrangement.spacedBy(16.dp),
                         flingBehavior = rememberSnapFlingBehavior(lazyListState = carouselState),
                     ) {
                         itemsIndexed(
@@ -1430,7 +1430,7 @@ private fun ReleaseHeader(
             }
         }
 
-        Spacer(Modifier.height(20.dp))
+        Spacer(Modifier.height(24.dp))
         Text(
             text = page.title,
             style = MaterialTheme.typography.headlineMedium,
@@ -1441,12 +1441,12 @@ private fun ReleaseHeader(
             modifier = Modifier.flightReveal(150, afterFlight = page.covers.isNotEmpty()).padding(horizontal = HEADER_GUTTER),
         )
         if (credit.isNotBlank()) {
-            Spacer(Modifier.height(2.dp))
+            Spacer(Modifier.height(4.dp))
             Text(
                 text = credit,
                 style = MaterialTheme.typography.titleLarge.copy(
                     fontWeight = FontWeight.Normal,
-                    fontSize = 19.sp,
+                    fontSize = 24.sp,
                 ),
                 color = palette.onBackgroundVariant,
                 textAlign = TextAlign.Center,
@@ -1467,7 +1467,7 @@ private fun ReleaseHeader(
             )
         }
         if (meta.isNotBlank() || albumQualityShown != null) {
-            Spacer(Modifier.height(4.dp))
+            Spacer(Modifier.height(8.dp))
             Row(
                 modifier = Modifier.flightReveal(240, afterFlight = page.covers.isNotEmpty())
                     .padding(horizontal = HEADER_GUTTER),
@@ -1503,7 +1503,7 @@ private fun ReleaseHeader(
             // Only where YouTube said the release can be saved and the caller
             // is willing to take the write — see [onToggleLibrary].
             val library = page.library?.takeIf { onToggleLibrary != null }
-            Spacer(Modifier.height(18.dp))
+            Spacer(Modifier.height(16.dp))
             Row(
                 modifier = Modifier
                     .flightReveal(290, afterFlight = page.covers.isNotEmpty())
@@ -1633,7 +1633,7 @@ private fun DetailSearchField(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = HEADER_GUTTER)
-            .padding(bottom = 10.dp)
+            .padding(bottom = 8.dp)
             .height(46.dp)
             .clip(CircleShape)
             // The recipe the Play, Shuffle and Add songs pills above it wear:
@@ -1652,7 +1652,7 @@ private fun DetailSearchField(
             tint = palette.onBackgroundVariant,
             modifier = Modifier.size(18.dp),
         )
-        Spacer(Modifier.width(10.dp))
+        Spacer(Modifier.width(8.dp))
         Box(Modifier.weight(1f)) {
             if (query.isEmpty()) {
                 Text(
@@ -1832,7 +1832,7 @@ private fun ArtistHeader(
                     }
                 },
                 modifier = Modifier
-                    .padding(top = 14.dp, bottom = if (isSignature) 6.dp else 20.dp)
+                    .padding(top = 16.dp, bottom = if (isSignature) 6.dp else 20.dp)
                     // Sized from the incoming width in layout rather than through a
                     // BoxWithConstraints, which would subcompose the image.
                     .layout { measurable, constraints ->
@@ -1847,7 +1847,7 @@ private fun ArtistHeader(
                 SignedByCaption(
                     name = page.title,
                     palette = palette,
-                    modifier = Modifier.padding(horizontal = HEADER_GUTTER).padding(bottom = 20.dp),
+                    modifier = Modifier.padding(horizontal = HEADER_GUTTER).padding(bottom = 24.dp),
                 )
             }
             }
@@ -1857,7 +1857,7 @@ private fun ArtistHeader(
             color = palette.onBackground,
             textAlign = TextAlign.Center,
             maxLines = 2,
-            contentPadding = PaddingValues(start = HEADER_GUTTER, end = HEADER_GUTTER, top = 14.dp, bottom = 7.dp),
+            contentPadding = PaddingValues(start = HEADER_GUTTER, end = HEADER_GUTTER, top = 16.dp, bottom = 8.dp),
             modifier = Modifier.align(Alignment.BottomCenter),
         )
     }
@@ -2173,7 +2173,7 @@ private fun ActionPill(
             }
             // The release header can be as narrow as a 280dp phone. Keep enough
             // room for both the icon and the full Play/Shuffle labels there.
-            .padding(horizontal = 12.dp),
+            .padding(horizontal = 16.dp),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -2304,8 +2304,8 @@ private fun ArtistStatsRow(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = ARTIST_CONTENT_GUTTER, end = ARTIST_CONTENT_GUTTER, bottom = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+            .padding(start = ARTIST_CONTENT_GUTTER, end = ARTIST_CONTENT_GUTTER, bottom = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
         horizontalAlignment = Alignment.Start,
     ) {
         // YouTube's own count text already reads "1.2M subscribers" in full,
@@ -2338,7 +2338,7 @@ private fun StatChip(icon: ImageVector, text: String, palette: ArtworkPalette) {
                 shape = CircleShape,
                 fallbackColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.6f),
             )
-            .padding(horizontal = 12.dp, vertical = 6.dp),
+            .padding(horizontal = 16.dp, vertical = 8.dp),
     ) {
         Icon(
             imageVector = icon,
@@ -2346,7 +2346,7 @@ private fun StatChip(icon: ImageVector, text: String, palette: ArtworkPalette) {
             tint = palette.onBackgroundVariant,
             modifier = Modifier.size(15.dp),
         )
-        Spacer(Modifier.width(6.dp))
+        Spacer(Modifier.width(8.dp))
         Text(
             text = text,
             style = MaterialTheme.typography.labelMedium,
@@ -2428,7 +2428,7 @@ private fun AboutSignature(
             colorFilter = if (isSvg) ColorFilter.tint(Color.White) else null,
             onState = { if (it is AsyncImagePainter.State.Success) loaded = true },
             modifier = Modifier
-                .padding(top = 20.dp, bottom = 6.dp)
+                .padding(top = 24.dp, bottom = 8.dp)
                 .height(ABOUT_LOGO_HEIGHT)
                 .aspectRatio(aspect),
         )
@@ -2459,7 +2459,7 @@ private fun AlbumInfoFooter(
             start = ABOUT_GUTTER,
             end = ABOUT_GUTTER,
             top = 16.dp,
-            bottom = 12.dp,
+            bottom = 16.dp,
         ),
     ) {
         if (dateLine != null) {
@@ -2479,7 +2479,7 @@ private fun AlbumInfoFooter(
                 text = copyright,
                 style = MaterialTheme.typography.bodySmall,
                 color = palette.onBackgroundVariant,
-                modifier = Modifier.padding(top = 4.dp),
+                modifier = Modifier.padding(top = 8.dp),
             )
         }
     }
@@ -2508,8 +2508,8 @@ private fun AboutSection(
             modifier = Modifier.padding(
                 start = horizontalPadding,
                 end = horizontalPadding,
-                top = 2.dp,
-                bottom = 6.dp,
+                top = 4.dp,
+                bottom = 8.dp,
             ),
         )
         if (text != null && compact) {
@@ -2517,10 +2517,10 @@ private fun AboutSection(
                 modifier = Modifier
                     .fillMaxWidth()
                     .animateContentSize()
-                    .padding(horizontal = horizontalPadding, vertical = 4.dp)
+                    .padding(horizontal = horizontalPadding, vertical = 8.dp)
                     .let { m -> if (clipped || expanded) m.clickable { expanded = !expanded } else m },
                 verticalAlignment = Alignment.Bottom,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 Text(
                     text = text,
@@ -2562,7 +2562,7 @@ private fun AboutSection(
                 style = MaterialTheme.typography.labelLarge,
                 color = palette.accent,
                 modifier = Modifier
-                    .padding(horizontal = horizontalPadding, vertical = 4.dp)
+                    .padding(horizontal = horizontalPadding, vertical = 8.dp)
                     .clickable { expanded = !expanded },
             )
         }
@@ -2587,7 +2587,7 @@ private fun SectionHeading(
             .padding(
                 start = horizontalPadding,
                 end = horizontalPadding,
-                top = 10.dp,
+                top = 8.dp,
                 bottom = 8.dp,
             ),
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -2606,7 +2606,7 @@ private fun SectionHeading(
                 color = palette.accent,
                 modifier = Modifier
                     .clickable(onClick = onShowAll)
-                    .padding(start = 12.dp, top = 4.dp, bottom = 4.dp),
+                    .padding(start = 16.dp, top = 8.dp, bottom = 8.dp),
             )
         }
     }
@@ -2633,14 +2633,14 @@ private fun CompactSongRow(
         modifier = Modifier
             .fillMaxWidth()
             .combinedClickable(onClick = onClick, onLongClick = onLongPress)
-            .padding(vertical = 4.dp),
+            .padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (selectionMode) {
             Checkbox(
                 checked = selected,
                 onCheckedChange = onSelectionChange,
-                modifier = Modifier.padding(end = 4.dp),
+                modifier = Modifier.padding(end = 8.dp),
             )
         }
         Box(Modifier.trackArtSize(48.dp, song.isVideo)) {
@@ -2656,7 +2656,7 @@ private fun CompactSongRow(
             )
             if (isCurrent && isPlaying) SearchPlayingBars(Modifier.align(Alignment.Center))
         }
-        Spacer(Modifier.width(12.dp))
+        Spacer(Modifier.width(16.dp))
         Column(Modifier.weight(1f)) {
             ExplicitSongTitle(
                 song = song,
@@ -2755,7 +2755,7 @@ private fun DetailSongSelectionBar(
         TextButton(
             onClick = onToggleAll,
             enabled = !loadingAll,
-            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
+            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
         ) {
             Text(
                 text = stringResource(
@@ -2811,7 +2811,7 @@ private fun DetailSelectionActionButton(
 ) {
     Box(
         modifier = Modifier
-            .padding(start = 3.dp)
+            .padding(start = 4.dp)
             .size(36.dp)
             .clip(CircleShape)
             .background(tint.copy(alpha = if (enabled) 0.13f else 0.05f))
@@ -2860,7 +2860,7 @@ private fun SuggestedSongRow(
                 onLongClick = onLongPress,
                 liftPadding = PaddingValues(horizontal = PAGE_GUTTER),
             )
-            .padding(horizontal = PAGE_GUTTER, vertical = 4.dp),
+            .padding(horizontal = PAGE_GUTTER, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.trackArtSize(52.dp, song.isVideo)) {
@@ -2876,14 +2876,14 @@ private fun SuggestedSongRow(
             )
             if (isCurrent && isPlaying) SearchPlayingBars(Modifier.align(Alignment.Center))
         }
-        Spacer(Modifier.width(14.dp))
+        Spacer(Modifier.width(16.dp))
         Column(Modifier.weight(1f)) {
             ExplicitSongTitle(
                 song = song,
                 style = MaterialTheme.typography.titleMedium,
                 color = if (isCurrent) palette.accent else palette.onBackground,
             )
-            Spacer(Modifier.height(2.dp))
+            Spacer(Modifier.height(4.dp))
             Text(
                 text = song.artist,
                 style = MaterialTheme.typography.bodyMedium,
@@ -2988,7 +2988,7 @@ private fun TopReleaseCard(
             .enterReveal(600)
             .fillMaxWidth()
             .padding(horizontal = ARTIST_CONTENT_GUTTER)
-            .padding(bottom = 22.dp)
+            .padding(bottom = 24.dp)
             // A light veil rather than the dark glass: Apple's containers read
             // slightly white against the page, and a dark panel reads as a hole.
             .clip(shape)
@@ -3018,7 +3018,7 @@ private fun TopReleaseCard(
                 .border(1.dp, Color.White.copy(alpha = TOP_RELEASE_COVER_EDGE_ALPHA), coverShape)
                 .background(palette.elevated),
         )
-        Spacer(Modifier.width(12.dp))
+        Spacer(Modifier.width(16.dp))
         Column(Modifier.weight(1f)) {
             // The lines either side of the title in the player's secondary
             // treatment, the artist line's: the page's own colour, partly
@@ -3050,7 +3050,7 @@ private fun TopReleaseCard(
             )
         }
         if (onToggleSaved != null && saved != null) {
-            Spacer(Modifier.width(10.dp))
+            Spacer(Modifier.width(8.dp))
             Box(
                 modifier = Modifier
                     .size(48.dp)
@@ -3084,7 +3084,7 @@ private fun TopReleaseCard(
 
 /** The top-release panel's continuous corner, and the inset its sleeve sits at. */
 private val TOP_RELEASE_CORNER = 24.dp
-private val TOP_RELEASE_INSET = 12.dp
+private val TOP_RELEASE_INSET = 16.dp
 
 /** The panel's secondary lines, at the player's artist line's strength. */
 private const val TOP_RELEASE_SECONDARY_ALPHA = 0.55f
@@ -3180,7 +3180,7 @@ private fun ArtistShelfGridPage(
                 bottom = contentPadding.calculateBottomPadding() + 16.dp,
             ),
             horizontalArrangement = Arrangement.spacedBy(LIBRARY_GRID_SPACING),
-            verticalArrangement = Arrangement.spacedBy(20.dp),
+            verticalArrangement = Arrangement.spacedBy(24.dp),
             modifier = Modifier
                 .fillMaxSize()
                 .padding(horizontal = PAGE_GUTTER),

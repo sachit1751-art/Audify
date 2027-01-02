@@ -1,4 +1,4 @@
-﻿package com.music.audify.ui.screens
+package com.music.audify.ui.screens
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -282,7 +282,7 @@ internal fun LazyListScope.localFolderItems(
             onSelect = { state.tab = tabs[it] },
             modifier = Modifier
                 .animateContentSize(animationSpec = tween(220)).flightReveal(300, afterFlight = afterFlight)
-                .padding(start = PAGE_GUTTER, end = PAGE_GUTTER, bottom = 14.dp),
+                .padding(start = PAGE_GUTTER, end = PAGE_GUTTER, bottom = 16.dp),
         )
     }
 
@@ -522,7 +522,7 @@ private fun SongGridCard(
             .clip(CARD_SHAPE)
             .background(selectionFill(selected))
             .longPressMenuClickable(onClick = onClick, onLongClick = onLongPress)
-            .padding(4.dp),
+            .padding(8.dp),
     ) {
         Box(
             modifier = Modifier
@@ -628,7 +628,7 @@ private fun ArtistGridCard(
         modifier = Modifier
             .clip(CARD_SHAPE)
             .longPressMenuClickable(onClick = onClick, onLongClick = onLongPress)
-            .padding(4.dp),
+            .padding(8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         ArtistAvatar(group, Modifier.fillMaxWidth(0.88f).aspectRatio(1f))
@@ -703,7 +703,7 @@ private fun AlbumGridCard(
             .clip(CARD_SHAPE)
             .background(selectionFill(selected))
             .longPressMenuClickable(onClick = { onClick(group.copy(thumbnailUrl = art)) }, onLongClick = onLongPress)
-            .padding(4.dp),
+            .padding(8.dp),
     ) {
         Box(
             Modifier
@@ -795,7 +795,7 @@ private fun GroupLabels(title: String, subtitle: String, palette: ArtworkPalette
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-        Spacer(Modifier.height(2.dp))
+        Spacer(Modifier.height(4.dp))
         Text(
             text = subtitle,
             style = MaterialTheme.typography.bodyMedium,
@@ -841,7 +841,7 @@ internal fun LocalFolderSelectionBar(
             .height(48.dp)
             .shadow(10.dp, shape)
             .background(MaterialTheme.colorScheme.surfaceVariant, shape)
-            .padding(horizontal = 4.dp),
+            .padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         IconButton(onClick = { state.selectAll(songs) }, enabled = !allSelected) {
@@ -964,7 +964,7 @@ private fun RowDownloadButton(song: Song, palette: ArtworkPalette, onDownload: (
 private fun SelectionAction(icon: ImageVector, label: String, color: Color, enabled: Boolean, onClick: () -> Unit) {
     TextButton(onClick = onClick, enabled = enabled) {
         Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(18.dp))
-        Spacer(Modifier.width(4.dp))
+        Spacer(Modifier.width(8.dp))
         Text(label, color = color)
     }
 }

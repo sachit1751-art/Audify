@@ -3,7 +3,7 @@ use i18n::t;
 
 const HEADER: f32 = 0.75;
 /// The text size the metrics below are drawn at. Another size scales each by its share of this.
-const DESIGN: f32 = 14.;
+const DESIGN: f32 = 16.;
 
 pub const LEADING: f32 = 1.25;
 
@@ -141,7 +141,7 @@ pub struct Metrics {
 
 impl Default for Metrics {
     fn default() -> Self {
-        Self::new(px(14.), RowSize::default())
+        Self::new(px(16.), RowSize::default())
     }
 }
 
@@ -194,15 +194,14 @@ pub enum Text {
 
 impl Text {
     pub(crate) fn ratio(self) -> f32 {
+        // Four semantic sizes, matching the rest of Audify at the default 16px base:
+        // 12px utility, 16px body, 24px section title, 32px display.
+        // The user's interface-font setting still scales all four roles together.
         match self {
-            Self::Tiny => 0.77,
-            Self::Small => 0.85,
-            Self::Label => 0.92,
-            Self::Body => 1.,
-            Self::Heading => 1.15,
-            Self::Large => 1.38,
-            Self::Title => 1.69,
-            Self::Display => 2.15,
+            Self::Tiny | Self::Small | Self::Label => 12. / DESIGN,
+            Self::Body | Self::Heading => 16. / DESIGN,
+            Self::Large | Self::Title => 24. / DESIGN,
+            Self::Display => 32. / DESIGN,
         }
     }
 }
@@ -259,4 +258,26 @@ pub fn tucked(radius: Pixels, window: &Window) -> Pixels {
 /// How far something set `p_1` inside a hairline-bordered container stands from its outer edge.
 fn edge(window: &Window) -> Pixels {
     window.pixel_snap(window.rem_size() * INSET) + window.pixel_snap(BORDER)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{DESIGN, Text};
+
+    #[test]
+    fn typography_resolves_to_four_sizes_at_the_default_base() {
+        let roles = [
+            Text::Tiny,
+            Text::Small,
+            Text::Label,
+            Text::Body,
+            Text::Heading,
+            Text::Large,
+            Text::Title,
+            Text::Display,
+        ];
+        let sizes = roles.map(|role| (DESIGN * role.ratio()).round() as u32);
+
+        assert_eq!(sizes, [12, 12, 12, 16, 16, 24, 24, 32]);
+    }
 }

@@ -156,7 +156,7 @@ impl OutputMeter {
                 .flex_shrink(STATUS_SHRINK)
                 .flex()
                 .items_center()
-                .gap_1p5()
+                .gap_2()
                 .text_color(color)
                 .child(
                     svg()

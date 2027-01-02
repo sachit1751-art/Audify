@@ -241,7 +241,7 @@ internal const val SEEK_SETTLE_TIMEOUT_MS = 4_000L
 
 private val THUMB_SIZE = 54.dp
 private val HEADER_HEIGHT = 60.dp
-private val ART_TITLE_GAP = 20.dp
+private val ART_TITLE_GAP = 24.dp
 
 /**
  * How far the title and artist move down on a full-bleed cover when the lyric
@@ -604,7 +604,7 @@ private const val DOCK_RIDE_SHARE = 1f
  * panel di-drag. Jarak ini tumbuh dari 0 di mini player sampai penuh pada
  * [DOCK_GAP_FULL_AT] terbuka, jadi cover tetap mendarat pas di mini player.
  */
-private val DOCK_PANEL_BOTTOM_GAP = 14.dp
+private val DOCK_PANEL_BOTTOM_GAP = 16.dp
 private const val DOCK_GAP_FULL_AT = 0.3f
 
 /**
@@ -2721,7 +2721,7 @@ fun NowPlayingScreen(
                                 song = song,
                                 modifier = Modifier
                                     .align(Alignment.BottomCenter)
-                                    .padding(horizontal = 10.dp, vertical = 8.dp)
+                                    .padding(horizontal = 8.dp, vertical = 8.dp)
                                     // Faded with the player rather than flown with
                                     // the sleeve: the cover in the bar has none.
                                     .graphicsLayer { alpha = if (panelOpen || landscapeFullBleed) 0f else dockFade() },
@@ -3354,7 +3354,7 @@ fun NowPlayingScreen(
                         Box(
                             modifier = Modifier
                                 .align(Alignment.TopCenter)
-                                .padding(top = 6.dp)
+                                .padding(top = 8.dp)
                                 .size(width = 36.dp, height = 3.dp)
                                 .graphicsLayer { alpha = (1f - p()) * spotifyChromeAlpha }
                                 .clip(androidx.compose.foundation.shape.CircleShape)
@@ -3370,7 +3370,7 @@ fun NowPlayingScreen(
                                     text = playbackOriginText(song, playedBy),
                                     onClick = openPlaybackOrigin,
                                     textAlign = TextAlign.Center,
-                                    contentPadding = PaddingValues(start = PLAYER_GUTTER, end = PLAYER_GUTTER, bottom = 1.dp),
+                                    contentPadding = PaddingValues(start = PLAYER_GUTTER, end = PLAYER_GUTTER, bottom = 4.dp),
                                     modifier = Modifier
                                         .align(Alignment.BottomCenter)
                                         .graphicsLayer { alpha = (1f - p()) * spotifyChromeAlpha },
@@ -3495,7 +3495,7 @@ fun NowPlayingScreen(
                             .weight(1f)
                             .widthIn(max = PLAYER_MAX_WIDTH)
                             .fillMaxWidth()
-                            .padding(top = ART_BOX_TOP_PAD, bottom = 18.dp),
+                            .padding(top = ART_BOX_TOP_PAD, bottom = 16.dp),
                     ) {
                         if (spotifyCanvasPresentation && playerDeckSettledOpen &&
                             maxHeight != spotifyCanvasExpandedTopHeight
@@ -4536,7 +4536,7 @@ fun NowPlayingScreen(
                                     song = song,
                                     modifier = Modifier
                                         .align(Alignment.BottomCenter)
-                                        .padding(horizontal = 10.dp, vertical = 8.dp)
+                                        .padding(horizontal = 8.dp, vertical = 8.dp)
                                         .graphicsLayer {
                                             // Tidak tampil selama cover terbang: cover digambar di
                                             // atas semuanya dan akan menutupi teks ini.
@@ -4784,7 +4784,7 @@ fun NowPlayingScreen(
                                         MarqueeText(
                                             text = shown.title,
                                             style = MaterialTheme.typography.titleLarge.copy(
-                                                fontSize = 20.sp,
+                                                fontSize = 24.sp,
                                             ),
                                             color = Color.White,
                                             enabled = scrolling,
@@ -4805,7 +4805,7 @@ fun NowPlayingScreen(
                                             },
                                             style = MaterialTheme.typography.titleLarge.copy(
                                                 fontWeight = FontWeight.W500,
-                                                fontSize = 20.sp,
+                                                fontSize = 24.sp,
                                             ),
                                             color = artistColor,
                                             enabled = scrolling,
@@ -4816,7 +4816,7 @@ fun NowPlayingScreen(
                                     }
                                 }
                             }
-                            Spacer(Modifier.width(10.dp))
+                            Spacer(Modifier.width(8.dp))
                             // Beside the credits rather than down in the toggle row:
                             // liking is about *this song*, and the row below is about
                             // how the queue plays. Guests get nothing to tap, since
@@ -4836,7 +4836,7 @@ fun NowPlayingScreen(
     size = 28.dp,
     popOnActive = true,
 )
-Spacer(Modifier.width(12.dp))
+Spacer(Modifier.width(16.dp))
                             }
                             // While the lyrics are up the menu glyph becomes the share
                             // entry: the same pick mode a long-press on a line opens,
@@ -5174,7 +5174,7 @@ Spacer(Modifier.width(12.dp))
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .offset(y = 6.dp)
-                                .padding(vertical = 4.dp),
+                                .padding(vertical = 8.dp),
                         )
                     }
                     if (lyricsOpen) {
@@ -5184,7 +5184,7 @@ Spacer(Modifier.width(12.dp))
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .offset(y = 6.dp)
-                                .padding(vertical = 4.dp),
+                                .padding(vertical = 8.dp),
                         )
                     }
                     val transitionWindow by PlayerSettings.smartTransitionWindow.collectAsStateWithLifecycle()
@@ -5249,7 +5249,7 @@ Spacer(Modifier.width(12.dp))
                             onValueChange = onVolumeChange,
                             onValueChangeFinished = onVolumeChangeFinished,
                         )
-                        Spacer(Modifier.height(12.dp))
+                        Spacer(Modifier.height(16.dp))
                     } else {
                         Spacer(Modifier.height(VOLUME_ROW_HEIGHT))
                     }
@@ -5259,7 +5259,7 @@ Spacer(Modifier.width(12.dp))
                     Spacer(Modifier.height(0.dp))
 
                     playerActions()
-                    Spacer(Modifier.height(20.dp))
+                    Spacer(Modifier.height(24.dp))
                     }
                     }
                     }

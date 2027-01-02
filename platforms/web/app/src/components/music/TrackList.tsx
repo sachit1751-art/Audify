@@ -37,7 +37,7 @@ const cell = 'flex h-full min-w-0 items-center';
 // 396 / 274 / 274 / 141 at 1440px (report §14).
 const playlistColumns = 'grid-cols-[minmax(0,36.5fr)_minmax(0,25.25fr)_minmax(0,25.25fr)_minmax(0,13fr)]';
 // Artist and album: playlists only, and not below 768px.
-const secondary = `${cell} pe-2.5 max-md:hidden`;
+const secondary = `${cell} pe-2 max-md:hidden`;
 const tertiary = `${cell} pe-4 max-md:hidden`;
 // A row from another catalogue with no YouTube Music song (yet) is dimmed.
 const dimmed = 'group-data-unavailable/row:opacity-45';
@@ -83,7 +83,7 @@ function Artists({ artists }: { artists: ArtistRef[] }) {
 
 const time: Record<Variant, string> = {
   album: 'relative justify-end pe-3 type-body tabular-nums',
-  playlist: 'relative justify-end pe-[18px] type-body tabular-nums',
+  playlist: 'relative justify-end pe-[16px] type-body tabular-nums',
 };
 
 interface RowProps {
@@ -111,7 +111,7 @@ function Row({ track, variant, position, fallbackArtwork, onPlayRow }: RowProps)
       onDoubleClick={onPlay}
     >
       <div className={`${cell} gap-3`}>
-        <div className={`relative grid w-10 shrink-0 place-items-center${variant === 'playlist' ? ' ms-[7px]' : ''}`}>
+        <div className={`relative grid w-10 shrink-0 place-items-center${variant === 'playlist' ? ' ms-[8px]' : ''}`}>
           {variant === 'playlist' ? (
             <>
               <Artwork src={track.thumbnail ?? fallbackArtwork ?? null} displayWidth={40} radius="var(--radius-artwork-small)" />
@@ -201,7 +201,7 @@ function Row({ track, variant, position, fallbackArtwork, onPlayRow }: RowProps)
 function Header() {
   return (
     <div className={`grid h-8 items-center ${playlistColumns} type-callout-emphasized text-secondary max-md:hidden`} aria-hidden="true">
-      <div className={`${cell} gap-3 ps-[7px]`}>Song</div>
+      <div className={`${cell} gap-3 ps-[8px]`}>Song</div>
       <div className={secondary}>Artist</div>
       <div className={tertiary}>Album</div>
       <div className={`${cell} ${time.playlist}`}>Time</div>

@@ -211,7 +211,7 @@ internal fun TvNowPlayingStage(
         // artist the transport carries, riding the same glide to the side.
         val captionShown by animateFloatAsState(if (controlsVisible) 0f else 1f, tween(if (reduceMotion) 120 else 240), label = "captionFade")
         if (captionShown > 0f) {
-            val captionGap = 14.dp
+            val captionGap = 16.dp
             val sideCaptionY = sideY + sideSize + captionGap
             Column(
                 modifier = Modifier
@@ -230,7 +230,7 @@ internal fun TvNowPlayingStage(
             ) {
                 Text(
                     text = song.title,
-                    style = TvType.Title.copy(fontSize = 19.sp, lineHeight = 24.sp),
+                    style = TvType.Title.copy(fontSize = 16.sp, lineHeight = 24.sp),
                     color = TvGlass.TextPrimary,
                     textAlign = TextAlign.Center,
                     maxLines = 1,
@@ -239,7 +239,7 @@ internal fun TvNowPlayingStage(
                 if (song.artist.isNotBlank()) {
                     Text(
                         text = song.artist,
-                        style = TvType.Body.copy(fontWeight = FontWeight.W400, fontSize = 14.sp),
+                        style = TvType.Body.copy(fontWeight = FontWeight.W400, fontSize = 16.sp),
                         color = TvGlass.TextSecondary,
                         textAlign = TextAlign.Center,
                         maxLines = 1,
@@ -252,7 +252,7 @@ internal fun TvNowPlayingStage(
         if (showLyrics || side > 0f) {
             Box(
                 modifier = Modifier
-                    .padding(start = sideStart + sideSize + 51.dp, end = 38.dp)
+                    .padding(start = sideStart + sideSize + 52.dp, end = 40.dp)
                     .fillMaxHeight()
                     .graphicsLayer {
                         alpha = side
@@ -353,27 +353,27 @@ internal fun TvTransport(
         modifier = Modifier
             .fillMaxWidth()
             .drawBehind { drawRect(TransportScrim) }
-            .padding(start = 45.dp, end = 45.dp, top = 77.dp, bottom = 24.dp),
+            .padding(start = 44.dp, end = 44.dp, top = 76.dp, bottom = 24.dp),
     ) {
         Row(verticalAlignment = Alignment.Bottom) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = song.title,
-                    style = TvType.Title.copy(fontSize = 19.sp, lineHeight = 24.sp),
+                    style = TvType.Title.copy(fontSize = 16.sp, lineHeight = 24.sp),
                     color = TvGlass.TextPrimary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     text = listOf(song.artist, song.albumName.orEmpty()).filter { it.isNotBlank() }.joinToString(" — "),
-                    style = TvType.Body.copy(fontWeight = FontWeight.W400, fontSize = 14.sp),
+                    style = TvType.Body.copy(fontWeight = FontWeight.W400, fontSize = 16.sp),
                     color = TvGlass.TextSecondary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                TvQualityLine(showStats = showStats, modifier = Modifier.padding(top = 6.dp))
+                TvQualityLine(showStats = showStats, modifier = Modifier.padding(top = 8.dp))
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(11.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 TvTransportButton(
                     icon = if (isLiked) AudifyIcons.StarFilled else AudifyIcons.Star,
                     contentDescription = if (isLiked) "Unfavorite" else "Favorite",
@@ -459,7 +459,7 @@ private fun TvTransportButton(
             // The phone's Repeat One: the digit in place of the loop.
             Text(
                 text = badge,
-                style = TvType.Body.copy(fontSize = 14.sp, fontWeight = FontWeight.W700),
+                style = TvType.Body.copy(fontSize = 16.sp, fontWeight = FontWeight.W700),
                 color = if (focused) TvGlass.OnPlatter else TvGlass.TextPrimary,
             )
         }
@@ -568,7 +568,7 @@ private fun TvScrubTimes(
 ) {
     val second by remember(position) { derivedStateOf { position.positionMs / 1000L } }
     val shownMs = scrubTarget ?: (second * 1000L)
-    Box(modifier = Modifier.fillMaxWidth().padding(top = 3.dp)) {
+    Box(modifier = Modifier.fillMaxWidth().padding(top = 4.dp)) {
         Text(
             text = formatClock(shownMs),
             style = TvType.Caption,
@@ -625,7 +625,7 @@ private fun TvQualityLine(showStats: Boolean, modifier: Modifier = Modifier) {
                 modifier = Modifier
                     .clip(RoundedCornerShape(4.dp))
                     .background(Color.White.copy(alpha = 0.16f))
-                    .padding(horizontal = 6.dp, vertical = 2.dp),
+                    .padding(horizontal = 8.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
@@ -639,7 +639,7 @@ private fun TvQualityLine(showStats: Boolean, modifier: Modifier = Modifier) {
                 }
                 Text(
                     text = label,
-                    style = TvType.Caption.copy(fontSize = 11.sp, fontWeight = FontWeight.W600),
+                    style = TvType.Caption.copy(fontSize = 12.sp, fontWeight = FontWeight.W600),
                     color = TvGlass.TextPrimary.copy(alpha = 0.85f),
                 )
             }
@@ -710,7 +710,7 @@ internal fun TvUpNext(
                 color = TvGlass.TextPrimary,
                 modifier = Modifier.weight(1f),
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 TvTransportButton(
                     icon = AudifyIcons.Shuffle,
                     contentDescription = "Shuffle",
@@ -745,7 +745,7 @@ internal fun TvUpNext(
                 style = TvType.Callout,
                 color = TvGlass.TextSecondary,
                 modifier = Modifier
-                    .padding(vertical = 21.dp)
+                    .padding(vertical = 20.dp)
                     .focusRequester(firstCardFocus)
                     .focusable(),
             )
@@ -852,7 +852,7 @@ internal fun TvNothingPlaying(onBrowse: () -> Unit, modifier: Modifier = Modifie
     Column(
         modifier = modifier
             .fillMaxSize()
-            .padding(38.dp),
+            .padding(40.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {

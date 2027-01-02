@@ -55,7 +55,7 @@ fun PodcastMiniPlayer(
     Surface(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp)
+            .padding(horizontal = 16.dp)
             .clip(RoundedCornerShape(28.dp))
             .clickable(onClick = onExpand),
         color = MaterialTheme.colorScheme.surface,
@@ -63,7 +63,7 @@ fun PodcastMiniPlayer(
         tonalElevation = 3.dp,
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             AsyncImage(
@@ -73,7 +73,7 @@ fun PodcastMiniPlayer(
                 modifier = Modifier.size(40.dp).clip(RoundedCornerShape(8.dp))
                     .background(MaterialTheme.colorScheme.surfaceVariant),
             )
-            Spacer(Modifier.width(10.dp))
+            Spacer(Modifier.width(8.dp))
             Column(Modifier.weight(1f)) {
                 Text(episode.episodeTitle, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     style = MaterialTheme.typography.titleMedium)
@@ -82,7 +82,7 @@ fun PodcastMiniPlayer(
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             IconButton(onClick = { if (controlsLocked) onBlockedControl() else onPrevious() }) {
-                Text("‹", fontSize = 28.sp, color = MaterialTheme.colorScheme.onSurface)
+                Text("‹", fontSize = 32.sp, color = MaterialTheme.colorScheme.onSurface)
             }
             IconButton(onClick = { if (controlsLocked) onBlockedControl() else onPlayPause() }) {
                 if (isLoading) CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp)
@@ -94,7 +94,7 @@ fun PodcastMiniPlayer(
                 )
             }
             IconButton(onClick = { if (controlsLocked) onBlockedControl() else onNext() }) {
-                Text("›", fontSize = 28.sp, color = MaterialTheme.colorScheme.onSurface)
+                Text("›", fontSize = 32.sp, color = MaterialTheme.colorScheme.onSurface)
             }
         }
     }
@@ -140,14 +140,14 @@ fun PodcastNowPlayingScreen(
                 .clip(RoundedCornerShape(20.dp))
                 .background(MaterialTheme.colorScheme.surfaceVariant),
         )
-        Spacer(Modifier.height(28.dp))
+        Spacer(Modifier.height(32.dp))
         Text(
             episode.episodeTitle,
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center,
         )
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(8.dp))
         Text(
             episode.showTitle,
             style = MaterialTheme.typography.titleMedium,
@@ -155,7 +155,7 @@ fun PodcastNowPlayingScreen(
             textAlign = TextAlign.Center,
         )
         episode.description?.takeIf(String::isNotBlank)?.let { description ->
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(16.dp))
             Text(
                 description,
                 style = MaterialTheme.typography.bodyMedium,
@@ -165,7 +165,7 @@ fun PodcastNowPlayingScreen(
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        Spacer(Modifier.height(28.dp))
+        Spacer(Modifier.height(32.dp))
         Slider(
             value = if (duration > 0L) position.toFloat() / duration else 0f,
             onValueChange = { fraction -> if (duration > 0L) onSeek((fraction * duration).toLong()) },
@@ -178,10 +178,10 @@ fun PodcastNowPlayingScreen(
             Text(formatPodcastTime(duration), style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(16.dp))
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
             IconButton(onClick = onPrevious, modifier = Modifier.size(64.dp)) {
-                Text("‹", fontSize = 36.sp, color = MaterialTheme.colorScheme.onSurface)
+                Text("‹", fontSize = 32.sp, color = MaterialTheme.colorScheme.onSurface)
             }
             Surface(
                 onClick = onPlayPause,
@@ -200,16 +200,16 @@ fun PodcastNowPlayingScreen(
                 }
             }
             IconButton(onClick = onNext, modifier = Modifier.size(64.dp)) {
-                Text("›", fontSize = 36.sp, color = MaterialTheme.colorScheme.onSurface)
+                Text("›", fontSize = 32.sp, color = MaterialTheme.colorScheme.onSurface)
             }
         }
         val upcoming = queueItems.drop((queueIndex + 1).coerceIn(0, queueItems.size)).take(8)
         if (upcoming.isNotEmpty()) {
-            Spacer(Modifier.height(28.dp))
-            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Spacer(Modifier.height(32.dp))
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Up next", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                 upcoming.forEach { item ->
-                    Column(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
+                    Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
                         Text(
                             if (item is PlayableMedia.Podcast) "PODCAST" else "MUSIC",
                             style = MaterialTheme.typography.labelSmall,

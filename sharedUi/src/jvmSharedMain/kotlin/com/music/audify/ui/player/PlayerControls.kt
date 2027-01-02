@@ -340,7 +340,7 @@ private fun MixingLabel(pulse: MixPulse, modifier: Modifier = Modifier) {
             },
         style = MaterialTheme.typography.labelMedium.copy(
             fontWeight = FontWeight.Medium,
-            fontSize = (MaterialTheme.typography.labelMedium.fontSize.value + BADGE_SIZE_BUMP).sp,
+            fontSize = MaterialTheme.typography.labelMedium.fontSize,
         ),
         color = LocalPlayerTint.current.copy(alpha = 0.85f),
         maxLines = 1,
@@ -358,7 +358,6 @@ private const val MIXING_LABEL_REST = 0.5f
  * Sp over labelMedium for the quality badge and what stands in for it. Was a
  * whole point at SemiBold, which shouted next to the timestamps either side.
  */
-private const val BADGE_SIZE_BUMP = 0.5f
 
 /**
  * The colour every secondary line and glyph in the player is set in — artist,
@@ -604,7 +603,7 @@ internal fun VolumeRow(
             tint = LocalPlayerTint.current.copy(alpha = 0.5f),
             modifier = Modifier.size(20.dp),
         )
-        Spacer(Modifier.width(10.dp))
+        Spacer(Modifier.width(8.dp))
         ThinSlider(
             value = value(),
             onValueChange = onValueChange,
@@ -613,7 +612,7 @@ internal fun VolumeRow(
             activeHeight = 6.dp,
             modifier = Modifier.weight(1f),
         )
-        Spacer(Modifier.width(10.dp))
+        Spacer(Modifier.width(8.dp))
         Icon(
             Icons.AutoMirrored.Rounded.VolumeUp,
             contentDescription = null,
@@ -688,7 +687,7 @@ internal fun PlayerActionRow(
                     .align(Alignment.CenterStart)
                     .offset { IntOffset((closeIn.toPx() * compactness.value).roundToInt(), 0) },
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(2.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 BottomGlyph(
                     icon = AudifyIcons.LyricsQuote,
@@ -1250,11 +1249,11 @@ private fun PillSegment(
                         )
                     }
                     if (trailingLabel != null) {
-                        Spacer(Modifier.width(4.dp))
+                        Spacer(Modifier.width(8.dp))
                         Text(
                             text = trailingLabel,
                             color = tint,
-                            fontSize = 13.sp,
+                            fontSize = 16.sp,
                             fontWeight = FontWeight.Bold,
                         )
                     }
@@ -1263,7 +1262,7 @@ private fun PillSegment(
                 Text(
                     text = label,
                     color = tint,
-                    fontSize = 17.sp,
+                    fontSize = 16.sp,
                     fontWeight = FontWeight.Bold,
                 )
             }
@@ -1454,7 +1453,7 @@ private fun BottomGlyph(
             Text(
                 text = label,
                 color = tint,
-                fontSize = 19.sp,
+                fontSize = 24.sp,
                 fontWeight = FontWeight.Bold,
             )
         }
@@ -1575,7 +1574,7 @@ internal fun MarqueeText(
         if (leading != null) {
             Spacer(Modifier.width(edgeBleed))
             leading()
-            Spacer(Modifier.width(6.dp))
+            Spacer(Modifier.width(8.dp))
         }
         BoxWithConstraints(Modifier.weight(1f, fill = false).clipToBounds()) {
             val maxWidthPx = constraints.maxWidth - with(density) { lineInset.roundToPx() }
@@ -1631,7 +1630,7 @@ internal fun MarqueeText(
             }
         }
         if (trailing != null) {
-            Spacer(Modifier.width(6.dp))
+            Spacer(Modifier.width(8.dp))
             trailing()
         }
     }
@@ -2002,7 +2001,7 @@ private fun LosslessLabel(
             tint = tint,
             modifier = if (iconSize.isSpecified) Modifier.size(iconSize) else Modifier,
         )
-        Spacer(Modifier.width(4.dp))
+        Spacer(Modifier.width(8.dp))
         if (animated) {
             ShimmerText(text = text)
         } else {
@@ -2013,7 +2012,7 @@ private fun LosslessLabel(
                     // This badge sits between two time labels in a narrow
                     // player row. A slightly smaller fixed size is preferable
                     // to ellipsizing the final word (notably "High quality").
-                    fontSize = 10.5.sp,
+                    fontSize = 12.sp,
                 ),
                 color = LocalPlayerTint.current.copy(alpha = 0.45f),
                 maxLines = 1,
@@ -2042,7 +2041,7 @@ private fun ShimmerText(
     modifier: Modifier = Modifier,
     style: TextStyle = MaterialTheme.typography.labelMedium.copy(
         fontWeight = FontWeight.Medium,
-        fontSize = (MaterialTheme.typography.labelMedium.fontSize.value + BADGE_SIZE_BUMP).sp,
+        fontSize = MaterialTheme.typography.labelMedium.fontSize,
     ),
     baseAlpha: Float = 0.55f,
 ) {

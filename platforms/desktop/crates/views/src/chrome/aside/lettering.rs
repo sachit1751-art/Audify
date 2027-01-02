@@ -462,7 +462,7 @@ mod tests {
                     shaped.set(letter.expect("the letter can be shaped").bounds);
                 },
             );
-            div().size_full().p(px(7.3)).text_size(px(23.)).child(
+            div().size_full().p(px(8.)).text_size(px(24.)).child(
                 div()
                     .relative()
                     .size_full()

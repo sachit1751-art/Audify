@@ -6189,7 +6189,7 @@ private fun AudifyApp(
                             Modifier
                                 .fillMaxWidth()
                                 .statusBarsPadding()
-                                .padding(horizontal = 8.dp, vertical = 4.dp),
+                                .padding(horizontal = 8.dp, vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             IconButton(onClick = { webSession = null }) {
@@ -6525,7 +6525,7 @@ private fun AudifyApp(
                             Modifier
                                 .fillMaxWidth()
                                 .statusBarsPadding()
-                                .padding(horizontal = 8.dp, vertical = 4.dp),
+                                .padding(horizontal = 8.dp, vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             IconButton(onClick = { showSpotifyLogin = false }) {
@@ -6737,35 +6737,35 @@ private fun PixelCatWelcomeDialog(onDismiss: () -> Unit) {
     var showMore by remember { mutableStateOf(false) }
     GlassAlertDialog(onDismiss = onDismiss) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 22.dp, vertical = 22.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             PixelCatSprite(
                 pose = PixelCatPose.PAW_WAVE,
                 size = 76.dp,
             )
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(16.dp))
             Text(
                 text = "Meet Nico, your music companion",
                 style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
                 color = MaterialTheme.colorScheme.onSurface,
             )
-            Spacer(Modifier.height(7.dp))
+            Spacer(Modifier.height(8.dp))
             Text(
                 text = "Nico wanders around Audify. In the main player, Nico joins the progress bar, reacts to playback and can be petted without covering your controls.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
             )
-            Spacer(Modifier.height(18.dp))
+            Spacer(Modifier.height(16.dp))
             NekoInstructionRow("DRAG", "Pick Nico up and move it anywhere on the screen.")
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(16.dp))
             NekoInstructionRow("TOUCH", "Tap to pet Nico, double-tap for a little dance.")
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(16.dp))
             NekoInstructionRow("SLEEP", "Press and hold to let Nico rest. Hold again to wake up.")
             Spacer(Modifier.height(16.dp))
             Text("MOVEMENT STYLE", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf("Calm" to 0.7f, "Balanced" to 1f, "Lively" to 1.5f).forEach { (label, speed) ->
                     val selected = kotlin.math.abs(movementSpeed - speed) < 0.02f
                     TextButton(onClick = { AppSettings.setCatCompanionSpeed(speed) }, modifier = Modifier.weight(1f).heightIn(min = 44.dp)) {
@@ -6778,14 +6778,14 @@ private fun PixelCatWelcomeDialog(onDismiss: () -> Unit) {
             }
             if (showMore) {
                 NekoInstructionRow("NEW TRACK", "Nico gets curious when a new song starts.")
-                Spacer(Modifier.height(10.dp))
+                Spacer(Modifier.height(8.dp))
                 NekoInstructionRow("QUEUE", "Nico notices when songs are added or moved.")
-                Spacer(Modifier.height(10.dp))
+                Spacer(Modifier.height(8.dp))
                 NekoInstructionRow("FAVOURITES", "Liking a song earns a little reaction.")
-                Spacer(Modifier.height(10.dp))
+                Spacer(Modifier.height(8.dp))
                 NekoInstructionRow("PLAYER", "Nico can walk to the progress bar without covering the controls.")
             }
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(16.dp))
             Text(
                 text = "You can switch Nico off anytime in Settings → Appearance.",
                 style = MaterialTheme.typography.labelMedium,
@@ -6823,7 +6823,7 @@ private fun ChristmasGreetingDialog(onDismiss: () -> Unit) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
             )
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(16.dp))
             Text(
                 text = "WITH LOVE FROM THE AUDIFY TEAM",
                 style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
@@ -6850,7 +6850,7 @@ private fun NewYearGreetingDialog(onDismiss: () -> Unit) {
             )
             Box(
                 modifier = Modifier
-                    .padding(top = 2.dp, bottom = 4.dp)
+                    .padding(top = 4.dp, bottom = 8.dp)
                     .size(58.dp)
                     .clip(RoundedCornerShape(percent = 50))
                     .background(MaterialTheme.colorScheme.primaryContainer),
@@ -6875,7 +6875,7 @@ private fun NewYearGreetingDialog(onDismiss: () -> Unit) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
             )
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(16.dp))
             Text(
                 text = "WITH BEST WISHES FROM THE AUDIFY TEAM",
                 style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
@@ -6907,7 +6907,7 @@ private fun StudyBreakNoticeDialog(onDismiss: () -> Unit) {
                     style = MaterialTheme.typography.headlineMedium,
                 )
             }
-            Spacer(Modifier.height(22.dp))
+            Spacer(Modifier.height(24.dp))
             Text(
                 text = "NOTICE",
                 style = MaterialTheme.typography.labelLarge.copy(
@@ -6916,7 +6916,7 @@ private fun StudyBreakNoticeDialog(onDismiss: () -> Unit) {
                 ),
                 color = MaterialTheme.colorScheme.primary,
             )
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(8.dp))
             Text(
                 text = "A little pause. I'll be back soon.",
                 style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Medium),
@@ -6930,7 +6930,7 @@ private fun StudyBreakNoticeDialog(onDismiss: () -> Unit) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
             )
-            Spacer(Modifier.height(18.dp))
+            Spacer(Modifier.height(16.dp))
             Text(
                 text = "THANK YOU FOR BEING PART OF AUDIFY",
                 style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
@@ -6963,7 +6963,7 @@ private fun NekoInstructionRow(label: String, description: String) {
                 color = MaterialTheme.colorScheme.primary,
             )
         }
-        Spacer(Modifier.width(12.dp))
+        Spacer(Modifier.width(16.dp))
         Text(
             text = description,
             modifier = Modifier.weight(1f),
@@ -7187,7 +7187,7 @@ private fun ListenTogetherStatusIndicator() {
                     tint = MaterialTheme.colorScheme.error,
                     modifier = Modifier.size(14.dp),
                 )
-                Spacer(Modifier.width(4.dp))
+                Spacer(Modifier.width(8.dp))
                 Text(
                     text = stringResource(R.string.listen_together_ping, connection.latencyMs),
                     style = MaterialTheme.typography.labelMedium,
@@ -7295,7 +7295,7 @@ private fun FrostedSortMenu(
                 .padding(horizontal = 8.dp)
                 .jellyMenuRow(onClick = onFlipDateDirection)
                 .heightIn(min = 48.dp)
-                .padding(horizontal = 12.dp, vertical = 8.dp),
+                .padding(horizontal = 16.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
@@ -7346,7 +7346,7 @@ private fun FrostedFolderMenu(
             icon = if (grid) AudifyIcons.ListView else AudifyIcons.GridView,
         )
         HorizontalDivider(
-            modifier = Modifier.padding(vertical = 4.dp),
+            modifier = Modifier.padding(vertical = 8.dp),
             thickness = 0.5.dp,
             color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
         )
@@ -7417,7 +7417,7 @@ private fun FrostedMenuPanel(
             contentColor = MaterialTheme.colorScheme.onSurface,
             shape = shape,
             modifier = Modifier
-                .padding(top = 56.dp, end = 20.dp)
+                .padding(top = 56.dp, end = 24.dp)
                 .macOSPopupMorph(progress = pop, cornerRadius = 28.dp)
                 .iosMenuJelly(touch, 1f, 0f)
                 .width(IntrinsicSize.Max)
@@ -7453,7 +7453,7 @@ private fun FrostedMenuRow(
             .padding(horizontal = 8.dp)
             .jellyMenuRow(onClick = onClick)
             .heightIn(min = 44.dp)
-            .padding(horizontal = 12.dp, vertical = 10.dp),
+            .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(

@@ -65,7 +65,7 @@ fun SourceQualityBadge(
                 modifier = Modifier.size(12.dp),
             )
         }
-        Spacer(Modifier.width(4.dp))
+        Spacer(Modifier.width(8.dp))
         Text(
             text = when (quality) {
                 SourceQuality.DOLBY_ATMOS -> "Dolby Atmos"

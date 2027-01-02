@@ -12,13 +12,13 @@ export type ShelfKind = 'editorial' | 'square' | 'tracks' | 'horizontal' | 'vide
 
 export const shelfSection = 'pt-9';
 
-export const shelfHeader = 'mx-(--body-gutter) mb-3.5 flex min-h-[22px] items-center type-title-2-emphasized';
+export const shelfHeader = 'mx-(--body-gutter) mb-4 flex min-h-[22px] items-center type-title-2-emphasized';
 
 /** The scrolling grid; a kind from `shelfKinds` fills in its rows, widths and column counts. */
 export const shelfList = [
-  'grid grid-flow-col grid-rows-[repeat(var(--rows),max-content)] auto-cols-(--xs-width) gap-x-2.5 gap-y-(--row-gap)',
+  'grid grid-flow-col grid-rows-[repeat(var(--rows),max-content)] auto-cols-(--xs-width) gap-x-2 gap-y-(--row-gap)',
   // 15px bleed so hover shadows aren't clipped (--standard-lockup-shadow-offset).
-  '-my-[15px] px-(--body-gutter) py-[15px] scroll-px-(--body-gutter)',
+  '-my-[16px] px-(--body-gutter) py-[16px] scroll-px-(--body-gutter)',
   'overflow-x-auto overflow-y-hidden overscroll-x-none snap-x snap-mandatory scroll-smooth motion-reduce:scroll-auto',
   '[scrollbar-width:none] [&::-webkit-scrollbar]:hidden *:min-w-0 *:snap-start',
   '[--gap:20px] [--n:var(--cols-s)] min-[1260px]:[--n:var(--cols-m)] min-[1580px]:[--n:var(--cols-l)] min-[1940px]:[--n:var(--cols-xl)]',

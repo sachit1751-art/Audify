@@ -16,7 +16,7 @@ import { nextVolumeFromWheel } from './wheelVolume';
  * `--volume-gap` on the row where the speaker is a different size.
  */
 const slider = [
-  'absolute top-1/2 right-[var(--volume-gap,33px)] mx-0 mb-0 -mt-2 block h-4 w-24 cursor-pointer appearance-none bg-transparent',
+  'absolute top-1/2 right-[var(--volume-gap,33px)] mx-1 mb-1 -mt-2 block h-4 w-24 cursor-pointer appearance-none bg-transparent',
   'pointer-events-none translate-x-2 opacity-0 transition-[opacity,translate]',
   'data-open:pointer-events-auto data-open:translate-none data-open:opacity-100',
   '[&::-webkit-slider-runnable-track]:h-1 [&::-webkit-slider-runnable-track]:rounded-[2px] [&::-webkit-slider-runnable-track]:bg-[linear-gradient(to_right,var(--systemPrimary)_var(--fill),var(--systemQuaternary)_var(--fill))]',

@@ -68,8 +68,8 @@ internal fun SingControlSheet(song: Song, onDismiss: () -> Unit) {
 
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(
-            Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 32.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Sing (Beta)", modifier = Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall)
@@ -105,7 +105,7 @@ internal fun SingControlSheet(song: Song, onDismiss: () -> Unit) {
             }
 
             if (enabled) {
-                Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Track preparation", style = MaterialTheme.typography.titleSmall)
                     when {
                         song.isVideo -> Text("Switch to the audio version to use Sing.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -122,7 +122,7 @@ internal fun SingControlSheet(song: Song, onDismiss: () -> Unit) {
                         }
                     }
                 }
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("Lead vocal", modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
                         Text("${((1f - strength) * 100).toInt()}%", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
@@ -135,7 +135,7 @@ internal fun SingControlSheet(song: Song, onDismiss: () -> Unit) {
                     Text("Set how much of the original lead vocal remains in the mix.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
-            Spacer(Modifier.height(2.dp))
+            Spacer(Modifier.height(4.dp))
         }
     }
 

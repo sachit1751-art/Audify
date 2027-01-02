@@ -49,7 +49,7 @@ internal fun NetworkUsageSheet(onDismiss: () -> Unit) {
         dragHandle = { androidx.compose.material3.BottomSheetDefaults.DragHandle(color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f)) },
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
     ) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = stringResource(R.string.data_usage),
@@ -66,7 +66,7 @@ internal fun NetworkUsageSheet(onDismiss: () -> Unit) {
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Spacer(Modifier.height(18.dp))
+            Spacer(Modifier.height(16.dp))
             if (snapshot.isSupported) {
                 UsageValue(
                     icon = Icons.Rounded.Download,
@@ -82,7 +82,7 @@ internal fun NetworkUsageSheet(onDismiss: () -> Unit) {
                     text = stringResource(R.string.data_usage_total, formatNetworkBytes(snapshot.totalBytes)),
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.padding(top = 14.dp),
+                    modifier = Modifier.padding(top = 16.dp),
                 )
             } else {
                 Text(
@@ -95,7 +95,7 @@ internal fun NetworkUsageSheet(onDismiss: () -> Unit) {
                 text = stringResource(R.string.data_usage_limits),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 18.dp),
+                modifier = Modifier.padding(top = 16.dp),
             )
             Text(
                 text = stringResource(
@@ -114,9 +114,9 @@ internal fun NetworkUsageSheet(onDismiss: () -> Unit) {
 @Composable
 private fun UsageValue(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, value: String) {
     Row(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 9.dp),
+        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
         Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))

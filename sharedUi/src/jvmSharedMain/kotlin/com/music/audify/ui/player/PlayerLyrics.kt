@@ -274,7 +274,7 @@ private val GLOW_ROOM = 10.dp
  * Small enough to be read as a second voice at a glance and no smaller —
  * these are the words of the song, not a caption.
  */
-private val BACKING_FONT_SIZE = 34.sp
+private val BACKING_FONT_SIZE = 32.sp
 private val BACKING_LINE_HEIGHT = 41.sp
 private const val BACKING_ALPHA = 0.72f
 
@@ -309,9 +309,9 @@ private const val BACKING_FADE_LEAD = 1.6f
  * way Apple Music prints pronunciation under the lyric, and tucked up into the
  * lead's glow inset so the two read as one line rather than two rows.
  */
-private val SUB_LYRIC_FONT_SIZE = 34.sp
+private val SUB_LYRIC_FONT_SIZE = 32.sp
 private val SUB_LYRIC_LINE_HEIGHT = 41.sp
-private val SUB_BACKING_FONT_SIZE = 34.sp
+private val SUB_BACKING_FONT_SIZE = 32.sp
 private val SUB_BACKING_LINE_HEIGHT = 41.sp
 private const val SUB_LYRIC_ALPHA = 0.85f
 private val SUB_LYRIC_TUCK = 6.dp
@@ -415,7 +415,7 @@ private val SKELETON_BLOCKS = listOf(
  */
 private val SKELETON_BAR = 26.dp
 private val SKELETON_LEADING = 15.dp
-private val SKELETON_BLOCK_GAP = 35.dp
+private val SKELETON_BLOCK_GAP = 32.dp
 
 /** What a line reads at while the list is being scrolled by hand. */
 private const val BROWSING_ALPHA = 0.8f
@@ -433,8 +433,8 @@ private const val BROWSING_ALPHA = 0.8f
  * already counted.
  */
 private const val GAP_DOTS = 3
-private val GAP_DOT_SIZE = 13.dp
-private val GAP_DOT_GAP = 5.dp
+private val GAP_DOT_SIZE = 16.dp
+private val GAP_DOT_GAP = 8.dp
 private const val GAP_DOT_REST = 0.25f
 private const val GAP_REST_SCALE = 0.76f
 
@@ -2180,14 +2180,14 @@ private fun LyricsPanelList(
                         modifier = Modifier
                             .clip(RoundedCornerShape(6.dp))
                             .background(Color.White.copy(alpha = 0.14f))
-                            .padding(horizontal = 11.dp, vertical = 4.dp),
+                            .padding(horizontal = 8.dp, vertical = 8.dp),
                     ) {
                         Text(
                             text = sectionTitle.uppercase(),
                             style = MaterialTheme.typography.labelMedium.copy(
                                 letterSpacing = 1.3.sp,
                                 fontWeight = FontWeight.Bold,
-                                fontSize = 11.5.sp,
+                                fontSize = 12.sp,
                             ),
                             color = Color.White.copy(alpha = 0.9f),
                         )
@@ -2197,7 +2197,7 @@ private fun LyricsPanelList(
             }
 
             if (!isSynced && line.isGap) {
-                Spacer(Modifier.height(14.dp))
+                Spacer(Modifier.height(16.dp))
                 return@itemsIndexed
             }
 
@@ -2331,14 +2331,14 @@ private fun LyricsPanelList(
                 val alignEnd = usesArabicScript(line.text)
                 val style = if (isSynced) {
                     MaterialTheme.typography.headlineLarge.copy(
-                        fontSize = 34.sp,
+                        fontSize = 32.sp,
                         lineHeight = 41.sp,
                         fontWeight = FontWeight.ExtraBold,
                         textAlign = if (alignEnd) TextAlign.End else TextAlign.Start,
                     )
                 } else {
                     MaterialTheme.typography.headlineMedium.copy(
-                        fontSize = 34.sp,
+                        fontSize = 32.sp,
                         lineHeight = 41.sp,
                         fontWeight = FontWeight.ExtraBold,
                         textAlign = if (alignEnd) TextAlign.End else TextAlign.Start,
@@ -2716,7 +2716,7 @@ internal fun LyricsPanel(
             Box(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
-                    .padding(bottom = 28.dp)
+                    .padding(bottom = 32.dp)
                     .graphicsLayer {
                         alpha = returnShown
                         val pop = 0.82f + 0.18f * returnShown
@@ -3090,7 +3090,7 @@ private fun CurrentLyricLine(
             modifier = modifier
                 .clip(RoundedCornerShape(8.dp))
                 .clickable(onClick = onClick)
-                .padding(vertical = 4.dp),
+                .padding(vertical = 8.dp),
         ) {
             Icon(
                 imageVector = AudifyIcons.Instrumental,
@@ -3098,7 +3098,7 @@ private fun CurrentLyricLine(
                 tint = Color.White,
                 modifier = Modifier.size(16.dp),
             )
-            Spacer(Modifier.width(6.dp))
+            Spacer(Modifier.width(8.dp))
             Text(
                 text = stringResource(Res.string.open_lyrics),
                 style = stripStyle,
@@ -3107,7 +3107,7 @@ private fun CurrentLyricLine(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f, fill = false),
             )
-            Spacer(Modifier.width(6.dp))
+            Spacer(Modifier.width(8.dp))
             Icon(
                 imageVector = AudifyIcons.ChevronRight,
                 contentDescription = null,
@@ -3159,7 +3159,7 @@ private fun CurrentLyricLine(
         modifier = modifier
             .clip(RoundedCornerShape(8.dp))
             .clickable(onClick = onClick)
-            .padding(vertical = 4.dp),
+            .padding(vertical = 8.dp),
     ) {
         if (instrumental) {
             Icon(
@@ -3168,7 +3168,7 @@ private fun CurrentLyricLine(
                 tint = Color.White,
                 modifier = Modifier.size(16.dp),
             )
-            Spacer(Modifier.width(6.dp))
+            Spacer(Modifier.width(8.dp))
         }
         AnimatedContent(
             targetState = Triple(index, current, text),
@@ -3242,7 +3242,7 @@ private fun CurrentLyricLine(
         }
 
         if (!stripRtl) {
-            Spacer(Modifier.width(6.dp))
+            Spacer(Modifier.width(8.dp))
             // Disclosure hint: this strip opens the full lyrics screen.
             Icon(
                 imageVector = AudifyIcons.ChevronRight,
@@ -3251,7 +3251,7 @@ private fun CurrentLyricLine(
                 modifier = Modifier.size(14.dp),
             )
         } else {
-            Spacer(Modifier.width(6.dp))
+            Spacer(Modifier.width(8.dp))
             Icon(
                 imageVector = AudifyIcons.ChevronRight,
                 contentDescription = null,
@@ -3288,7 +3288,7 @@ private fun LyricsUnavailableLine(trackKey: Any, modifier: Modifier = Modifier) 
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
         modifier = modifier
-            .padding(vertical = 4.dp)
+            .padding(vertical = 8.dp)
             .graphicsLayer { this.alpha = alpha },
     )
 }
@@ -3302,7 +3302,7 @@ private fun LyricsLoadingLine(text: String, modifier: Modifier = Modifier) {
         color = Color.White.copy(alpha = 0.55f),
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
-        modifier = modifier.padding(vertical = 4.dp),
+        modifier = modifier.padding(vertical = 8.dp),
     )
 }
 

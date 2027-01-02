@@ -459,19 +459,19 @@ internal fun MacOSAlertDialog(
             Column(
                 Modifier
                     .fillMaxWidth()
-                    .padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 12.dp),
+                    .padding(start = 24.dp, end = 24.dp, top = 24.dp, bottom = 16.dp),
             ) {
                 if (title != null) {
                     CompositionLocalProvider(LocalTextStyle provides MaterialTheme.typography.titleLarge) {
                         title()
                     }
-                    Spacer(Modifier.height(12.dp))
+                    Spacer(Modifier.height(16.dp))
                 }
                 text?.invoke()
                 Row(
                     Modifier
                         .fillMaxWidth()
-                        .padding(top = 12.dp),
+                        .padding(top = 16.dp),
                     horizontalArrangement = Arrangement.End,
                 ) {
                     dismissButton?.invoke()

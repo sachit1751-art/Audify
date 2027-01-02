@@ -126,13 +126,13 @@ fun LyricsSourcesDialog(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 19.dp),
+                    .padding(horizontal = 16.dp, vertical = 16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(
                     text = stringResource(R.string.lyrics_sources),
                     style = MaterialTheme.typography.bodyLarge.copy(
-                        fontSize = 17.sp,
+                        fontSize = 16.sp,
                         fontWeight = FontWeight.W600,
                     ),
                     color = MaterialTheme.colorScheme.onSurface,
@@ -140,9 +140,9 @@ fun LyricsSourcesDialog(
                 )
                 Text(
                     text = stringResource(R.string.lyrics_sources_order),
-                    modifier = Modifier.padding(top = 4.dp),
+                    modifier = Modifier.padding(top = 8.dp),
                     style = MaterialTheme.typography.bodyMedium.copy(
-                        fontSize = 13.sp,
+                        fontSize = 16.sp,
                         lineHeight = 17.sp,
                     ),
                     color = MaterialTheme.colorScheme.onSurface,
@@ -207,13 +207,13 @@ fun LyricsSourcesDialog(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 19.dp),
+                    .padding(horizontal = 16.dp, vertical = 16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(
                     text = stringResource(R.string.paxsenix_api_key),
-                    modifier = Modifier.padding(bottom = 14.dp),
-                    style = MaterialTheme.typography.bodyLarge.copy(fontSize = 17.sp, fontWeight = FontWeight.W600),
+                    modifier = Modifier.padding(bottom = 16.dp),
+                    style = MaterialTheme.typography.bodyLarge.copy(fontSize = 16.sp, fontWeight = FontWeight.W600),
                     color = MaterialTheme.colorScheme.onSurface,
                     textAlign = TextAlign.Center,
                 )
@@ -270,13 +270,13 @@ private fun SyllableSyncToggle(checked: Boolean, onToggle: () -> Unit) {
                 interactionSource = interactionSource,
                 onClick = onToggle,
             )
-            .padding(horizontal = 16.dp, vertical = 9.dp),
+            .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
             Text(
                 text = stringResource(R.string.prioritize_syllable_lyrics),
-                style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp),
+                style = MaterialTheme.typography.bodyLarge.copy(fontSize = 16.sp),
                 color = MaterialTheme.colorScheme.onSurface,
             )
             Text(
@@ -285,7 +285,7 @@ private fun SyllableSyncToggle(checked: Boolean, onToggle: () -> Unit) {
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f),
             )
         }
-        Spacer(Modifier.width(10.dp))
+        Spacer(Modifier.width(8.dp))
         if (checked) {
             Icon(
                 imageVector = Icons.Rounded.Check,
@@ -500,7 +500,7 @@ private fun ReorderableSourceList(
                                 interactionSource = remember { MutableInteractionSource() },
                                 onClick = { onToggle(source) },
                             )
-                            .padding(start = 4.dp, end = 16.dp, top = 9.dp, bottom = 9.dp),
+                            .padding(start = 8.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Icon(
@@ -508,7 +508,7 @@ private fun ReorderableSourceList(
                             contentDescription = stringResource(R.string.drag_to_reorder),
                             tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.35f),
                             modifier = Modifier
-                                .padding(horizontal = 6.dp)
+                                .padding(horizontal = 8.dp)
                                 .size(18.dp)
                                 // A constant key on purpose — see the note above.
                                 // The row this coroutine belongs to is now pinned
@@ -547,7 +547,7 @@ private fun ReorderableSourceList(
                         Column(Modifier.weight(1f)) {
                             Text(
                                 text = source.label,
-                                style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp),
+                                style = MaterialTheme.typography.bodyLarge.copy(fontSize = 16.sp),
                                 color = MaterialTheme.colorScheme.onSurface
                                     .copy(alpha = if (toggleable) 1f else 0.5f),
                                 maxLines = 1,
@@ -561,7 +561,7 @@ private fun ReorderableSourceList(
                                 overflow = TextOverflow.Ellipsis,
                             )
                         }
-                        Spacer(Modifier.width(10.dp))
+                        Spacer(Modifier.width(8.dp))
                         if (checked) {
                             Icon(
                                 imageVector = Icons.Rounded.Check,

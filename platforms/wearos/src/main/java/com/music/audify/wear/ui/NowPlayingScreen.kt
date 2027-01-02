@@ -678,7 +678,7 @@ private fun BoxScope.VolumeReadout(volume: Volume?, nudge: Int, edgeInset: Dp) {
             .graphicsLayer { this.alpha = alpha }
             .clip(CircleShape)
             .background(Color.Black.copy(alpha = 0.55f))
-            .padding(horizontal = 7.dp, vertical = 4.dp),
+            .padding(horizontal = 8.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
@@ -687,7 +687,7 @@ private fun BoxScope.VolumeReadout(volume: Volume?, nudge: Int, edgeInset: Dp) {
             tint = Color.White,
             modifier = Modifier.size(14.dp),
         )
-        Spacer(Modifier.width(3.dp))
+        Spacer(Modifier.width(4.dp))
         Text(
             text = (fraction * 100).roundToInt().toString(),
             style = WearType.caption,

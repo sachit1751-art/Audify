@@ -162,12 +162,12 @@ internal fun LyricsOffsetSheet(
                     }
                     .navigationBarsPadding()
                     .padding(horizontal = 16.dp)
-                    .padding(top = 10.dp, bottom = 20.dp),
+                    .padding(top = 8.dp, bottom = 24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Box(
                     Modifier
-                        .padding(bottom = 12.dp)
+                        .padding(bottom = 16.dp)
                         .size(width = 36.dp, height = 4.dp)
                         .clip(CircleShape)
                         .background(Color.White.copy(alpha = 0.25f)),
@@ -175,11 +175,11 @@ internal fun LyricsOffsetSheet(
                 Text(
                     text = stringResource(Res.string.lyrics_timing_title),
                     style = MaterialTheme.typography.titleLarge.copy(
-                        fontSize = 19.sp,
+                        fontSize = 24.sp,
                         fontWeight = FontWeight.Bold,
                     ),
                     color = Color.White,
-                    modifier = Modifier.fillMaxWidth().padding(start = 4.dp),
+                    modifier = Modifier.fillMaxWidth().padding(start = 8.dp),
                 )
                 Text(
                     text = stringResource(Res.string.lyrics_timing_description),
@@ -187,7 +187,7 @@ internal fun LyricsOffsetSheet(
                     color = Color.White.copy(alpha = 0.55f),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(start = 4.dp, top = 3.dp, bottom = 14.dp),
+                        .padding(start = 8.dp, top = 4.dp, bottom = 16.dp),
                 )
 
                 Column(
@@ -195,7 +195,7 @@ internal fun LyricsOffsetSheet(
                         .fillMaxWidth()
                         .clip(ControlShape)
                         .background(Color.White.copy(alpha = 0.05f))
-                        .padding(horizontal = 12.dp, vertical = 14.dp),
+                        .padding(horizontal = 16.dp, vertical = 16.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Text(
@@ -231,7 +231,7 @@ internal fun LyricsOffsetSheet(
                         .fillMaxWidth()
                         .clip(ControlShape)
                         .background(Color.White.copy(alpha = 0.05f))
-                        .padding(horizontal = 12.dp, vertical = 14.dp),
+                        .padding(horizontal = 16.dp, vertical = 16.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Text(
@@ -278,13 +278,13 @@ internal fun LyricsOffsetSheet(
                     style = MaterialTheme.typography.labelLarge,
                     color = Color.White.copy(alpha = if (offsetMs == 0) 0.35f else 0.8f),
                     modifier = Modifier
-                        .padding(top = 12.dp)
+                        .padding(top = 16.dp)
                         .clip(CircleShape)
                         .clickable(enabled = offsetMs != 0) {
                             haptics.play(Haptic.Tap)
                             PlayerSettings.setLyricsOffsetMs(0)
                         }
-                        .padding(horizontal = 18.dp, vertical = 9.dp),
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
                 )
             }
         }

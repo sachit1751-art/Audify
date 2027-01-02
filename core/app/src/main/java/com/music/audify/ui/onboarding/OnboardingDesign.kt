@@ -162,27 +162,27 @@ internal fun OnboardingPage(
                     .padding(top = Onb.TopClearance, bottom = 16.dp),
             ) {
                 badge()
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(16.dp))
                 Text(
                     text = title,
                     color = Onb.Title,
-                    fontSize = 33.sp,
+                    fontSize = 32.sp,
                     lineHeight = 37.sp,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = OnbTitleTracking,
                 )
                 if (subtitle != null) {
-                    Spacer(Modifier.height(9.dp))
+                    Spacer(Modifier.height(8.dp))
                     Text(
                         text = subtitle,
                         color = Onb.Subtitle,
-                        fontSize = 17.sp,
+                        fontSize = 16.sp,
                         lineHeight = 22.sp,
                         fontWeight = FontWeight.Medium,
                         letterSpacing = OnbSubtitleTracking,
                     )
                 }
-                Spacer(Modifier.height(22.dp))
+                Spacer(Modifier.height(24.dp))
                 content()
             }
             Column(
@@ -191,7 +191,7 @@ internal fun OnboardingPage(
                     .navigationBarsPadding()
                     .padding(horizontal = side)
                     .padding(top = 8.dp, bottom = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(9.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
                 content = footer,
             )
         }
@@ -247,13 +247,13 @@ internal fun OnbPillButton(
             .clip(shape)
             .background(if (primary) Onb.PillPrimary.copy(alpha = 0.94f) else Onb.PillSecondary.copy(alpha = 0.7f))
             .clickable(interactionSource = interaction, indication = null, enabled = enabled, onClick = onClick)
-            .padding(horizontal = 20.dp, vertical = 15.dp),
+            .padding(horizontal = 24.dp, vertical = 16.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             text = text,
             color = if (primary) Onb.Ink else Onb.Title,
-            fontSize = 15.sp,
+            fontSize = 16.sp,
             fontWeight = FontWeight.Bold,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -269,10 +269,10 @@ internal fun OnbTextAction(text: String, onClick: () -> Unit) {
             .fillMaxWidth()
             .clip(RoundedCornerShape(50))
             .clickable(onClick = onClick)
-            .padding(vertical = 10.dp),
+            .padding(vertical = 8.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text, color = Onb.Muted, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+        Text(text, color = Onb.Muted, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
     }
 }
 
@@ -322,7 +322,7 @@ internal fun OnbToggle(
         onClick = { if (enabled) onCheckedChange(!checked) },
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 18.dp, vertical = 16.dp),
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
@@ -339,13 +339,13 @@ internal fun OnbToggle(
                     modifier = Modifier.size(20.dp),
                 )
             }
-            Spacer(Modifier.size(14.dp))
+            Spacer(Modifier.size(16.dp))
             Column(Modifier.weight(1f)) {
                 Text(title, color = Onb.Title, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                Spacer(Modifier.height(3.dp))
+                Spacer(Modifier.height(4.dp))
                 Text(description, color = Onb.Subtitle, fontSize = 12.sp, lineHeight = 16.sp)
             }
-            Spacer(Modifier.size(10.dp))
+            Spacer(Modifier.size(8.dp))
             Switch(
                 checked = checked,
                 onCheckedChange = { if (enabled) onCheckedChange(it) },
@@ -391,12 +391,12 @@ internal fun OnbField(
                     .fillMaxWidth()
                     .onbSurface(shape = shape)
                     .clip(shape)
-                    .padding(horizontal = 18.dp, vertical = 15.dp),
+                    .padding(horizontal = 16.dp, vertical = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (leading != null) {
                     leading()
-                    Spacer(Modifier.size(10.dp))
+                    Spacer(Modifier.size(8.dp))
                 }
                 Box(Modifier.weight(1f)) {
                     if (value.isEmpty()) {
@@ -432,7 +432,7 @@ internal fun OnbSegmented(
                 .fillMaxWidth()
                 .onbSurface(shape = shape)
                 .clip(shape)
-                .padding(4.dp),
+                .padding(8.dp),
         ) {
             val offset by animateDpAsState(
                 targetValue = cell * selected,
@@ -460,7 +460,7 @@ internal fun OnbSegmented(
                         Text(
                             text = label,
                             color = if (index == selected) Onb.Title else Onb.Muted,
-                            fontSize = 13.sp,
+                            fontSize = 16.sp,
                             fontWeight = if (index == selected) FontWeight.Bold else FontWeight.SemiBold,
                         )
                     }
@@ -478,10 +478,10 @@ internal fun OnbSectionLabel(text: String) {
     Text(
         text = text.uppercase(),
         color = Onb.Faint,
-        fontSize = 11.sp,
+        fontSize = 12.sp,
         fontWeight = FontWeight.Bold,
         letterSpacing = 0.12.em,
-        modifier = Modifier.padding(start = 4.dp, top = 6.dp, bottom = 2.dp),
+        modifier = Modifier.padding(start = 8.dp, top = 8.dp, bottom = 4.dp),
     )
 }
 
@@ -491,7 +491,7 @@ internal fun OnbDivider() {
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = 18.dp)
+            .padding(start = 16.dp)
             .height(1.dp)
             .background(Onb.Hairline),
     )

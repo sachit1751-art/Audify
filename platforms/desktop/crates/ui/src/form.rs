@@ -307,7 +307,7 @@ impl RenderOnce for Field {
                     div()
                         .flex()
                         .min_w_0()
-                        .gap_0p5()
+                        .gap_1()
                         .text_size(body)
                         .line_height(body)
                         .font_weight(FontWeight::MEDIUM)
@@ -354,7 +354,7 @@ impl RenderOnce for Field {
             })
             .flex()
             .flex_col()
-            .gap_1p5()
+            .gap_2()
             .min_w_0()
             .children(heading)
             .child(

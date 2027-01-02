@@ -105,12 +105,12 @@ internal fun SoftwareUpdateSettingsContent(
 
     Column(
         Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(18.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Column(
             Modifier.fillMaxWidth().clip(cardShape)
                 .background(colors.surfaceContainerLow)
-                .padding(horizontal = 20.dp, vertical = 22.dp),
+                .padding(horizontal = 24.dp, vertical = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Box(
@@ -141,7 +141,7 @@ internal fun SoftwareUpdateSettingsContent(
                     if (release?.isPrerelease == true) R.string.latest_beta_release else R.string.latest_stable_release,
                     shownVersion,
                 ),
-                modifier = Modifier.padding(top = 6.dp),
+                modifier = Modifier.padding(top = 8.dp),
                 style = MaterialTheme.typography.bodyMedium,
                 color = colors.onSurfaceVariant,
                 textAlign = TextAlign.Center,
@@ -165,7 +165,7 @@ internal fun SoftwareUpdateSettingsContent(
             }
 
             if (progress != null) {
-                Column(Modifier.fillMaxWidth().padding(top = 22.dp)) {
+                Column(Modifier.fillMaxWidth().padding(top = 24.dp)) {
                     LinearProgressIndicator(
                         progress = { progress.coerceIn(0f, 1f) },
                         modifier = Modifier.fillMaxWidth().height(6.dp).clip(CircleShape),
@@ -179,13 +179,13 @@ internal fun SoftwareUpdateSettingsContent(
                 }
             }
             failed?.let {
-                Text(it.message, Modifier.padding(top = 10.dp), style = MaterialTheme.typography.bodySmall, color = colors.error, textAlign = TextAlign.Center)
+                Text(it.message, Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodySmall, color = colors.error, textAlign = TextAlign.Center)
             }
 
             when {
                 ready != null -> Button(
                     onClick = { onInstall(ready.file) },
-                    modifier = Modifier.fillMaxWidth().padding(top = 20.dp).height(50.dp),
+                    modifier = Modifier.fillMaxWidth().padding(top = 24.dp).height(50.dp),
                     shape = CircleShape,
                 ) {
                     Icon(Icons.Rounded.Refresh, contentDescription = null)
@@ -193,8 +193,8 @@ internal fun SoftwareUpdateSettingsContent(
                     Text("Install update", fontWeight = FontWeight.SemiBold)
                 }
                 isDownloading || isPaused -> Row(
-                    Modifier.fillMaxWidth().padding(top = 20.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    Modifier.fillMaxWidth().padding(top = 24.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Button(
                         onClick = if (isPaused) onResume else onPause,
@@ -202,7 +202,7 @@ internal fun SoftwareUpdateSettingsContent(
                         shape = CircleShape,
                     ) {
                         Icon(if (isPaused) Icons.Rounded.PlayArrow else Icons.Rounded.Pause, contentDescription = null)
-                        Spacer(Modifier.size(6.dp))
+                        Spacer(Modifier.size(8.dp))
                         Text(if (isPaused) "Resume" else "Pause")
                     }
                     OutlinedButton(onClick = onCancel, modifier = Modifier.height(48.dp), shape = CircleShape) { Text("Cancel") }
@@ -210,7 +210,7 @@ internal fun SoftwareUpdateSettingsContent(
                 else -> Button(
                     onClick = onCheckOrDownload,
                     enabled = !checking,
-                    modifier = Modifier.fillMaxWidth().padding(top = 20.dp).height(50.dp),
+                    modifier = Modifier.fillMaxWidth().padding(top = 24.dp).height(50.dp),
                     shape = CircleShape,
                 ) {
                     Icon(if (available || failed != null) Icons.Rounded.Download else Icons.Rounded.Refresh, contentDescription = null)
@@ -235,7 +235,7 @@ internal fun SoftwareUpdateSettingsContent(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(Icons.Rounded.DownloadDone, contentDescription = null, tint = colors.primary, modifier = Modifier.size(22.dp))
-                    Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                    Column(Modifier.weight(1f).padding(start = 16.dp)) {
                         Text("What’s new in v${release.version}", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                         Text("Release notes", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                     }
@@ -257,7 +257,7 @@ internal fun SoftwareUpdateSettingsContent(
                         }
                     }
                     Row(
-                        Modifier.fillMaxWidth().clickable(onClick = onOpenReleasePage).padding(horizontal = 16.dp, vertical = 12.dp),
+                        Modifier.fillMaxWidth().clickable(onClick = onOpenReleasePage).padding(horizontal = 16.dp, vertical = 16.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text("View full changelog on GitHub", Modifier.weight(1f), color = colors.primary, style = MaterialTheme.typography.labelLarge)
@@ -267,7 +267,7 @@ internal fun SoftwareUpdateSettingsContent(
             }
         }
 
-        Text("UPDATE PREFERENCES", Modifier.padding(start = 4.dp, top = 2.dp), style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+        Text("UPDATE PREFERENCES", Modifier.padding(start = 8.dp, top = 4.dp), style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
         Column(Modifier.fillMaxWidth().clip(cardShape).background(colors.surfaceContainerLow).padding(horizontal = 16.dp)) {
             PreferenceToggle(
                 title = stringResource(R.string.automatic_update_checks_title),
@@ -287,7 +287,7 @@ internal fun SoftwareUpdateSettingsContent(
         }
         Text(
             "Updates are downloaded and verified automatically when enabled. Installation always requires your confirmation.",
-            Modifier.padding(horizontal = 4.dp),
+            Modifier.padding(horizontal = 8.dp),
             style = MaterialTheme.typography.bodySmall,
             color = colors.onSurfaceVariant,
         )
@@ -300,7 +300,7 @@ private fun PreferenceToggle(title: String, subtitle: String, checked: Boolean, 
         Modifier.fillMaxWidth().clickable { onCheckedChange(!checked) }.padding(vertical = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(Modifier.weight(1f).padding(end = 12.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        Column(Modifier.weight(1f).padding(end = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Medium)
             Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }

@@ -142,7 +142,7 @@ fun TvSearchScreen(
     LazyColumn(
         state = listState,
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(top = TvDimensions.ContentTop, bottom = 45.dp),
+        contentPadding = PaddingValues(top = TvDimensions.ContentTop, bottom = 44.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         item(key = "field") {
@@ -284,7 +284,7 @@ private fun LazyListScope.idleContent(
         TvShelfTitle(
             title = "Recent Searches",
             trailing = { TvButton(text = "Clear", onClick = onClearHistory) },
-            modifier = Modifier.padding(top = 6.dp, bottom = 5.dp),
+            modifier = Modifier.padding(top = 8.dp, bottom = 4.dp),
         )
     }
     items(history.chunked(GridColumns), key = { row -> "recent:" + row.first().let { "${it.entityType}:${it.id}:${it.title}" } }) { row ->
@@ -402,8 +402,8 @@ private fun LazyListScope.songGrid(
 ) {
     items(songs.chunked(3), key = { row -> "$keyPrefix:${row.first().videoId}" }) { row ->
         Row(
-            modifier = Modifier.padding(horizontal = TvDimensions.SafeMarginHorizontal - 11.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            modifier = Modifier.padding(horizontal = TvDimensions.SafeMarginHorizontal - 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             row.forEach { song ->
                 TvSongRow(

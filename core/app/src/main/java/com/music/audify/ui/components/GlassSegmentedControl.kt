@@ -74,7 +74,7 @@ fun GlassSegmentedControl(
     if (options.isEmpty()) return
     val density = LocalDensity.current
     val measurer = rememberTextMeasurer()
-    val style = MaterialTheme.typography.labelMedium.copy(fontSize = 13.5.sp)
+    val style = MaterialTheme.typography.labelMedium.copy(fontSize = 16.sp)
     BoxWithConstraints(modifier.fillMaxWidth()) {
         val inset = with(density) { GLASS_TRACK_PADDING.toPx() }
         val labelPadding = with(density) { GLASS_LABEL_PADDING.toPx() }
@@ -166,8 +166,8 @@ private val GlassTrackShape = SquirclePillShape()
 private val LiquidTrackShape = RoundedCornerShape(percent = 50)
 private val GLASS_TRACK_FILL = com.music.audify.ui.theme.AudifyColorTokens.segmentedTrack
 private val GLASS_DARK_PILL = com.music.audify.ui.theme.AudifyColorTokens.segmentedDarkPill
-private val GLASS_TRACK_PADDING = 4.dp
-private val GLASS_LABEL_PADDING = 18.dp
-private val GLASS_LABEL_VERTICAL_PADDING = 9.dp
+private val GLASS_TRACK_PADDING = 8.dp
+private val GLASS_LABEL_PADDING = 16.dp
+private val GLASS_LABEL_VERTICAL_PADDING = 8.dp
 private const val GLASS_PILL_DAMPING = 0.8f
 private const val LIQUID_REST_GLASS = 0.8f

@@ -112,13 +112,13 @@ internal fun AudioPopupCard(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 19.dp),
+                    .padding(horizontal = 16.dp, vertical = 16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(
                     text = title,
                     style = MaterialTheme.typography.bodyLarge.copy(
-                        fontSize = 17.sp,
+                        fontSize = 16.sp,
                         fontWeight = FontWeight.W600,
                     ),
                     color = Color.White,
@@ -126,9 +126,9 @@ internal fun AudioPopupCard(
                 )
                 Text(
                     text = subtitle,
-                    modifier = Modifier.padding(top = 4.dp),
+                    modifier = Modifier.padding(top = 8.dp),
                     style = MaterialTheme.typography.bodyMedium.copy(
-                        fontSize = 13.sp,
+                        fontSize = 16.sp,
                         lineHeight = 17.sp,
                     ),
                     color = Color.White.copy(alpha = 0.7f),

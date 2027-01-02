@@ -166,7 +166,7 @@ fun AccountProfileSelector(
             contentColor = MaterialTheme.colorScheme.onSurface,
             shape = shape,
             modifier = Modifier
-                .padding(top = 56.dp, start = 20.dp, end = 12.dp)
+                .padding(top = 56.dp, start = 24.dp, end = 16.dp)
                 .widthIn(max = 276.dp)
                 .fillMaxWidth()
                 .graphicsLayer {
@@ -208,13 +208,13 @@ fun AccountProfileSelector(
             ) {
                 item { Text(stringResource(R.string.switch_account), style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.padding(18.dp, 14.dp, 18.dp, 4.dp)) }
+                    modifier = Modifier.padding(16.dp, 16.dp, 16.dp, 8.dp)) }
                 accounts.forEach { account ->
                 item {
                     Text(account.email.ifBlank { account.name.ifBlank { stringResource(R.string.accounts) } },
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(18.dp, 8.dp, 18.dp, 2.dp))
+                        modifier = Modifier.padding(16.dp, 8.dp, 16.dp, 4.dp))
                 }
                 items(account.profiles.size) { index ->
                     val raw = account.profiles[index]
@@ -267,10 +267,10 @@ fun AccountProfileSelector(
         .jellyMenuRow(role = Role.RadioButton, onClick = if (managing) onRemove else onClick)
         .heightIn(min = 48.dp)
         .semantics { contentDescription = description }
-        .padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        .padding(horizontal = 8.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         if (profile.avatar != null) AsyncImage(profile.avatar, null, Modifier.size(32.dp).then(revealFx).clip(MaterialTheme.shapes.extraLarge))
         else Icon(SfIcons.AccountPlaceholder, null, Modifier.size(32.dp).then(revealFx), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-        Spacer(Modifier.width(12.dp)); Column(Modifier.weight(1f)) {
+        Spacer(Modifier.width(16.dp)); Column(Modifier.weight(1f)) {
             Text(profile.name, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyLarge)
             Text(profile.handle.ifBlank { stringResource(if (profile.isBrandAccount) R.string.brand_account else R.string.personal) },
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -289,9 +289,9 @@ fun AccountProfileSelector(
     Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp)
         .jellyMenuRow(onClick = onClick)
         .heightIn(min = 44.dp)
-        .semantics { contentDescription = label }.padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        .semantics { contentDescription = label }.padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         // In the avatars' column, so the labels line up with the names above.
         Box(Modifier.width(32.dp), contentAlignment = Alignment.Center) { Icon(icon, null, Modifier.size(iconSize)) }
-        Spacer(Modifier.width(12.dp)); Text(label, style = MaterialTheme.typography.bodyLarge)
+        Spacer(Modifier.width(16.dp)); Text(label, style = MaterialTheme.typography.bodyLarge)
     }
 }

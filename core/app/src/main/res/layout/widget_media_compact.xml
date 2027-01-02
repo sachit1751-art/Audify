@@ -73,7 +73,7 @@ Project: AUDIFY
             android:paddingLeft="4dp"
             android:paddingRight="4dp"
             android:textColor="#FFFFFFFF"
-            android:textSize="13sp" />
+            android:textSize="12sp" />
 
         <!--
           Weighted rather than three fixed 40dp buttons centred: at two cells the

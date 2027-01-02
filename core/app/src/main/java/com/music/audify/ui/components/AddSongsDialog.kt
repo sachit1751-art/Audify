@@ -203,7 +203,7 @@ fun AddSongsDialog(
         ) {
             Column(
                 Modifier
-                    .padding(horizontal = 20.dp)
+                    .padding(horizontal = 24.dp)
                     .widthIn(max = 420.dp)
                     .fillMaxWidth()
                     .fillMaxHeight(0.66f)
@@ -212,13 +212,13 @@ fun AddSongsDialog(
                     .iosMenuPanel(translucent = true, backdrop = backdrop, hazeState = hazeState),
             ) {
                 Row(
-                    Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 14.dp),
+                    Modifier.fillMaxWidth().padding(start = 24.dp, end = 8.dp, top = 16.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
                         text = title ?: stringResource(SharedRes.string.add_songs_to_queue),
                         color = colors.label,
-                        fontSize = 20.sp,
+                        fontSize = 24.sp,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -232,7 +232,7 @@ fun AddSongsDialog(
                         modifier = Modifier
                             .clip(RoundedCornerShape(percent = 50))
                             .clickable(onClick = onDismiss)
-                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                            .padding(horizontal = 16.dp, vertical = 8.dp),
                     )
                 }
                 Spacer(Modifier.height(8.dp))
@@ -243,7 +243,7 @@ fun AddSongsDialog(
                         .height(48.dp)
                         .clip(RoundedCornerShape(14.dp))
                         .background(colors.pressed)
-                        .padding(horizontal = 12.dp),
+                        .padding(horizontal = 16.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(
@@ -301,7 +301,7 @@ fun AddSongsDialog(
                         (if (reduceMotion) ExitTransition.None else shrinkVertically(tween(200))),
                 ) {
                     Column {
-                        Spacer(Modifier.height(10.dp))
+                        Spacer(Modifier.height(8.dp))
                         PillSegmentedControl(
                             options = ADD_SONGS_FILTERS.map { it.label },
                             selectedIndex = ADD_SONGS_FILTERS.indexOf(filter).coerceAtLeast(0),
@@ -310,7 +310,7 @@ fun AddSongsDialog(
                         )
                     }
                 }
-                Spacer(Modifier.height(6.dp))
+                Spacer(Modifier.height(8.dp))
                 Box(Modifier.weight(1f).fillMaxWidth()) {
                     if (loading) {
                         Column(Modifier.fillMaxWidth()) {
@@ -325,9 +325,9 @@ fun AddSongsDialog(
                                     Text(
                                         text = stringResource(SharedRes.string.add_songs_suggested),
                                         color = colors.secondaryLabel,
-                                        fontSize = 13.sp,
+                                        fontSize = 16.sp,
                                         fontWeight = FontWeight.SemiBold,
-                                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
+                                        modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
                                     )
                                 }
                             }
@@ -358,7 +358,7 @@ private fun AddSongRow(song: Song, added: Boolean, colors: IosMenuColors, onClic
         modifier = Modifier
             .fillMaxWidth()
             .clickable(enabled = !added, onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 7.dp),
+            .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         AsyncImage(
@@ -367,12 +367,12 @@ private fun AddSongRow(song: Song, added: Boolean, colors: IosMenuColors, onClic
             contentScale = ContentScale.Crop,
             modifier = Modifier.size(46.dp).clip(RoundedCornerShape(8.dp)),
         )
-        Spacer(Modifier.width(12.dp))
+        Spacer(Modifier.width(16.dp))
         Column(Modifier.weight(1f)) {
             Text(
                 text = song.title,
                 color = colors.label,
-                fontSize = 15.sp,
+                fontSize = 16.sp,
                 fontWeight = FontWeight.Medium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -380,7 +380,7 @@ private fun AddSongRow(song: Song, added: Boolean, colors: IosMenuColors, onClic
             Text(
                 text = song.artist,
                 color = colors.secondaryLabel,
-                fontSize = 13.sp,
+                fontSize = 16.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )

@@ -3150,7 +3150,7 @@ fn stacked_skeleton(reach: Pixels, cx: &App) -> AnyElement {
         .flex()
         .flex_col()
         .justify_center()
-        .gap_1p5()
+        .gap_2()
         .child(line(
             rems(STACKED_LEADING).into(),
             rems(STACKED_LEADING * SKELETON_LINE).into(),

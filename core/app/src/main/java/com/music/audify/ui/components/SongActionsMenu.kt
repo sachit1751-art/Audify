@@ -868,7 +868,7 @@ private fun SleepTimerHeader(title: String, subtitle: String, onBack: () -> Unit
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = 8.dp, end = 22.dp, bottom = 8.dp),
+            .padding(start = 8.dp, end = 24.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         IconButton(onClick = onBack) {
@@ -878,11 +878,11 @@ private fun SleepTimerHeader(title: String, subtitle: String, onBack: () -> Unit
                 tint = colors.label,
             )
         }
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
                 text = title,
                 style = MaterialTheme.typography.bodyLarge.copy(
-                    fontSize = 17.sp,
+                    fontSize = 16.sp,
                     lineHeight = 21.sp,
                     letterSpacing = (-0.3).sp,
                     fontWeight = FontWeight.SemiBold,
@@ -891,7 +891,7 @@ private fun SleepTimerHeader(title: String, subtitle: String, onBack: () -> Unit
             )
             Text(
                 text = subtitle,
-                fontSize = 14.sp,
+                fontSize = 16.sp,
                 lineHeight = 17.sp,
                 color = colors.secondaryLabel,
             )
@@ -935,7 +935,7 @@ private fun CustomSleepTimerPage(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 10.dp),
+                .padding(horizontal = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
@@ -1063,18 +1063,18 @@ private fun SpeedFactorSlider(
 ) {
     val colors = iosMenuColors()
     val foreground = MaterialTheme.colorScheme.onBackground
-    Column(Modifier.fillMaxWidth().padding(top = 18.dp)) {
+    Column(Modifier.fillMaxWidth().padding(top = 16.dp)) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 22.dp),
+                .padding(horizontal = 24.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
                     text = title,
                     style = MaterialTheme.typography.bodyLarge.copy(
-                        fontSize = 17.sp,
+                        fontSize = 16.sp,
                         lineHeight = 21.sp,
                         letterSpacing = (-0.3).sp,
                         fontWeight = FontWeight.SemiBold,
@@ -1083,7 +1083,7 @@ private fun SpeedFactorSlider(
                 )
                 Text(
                     text = hint,
-                    fontSize = 13.sp,
+                    fontSize = 16.sp,
                     lineHeight = 16.sp,
                     color = colors.secondaryLabel,
                 )
@@ -1097,7 +1097,7 @@ private fun SpeedFactorSlider(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 10.dp),
+                .padding(horizontal = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
@@ -1216,7 +1216,7 @@ internal fun ActionRow(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(enabled = enabled, onClick = onClick)
-            .padding(horizontal = 22.dp, vertical = 15.dp),
+            .padding(horizontal = 24.dp, vertical = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
@@ -1225,7 +1225,7 @@ internal fun ActionRow(
             tint = (tint ?: foreground).copy(alpha = alpha),
             modifier = Modifier.size(22.dp),
         )
-        Spacer(Modifier.width(18.dp))
+        Spacer(Modifier.width(16.dp))
         Text(
             text = label,
             style = MaterialTheme.typography.bodyLarge,
@@ -1233,7 +1233,7 @@ internal fun ActionRow(
             modifier = Modifier.weight(1f),
         )
         if (value != null) {
-            Spacer(Modifier.width(12.dp))
+            Spacer(Modifier.width(16.dp))
             Text(
                 text = value,
                 style = MaterialTheme.typography.bodyLarge,
@@ -1280,7 +1280,7 @@ internal fun SheetTrackHeader(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 20.dp, vertical = 10.dp),
+            .padding(horizontal = 24.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         AsyncImage(
@@ -1293,7 +1293,7 @@ internal fun SheetTrackHeader(
                 .thumbnailBorder(RoundedCornerShape(8.dp))
                 .background(MaterialTheme.colorScheme.surfaceVariant),
         )
-        Spacer(Modifier.width(14.dp))
+        Spacer(Modifier.width(16.dp))
         Column(Modifier.weight(1f)) {
             ExplicitSongTitle(
                 song = song,
@@ -1318,6 +1318,6 @@ internal fun SheetHeading(text: String) {
         text = text,
         style = MaterialTheme.typography.labelMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(start = 22.dp, end = 22.dp, top = 16.dp, bottom = 4.dp),
+        modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 8.dp),
     )
 }

@@ -46,7 +46,7 @@ fun ReplayCreditCard(
             .clip(CardShape)
             .background(MaterialTheme.colorScheme.surfaceContainerLow)
             .clickable(onClick = onClick)
-            .padding(12.dp),
+            .padding(16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
@@ -67,7 +67,7 @@ fun ReplayCreditCard(
                 InitialTile(label, 88.dp, ArtworkShape)
             }
         }
-        Spacer(Modifier.width(12.dp))
+        Spacer(Modifier.width(16.dp))
         Column(
             modifier = Modifier.weight(1f).fillMaxHeight(),
             verticalArrangement = Arrangement.Center,
@@ -80,7 +80,7 @@ fun ReplayCreditCard(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            Spacer(Modifier.height(5.dp))
+            Spacer(Modifier.height(8.dp))
             Text(
                 text = value,
                 style = MaterialTheme.typography.titleMedium,
@@ -90,7 +90,7 @@ fun ReplayCreditCard(
                 overflow = TextOverflow.Ellipsis,
             )
             if (!detail.isNullOrBlank()) {
-                Spacer(Modifier.height(4.dp))
+                Spacer(Modifier.height(8.dp))
                 Text(
                     text = detail,
                     style = MaterialTheme.typography.bodySmall,

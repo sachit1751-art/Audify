@@ -86,7 +86,7 @@ private fun mixDescription(title: String): String {
 fun MixCoverOverlay(title: String, subtitle: String, modifier: Modifier = Modifier, band: Boolean = true) {
     val (name, tail) = remember(title) { splitMixTitle(title) }
     val style = MaterialTheme.typography.headlineMedium.copy(
-        fontSize = 34.sp,
+        fontSize = 32.sp,
         lineHeight = 36.sp,
         letterSpacing = (-0.5).sp,
         shadow = Shadow(Color(0x45000000), Offset(0f, 2f), 12f),
@@ -110,10 +110,10 @@ fun MixCoverOverlay(title: String, subtitle: String, modifier: Modifier = Modifi
         BrandIcon(
             logoHeight = 14.dp,
             color = Color.White,
-            modifier = Modifier.align(Alignment.TopEnd).padding(top = 12.dp, end = 12.dp),
+            modifier = Modifier.align(Alignment.TopEnd).padding(top = 16.dp, end = 16.dp),
         )
         Column(
-            Modifier.align(Alignment.Center).padding(horizontal = 18.dp),
+            Modifier.align(Alignment.Center).padding(horizontal = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(
@@ -138,13 +138,13 @@ fun MixCoverOverlay(title: String, subtitle: String, modifier: Modifier = Modifi
             Modifier
                 .align(Alignment.BottomStart)
                 .fillMaxWidth()
-                .padding(start = 18.dp, end = 18.dp, bottom = 16.dp),
+                .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
         ) {
             Text(
                 text = madeForYou,
                 color = Color.White.copy(alpha = 0.92f),
                 style = MaterialTheme.typography.bodyMedium.copy(
-                    fontSize = 13.sp,
+                    fontSize = 16.sp,
                     lineHeight = 16.sp,
                     fontWeight = FontWeight.Medium,
                     shadow = Shadow(Color(0x40000000), Offset(0f, 1f), 6f),
@@ -158,7 +158,7 @@ fun MixCoverOverlay(title: String, subtitle: String, modifier: Modifier = Modifi
                     text = detail,
                     color = Color.White.copy(alpha = 0.88f),
                     style = MaterialTheme.typography.bodyMedium.copy(
-                        fontSize = 13.sp,
+                        fontSize = 16.sp,
                         lineHeight = 16.sp,
                         shadow = Shadow(Color(0x40000000), Offset(0f, 1f), 6f),
                     ),

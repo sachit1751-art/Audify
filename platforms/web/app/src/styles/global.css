@@ -20,6 +20,21 @@ Project: AUDIFY
 @custom-variant hover (&:hover);
 
 @theme {
+  /* Four-role typography scale shared with the native clients. */
+  --text-xs: 12px;
+  --text-sm: 12px;
+  --text-base: 16px;
+  --text-lg: 16px;
+  --text-xl: 16px;
+  --text-2xl: 24px;
+  --text-3xl: 24px;
+  --text-4xl: 32px;
+  --text-5xl: 32px;
+  --text-6xl: 32px;
+  --text-7xl: 32px;
+  --text-8xl: 32px;
+  --text-9xl: 32px;
+
   /* The design is measured in px (web/docs/apple-music-dom.md): p-4 is 16px at any root font size. */
   --spacing: 4px;
 

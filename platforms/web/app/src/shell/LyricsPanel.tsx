@@ -84,8 +84,8 @@ const FAR_LINES =
  * side panel keeps the library's own sizes.
  */
 const FULL_SIZE =
-  ':host([data-full]) .lyrics-container { --lyplus-font-size-base: var(--audify-lyric-size, 34px);' +
-  ' --am-lyrics-line-height: 1.2; --am-lyrics-line-spacing: calc(var(--audify-lyric-size, 34px) * 0.7);' +
+  ':host([data-full]) .lyrics-container { --lyplus-font-size-base: var(--audify-lyric-size, 32px);' +
+  ' --am-lyrics-line-height: 1.2; --am-lyrics-line-spacing: calc(var(--audify-lyric-size, 32px) * 0.7);' +
   ' --lyrics-scroll-padding-top: 30%; --am-lyrics-inline-padding: 0px; }';
 
 /**
@@ -313,7 +313,7 @@ function ProviderPicker({ current, full }: { current: LyricsSourceId | null; ful
 function PermissionNotice({ origins }: { origins: string[] }) {
   const names = origins.map((o) => new URL(o).host.replace(/^www\./, ''));
   return (
-    <div className="mx-4 my-1.5 flex items-center gap-2.5 rounded-[10px] bg-quinary px-2.5 py-2 type-callout text-secondary">
+    <div className="mx-4 my-2 flex items-center gap-2 rounded-[10px] bg-quinary px-2 py-2 type-callout text-secondary">
       <span>
         {names.slice(0, 2).join(', ')}
         {names.length > 2 ? ` and ${names.length - 2} more` : ''} need the extension’s permission.

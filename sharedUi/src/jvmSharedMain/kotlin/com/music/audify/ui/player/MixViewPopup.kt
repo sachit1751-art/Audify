@@ -97,7 +97,7 @@ private val PopupMaxWidth = 480.dp
 private val DecksHeight = 288.dp
 private val DeckHeight = 110.dp
 private val DeckTop = 16.dp
-private val DeckBottomInset = 34.dp
+private val DeckBottomInset = 32.dp
 
 /** The DJ deck palette: lows, mids, highs, the transition frame and the faders. */
 private val LowColor = Color(0xFF2E45E6)
@@ -180,7 +180,7 @@ internal fun MixViewPopup(
                 modifier = Modifier
                     .widthIn(max = PopupMaxWidth)
                     .fillMaxWidth()
-                    .padding(horizontal = 26.dp)
+                    .padding(horizontal = 24.dp)
                     .clip(PopupShape)
                     .then(
                         if (reduceDynamicBlur) {
@@ -200,7 +200,7 @@ internal fun MixViewPopup(
                         interactionSource = remember { MutableInteractionSource() },
                         onClick = {},
                     )
-                    .padding(vertical = 14.dp),
+                    .padding(vertical = 16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 MixViewContent(view, progress, live)
@@ -213,11 +213,11 @@ internal fun MixViewPopup(
 @Composable
 internal fun MixViewContent(view: MixTransitionView, progress: State<Float>, live: Boolean = true) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        DeckHeader(view.outgoing, Modifier.padding(horizontal = 14.dp))
-        Spacer(Modifier.height(12.dp))
+        DeckHeader(view.outgoing, Modifier.padding(horizontal = 16.dp))
+        Spacer(Modifier.height(16.dp))
         MixDecks(view, progress, live)
-        Spacer(Modifier.height(12.dp))
-        DeckHeader(view.incoming, Modifier.padding(horizontal = 14.dp))
+        Spacer(Modifier.height(16.dp))
+        DeckHeader(view.incoming, Modifier.padding(horizontal = 16.dp))
     }
 }
 
@@ -236,7 +236,7 @@ private fun DeckHeader(deck: MixDeck, modifier: Modifier = Modifier) {
                 .clip(RoundedCornerShape(6.dp))
                 .background(Color.White.copy(alpha = 0.08f)),
         )
-        Spacer(Modifier.width(12.dp))
+        Spacer(Modifier.width(16.dp))
         Column(Modifier.weight(1f)) {
             Text(
                 text = deck.title,
@@ -246,44 +246,44 @@ private fun DeckHeader(deck: MixDeck, modifier: Modifier = Modifier) {
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            Spacer(Modifier.height(3.dp))
+            Spacer(Modifier.height(4.dp))
             Text(
                 text = deck.artist,
                 color = SecondaryText,
-                fontSize = 13.sp,
+                fontSize = 16.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        Spacer(Modifier.width(12.dp))
+        Spacer(Modifier.width(16.dp))
         Column(horizontalAlignment = Alignment.End) {
             if (deck.bpm > 0) {
                 Text(
                     text = stringResource(Res.string.mix_view_bpm, deck.bpm.roundToInt()),
                     color = Color.White,
-                    fontSize = 13.sp,
+                    fontSize = 16.sp,
                     fontWeight = FontWeight.Medium,
                 )
-                Spacer(Modifier.height(5.dp))
+                Spacer(Modifier.height(8.dp))
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 camelotOf(deck.key)?.let { camelot ->
                     Text(
                         text = camelot.code,
                         color = Color(0xFF151515),
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier
                             .clip(RoundedCornerShape(4.dp))
                             .background(camelot.color)
-                            .padding(horizontal = 5.dp, vertical = 1.dp),
+                            .padding(horizontal = 8.dp, vertical = 4.dp),
                     )
                     Spacer(Modifier.width(8.dp))
                 }
                 Text(
                     text = formatDeckDuration(deck.durationMs),
                     color = SecondaryText,
-                    fontSize = 13.sp,
+                    fontSize = 16.sp,
                 )
             }
         }
@@ -336,7 +336,7 @@ private fun MixDecks(view: MixTransitionView, progress: State<Float>, live: Bool
                 .offset(x = width * ((BoxStart + BoxEnd) / 2f) - width / 2)
                 .clip(RoundedCornerShape(14.dp))
                 .background(ChipColor)
-                .padding(horizontal = 12.dp, vertical = 6.dp),
+                .padding(horizontal = 16.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center,
         ) {
@@ -348,7 +348,7 @@ private fun MixDecks(view: MixTransitionView, progress: State<Float>, live: Bool
                     else -> stringResource(Res.string.mix_view_bars, bars)
                 },
                 color = Color.White,
-                fontSize = 13.sp,
+                fontSize = 16.sp,
                 fontWeight = FontWeight.Medium,
             )
         }

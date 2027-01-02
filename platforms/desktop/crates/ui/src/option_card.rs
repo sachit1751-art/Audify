@@ -337,7 +337,7 @@ impl RenderOnce for OptionCard {
                     .flex()
                     .flex_col()
                     .items_center()
-                    .gap_0p5()
+                    .gap_1()
                     .when(disabled, |this| this.opacity(FADED))
                     .max_w_full()
                     .when_some(label, |this, label| {

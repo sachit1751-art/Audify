@@ -3,7 +3,7 @@
 /** Styles shared by several pages. */
 
 /** Album and playlist footer (report §3): 13px/18px secondary, release line, counts, label. */
-export const detailFooter = 'mx-(--body-gutter) mt-[34px] px-3 pb-10 type-body-tall text-secondary';
+export const detailFooter = 'mx-(--body-gutter) mt-[32px] px-3 pb-10 type-body-tall text-secondary';
 
 /**
  * See All grids: the shelf's column counts, wrapping instead of scrolling

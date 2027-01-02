@@ -193,7 +193,7 @@ private fun Connecting() {
     Box(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             CircularProgressIndicator(modifier = Modifier.size(32.dp))
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(8.dp))
             Text(stringResource(R.string.connecting), style = WearType.subtitle, color = Secondary)
         }
     }
@@ -242,7 +242,7 @@ private fun Message(
             verticalArrangement = Arrangement.Center,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 26.dp),
+                .padding(horizontal = 24.dp),
         ) {
             if (!mesh) {
                 Icon(
@@ -251,7 +251,7 @@ private fun Message(
                     tint = Secondary,
                     modifier = Modifier.size(26.dp),
                 )
-                Spacer(Modifier.height(6.dp))
+                Spacer(Modifier.height(8.dp))
             }
             Text(title, style = WearType.title, color = Color.White, textAlign = TextAlign.Center)
             Spacer(Modifier.height(4.dp))
@@ -259,7 +259,7 @@ private fun Message(
             Spacer(Modifier.height(12.dp))
             Pill(text = action, onClick = onAction)
             if (secondaryAction != null && onSecondaryAction != null) {
-                Spacer(Modifier.height(7.dp))
+                Spacer(Modifier.height(8.dp))
                 Pill(text = secondaryAction, onClick = onSecondaryAction)
             }
         }
@@ -275,7 +275,7 @@ internal fun Pill(text: String, onClick: () -> Unit) {
             .clip(CircleShape)
             .background(Color.White)
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 22.dp, vertical = 9.dp),
+            .padding(horizontal = 24.dp, vertical = 8.dp),
     ) {
         Text(text, style = WearType.button, color = Color.Black)
     }

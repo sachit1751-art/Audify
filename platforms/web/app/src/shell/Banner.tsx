@@ -17,18 +17,18 @@ interface BannerProps {
 export function Banner({ title, detail, action, onDismiss }: BannerProps) {
   return (
     <div
-      className="relative z-(--z-web-chrome) flex min-h-[71px] items-center gap-4 bg-key-bg px-[30px] py-3 text-white max-sm:pr-4 max-sm:pl-5"
+      className="relative z-(--z-web-chrome) flex min-h-[71px] items-center gap-4 bg-key-bg px-[32px] py-3 text-white max-sm:pr-4 max-sm:pl-5"
       role="region"
       aria-label={title}
     >
       <div className="min-w-0 flex-1">
-        <p className="type-title-2-emphasized max-sm:type-[700_15px/20px]">{title}</p>
-        <p className="mt-0.5 type-callout-medium opacity-90">{detail}</p>
+        <p className="type-title-2-emphasized max-sm:type-[700_16px/20px]">{title}</p>
+        <p className="mt-1 type-callout-medium opacity-90">{detail}</p>
       </div>
       <div className="shrink-0">{action}</div>
       {onDismiss && (
         <button
-          className="-mr-3.5 grid size-7 place-items-center rounded-full text-white opacity-85 hover:bg-[#ffffff26] hover:opacity-100"
+          className="-mr-4 grid size-7 place-items-center rounded-full text-white opacity-85 hover:bg-[#ffffff26] hover:opacity-100"
           onClick={onDismiss}
           aria-label="Dismiss"
         >

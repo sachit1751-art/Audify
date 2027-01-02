@@ -193,14 +193,14 @@ internal fun TopPicksShelf(
         snapshotFlow { rowState.isScrollInProgress to clipOwner(rowState.layoutInfo, hasClip) }
             .collect { (scrolling, next) -> if (!scrolling) owner = next }
     }
-    Column(Modifier.padding(bottom = 26.dp)) {
+    Column(Modifier.padding(bottom = 24.dp)) {
         SectionHeader(stringResource(Res.string.top_picks_for_you))
         BoxWithConstraints {
             val cardWidth = topPickWidth(maxWidth)
             PausedWhileScrolling(rowState) {
                 ShelfRow(
                     contentPadding = PaddingValues(horizontal = PAGE_GUTTER),
-                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
                     state = rowState,
                 ) {
                     itemsIndexed(picks, key = { index, pick -> "$index:${pick.kind}:${pick.title}" }) { index, pick ->
@@ -227,7 +227,7 @@ internal fun TopPicksShelf(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.padding(bottom = 6.dp),
+                                    modifier = Modifier.padding(bottom = 8.dp),
                                 )
                                 TopPickCard(
                                     pick = pick,
@@ -248,18 +248,18 @@ internal fun TopPicksShelf(
 /** Stands in for the row while it is being built, at the same size, so the feed doesn't jump. */
 fun LazyListScope.topPicksSkeleton() {
     item(key = "skeleton:top-picks") {
-        Column(Modifier.padding(bottom = 26.dp)) {
+        Column(Modifier.padding(bottom = 24.dp)) {
             SectionHeaderSkeleton()
             BoxWithConstraints {
                 val cardWidth = topPickWidth(maxWidth)
                 LazyRow(
                     contentPadding = PaddingValues(horizontal = PAGE_GUTTER),
-                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
                     userScrollEnabled = false,
                 ) {
                     items(2) {
                         Column(Modifier.width(cardWidth)) {
-                            Spacer(Modifier.height(26.dp))
+                            Spacer(Modifier.height(24.dp))
                             ShimmerBox(
                                 modifier = Modifier.fillMaxWidth().aspectRatio(TOP_PICK_RATIO),
                                 shape = TopPickShape,
@@ -621,7 +621,7 @@ private fun CardOverlay(
                 color = Color.White,
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .padding(top = 12.dp, end = 12.dp),
+                    .padding(top = 16.dp, end = 16.dp),
             )
         }
         // The name now sits in the art, just above the darker band at the foot.
@@ -652,7 +652,7 @@ private fun CardOverlay(
                                 1f to Color.Black.copy(alpha = 0.30f),
                             ),
                         )
-                        .padding(start = 18.dp, end = 18.dp, top = 36.dp, bottom = 14.dp),
+                        .padding(start = 16.dp, end = 16.dp, top = 40.dp, bottom = 16.dp),
                 ) {
                     Box(
                         Modifier
@@ -665,11 +665,11 @@ private fun CardOverlay(
                                 ),
                             ),
                     )
-                    Spacer(Modifier.height(10.dp))
+                    Spacer(Modifier.height(8.dp))
                     Text(
                         text = text.title,
                         style = MaterialTheme.typography.headlineMedium.copy(
-                            fontSize = 27.sp,
+                            fontSize = 24.sp,
                             lineHeight = 29.sp,
                             fontWeight = FontWeight.ExtraBold,
                             letterSpacing = (-0.6).sp,
@@ -706,8 +706,8 @@ private fun CardOverlay(
             ) {
                 Column(
                     Modifier.padding(
-                        start = 18.dp,
-                        end = 18.dp,
+                        start = 16.dp,
+                        end = 16.dp,
                         top = if (titleInArt) 14.dp else if (branded) 20.dp else 30.dp,
                         bottom = 16.dp,
                     ),
@@ -715,7 +715,7 @@ private fun CardOverlay(
                     Text(
                         text = if (titleInArt) text.eyebrow.uppercase() else text.eyebrow,
                         style = MaterialTheme.typography.bodyMedium.copy(
-                            fontSize = if (titleInArt) 12.sp else 13.sp,
+                            fontSize = if (titleInArt) 12.sp else 16.sp,
                             lineHeight = 16.sp,
                             fontWeight = if (titleInArt) FontWeight.SemiBold else FontWeight.Medium,
                             letterSpacing = if (titleInArt) 1.2.sp else 0.sp,
@@ -728,7 +728,7 @@ private fun CardOverlay(
                         Text(
                             text = text.title,
                             style = MaterialTheme.typography.titleMedium.copy(
-                                fontSize = 17.sp,
+                                fontSize = 16.sp,
                                 lineHeight = 21.sp,
                                 fontWeight = FontWeight.SemiBold,
                             ),
@@ -740,7 +740,7 @@ private fun CardOverlay(
                     if (text.subtitle.isNotBlank()) {
                         Text(
                             text = text.subtitle,
-                            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp, lineHeight = 16.sp),
+                            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 16.sp, lineHeight = 16.sp),
                             color = Color.White.copy(alpha = 0.90f),
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
@@ -790,7 +790,7 @@ private fun MostPlayedRecapOverlay(text: CardText, modifier: Modifier) {
             modifier = Modifier
                 .align(Alignment.TopStart)
                 .fillMaxWidth()
-                .padding(start = 16.dp, end = 12.dp, top = 14.dp),
+                .padding(start = 16.dp, end = 16.dp, top = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Canvas(Modifier.size(width = 11.dp, height = 11.dp)) {
@@ -807,11 +807,11 @@ private fun MostPlayedRecapOverlay(text: CardText, modifier: Modifier) {
                     )
                 }
             }
-            Spacer(Modifier.width(6.dp))
+            Spacer(Modifier.width(8.dp))
             Text(
                 text = text.eyebrow.uppercase(),
                 style = MaterialTheme.typography.labelSmall.copy(
-                    fontSize = 9.sp,
+                    fontSize = 12.sp,
                     lineHeight = 12.sp,
                     fontWeight = FontWeight.SemiBold,
                     letterSpacing = 1.4.sp,
@@ -827,12 +827,12 @@ private fun MostPlayedRecapOverlay(text: CardText, modifier: Modifier) {
             Modifier
                 .align(Alignment.BottomStart)
                 .fillMaxWidth()
-                .padding(start = 18.dp, end = 18.dp, bottom = 18.dp),
+                .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
         ) {
             Text(
                 text = text.title,
                 style = MaterialTheme.typography.headlineMedium.copy(
-                    fontSize = 26.sp,
+                    fontSize = 24.sp,
                     lineHeight = 28.sp,
                     fontWeight = FontWeight.ExtraBold,
                     letterSpacing = (-0.6).sp,
@@ -843,7 +843,7 @@ private fun MostPlayedRecapOverlay(text: CardText, modifier: Modifier) {
             )
             Text(
                 text = stringResource(Res.string.top_pick_most_played_tagline),
-                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp, lineHeight = 17.sp),
+                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 16.sp, lineHeight = 17.sp),
                 color = recapMuted,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -859,7 +859,7 @@ private fun MostPlayedRecapOverlay(text: CardText, modifier: Modifier) {
                 Spacer(Modifier.height(8.dp))
                 Text(
                     text = text.subtitle,
-                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp, lineHeight = 17.sp),
+                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 16.sp, lineHeight = 17.sp),
                     color = Color.White.copy(alpha = 0.92f),
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
@@ -2224,11 +2224,11 @@ private fun spiral(path: Path, f: Frame) {
 @Composable
 internal fun FindYourMoodShelf(onClick: (TopPickMood, String) -> Unit, onShowAll: () -> Unit) {
     val rowState = rememberLazyListState()
-    Column(Modifier.padding(bottom = 26.dp)) {
+    Column(Modifier.padding(bottom = 24.dp)) {
         SectionHeader(stringResource(Res.string.find_your_mood), onShowAll = onShowAll)
         ShelfRow(
             contentPadding = PaddingValues(horizontal = PAGE_GUTTER),
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
             state = rowState,
         ) {
             items(TopPickMood.entries.filter { it.isCoreMood }, key = { it.name }) { mood ->
@@ -2256,7 +2256,7 @@ fun MoodGridPage(
             state = gridState,
             contentPadding = contentPadding,
             horizontalArrangement = Arrangement.spacedBy(LIBRARY_GRID_SPACING),
-            verticalArrangement = Arrangement.spacedBy(20.dp),
+            verticalArrangement = Arrangement.spacedBy(24.dp),
             modifier = Modifier.padding(horizontal = PAGE_GUTTER),
         ) {
             gridItems(TopPickMood.entries, key = { it.name }) { mood ->
@@ -2300,12 +2300,12 @@ private fun MoodTile(mood: TopPickMood, onClick: (TopPickMood, String) -> Unit, 
                 tint = Color.White,
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .padding(top = 10.dp, end = 10.dp)
+                    .padding(top = 8.dp, end = 8.dp)
                     .width(20.dp)
                     .height(14.dp),
             )
         }
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(16.dp))
         Text(
             text = title,
             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
@@ -2315,7 +2315,7 @@ private fun MoodTile(mood: TopPickMood, onClick: (TopPickMood, String) -> Unit, 
         )
         Text(
             text = stringResource(mood.lineRes()),
-            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp, lineHeight = 16.sp),
+            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 16.sp, lineHeight = 16.sp),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,

@@ -197,7 +197,7 @@ fun PlaylistPickerSheet(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(start = 8.dp, end = 20.dp, top = 4.dp, bottom = 8.dp),
+                        .padding(start = 8.dp, end = 24.dp, top = 8.dp, bottom = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     IconButton(onClick = { closeAfter {} }) {
@@ -236,7 +236,7 @@ fun PlaylistPickerSheet(
                             .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)),
                     )
                 } else if (selectionCount > 0) {
-                    Spacer(Modifier.height(4.dp))
+                    Spacer(Modifier.height(8.dp))
                 }
 
                 NewPlaylistRow(onClick = { creating = true })
@@ -248,17 +248,17 @@ fun PlaylistPickerSheet(
                     loading && playlists.isEmpty() -> Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(top = 4.dp),
+                            .padding(top = 8.dp),
                     ) {
                         Column {
                             repeat(4) { index ->
                                 Row(
-                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 10.dp),
+                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
                                     ShimmerBox(Modifier.size(48.dp), RoundedCornerShape(8.dp))
-                                    Spacer(Modifier.width(14.dp))
-                                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                                    Spacer(Modifier.width(16.dp))
+                                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                         ShimmerBox(Modifier.fillMaxWidth(0.56f + (index % 2) * 0.12f).height(13.dp))
                                         ShimmerBox(Modifier.fillMaxWidth(0.34f).height(10.dp))
                                     }
@@ -271,7 +271,7 @@ fun PlaylistPickerSheet(
                         text = stringResource(R.string.no_playlists_yet),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = 22.dp, vertical = 18.dp),
+                        modifier = Modifier.padding(horizontal = 24.dp, vertical = 16.dp),
                     )
 
                     else -> {
@@ -299,7 +299,7 @@ fun PlaylistPickerSheet(
                                 .fillMaxWidth()
                                 .background(MaterialTheme.colorScheme.surface)
                                 .navigationBarsPadding()
-                                .padding(horizontal = 20.dp, vertical = 14.dp),
+                                .padding(horizontal = 24.dp, vertical = 16.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             Button(
@@ -352,7 +352,7 @@ private fun SheetTopBar(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 8.dp, vertical = 4.dp),
+            .padding(horizontal = 8.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         IconButton(onClick = onLeading) {
@@ -384,10 +384,10 @@ private fun NewPlaylistRow(onClick: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 2.dp)
+            .padding(horizontal = 16.dp, vertical = 4.dp)
             .clip(RoundedCornerShape(16.dp))
             .clickable(onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 8.dp),
+            .padding(horizontal = 8.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
@@ -404,7 +404,7 @@ private fun NewPlaylistRow(onClick: () -> Unit) {
                 modifier = Modifier.size(26.dp),
             )
         }
-        Spacer(Modifier.width(14.dp))
+        Spacer(Modifier.width(16.dp))
         Text(
             text = stringResource(R.string.new_playlist),
             style = MaterialTheme.typography.bodyLarge,
@@ -421,11 +421,11 @@ private fun PlaylistRow(playlist: UserPlaylist, selected: Boolean, onClick: () -
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 2.dp)
+            .padding(horizontal = 16.dp, vertical = 4.dp)
             .clip(RoundedCornerShape(16.dp))
             .background(if (selected) primary.copy(alpha = 0.12f) else Color.Transparent)
             .clickable(onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 8.dp),
+            .padding(horizontal = 8.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         AsyncImage(
@@ -437,7 +437,7 @@ private fun PlaylistRow(playlist: UserPlaylist, selected: Boolean, onClick: () -
                 .thumbnailBorder(RoundedCornerShape(10.dp))
                 .background(MaterialTheme.colorScheme.surfaceVariant),
         )
-        Spacer(Modifier.width(14.dp))
+        Spacer(Modifier.width(16.dp))
         Column(Modifier.weight(1f)) {
             Text(
                 text = playlist.title,
@@ -461,7 +461,7 @@ private fun PlaylistRow(playlist: UserPlaylist, selected: Boolean, onClick: () -
                 )
             }
         }
-        Spacer(Modifier.width(12.dp))
+        Spacer(Modifier.width(16.dp))
         Icon(
             imageVector = if (selected) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked,
             contentDescription = null,
@@ -571,7 +571,7 @@ private fun NewPlaylistForm(
                         Box(
                             modifier = Modifier
                                 .align(Alignment.BottomEnd)
-                                .padding(10.dp)
+                                .padding(8.dp)
                                 .size(34.dp)
                                 .clip(CircleShape)
                                 .background(Color.Black.copy(alpha = 0.55f)),
@@ -587,7 +587,7 @@ private fun NewPlaylistForm(
                         Box(
                             modifier = Modifier
                                 .align(Alignment.TopEnd)
-                                .padding(10.dp)
+                                .padding(8.dp)
                                 .size(34.dp)
                                 .clip(CircleShape)
                                 .background(Color.Black.copy(alpha = 0.55f))
@@ -624,7 +624,7 @@ private fun NewPlaylistForm(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 22.dp, vertical = 22.dp)
+                .padding(horizontal = 24.dp, vertical = 24.dp)
                 .clip(RoundedCornerShape(14.dp))
                 .background(MaterialTheme.colorScheme.surfaceVariant)
                 .border(
@@ -632,7 +632,7 @@ private fun NewPlaylistForm(
                     if (nameFocused) MaterialTheme.colorScheme.primary else Color.Transparent,
                     RoundedCornerShape(14.dp),
                 )
-                .padding(horizontal = 14.dp, vertical = 14.dp),
+                .padding(horizontal = 16.dp, vertical = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(Modifier.weight(1f)) {
@@ -684,7 +684,7 @@ private fun NewPlaylistForm(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 22.dp, vertical = 4.dp),
+                    .padding(horizontal = 24.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 PlaylistPrivacy.entries.forEach { option ->
@@ -706,7 +706,7 @@ private fun NewPlaylistForm(
             shape = RoundedCornerShape(26.dp),
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 22.dp, vertical = 22.dp)
+                .padding(horizontal = 24.dp, vertical = 24.dp)
                 .height(52.dp),
         ) {
             Text(
@@ -737,7 +737,7 @@ private fun PrivacyOptionRow(option: PlaylistPrivacy, selected: Boolean, onClick
             .background(if (selected) primary.copy(alpha = 0.12f) else MaterialTheme.colorScheme.surfaceVariant)
             .border(1.5.dp, if (selected) primary else Color.Transparent, shape)
             .clickable(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 12.dp),
+            .padding(horizontal = 16.dp, vertical = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
@@ -746,7 +746,7 @@ private fun PrivacyOptionRow(option: PlaylistPrivacy, selected: Boolean, onClick
             tint = if (selected) primary else MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.size(22.dp),
         )
-        Spacer(Modifier.width(14.dp))
+        Spacer(Modifier.width(16.dp))
         Column(Modifier.weight(1f)) {
             Text(
                 text = option.label,
@@ -851,7 +851,7 @@ internal fun RenamePlaylistForm(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 8.dp, end = 22.dp, bottom = 8.dp),
+                .padding(start = 8.dp, end = 24.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             IconButton(onClick = onBack) {
@@ -883,7 +883,7 @@ internal fun RenamePlaylistForm(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = 20.dp),
+                    .padding(top = 24.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 Box(
@@ -930,7 +930,7 @@ internal fun RenamePlaylistForm(
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.size(34.dp),
                             )
-                            Spacer(Modifier.height(6.dp))
+                            Spacer(Modifier.height(8.dp))
                             Text(
                                 text = stringResource(R.string.playlist_cover_add),
                                 style = MaterialTheme.typography.bodyMedium,
@@ -942,7 +942,7 @@ internal fun RenamePlaylistForm(
                         Box(
                             modifier = Modifier
                                 .align(Alignment.TopEnd)
-                                .padding(4.dp)
+                                .padding(8.dp)
                                 .size(48.dp)
                                 .clickable(role = Role.Button) {
                                     if (cover != null) cover = null else coverRemoved = true
@@ -972,7 +972,7 @@ internal fun RenamePlaylistForm(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 22.dp, vertical = 20.dp)
+                .padding(horizontal = 24.dp, vertical = 24.dp)
                 .clip(RoundedCornerShape(14.dp))
                 .background(MaterialTheme.colorScheme.surfaceVariant)
                 .border(
@@ -980,7 +980,7 @@ internal fun RenamePlaylistForm(
                     if (nameFocused) MaterialTheme.colorScheme.primary else Color.Transparent,
                     RoundedCornerShape(14.dp),
                 )
-                .padding(horizontal = 14.dp, vertical = 14.dp),
+                .padding(horizontal = 16.dp, vertical = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             BasicTextField(
@@ -1023,7 +1023,7 @@ internal fun RenamePlaylistForm(
             modifier = Modifier
                 .bringIntoViewRequester(saveBring)
                 .fillMaxWidth()
-                .padding(horizontal = 22.dp)
+                .padding(horizontal = 24.dp)
                 .height(52.dp),
         ) {
             Text(
@@ -1031,7 +1031,7 @@ internal fun RenamePlaylistForm(
                 style = MaterialTheme.typography.titleMedium,
             )
         }
-        Spacer(Modifier.height(28.dp))
+        Spacer(Modifier.height(32.dp))
     }
 }
 
@@ -1071,7 +1071,7 @@ private fun PrivacyPill(
                 },
             )
             .clickable(onClick = onClick)
-            .padding(start = 11.dp, end = 14.dp, top = 7.dp, bottom = 7.dp),
+            .padding(start = 8.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
@@ -1080,7 +1080,7 @@ private fun PrivacyPill(
             tint = content,
             modifier = Modifier.size(16.dp),
         )
-        Spacer(Modifier.width(6.dp))
+        Spacer(Modifier.width(8.dp))
         Text(
             text = label,
             style = MaterialTheme.typography.titleMedium,

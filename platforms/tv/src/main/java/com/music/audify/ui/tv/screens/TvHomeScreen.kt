@@ -173,7 +173,7 @@ fun TvHomeScreen(
                             text = "Refresh",
                             onClick = { viewModel.refresh(MainViewModel.Feed.HOME) },
                         )
-                        Spacer(Modifier.width(10.dp))
+                        Spacer(Modifier.width(8.dp))
                         TvButton(text = "Customize Home", onClick = { showLayoutEditor = true })
                     }
                 },
@@ -231,7 +231,7 @@ private fun TvHomeLayoutDialog(
                 .heightIn(max = 650.dp)
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(7.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             order.forEachIndexed { index, key ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -256,7 +256,7 @@ private fun TvHomeLayoutDialog(
                             onSave(HomeLayout(order.map { HomeSlot(it, it in hidden) }))
                         },
                     )
-                    Spacer(Modifier.width(5.dp))
+                    Spacer(Modifier.width(4.dp))
                     TvButton(
                         text = "Down",
                         enabled = index < order.lastIndex,
@@ -267,7 +267,7 @@ private fun TvHomeLayoutDialog(
                     )
                 }
             }
-            Spacer(Modifier.width(1.dp))
+            Spacer(Modifier.width(4.dp))
             TvDialogButton(text = "Reset layout", onClick = {
                 order = availableKeys
                 hidden = emptySet<String>()
@@ -284,7 +284,7 @@ internal fun TvShelvesLoading(modifier: Modifier = Modifier) {
     Column(
         modifier = modifier
             .fillMaxSize()
-            .padding(top = TvDimensions.ContentTop + 6.dp),
+            .padding(top = TvDimensions.ContentTop + 8.dp),
         verticalArrangement = Arrangement.spacedBy(TvDimensions.ShelfSpacing),
     ) {
         TvShelfPlaceholder(width = 160.dp, count = 5)
@@ -331,8 +331,8 @@ internal fun TvShelfFeed(
     LazyColumn(
         state = listState,
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(top = TvDimensions.ContentTop, bottom = 45.dp),
-        verticalArrangement = Arrangement.spacedBy(TvDimensions.ShelfSpacing - 11.dp),
+        contentPadding = PaddingValues(top = TvDimensions.ContentTop, bottom = 44.dp),
+        verticalArrangement = Arrangement.spacedBy(TvDimensions.ShelfSpacing - 12.dp),
     ) {
         if (header != null) {
             item(key = "header", contentType = "header") { header() }
@@ -415,7 +415,7 @@ internal fun TvShelfFeed(
         }
         if (loadingMore) {
             item(key = "more", contentType = "more") {
-                Box(modifier = Modifier.fillMaxWidth().padding(19.dp), contentAlignment = Alignment.Center) {
+                Box(modifier = Modifier.fillMaxWidth().padding(20.dp), contentAlignment = Alignment.Center) {
                     TvActivityIndicator()
                 }
             }

@@ -178,7 +178,7 @@ private fun List<HomeShelf>.withoutSpeedDial(): List<HomeShelf> =
 private const val RECENT_TRACKS_PER_COLUMN = 4
 private const val QUICK_PICKS_ROWS = 3
 private val QUICK_PICK_COLUMN_WIDTH = 286.dp
-private val QUICK_PICK_COLUMN_SPACING = 18.dp
+private val QUICK_PICK_COLUMN_SPACING = 16.dp
 
 internal fun quickPicksColumns(items: List<ShelfItem>): List<List<ShelfItem>> =
     items.chunked(QUICK_PICKS_ROWS)
@@ -260,11 +260,11 @@ private const val HOME_SKELETON_SLOTS = 4
 private const val SPEED_DIAL_COLUMNS = 3
 private const val SPEED_DIAL_ROWS = 3
 private const val SPEED_DIAL_MAX_PAGES = 4
-private val SPEED_DIAL_GAP = 12.dp
+private val SPEED_DIAL_GAP = 16.dp
 
 @Composable
 private fun SpeedDialLoadingPlaceholder() {
-    Column(Modifier.fillMaxWidth().padding(bottom = 26.dp)) {
+    Column(Modifier.fillMaxWidth().padding(bottom = 24.dp)) {
         SectionHeader(LOCAL_SPEED_DIAL_TITLE)
         BoxWithConstraints {
             val pageWidth = maxWidth - PAGE_GUTTER * 2
@@ -304,7 +304,7 @@ private fun SpeedDialShelf(
     onShuffle: (() -> Unit)?,
     shufflePreviewSongs: List<Song>,
 ) {
-    Column(Modifier.padding(bottom = 26.dp)) {
+    Column(Modifier.padding(bottom = 24.dp)) {
         SectionHeader(shelf.title, shelf.subtitle)
         val isCurrentItem = shelf.items.playingItemMatcher(currentSong)
         val perPage = SPEED_DIAL_COLUMNS * SPEED_DIAL_ROWS
@@ -327,7 +327,7 @@ private fun SpeedDialShelf(
                 SpeedDialPageDots(
                     count = pages.size,
                     current = currentPage,
-                    modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 2.dp),
+                    modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 4.dp),
                 )
             }
             ShelfRow(
@@ -457,10 +457,10 @@ private fun SpeedDialShuffleTile(
         if (searching) {
             val preview = previewSongs.getOrNull(previewIndex)
             Row(
-                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 7.dp)
+                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp)
                     .clip(RoundedCornerShape(20.dp))
                     .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.88f))
-                    .padding(start = 4.dp, end = 9.dp, top = 4.dp, bottom = 4.dp),
+                    .padding(start = 8.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (preview != null) {
@@ -516,7 +516,7 @@ private fun SpeedDialPageDots(
 ) {
     Row(
         modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         repeat(count) { index ->
@@ -573,7 +573,7 @@ private fun SpeedDialTile(
         )
         if (isCurrent && isPlaying) SearchPlayingBars(Modifier.align(Alignment.Center))
         if (isBrowse) {
-            SpeedDialBadge(Modifier.align(Alignment.BottomEnd).padding(6.dp))
+            SpeedDialBadge(Modifier.align(Alignment.BottomEnd).padding(8.dp))
         }
     }
 }
@@ -651,7 +651,7 @@ private fun QuickPicksShelf(
     currentSong: Song?,
     isPlaying: Boolean,
 ) {
-    Column(Modifier.padding(bottom = 26.dp)) {
+    Column(Modifier.padding(bottom = 24.dp)) {
         SectionHeader(shelf.title, shelf.subtitle)
         val isCurrentItem = shelf.items.playingItemMatcher(currentSong)
         ShelfRow(
@@ -692,7 +692,7 @@ private fun QuickPickTrackRow(
         modifier = Modifier.fillMaxWidth()
             .longPressMenuClickable(onClick = onClick, onLongClick = onLongPress)
             .contextClick(onLongPress)
-            .padding(vertical = 5.dp),
+            .padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.trackArtSize(52.dp, item.isVideo)) {
@@ -706,7 +706,7 @@ private fun QuickPickTrackRow(
             )
             if (isCurrent && isPlaying) SearchPlayingBars(Modifier.align(Alignment.Center))
         }
-        Spacer(Modifier.width(11.dp))
+        Spacer(Modifier.width(8.dp))
         Column(Modifier.weight(1f)) {
             Text(
                 text = item.title,
@@ -1145,7 +1145,7 @@ private fun ProviderShortcutGrid(
     BoxWithConstraints {
         val columns = if (maxWidth >= 720.dp) 4 else 2
         Column(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = PAGE_GUTTER, vertical = 4.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = PAGE_GUTTER, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             shortcuts.chunked(columns).forEach { rowItems ->
@@ -1173,7 +1173,7 @@ private fun ProviderShortcutGrid(
                                 color = MaterialTheme.colorScheme.onSurface,
                                 maxLines = 2,
                                 overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f).padding(horizontal = 10.dp),
+                                modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
                             )
                         }
                     }
@@ -1428,7 +1428,7 @@ private fun ListenTogetherShelf(artworks: List<String?>, onClick: (() -> Unit)?)
         SectionHeader("Listen together")
         ShelfRow(
             contentPadding = PaddingValues(horizontal = PAGE_GUTTER),
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             items(listOf("Start a session", "Join a session").withIndex().toList(), key = { it.value }) { (index, label) ->
                 Box(
@@ -1446,7 +1446,7 @@ private fun ListenTogetherShelf(artworks: List<String?>, onClick: (() -> Unit)?)
                             Brush.horizontalGradient(listOf(MaterialTheme.colorScheme.scrim.copy(alpha = .86f), MaterialTheme.colorScheme.scrim.copy(alpha = .28f))),
                         ),
                     )
-                    Column(Modifier.align(Alignment.CenterStart).padding(18.dp)) {
+                    Column(Modifier.align(Alignment.CenterStart).padding(16.dp)) {
                         Text("Listen together", style = MaterialTheme.typography.labelLarge, color = Color.White.copy(alpha = .82f))
                         Text(label, style = MaterialTheme.typography.titleLarge, color = Color.White)
                     }
@@ -1461,9 +1461,9 @@ private fun HomePodcastsShelf(
     shows: List<PodcastProviderShow>,
     onOpen: (PodcastProviderShow?) -> Unit,
 ) {
-    Column(Modifier.padding(bottom = 22.dp)) {
+    Column(Modifier.padding(bottom = 24.dp)) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = PAGE_GUTTER, vertical = 10.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = PAGE_GUTTER, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text("Podcasts", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.weight(1f))
@@ -1476,7 +1476,7 @@ private fun HomePodcastsShelf(
         }
         ShelfRow(
             contentPadding = PaddingValues(horizontal = PAGE_GUTTER),
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             if (shows.isEmpty()) {
                 item(key = "home-podcasts-discover", contentType = "podcast-card") {
@@ -1496,7 +1496,7 @@ private fun HomePodcastsShelf(
                                 modifier = Modifier.size(42.dp),
                             )
                         }
-                        Text("Browse podcasts", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 10.dp))
+                        Text("Browse podcasts", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 8.dp))
                         Text("Shows and episodes", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
@@ -1525,7 +1525,7 @@ private fun HomePodcastsShelf(
                             )
                         }
                     }
-                    Text(show.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 10.dp))
+                    Text(show.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.dp))
                     if (show.subtitle.isNotBlank()) {
                         Text(show.subtitle, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
@@ -1544,7 +1544,7 @@ internal fun RecentShelf(
     currentSong: Song?,
     isPlaying: Boolean,
 ) {
-    Column(Modifier.padding(bottom = 26.dp)) {
+    Column(Modifier.padding(bottom = 24.dp)) {
         SectionHeader(title = shelf.title, subtitle = shelf.subtitle)
         val isCurrentItem = shelf.items.playingItemMatcher(currentSong)
         BoxWithConstraints {
@@ -1552,7 +1552,7 @@ internal fun RecentShelf(
             val recentColumns = remember(shelf.items) { shelf.items.chunked(RECENT_TRACKS_PER_COLUMN) }
             ShelfRow(
                 contentPadding = PaddingValues(horizontal = PAGE_GUTTER),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 items(recentColumns, contentType = { "recent-column" }) { column ->
                     Column(Modifier.width(columnWidth)) {
@@ -1566,7 +1566,7 @@ internal fun RecentShelf(
                             )
                             if (index < column.lastIndex) {
                                 HorizontalDivider(
-                                    modifier = Modifier.padding(start = 60.dp),
+                                    modifier = Modifier.padding(start = 64.dp),
                                     thickness = 0.5.dp,
                                     color = MaterialTheme.colorScheme.outline,
                                 )
@@ -1621,7 +1621,7 @@ fun CompactTrackRow(
             .fillMaxWidth()
             .longPressMenuClickable(onClick = onClick, onLongClick = onLongPress)
             .contextClick(onLongPress)
-            .padding(vertical = 4.dp),
+            .padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.trackArtSize(48.dp, isVideo)) {
@@ -1637,7 +1637,7 @@ fun CompactTrackRow(
             )
             if (isCurrent && isPlaying) SearchPlayingBars(Modifier.align(Alignment.Center))
         }
-        Spacer(Modifier.width(12.dp))
+        Spacer(Modifier.width(16.dp))
         Column(Modifier.weight(1f)) {
             Text(
                 text = title,
@@ -1676,16 +1676,16 @@ private fun HomeTitle(title: String, hideBranding: Boolean, modifier: Modifier =
         if (hideBranding) {
             LargePageHeading(
                 title = title,
-                contentPadding = PaddingValues(0.dp),
+                contentPadding = PaddingValues(4.dp),
                 modifier = Modifier.padding(bottom = 8.dp),
             )
         } else {
             Wordmark(
                 logoHeight = logoHeight,
-                fontSize = style.fontSize * AUDIFY_TO_FONT,
+                fontSize = style.fontSize,
                 color = MaterialTheme.colorScheme.onBackground,
                 gap = 2.dp,
-                modifier = Modifier.padding(bottom = 14.dp),
+                modifier = Modifier.padding(bottom = 16.dp),
             )
         }
         HorizontalDivider(
@@ -1779,7 +1779,7 @@ private fun HomeHeader(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = PAGE_GUTTER, end = 4.dp, top = 6.dp, bottom = 8.dp),
+                .padding(start = PAGE_GUTTER, end = 8.dp, top = 8.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(actionGap),
         ) {
@@ -1789,7 +1789,7 @@ private fun HomeHeader(
                 tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.width(logoWidth).height(logoWidth / LOGO_ASPECT),
             )
-            Column(Modifier.weight(1f).padding(start = 4.dp), verticalArrangement = Arrangement.Center) {
+            Column(Modifier.weight(1f).padding(start = 8.dp), verticalArrangement = Arrangement.Center) {
                 Text(
                     text = greeting,
                     style = MaterialTheme.typography.titleLarge,
@@ -1898,7 +1898,6 @@ private fun HomeHeaderAction(
 private const val LOGO_TO_FONT = 0.70f
 
 /** The Audify wordmark's size against the heading's font size. */
-private const val AUDIFY_TO_FONT = 0.88f
 
 /** ic_logo follows the square LogoTransparent.svg brand asset. */
 private const val LOGO_ASPECT = 1f
@@ -2213,7 +2212,7 @@ private fun HeroShelf(
     currentSong: Song? = null,
     isPlaying: Boolean = false,
 ) {
-    Column(Modifier.padding(bottom = 26.dp)) {
+    Column(Modifier.padding(bottom = 24.dp)) {
         SectionHeader(shelf.title, shelf.subtitle)
         val isCurrentItem = shelf.items.playingItemMatcher(currentSong)
         val itemKeys = remember(shelf.items) { shelfItemKeys(shelf.items) }
@@ -2226,7 +2225,7 @@ private fun HeroShelf(
             ShelfRow(
                 state = rememberShelfListState("hero:${shelf.title}"),
                 contentPadding = PaddingValues(horizontal = PAGE_GUTTER),
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 itemsIndexed(
                     shelf.items,
@@ -2292,7 +2291,7 @@ private fun HeroCard(
                     listOf(Color.Transparent, MaterialTheme.colorScheme.scrim.copy(alpha = 0.78f)),
                     ),
                 )
-                .padding(start = 16.dp, end = 16.dp, top = 34.dp, bottom = 14.dp),
+                .padding(start = 16.dp, end = 16.dp, top = 32.dp, bottom = 16.dp),
         ) {
                 Text(
                 text = item.title,
@@ -2333,7 +2332,7 @@ internal fun Shelf(
     isPlaying: Boolean = false,
     homeStyle: Boolean = false,
 ) {
-    Column(Modifier.padding(bottom = 26.dp)) {
+    Column(Modifier.padding(bottom = 24.dp)) {
         SectionHeader(shelf.title, shelf.subtitle)
         val isCurrentItem = shelf.items.playingItemMatcher(currentSong)
         val itemKeys = remember(shelf.items) { shelfItemKeys(shelf.items) }
@@ -2345,7 +2344,7 @@ internal fun Shelf(
                 "shelf:${shelf.title}:${shelf.items.firstOrNull()?.browseId ?: shelf.items.firstOrNull()?.videoId ?: shelf.items.firstOrNull()?.title.orEmpty()}"
             ),
             contentPadding = PaddingValues(horizontal = PAGE_GUTTER),
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             leadingCard?.let { card -> item(key = "leading", contentType = "leading-card") { card() } }
             itemsIndexed(
@@ -2422,7 +2421,7 @@ fun VideoShelfCard(
             )
             if (isCurrent && isPlaying) SearchPlayingBars(Modifier.align(Alignment.Center))
         }
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(8.dp))
         Text(
             text = item.title,
             style = MaterialTheme.typography.titleMedium,
@@ -2499,7 +2498,7 @@ internal fun NewShelfCard(
                 )
             }
         }
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(8.dp))
         Text(
             text = label,
             style = MaterialTheme.typography.titleMedium,
@@ -2673,7 +2672,7 @@ internal fun ShelfCard(
             }
         }
         if (!artworkOnly) {
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(8.dp))
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
@@ -2685,7 +2684,7 @@ internal fun ShelfCard(
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(14.dp),
                 )
-                Spacer(Modifier.width(4.dp))
+                Spacer(Modifier.width(8.dp))
             }
             Text(
                 text = item.title,

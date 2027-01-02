@@ -504,7 +504,7 @@ fun ListenTogetherScreen(
                     text = message,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.error,
-                    modifier = Modifier.padding(start = GROUP_INSET + 4.dp, end = GROUP_INSET + 4.dp, top = 12.dp),
+                    modifier = Modifier.padding(start = GROUP_INSET + 8.dp, end = GROUP_INSET + 8.dp, top = 16.dp),
                 )
             }
         }
@@ -538,7 +538,7 @@ fun ListenTogetherScreen(
                         overflow = TextOverflow.Ellipsis,
                     )
                     if (customServer.isNotBlank()) {
-                        Spacer(Modifier.height(4.dp))
+                        Spacer(Modifier.height(8.dp))
                         ServerConnectionLine(connectionState)
                     }
                 },
@@ -597,7 +597,7 @@ private fun ServerConnectionLine(connection: ServerConnectionState) {
         } else {
             Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(14.dp))
         }
-        Spacer(Modifier.width(6.dp))
+        Spacer(Modifier.width(8.dp))
         Text(
             text = label,
             style = MaterialTheme.typography.bodySmall,
@@ -814,7 +814,7 @@ private fun InAParty(
             letterSpacing = 8.sp,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = 18.dp, bottom = 14.dp),
+                .padding(top = 16.dp, bottom = 16.dp),
         )
         RowDivider()
         SettingsRow(
@@ -964,7 +964,7 @@ private fun MemberRow(member: PartyMember, isYou: Boolean, canKick: Boolean = fa
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 52.dp)
-            .padding(horizontal = ROW_INSET, vertical = 10.dp),
+            .padding(horizontal = ROW_INSET, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
@@ -990,7 +990,7 @@ private fun MemberRow(member: PartyMember, isYou: Boolean, canKick: Boolean = fa
                 )
             }
         }
-        Spacer(Modifier.width(14.dp))
+        Spacer(Modifier.width(16.dp))
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(

@@ -622,15 +622,15 @@ private fun StoryChrome(
     Column(
         Modifier
             .fillMaxWidth()
-            .padding(horizontal = 20.dp)
+            .padding(horizontal = 24.dp)
             .graphicsLayer {
                 val e = ease(enter())
                 alpha = e
                 translationY = (1f - e) * -14.dp.toPx()
             },
     ) {
-        Spacer(Modifier.height(10.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        Spacer(Modifier.height(8.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             repeat(count) { index ->
                 // Segmen yang baru selesai (atau dibuka kembali) terisi/kosong
                 // dengan halus, bukan melompat saat pindah story.
@@ -652,7 +652,7 @@ private fun StoryChrome(
                 )
             }
         }
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(16.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 text = if (label.length == 4 && label.all { it.isDigit() }) {
@@ -671,14 +671,14 @@ private fun StoryChrome(
                 tint = Color.White.copy(alpha = 0.92f),
                 modifier = Modifier.size(width = 22.dp, height = 14.dp).offset(y = 2.dp),
             )
-            Spacer(Modifier.width(3.dp))
+            Spacer(Modifier.width(4.dp))
             Text(
                 text = "Audify",
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.W700,
                 color = Color.White.copy(alpha = 0.92f),
             )
-            Spacer(Modifier.width(14.dp))
+            Spacer(Modifier.width(16.dp))
             ChromeButton(onShare) {
                 Icon(
                     imageVector = SfIcons.Share,
@@ -846,8 +846,8 @@ private fun StoryPage(
             Modifier
                 .fillMaxSize()
                 .windowInsetsPadding(safe)
-                .padding(horizontal = 20.dp)
-                .padding(top = CHROME_HEIGHT, bottom = 18.dp),
+                .padding(horizontal = 24.dp)
+                .padding(top = CHROME_HEIGHT, bottom = 16.dp),
         ) {
             when (page) {
                 ReplayStoryPage.INTRO -> Unit
@@ -865,6 +865,13 @@ private fun StoryPage(
 }
 
 // ── Tipografi ───────────────────────────────────────────────────────────────
+
+private fun replayTypeSize(value: Int) = when {
+    value <= 12 -> 12.sp
+    value <= 16 -> 16.sp
+    value <= 24 -> 24.sp
+    else -> 32.sp
+}
 
 @Composable
 private fun Headline(
@@ -888,8 +895,8 @@ private fun Headline(
         },
         style = MaterialTheme.typography.displayLarge,
         fontFamily = family,
-        fontSize = textSize.sp,
-        lineHeight = (textSize * lineHeightScale).sp,
+        fontSize = replayTypeSize(textSize),
+        lineHeight = replayTypeSize(textSize) * lineHeightScale,
         letterSpacing = tracking.sp,
         modifier = modifier.fillMaxWidth(),
     )
@@ -920,7 +927,7 @@ private fun PillButton(
             .background(if (filled) Color.White else Color.White.copy(alpha = 0.14f))
             .then(if (filled) Modifier else Modifier.border(0.8.dp, Color.White.copy(alpha = 0.35f), CircleShape))
             .clickable(onClick = onClick)
-            .padding(horizontal = 24.dp, vertical = 13.dp),
+            .padding(horizontal = 24.dp, vertical = 16.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(
@@ -965,17 +972,12 @@ private fun IntroPage(
     LaunchedEffect(capturing) { if (capturing) reveal.snapTo(1f) }
 
     val label = remember(summary) { summary.localizedLabel(context) }
-    val yearSize = when {
-        label.length <= 4 -> 92.sp
-        label.length <= 9 -> 56.sp
-        else -> 38.sp
-    }
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val headlineSize = when {
-            maxHeight < 560.dp -> 44
-            maxHeight < 680.dp -> 52
-            else -> 60
+            maxHeight < 560.dp -> 24
+            maxHeight < 680.dp -> 24
+            else -> 32
         }
         Column(
             Modifier
@@ -988,7 +990,7 @@ private fun IntroPage(
                     translationY = -x * 22.dp.toPx()
                 }
                 .padding(horizontal = 24.dp)
-                .padding(top = CHROME_HEIGHT + 6.dp, bottom = 20.dp),
+                .padding(top = CHROME_HEIGHT + 8.dp, bottom = 24.dp),
         ) {
             Text(
                 text = stringResource(R.string.replay_brand).uppercase(Locale.ROOT),
@@ -1001,8 +1003,8 @@ private fun IntroPage(
             Text(
                 text = label,
                 style = MaterialTheme.typography.displayLarge,
-                fontSize = yearSize,
-                lineHeight = yearSize * 0.98f,
+                fontSize = 32.sp,
+                lineHeight = 32.sp,
                 fontWeight = FontWeight.W200,
                 letterSpacing = (-3).sp,
                 color = Color.White,
@@ -1023,7 +1025,7 @@ private fun IntroPage(
             MaskReveal(reveal, 0.65f, span = 0.175f) {
                 Headline(headline, textSize = headlineSize, lineHeightScale = 1.02f, tracking = -1.6f)
             }
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(8.dp))
             Text(
                 text = stringResource(R.string.replay_story_intro_sub),
                 style = MaterialTheme.typography.bodyLarge,
@@ -1032,7 +1034,7 @@ private fun IntroPage(
                 color = Color.White.copy(alpha = 0.78f),
                 modifier = Modifier.staged(reveal, 0.775f, 0.125f),
             )
-            Spacer(Modifier.height(22.dp))
+            Spacer(Modifier.height(24.dp))
             RelivePill(
                 text = stringResource(R.string.replay_cta_relive),
                 onClick = {
@@ -1073,12 +1075,12 @@ private fun RelivePill(text: String, onClick: () -> Unit, modifier: Modifier = M
                 haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                 onClick()
             }
-            .padding(horizontal = 32.dp, vertical = 19.dp),
+            .padding(horizontal = 32.dp, vertical = 16.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             text = text.uppercase(Locale.ROOT),
-            fontSize = 15.sp,
+            fontSize = 16.sp,
             fontWeight = FontWeight.W800,
             letterSpacing = 1.8.sp,
             color = Color(0xFF0E0E10),
@@ -1241,7 +1243,7 @@ private fun ColumnScope.MinutesStory(
             Spacer(Modifier.height(if (compact) 2.dp else 12.dp))
             MinutesHeadline(
                 parts = headline,
-                textSize = if (compact) 34 else 44,
+                textSize = if (compact) 24 else 32,
                 modifier = Modifier.staged(reveal, 0.154f, 0.16f, 22.dp),
             )
             Spacer(Modifier.weight(1f))
@@ -1253,7 +1255,7 @@ private fun ColumnScope.MinutesStory(
                 color = WarmWhite.copy(alpha = 0.78f),
                 modifier = Modifier.staged(reveal, 0.25f, 0.115f, 10.dp),
             )
-            Spacer(Modifier.height(6.dp))
+            Spacer(Modifier.height(8.dp))
             MinutesNumber(
                 target = summary.minutes,
                 reveal = reveal,
@@ -1295,8 +1297,8 @@ private fun MinutesHeadline(parts: List<HeadlineRun>, textSize: Int, modifier: M
         },
         style = MaterialTheme.typography.displayLarge,
         fontFamily = FontFamily.Serif,
-        fontSize = textSize.sp,
-        lineHeight = (textSize * 1.08f).sp,
+        fontSize = replayTypeSize(textSize),
+        lineHeight = replayTypeSize(textSize) * 1.08f,
         letterSpacing = (-0.8f).sp,
         modifier = modifier.fillMaxWidth(),
     )
@@ -1310,7 +1312,7 @@ private fun MinutesNumber(target: Long, reveal: Animatable<Float, *>, modifier: 
     BoxWithConstraints(modifier) {
         val digits = finalText.count { it.isDigit() }
         val em = digits * 0.60f + (finalText.length - digits) * 0.30f
-        val fontSize = (maxWidth.value / em).coerceIn(48f, 176f).sp
+        val fontSize = replayTypeSize((maxWidth.value / em).toInt())
         MinutesCount(
             target = target,
             context = context,
@@ -1361,11 +1363,11 @@ private fun MinutesStats(
     reveal: Animatable<Float, *>,
     compact: Boolean,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(if (compact) 14.dp else 22.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(if (compact) 16.dp else 24.dp)) {
         rows.forEachIndexed { r, cells ->
             Row(
                 Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(18.dp),
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 cells.forEachIndexed { c, (value, label) ->
                     MinutesStat(
@@ -1385,12 +1387,12 @@ private fun MinutesStats(
 
 @Composable
 private fun MinutesStat(value: String, label: String, compact: Boolean, modifier: Modifier = Modifier) {
-    val base = if (compact) 24f else 30f
+    val base = 24f
     // Nilai panjang (mis. "5 November") mengecil sampai muat, bukan terpotong.
     var size by remember(value) { mutableFloatStateOf(base) }
     Column(modifier) {
         Box(Modifier.fillMaxWidth().height(0.7.dp).background(Color.White.copy(alpha = 0.26f)))
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(8.dp))
         Text(
             text = value,
             style = MaterialTheme.typography.headlineMedium.copy(fontFeatureSettings = "tnum"),
@@ -1401,12 +1403,12 @@ private fun MinutesStat(value: String, label: String, compact: Boolean, modifier
             color = WarmWhite,
             maxLines = 1,
             softWrap = false,
-            onTextLayout = { if (it.hasVisualOverflow && size > 14f) size *= 0.92f },
+            onTextLayout = { if (it.hasVisualOverflow && size > 16f) size = 16f },
         )
-        Spacer(Modifier.height(3.dp))
+        Spacer(Modifier.height(4.dp))
         Text(
             text = label.uppercase(Locale.ROOT),
-            fontSize = 10.sp,
+            fontSize = 12.sp,
             lineHeight = 13.sp,
             fontWeight = FontWeight.W600,
             letterSpacing = 1.6.sp,
@@ -1474,22 +1476,17 @@ private fun ColumnScope.ArtistsStory(
 ) {
     val lead = summary.artistRows(1).firstOrNull() ?: return
     val name = lead.title
-    val nameSize = when {
-        name.length <= 8 -> 72
-        name.length <= 14 -> 58
-        else -> 42
-    }
     val share = if (summary.totalMs > 0) (lead.ms * 100 / summary.totalMs).toInt() else 0
     Kicker(stringResource(R.string.replay_kicker_top_artist), Modifier.staged(reveal, 0f))
-    Spacer(Modifier.height(6.dp))
+    Spacer(Modifier.height(8.dp))
     MaskReveal(reveal, 0.05f) { Headline(headline, textSize = 21) }
-    Spacer(Modifier.height(12.dp))
+    Spacer(Modifier.height(16.dp))
     MaskReveal(reveal, 0.15f, span = 0.55f) {
         Text(
             text = name,
             style = MaterialTheme.typography.displayLarge,
-            fontSize = nameSize.sp,
-            lineHeight = (nameSize * 0.98f).sp,
+            fontSize = 24.sp,
+            lineHeight = 24.sp,
             fontWeight = FontWeight.W900,
             letterSpacing = (-2).sp,
             color = Color.White,
@@ -1498,7 +1495,7 @@ private fun ColumnScope.ArtistsStory(
             modifier = Modifier.fillMaxWidth(),
         )
     }
-    Spacer(Modifier.height(2.dp))
+    Spacer(Modifier.height(4.dp))
     Text(
         text = formatListening(LocalContext.current, lead.ms),
         style = MaterialTheme.typography.titleLarge,
@@ -1516,11 +1513,11 @@ private fun ColumnScope.ArtistsStory(
     }
     val runnerUps = summary.artistRows(5).drop(1)
     if (runnerUps.isNotEmpty()) {
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(16.dp))
         RunnerUps(runnerUps, reveal, 0.46f)
     }
     BoxWithConstraints(
-        Modifier.weight(1f).fillMaxWidth().padding(top = 14.dp),
+        Modifier.weight(1f).fillMaxWidth().padding(top = 16.dp),
         contentAlignment = Alignment.BottomCenter,
     ) {
         // Replace the oversized duplicate circular portrait with a wide,
@@ -1563,7 +1560,7 @@ private fun ColumnScope.ArtistsStory(
                 fontWeight = FontWeight.W800,
                 letterSpacing = 1.8.sp,
                 color = Color.White.copy(alpha = 0.94f),
-                modifier = Modifier.align(Alignment.BottomStart).padding(18.dp),
+                modifier = Modifier.align(Alignment.BottomStart).padding(16.dp),
             )
         }
     }
@@ -1581,22 +1578,21 @@ private fun ColumnScope.SongsStory(
     val rows = summary.songRows(STORY_ROWS)
     val lead = rows.firstOrNull() ?: return
     MaskReveal(reveal, 0f) { Headline(headline, textSize = 32) }
-    Spacer(Modifier.height(14.dp))
+    Spacer(Modifier.height(16.dp))
     BoxWithConstraints(Modifier.weight(3f).fillMaxWidth()) {
         val d = minOf(maxHeight, maxWidth * 0.55f)
-        val numberSize = minOf(d.value * 0.36f, 64f)
         Column(
             Modifier.align(Alignment.CenterStart).width(maxWidth - d - 12.dp).staged(reveal, 0.15f),
         ) {
             Text(
                 text = "01",
-                fontSize = numberSize.sp,
-                lineHeight = numberSize.sp,
+                fontSize = 32.sp,
+                lineHeight = 32.sp,
                 fontWeight = FontWeight.W900,
                 letterSpacing = (-2).sp,
                 color = Color.White.copy(alpha = 0.95f),
             )
-            Spacer(Modifier.height(4.dp))
+            Spacer(Modifier.height(8.dp))
             Text(
                 text = lead.title,
                 style = MaterialTheme.typography.titleMedium,
@@ -1633,7 +1629,7 @@ private fun ColumnScope.SongsStory(
             modifier = Modifier.align(Alignment.CenterEnd).popped(reveal, 0.10f, 0.55f, 0.8f),
         )
     }
-    Spacer(Modifier.height(12.dp))
+    Spacer(Modifier.height(16.dp))
     rows.drop(1).forEachIndexed { index, row ->
         SongRowItem(
             row = row,
@@ -1661,7 +1657,7 @@ private fun SongRowItem(
                 text = "%02d".format(row.rank),
                 fontFamily = FontFamily.Serif,
                 fontStyle = FontStyle.Italic,
-                fontSize = 26.sp,
+                fontSize = 24.sp,
                 fontWeight = FontWeight.W700,
                 color = Color.White.copy(alpha = 0.85f),
                 modifier = Modifier.width(44.dp),
@@ -1674,7 +1670,7 @@ private fun SongRowItem(
                 px = ROW_ART_PX,
                 modifier = Modifier.popped(reveal, start + 0.05f, 0.4f, 0.7f),
             )
-            Spacer(Modifier.width(12.dp))
+            Spacer(Modifier.width(16.dp))
             Column {
                 Text(
                     text = row.title,
@@ -1713,7 +1709,7 @@ private fun ColumnScope.AlbumsStory(
     val rows = summary.albumRows(STORY_ROWS)
     val lead = rows.firstOrNull() ?: return
     MaskReveal(reveal, 0f) { Headline(headline, textSize = 32) }
-    BoxWithConstraints(Modifier.weight(1.9f).fillMaxWidth().padding(top = 12.dp)) {
+    BoxWithConstraints(Modifier.weight(1.9f).fillMaxWidth().padding(top = 16.dp)) {
         val d = minOf(maxHeight, maxWidth * 0.70f)
         Cover(
             url = lead.artworkUrl,
@@ -1731,19 +1727,19 @@ private fun ColumnScope.AlbumsStory(
         )
         Text(
             text = "01",
-            fontSize = (d.value * 0.42f).sp,
+            fontSize = 32.sp,
             fontWeight = FontWeight.W900,
             letterSpacing = (-3).sp,
             color = Color.White,
             modifier = Modifier.align(Alignment.BottomStart).staged(reveal, 0.22f, 0.5f, 40.dp),
         )
     }
-    Spacer(Modifier.height(12.dp))
+    Spacer(Modifier.height(16.dp))
     Text(
         text = lead.title,
         style = MaterialTheme.typography.headlineMedium,
         fontFamily = FontFamily.Serif,
-        fontSize = 26.sp,
+        fontSize = 24.sp,
         lineHeight = 30.sp,
         fontWeight = FontWeight.W800,
         color = Color.White,
@@ -1763,8 +1759,8 @@ private fun ColumnScope.AlbumsStory(
         overflow = TextOverflow.Ellipsis,
         modifier = Modifier.staged(reveal, 0.40f),
     )
-    Spacer(Modifier.height(14.dp))
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    Spacer(Modifier.height(16.dp))
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
         rows.drop(1).take(3).forEachIndexed { index, row ->
             Column(
                 Modifier
@@ -1779,7 +1775,7 @@ private fun ColumnScope.AlbumsStory(
                     letterSpacing = 1.5.sp,
                     color = Color.White.copy(alpha = 0.7f),
                 )
-                Spacer(Modifier.height(4.dp))
+                Spacer(Modifier.height(8.dp))
                 Cover(
                     url = row.artworkUrl,
                     fallbackText = row.title,
@@ -1787,7 +1783,7 @@ private fun ColumnScope.AlbumsStory(
                     shape = RoundedCornerShape(10.dp),
                     px = ROW_ART_PX,
                 )
-                Spacer(Modifier.height(5.dp))
+                Spacer(Modifier.height(8.dp))
                 Text(
                     text = row.title,
                     style = MaterialTheme.typography.labelMedium,
@@ -1833,14 +1829,14 @@ private fun ColumnScope.PersonalityStory(
         Text(
             text = persona.title(context),
             style = MaterialTheme.typography.displayMedium,
-            fontSize = 40.sp,
+            fontSize = 32.sp,
             lineHeight = 42.sp,
             fontWeight = FontWeight.W900,
             letterSpacing = (-1).sp,
             color = Color.White,
         )
     }
-    Spacer(Modifier.height(6.dp))
+    Spacer(Modifier.height(8.dp))
     Text(
         text = persona.description(context),
         style = MaterialTheme.typography.bodyMedium,
@@ -1848,17 +1844,17 @@ private fun ColumnScope.PersonalityStory(
         modifier = Modifier.staged(reveal, 0.42f),
     )
     if (genres.isNotEmpty()) {
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(8.dp))
         GenreBars(summary, reveal, 0.52f)
     }
-    Spacer(Modifier.height(10.dp))
+    Spacer(Modifier.height(8.dp))
     behaviors.take(1).forEachIndexed { index, line ->
         Row(
-            Modifier.padding(vertical = 2.dp).staged(reveal, 0.60f + index * 0.08f, 0.3f, 18.dp),
+            Modifier.padding(vertical = 4.dp).staged(reveal, 0.60f + index * 0.08f, 0.3f, 18.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(Modifier.size(5.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.8f)))
-            Spacer(Modifier.width(10.dp))
+            Spacer(Modifier.width(8.dp))
             Text(
                 text = line,
                 style = MaterialTheme.typography.labelLarge,
@@ -2002,7 +1998,7 @@ private fun ColumnScope.RecapStory(
             modifier = Modifier.fillMaxWidth().staged(reveal, 0.12f),
         )
     }
-    Spacer(Modifier.height(10.dp))
+    Spacer(Modifier.height(8.dp))
     Row(Modifier.weight(1f).fillMaxWidth()) {
         BoxWithConstraints(Modifier.weight(1.2f).fillMaxHeight()) {
             // Layar pendek: subtitle dibuang dan baris dirapatkan supaya
@@ -2039,7 +2035,7 @@ private fun ColumnScope.RecapStory(
             }
         }
     }
-    Spacer(Modifier.height(10.dp))
+    Spacer(Modifier.height(8.dp))
     MaskReveal(reveal, 0.55f, span = 0.4f) {
         Headline(headline, textSize = 24, family = FontFamily.Serif)
     }
@@ -2049,7 +2045,7 @@ private fun ColumnScope.RecapStory(
         color = Color.White.copy(alpha = 0.7f),
         modifier = Modifier.staged(reveal, 0.65f),
     )
-    Spacer(Modifier.height(12.dp))
+    Spacer(Modifier.height(16.dp))
     // Disembunyikan (tetap memakan ruang) saat kartu ditangkap untuk dibagikan.
     val hide = if (hideActions) Modifier.graphicsLayer { alpha = 0f } else Modifier
     PillButton(
@@ -2172,9 +2168,9 @@ private fun ColumnScope.HabitsStory(
     }.take(9)
 
     Kicker(stringResource(R.string.replay_kicker_habits), Modifier.staged(reveal, 0f))
-    Spacer(Modifier.height(6.dp))
+    Spacer(Modifier.height(8.dp))
     MaskReveal(reveal, 0.05f) { Headline(headline, textSize = 28) }
-    Spacer(Modifier.height(14.dp))
+    Spacer(Modifier.height(16.dp))
     Text(
         text = stringResource(R.string.listening_shape).uppercase(Locale.ROOT),
         style = MaterialTheme.typography.labelSmall,
@@ -2190,7 +2186,7 @@ private fun ColumnScope.HabitsStory(
         modifier = Modifier.weight(1f).fillMaxWidth(),
     )
     Row(
-        Modifier.fillMaxWidth().padding(top = 4.dp).staged(reveal, 0.30f, 0.3f, 8.dp),
+        Modifier.fillMaxWidth().padding(top = 8.dp).staged(reveal, 0.30f, 0.3f, 8.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         listOf("00", "06", "12", "18", "24").forEach {
@@ -2241,11 +2237,11 @@ private fun StatGrid(
     start: Float,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(16.dp)) {
         stats.chunked(3).forEachIndexed { row, chunk ->
             Row(
                 Modifier.fillMaxWidth().staged(reveal, start + row * 0.07f, 0.35f),
-                horizontalArrangement = Arrangement.spacedBy(20.dp),
+                horizontalArrangement = Arrangement.spacedBy(24.dp),
             ) {
                 chunk.forEach { (value, label) -> StatCell(value, label, Modifier.weight(1f)) }
                 repeat(3 - chunk.size) { Spacer(Modifier.weight(1f)) }
@@ -2283,7 +2279,7 @@ private fun StatCell(value: String, label: String, modifier: Modifier = Modifier
 private fun GenreBars(summary: ReplaySummary, reveal: Animatable<Float, *>, start: Float) {
     val rows = remember(summary) { summary.genres.take(3) }
     val total = remember(summary) { summary.genres.sumOf { it.ms }.coerceAtLeast(1L) }
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         rows.forEachIndexed { index, genre ->
             val share = (genre.ms.toFloat() / total).coerceIn(0f, 1f)
             Row(
@@ -2330,7 +2326,7 @@ private fun GenreBars(summary: ReplaySummary, reveal: Animatable<Float, *>, star
 /** Artis peringkat 2 sampai 5, bundar kecil di bawah nama artis teratas. */
 @Composable
 private fun RunnerUps(rows: List<ReplayRow>, reveal: Animatable<Float, *>, start: Float) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         rows.take(4).forEachIndexed { index, row ->
             Column(
                 Modifier.weight(1f).staged(reveal, start + index * 0.06f, 0.3f, 18.dp),
@@ -2344,7 +2340,7 @@ private fun RunnerUps(rows: List<ReplayRow>, reveal: Animatable<Float, *>, start
                     px = ROW_ART_PX,
                     modifier = Modifier.border(0.8.dp, Color.White.copy(alpha = 0.25f), CircleShape),
                 )
-                Spacer(Modifier.height(4.dp))
+                Spacer(Modifier.height(8.dp))
                 Text(
                     text = "%02d".format(row.rank),
                     style = MaterialTheme.typography.labelSmall,
@@ -2369,7 +2365,7 @@ private fun RunnerUps(rows: List<ReplayRow>, reveal: Animatable<Float, *>, start
 @Composable
 private fun CaptureBrand(label: String) {
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(top = 24.dp),
+        Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(top = 24.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
@@ -2389,7 +2385,7 @@ private fun CaptureBrand(label: String) {
             tint = Color.White.copy(alpha = 0.92f),
             modifier = Modifier.size(width = 22.dp, height = 14.dp).offset(y = 2.dp),
         )
-        Spacer(Modifier.width(3.dp))
+        Spacer(Modifier.width(4.dp))
         Text(
             text = "Audify",
             style = MaterialTheme.typography.titleSmall,

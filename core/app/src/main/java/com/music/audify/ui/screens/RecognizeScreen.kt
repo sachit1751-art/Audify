@@ -276,7 +276,7 @@ private fun RecognitionWaveform(isListening: Boolean, pulse: Float = 1f) {
     Row(modifier = Modifier.fillMaxWidth().height(96.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
         heights.forEachIndexed { index, height ->
             Box(
-                Modifier.padding(horizontal = 4.dp).width(4.dp)
+                Modifier.padding(horizontal = 8.dp).width(4.dp)
                     .height((height * if (isListening) pulse else 1f).dp)
                     .clip(CircleShape)
                     .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.32f + (index % 4) * 0.16f)),
@@ -287,19 +287,19 @@ private fun RecognitionWaveform(isListening: Boolean, pulse: Float = 1f) {
 
 @Composable
 private fun RecognitionReady(onRecognize: () -> Unit) {
-    Column(Modifier.fillMaxSize().padding(horizontal = 28.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+    Column(Modifier.fillMaxSize().padding(horizontal = 32.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
         RecognitionWaveform(isListening = false)
-        Spacer(Modifier.height(38.dp))
+        Spacer(Modifier.height(40.dp))
         Text("What's that song?", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
         Spacer(Modifier.height(8.dp))
         Text("Identify music playing around you.", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
-        Spacer(Modifier.height(34.dp))
+        Spacer(Modifier.height(32.dp))
         Box(Modifier.size(80.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary).clickable(onClick = onRecognize), contentAlignment = Alignment.Center) {
             Icon(Icons.Rounded.Mic, contentDescription = "Tap to recognize", modifier = Modifier.size(34.dp), tint = MaterialTheme.colorScheme.onPrimary)
         }
-        Spacer(Modifier.height(18.dp))
+        Spacer(Modifier.height(16.dp))
         Text("Tap to recognize", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
-        Spacer(Modifier.height(18.dp))
+        Spacer(Modifier.height(16.dp))
         Text("Audio is only captured when you start recognition.", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
     }
 }
@@ -314,28 +314,28 @@ private fun RecognitionListening(seconds: Int, reduceAnimation: Boolean, onCance
         label = "pulse",
     )
     val pulse = if (reduceAnimation) 1f else animatedPulse
-    Column(Modifier.fillMaxSize().padding(28.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+    Column(Modifier.fillMaxSize().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
         RecognitionWaveform(isListening = true, pulse = pulse)
-        Spacer(Modifier.height(34.dp))
+        Spacer(Modifier.height(32.dp))
         Text("Listening…", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
         Spacer(Modifier.height(8.dp))
         Text("Keep your device near the music.", color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.height(24.dp))
         Text("${seconds.coerceAtMost(RECORD_SECONDS).toString().padStart(2, '0')} / ${RECORD_SECONDS}s", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Spacer(Modifier.height(26.dp))
+        Spacer(Modifier.height(24.dp))
         Box(Modifier.size(80.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary).clickable(onClick = onCancel), contentAlignment = Alignment.Center) {
             Icon(Icons.Rounded.Mic, contentDescription = "Cancel listening", modifier = Modifier.size(34.dp), tint = MaterialTheme.colorScheme.onPrimary)
         }
         Spacer(Modifier.height(8.dp))
         TextButton(onClick = onCancel) { Text("Cancel") }
-        Spacer(Modifier.height(18.dp))
+        Spacer(Modifier.height(16.dp))
         Text("Audio is only captured when you start recognition.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
     }
 }@Composable
 private fun RecognitionResult(music: Music, onPlay: () -> Unit, onArtistClick: () -> Unit) {
     Column(Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 16.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
         Icon(Icons.Rounded.CheckCircle, null, Modifier.size(30.dp), tint = MaterialTheme.colorScheme.primary)
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(8.dp))
         Text("Song identified", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
         Spacer(Modifier.height(24.dp))
         AsyncImage(
@@ -344,9 +344,9 @@ private fun RecognitionResult(music: Music, onPlay: () -> Unit, onArtistClick: (
             modifier = Modifier.fillMaxWidth(0.72f).aspectRatio(1f)
                 .clip(RoundedCornerShape(20.dp)).clickable(onClick = onPlay),
         )
-        Spacer(Modifier.height(22.dp))
+        Spacer(Modifier.height(24.dp))
         Text(music.title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(8.dp))
         Text(
             music.artists,
             style = MaterialTheme.typography.bodyLarge,
@@ -357,8 +357,8 @@ private fun RecognitionResult(music: Music, onPlay: () -> Unit, onArtistClick: (
             softWrap = true,
             overflow = TextOverflow.Ellipsis,
         )
-        music.album?.takeIf(String::isNotBlank)?.let { Text(it, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp)) }
-        Spacer(Modifier.height(28.dp))
+        music.album?.takeIf(String::isNotBlank)?.let { Text(it, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp)) }
+        Spacer(Modifier.height(32.dp))
         Button(onClick = onPlay, modifier = Modifier.fillMaxWidth().height(52.dp), shape = CircleShape) {
             Icon(Icons.Rounded.PlayArrow, null)
             Spacer(Modifier.width(8.dp))
@@ -377,13 +377,13 @@ private fun RecognitionMessage(
     secondary: String? = null,
     onSecondary: (() -> Unit)? = null,
 ) {
-    Column(Modifier.fillMaxSize().padding(28.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+    Column(Modifier.fillMaxSize().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
         Box(Modifier.size(112.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant), contentAlignment = Alignment.Center) { icon() }
-        Spacer(Modifier.height(28.dp))
+        Spacer(Modifier.height(32.dp))
         Text(title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(8.dp))
         Text(message, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
-        Spacer(Modifier.height(28.dp))
+        Spacer(Modifier.height(32.dp))
         Button(onClick = onAction, modifier = Modifier.fillMaxWidth().height(52.dp), shape = CircleShape) { Text(action) }
         if (secondary != null && onSecondary != null) TextButton(onClick = onSecondary) { Text(secondary) }
     }
@@ -400,23 +400,23 @@ internal fun RecognitionHistoryScreen(
     var entries by remember { mutableStateOf(store.all()) }
     var confirmClear by rememberSaveable { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().padding(contentPadding)) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("Recognition History", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
             if (entries.isNotEmpty()) TextButton(onClick = { confirmClear = true }) { Text("Clear") }
         }
         if (entries.isEmpty()) {
-            Column(Modifier.fillMaxSize().padding(28.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+            Column(Modifier.fillMaxSize().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                 Icon(Icons.Rounded.GraphicEq, null, Modifier.size(64.dp), tint = MaterialTheme.colorScheme.primary)
-                Spacer(Modifier.height(20.dp))
+                Spacer(Modifier.height(24.dp))
                 Text("No recognitions yet", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.height(8.dp))
                 Text("Songs you identify will appear here.", color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
             }
         } else {
-            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 val grouped = entries.groupBy { historyDayLabel(it.timestamp) }
                 grouped.forEach { (day, dayEntries) ->
-                    item(key = "header-$day") { Text(day, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 4.dp, top = 8.dp, bottom = 4.dp)) }
+                    item(key = "header-$day") { Text(day, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 8.dp, top = 8.dp, bottom = 8.dp)) }
                     items(dayEntries, key = { it.id }) { entry ->
                         RecognitionHistoryRow(
                             entry = entry,
@@ -440,13 +440,13 @@ internal fun RecognitionHistoryScreen(
 @Composable
 private fun RecognitionHistoryRow(entry: RecognitionHistoryEntry, onPlay: () -> Unit, onArtistClick: () -> Unit) {
     val locale = LocalLocale.current.platformLocale
-    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).padding(horizontal = 8.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         AsyncImage(
             model = entry.music.cover,
             contentDescription = "Play ${entry.music.title}",
             modifier = Modifier.size(48.dp).clip(RoundedCornerShape(9.dp)).clickable(onClick = onPlay),
         )
-        Column(Modifier.weight(1f).padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Column(Modifier.weight(1f).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(entry.music.title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(
                 entry.music.artists,
@@ -459,7 +459,7 @@ private fun RecognitionHistoryRow(entry: RecognitionHistoryEntry, onPlay: () -> 
         }
         Column(horizontalAlignment = Alignment.End) {
             Text(SimpleDateFormat("h:mm a", locale).format(Date(entry.timestamp)), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Icon(Icons.Rounded.GraphicEq, null, Modifier.padding(top = 5.dp).size(17.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Icon(Icons.Rounded.GraphicEq, null, Modifier.padding(top = 8.dp).size(17.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

@@ -245,7 +245,7 @@ fun ReplayScreen(
                             Note(
                                 text = stringResource(R.string.genres_pending),
                                 dark = dark,
-                                modifier = Modifier.padding(horizontal = PAGE_GUTTER + 4.dp),
+                                modifier = Modifier.padding(horizontal = PAGE_GUTTER + 8.dp),
                             )
                         }
                     }
@@ -272,25 +272,25 @@ fun ReplayScreen(
 private fun Heading(state: ReplayState, onPeriodChange: (ReplayPeriod) -> Unit, dark: Boolean) {
     val context = LocalContext.current
     val textColor = if (dark) Color.White else Color.Black
-    Column(Modifier.padding(horizontal = PAGE_GUTTER + 4.dp)) {
+    Column(Modifier.padding(horizontal = PAGE_GUTTER + 8.dp)) {
         Spacer(Modifier.height(48.dp))
         LargePageHeading(
             title = stringResource(R.string.replay),
             color = textColor,
-            contentPadding = PaddingValues(0.dp),
+            contentPadding = PaddingValues(4.dp),
         )
         Text(
             text = state.summary?.localizedLabel(context) ?: state.period.localizedChip(context),
             style = MaterialTheme.typography.titleMedium,
             color = textColor.copy(alpha = 0.6f),
         )
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(16.dp))
         PeriodPicker(state.period, onPeriodChange, dark)
         if (state.period == ReplayPeriod.THIS_MONTH || state.period == ReplayPeriod.THIS_YEAR) {
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(8.dp))
             AnchorStepper(state, textColor)
         }
-        Spacer(Modifier.height(18.dp))
+        Spacer(Modifier.height(16.dp))
     }
 }
 
@@ -312,14 +312,14 @@ private fun AnchorStepper(state: ReplayState, textColor: Color) {
             tint = textColor.copy(alpha = if (canPrev) 0.9f else 0.25f),
             modifier = Modifier.size(48.dp).clip(CircleShape).clickable(enabled = canPrev, role = androidx.compose.ui.semantics.Role.Button) {
                 state.onAnchorChange(state.period.stepAnchor(state.anchor, -1L))
-            }.padding(14.dp).rotate(180f),
+            }.padding(16.dp).rotate(180f),
         )
         Text(
             text = state.period.anchorLabel(state.anchor),
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.W700,
             color = textColor,
-            modifier = Modifier.padding(horizontal = 12.dp),
+            modifier = Modifier.padding(horizontal = 16.dp),
         )
         Icon(
             imageVector = AudifyIcons.ChevronRight,
@@ -327,7 +327,7 @@ private fun AnchorStepper(state: ReplayState, textColor: Color) {
             tint = textColor.copy(alpha = if (canNext) 0.9f else 0.25f),
             modifier = Modifier.size(48.dp).clip(CircleShape).clickable(enabled = canNext, role = androidx.compose.ui.semantics.Role.Button) {
                 state.onAnchorChange(state.period.stepAnchor(state.anchor, 1L))
-            }.padding(14.dp),
+            }.padding(16.dp),
         )
     }
 }
@@ -352,8 +352,8 @@ private fun PeriodPicker(selected: ReplayPeriod, onSelect: (ReplayPeriod) -> Uni
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
             .background(textColor.copy(alpha = 0.10f))
-            .padding(3.dp),
-        horizontalArrangement = Arrangement.spacedBy(2.dp),
+            .padding(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         ReplayPeriod.entries.forEach { period ->
             val active = period == selected
@@ -375,7 +375,7 @@ private fun PeriodPicker(selected: ReplayPeriod, onSelect: (ReplayPeriod) -> Uni
                     .clip(RoundedCornerShape(10.dp))
                     .background(background)
                     .clickable { onSelect(period) }
-                    .padding(horizontal = 6.dp, vertical = 8.dp),
+                    .padding(horizontal = 8.dp, vertical = 8.dp),
             )
         }
     }
@@ -402,10 +402,10 @@ internal fun ReplayCardRow(
         if (maxWidth >= 720.dp) {
             Column(
                 modifier = Modifier.padding(horizontal = PAGE_GUTTER),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 cards.chunked(2).forEach { rowCards ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                         rowCards.forEach { card ->
                             ReplayCreditCard(
                                 label = card.label,
@@ -425,7 +425,7 @@ internal fun ReplayCardRow(
             LazyRow(
                 state = rowState,
                 contentPadding = contentPadding,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
                 flingBehavior = rememberSnapFlingBehavior(lazyListState = rowState),
             ) {
                 items(cards, key = { it.label }) { card ->
@@ -473,12 +473,12 @@ private fun ReplayActionRow(icon: ImageVector, label: String, dark: Boolean, onC
     val textColor = if (dark) Color.White else Color.Black
     Row(
         Modifier
-            .padding(horizontal = PAGE_GUTTER + 4.dp, vertical = 18.dp)
+            .padding(horizontal = PAGE_GUTTER + 8.dp, vertical = 16.dp)
             .fillMaxWidth()
             .clip(RoundedCornerShape(14.dp))
             .background(textColor.copy(alpha = 0.12f))
             .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 14.dp),
+            .padding(horizontal = 16.dp, vertical = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
@@ -487,7 +487,7 @@ private fun ReplayActionRow(icon: ImageVector, label: String, dark: Boolean, onC
             tint = textColor,
             modifier = Modifier.size(18.dp),
         )
-        Spacer(Modifier.width(12.dp))
+        Spacer(Modifier.width(16.dp))
         Text(
             text = label,
             style = MaterialTheme.typography.titleMedium,
@@ -516,8 +516,8 @@ private fun ReplayChartsSkeleton(titles: List<String>) {
         titles.forEachIndexed { index, title ->
             ShimmerBox(
                 modifier = Modifier
-                    .padding(start = PAGE_GUTTER + 4.dp, end = PAGE_GUTTER + 4.dp)
-                    .padding(top = 8.dp, bottom = 10.dp)
+                    .padding(start = PAGE_GUTTER + 8.dp, end = PAGE_GUTTER + 8.dp)
+                    .padding(top = 8.dp, bottom = 8.dp)
                     .width((title.length.coerceIn(8, 16) * 11).dp)
                     .height(26.dp),
                 shape = RoundedCornerShape(5.dp),
@@ -525,7 +525,7 @@ private fun ReplayChartsSkeleton(titles: List<String>) {
             repeat(4) { row ->
                 ReplayChartRowSkeleton(circularArtwork = index == 1, row = row)
             }
-            Spacer(Modifier.height(20.dp))
+            Spacer(Modifier.height(24.dp))
         }
     }
 }
@@ -537,19 +537,19 @@ private fun ReplayChartRowSkeleton(circularArtwork: Boolean, row: Int) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = PAGE_GUTTER + 4.dp, vertical = 7.dp),
+            .padding(horizontal = PAGE_GUTTER + 8.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         ShimmerBox(Modifier.size(22.dp), CircleShape)
-        Spacer(Modifier.width(10.dp))
+        Spacer(Modifier.width(8.dp))
         ShimmerBox(
             Modifier.size(48.dp),
             if (circularArtwork) CircleShape else RoundedCornerShape(6.dp),
         )
-        Spacer(Modifier.width(12.dp))
+        Spacer(Modifier.width(16.dp))
         Column(
             modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             ShimmerBox(
                 Modifier.fillMaxWidth(titleWidths[row]).height(14.dp),
@@ -560,7 +560,7 @@ private fun ReplayChartRowSkeleton(circularArtwork: Boolean, row: Int) {
                 RoundedCornerShape(4.dp),
             )
         }
-        Spacer(Modifier.width(12.dp))
+        Spacer(Modifier.width(16.dp))
         ShimmerBox(Modifier.width(18.dp).height(12.dp), RoundedCornerShape(4.dp))
     }
 }
@@ -578,7 +578,7 @@ private fun LazyListScope.chart(
     items(rows, key = { "$key-${it.key}" }) { row ->
         ReplayChartRow(row, circular, dark, onClick?.let { click -> { click(row.rank - 1) } })
     }
-    item("$key-gap") { Spacer(Modifier.height(20.dp)) }
+    item("$key-gap") { Spacer(Modifier.height(24.dp)) }
 }
 
 @Composable
@@ -590,10 +590,10 @@ private fun SectionTitle(text: String, dark: Boolean) {
         fontWeight = FontWeight.W800,
         color = textColor,
         modifier = Modifier.padding(
-            start = PAGE_GUTTER + 4.dp,
-            end = PAGE_GUTTER + 4.dp,
+            start = PAGE_GUTTER + 8.dp,
+            end = PAGE_GUTTER + 8.dp,
             top = 8.dp,
-            bottom = 10.dp,
+            bottom = 8.dp,
         ),
     )
 }
@@ -607,7 +607,7 @@ private fun ReplayChartRow(row: ReplayRow, circular: Boolean, dark: Boolean, onC
         Modifier
             .fillMaxWidth()
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-            .padding(horizontal = PAGE_GUTTER + 4.dp, vertical = 7.dp),
+            .padding(horizontal = PAGE_GUTTER + 8.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         RankBadge(row.rank, MaterialTheme.colorScheme.primary)
@@ -621,7 +621,7 @@ private fun ReplayChartRow(row: ReplayRow, circular: Boolean, dark: Boolean, onC
         } else {
             InitialTile(row.title, 48.dp, shape)
         }
-        Spacer(Modifier.width(12.dp))
+        Spacer(Modifier.width(16.dp))
         Column(Modifier.weight(1f)) {
             Text(
                 text = row.title,
@@ -655,20 +655,20 @@ private fun ReplayChartRow(row: ReplayRow, circular: Boolean, dark: Boolean, onC
 @Composable
 private fun Habits(summary: ReplaySummary, dark: Boolean) {
     val context = LocalContext.current
-    Column(Modifier.padding(horizontal = PAGE_GUTTER + 4.dp)) {
+    Column(Modifier.padding(horizontal = PAGE_GUTTER + 8.dp)) {
         SectionTitleInline(stringResource(R.string.listening_shape), dark)
-        Spacer(Modifier.height(4.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Spacer(Modifier.height(8.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             StatTile(stringResource(R.string.songs), summary.distinctSongs.toString(), dark, Modifier.weight(1f))
             StatTile(stringResource(R.string.artists), summary.distinctArtists.toString(), dark, Modifier.weight(1f))
             StatTile(stringResource(R.string.albums), summary.distinctAlbums.toString(), dark, Modifier.weight(1f))
         }
         summary.peakHour?.let {
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(8.dp))
             Note(stringResource(R.string.listen_most_around, formatHour(context, it)), dark)
         }
         summary.busiestDay?.let {
-            Spacer(Modifier.height(6.dp))
+            Spacer(Modifier.height(8.dp))
             Note(
                 stringResource(
                     R.string.biggest_day_note,
@@ -689,7 +689,7 @@ private fun SectionTitleInline(text: String, dark: Boolean) {
         style = MaterialTheme.typography.headlineMedium,
         fontWeight = FontWeight.W800,
         color = textColor,
-        modifier = Modifier.padding(top = 8.dp, bottom = 10.dp),
+        modifier = Modifier.padding(top = 8.dp, bottom = 8.dp),
     )
 }
 
@@ -700,7 +700,7 @@ private fun StatTile(label: String, value: String, dark: Boolean, modifier: Modi
         modifier
             .clip(RoundedCornerShape(14.dp))
             .background(textColor.copy(alpha = 0.09f))
-            .padding(vertical = 14.dp),
+            .padding(vertical = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
@@ -734,7 +734,7 @@ private fun EmptyReplay(period: ReplayPeriod, dark: Boolean) {
     val emptyColor = if (dark) Color.White else Color.Black
     val emptyVariant = if (dark) Color.White.copy(alpha = 0.4f) else Color.Black.copy(alpha = 0.4f)
     Column(
-        Modifier.fillMaxWidth().padding(horizontal = 36.dp, vertical = 48.dp),
+        Modifier.fillMaxWidth().padding(horizontal = 40.dp, vertical = 48.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Icon(

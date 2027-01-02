@@ -115,7 +115,7 @@ val TopBarContentGap = 12.dp
  * describe two different things, and the wordmark is the one that changes when
  * the logo or the Dev badge does.
  */
-private val BackInset = 54.dp
+private val BackInset = 56.dp
 private val WordmarkInset = 96.dp
 private val ActionsInset = 56.dp
 
@@ -336,7 +336,7 @@ fun FrostedTopBar(
                         interactionSource = backInteraction,
                         modifier = Modifier
                             .align(Alignment.CenterStart)
-                            .padding(start = 4.dp)
+                            .padding(start = 8.dp)
                             .microPressScale(backInteraction),
                     ) {
                         Icon(
@@ -358,7 +358,7 @@ fun FrostedTopBar(
                         .align(Alignment.CenterStart)
                         .padding(
                             start = BAR_GUTTER + TOP_CONTROL_SIZE + ACCESSORY_GAP,
-                            end = BAR_GUTTER + 100.dp,
+                            end = BAR_GUTTER + 104.dp,
                         ),
                 )
             }
@@ -464,12 +464,12 @@ private fun ArtworkPageTitle(
         Text(
             text = text,
             style = MaterialTheme.typography.titleMedium,
-            fontSize = 20.sp,
+            fontSize = 24.sp,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurface,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(horizontal = 4.dp),
+            modifier = Modifier.padding(horizontal = 8.dp),
         )
     }
 }
@@ -785,8 +785,8 @@ private val TOP_CONTROL_SIZE = 44.dp
  * measured off Apple Music's share-and-more pill: 101pt wide, its glyphs
  * centred 23.4pt in from the ends and 54pt apart.
  */
-private val ACTION_GAP = 10.dp
-private val ACTION_EDGE_INSET = 1.5.dp
+private val ACTION_GAP = 8.dp
+private val ACTION_EDGE_INSET = 4.dp
 
 /** How far below the bar's edge the puck rests while a refresh runs. */
 private val PUCK_REST = 16.dp

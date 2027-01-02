@@ -222,7 +222,7 @@ fun DiscordScreen(
                             DiscordComponentState.Ready -> "Ready"
                             is DiscordComponentState.Failed -> "Download failed"
                         },
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp),
                         style = MaterialTheme.typography.titleMedium,
                         color = when (discordComponentState) {
                             DiscordComponentState.Ready -> MaterialTheme.colorScheme.primary
@@ -249,13 +249,13 @@ fun DiscordScreen(
                 SettingsGroup(header = "Connection Status", footer = if (discordInstalled) "Audify uses Discord's local Social SDK. No Discord login token is stored by Audify." else "Install the official Discord app, then use Check Again. Rich Presence cannot be delivered while Discord is unavailable.") {
                     Text(
                         text = if (discordInstalled) "Discord app detected" else "Discord not detected",
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp),
                         style = MaterialTheme.typography.titleMedium,
                         color = if (discordInstalled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
                     )
                     Text(
                         text = if (discordInstalled) "The app package is present. Actual RPC connection still depends on Discord's SDK handshake." else "The Discord app package was not found on this device.",
-                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
+                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -334,7 +334,7 @@ private fun DiscordAccountCard(
             .padding(horizontal = GROUP_INSET)
             .clip(GroupShape)
             .background(cardColor)
-            .padding(horizontal = 14.dp, vertical = 12.dp),
+            .padding(horizontal = 16.dp, vertical = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.size(52.dp)) {
@@ -353,7 +353,7 @@ private fun DiscordAccountCard(
                 )
             }
         }
-        Spacer(Modifier.width(14.dp))
+        Spacer(Modifier.width(16.dp))
         Column(Modifier.weight(1f)) {
             Text(
                 text = stringResource(R.string.discord_social_sdk_title),
@@ -362,7 +362,7 @@ private fun DiscordAccountCard(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            Spacer(Modifier.height(2.dp))
+            Spacer(Modifier.height(4.dp))
             Text(
                 text = if (installed) "Discord app detected · account status is managed by Discord" else "Discord app not detected on this device",
                 style = MaterialTheme.typography.bodyMedium,
@@ -419,7 +419,7 @@ private fun RichPresencePreview(
             fontWeight = FontWeight.W700,
             color = MaterialTheme.colorScheme.onBackground,
         )
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(16.dp))
 
         Row(verticalAlignment = Alignment.Top) {
             val artShape = RoundedCornerShape(6.dp)
@@ -438,7 +438,7 @@ private fun RichPresencePreview(
                         .background(MaterialTheme.colorScheme.outline),
                 )
             }
-            Spacer(Modifier.width(12.dp))
+            Spacer(Modifier.width(16.dp))
             Column(Modifier.weight(1f)) {
                 // Discord bolds whichever line `status_display_type` names, and
                 // that is the one it also repeats next to the user's name in a
@@ -446,7 +446,7 @@ private fun RichPresencePreview(
                 // point of the "Lead with the song" switch.
                 if (showTrackTitle) Text(
                     text = "$trackVerb $title",
-                    style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp),
+                    style = MaterialTheme.typography.bodyLarge.copy(fontSize = 16.sp),
                     fontWeight = if (useDetails) FontWeight.W700 else FontWeight.W400,
                     color = MaterialTheme.colorScheme.onBackground,
                     maxLines = 1,
@@ -454,7 +454,7 @@ private fun RichPresencePreview(
                 )
                 if (showArtist && artist.isNotBlank()) Text(
                     text = artist,
-                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp),
+                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 16.sp),
                     fontWeight = if (useDetails && showTrackTitle) FontWeight.W400 else FontWeight.W700,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
@@ -470,7 +470,7 @@ private fun RichPresencePreview(
                 audioQuality?.let {
                     Text(
                         text = it,
-                        style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp),
+                        style = MaterialTheme.typography.bodyMedium.copy(fontSize = 16.sp),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -486,7 +486,7 @@ private fun RichPresencePreview(
             if (song != null) DiscordRPC.resolveVariables(chosen, song) else chosen
         }
         if (button1Visible) {
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(16.dp))
             PresenceButton(
                 label = resolved(button1Text, DiscordRPC.DEFAULT_BUTTON_1),
                 enabled = song != null && enabled,
@@ -523,12 +523,12 @@ private fun PresenceButton(label: String, enabled: Boolean, onClick: () -> Unit)
             .clip(RoundedCornerShape(8.dp))
             .background(MaterialTheme.colorScheme.outline.copy(alpha = if (enabled) 0.9f else 0.4f))
             .clickable(enabled = enabled, onClick = onClick)
-            .padding(vertical = 9.dp),
+            .padding(vertical = 8.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             text = label,
-            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp),
+            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 16.sp),
             color = MaterialTheme.colorScheme.onBackground.copy(alpha = if (enabled) 1f else 0.5f),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -565,7 +565,7 @@ private fun ProgressLine(positionMs: Long, durationMs: Long) {
                     .background(MaterialTheme.colorScheme.primary),
             )
         }
-        Spacer(Modifier.height(4.dp))
+        Spacer(Modifier.height(8.dp))
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,

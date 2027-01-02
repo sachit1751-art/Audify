@@ -139,7 +139,7 @@ private const val HIDE_AFTER_MS = 1500L
 private val HUD_HEIGHT = 156.dp
 private val COMPACT_WIDTH = 14.dp
 private val EXPANDED_WIDTH = 50.dp
-private val EDGE_GAP = 10.dp
+private val EDGE_GAP = 8.dp
 
 /**
  * The DAC's volume, the way iOS shows its own: a slim capsule that springs
@@ -321,7 +321,7 @@ fun DacVolumeHud(hazeState: HazeState) {
                         tint = if (fill > 0.12f) Color(0xFF3A3A3C) else Color.White,
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
-                            .padding(bottom = 12.dp)
+                            .padding(bottom = 16.dp)
                             .size(20.dp),
                     )
                 }

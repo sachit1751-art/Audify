@@ -152,7 +152,7 @@ fun EqualizerScreen(
             label = "equalizerEnabled",
         )
         Column(modifier = Modifier.graphicsLayer { alpha = settingsAlpha }) {
-            Spacer(Modifier.height(18.dp))
+            Spacer(Modifier.height(16.dp))
             SegmentedControl(
                 options = EqualizerMode.entries.map { it.localizedLabel() },
                 selectedIndex = EqualizerMode.entries.indexOf(mode),
@@ -333,7 +333,7 @@ private fun TonePad(
     Canvas(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = ROW_INSET, vertical = 18.dp)
+            .padding(horizontal = ROW_INSET, vertical = 16.dp)
             .height(PAD_HEIGHT)
             .pointerInput(steps, enabled) {
                 if (!enabled) return@pointerInput
@@ -429,7 +429,7 @@ private fun ToneReadout(x: Int, y: Int) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(bottom = 14.dp),
+            .padding(bottom = 16.dp),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -445,7 +445,7 @@ private fun ToneReadout(x: Int, y: Int) {
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onBackground,
         )
-        Spacer(Modifier.width(22.dp))
+        Spacer(Modifier.width(24.dp))
         Icon(
             imageVector = SfIcons.ShowChart,
             contentDescription = stringResource(R.string.equalizer_contour),
@@ -482,7 +482,7 @@ private fun ChoiceRow(
                     onClick()
                 }
             }
-            .padding(horizontal = ROW_INSET, vertical = 15.dp),
+            .padding(horizontal = ROW_INSET, vertical = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
@@ -527,7 +527,7 @@ private fun BandSliders(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = ROW_INSET - 4.dp, vertical = 14.dp),
+            .padding(horizontal = ROW_INSET - 8.dp, vertical = 16.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         EqLayout.MANUAL_BANDS_HZ.forEachIndexed { index, hz ->
@@ -717,7 +717,7 @@ private fun BalanceControl(
     val latest by rememberUpdatedState(balance)
     val currentOnChange by rememberUpdatedState(onChange)
 
-    Column(Modifier.padding(horizontal = ROW_INSET, vertical = 14.dp)) {
+    Column(Modifier.padding(horizontal = ROW_INSET, vertical = 16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 text = stringResource(R.string.equalizer_balance_left),
@@ -737,7 +737,7 @@ private fun BalanceControl(
                 color = MaterialTheme.colorScheme.onBackground,
             )
         }
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(8.dp))
         Canvas(
             modifier = Modifier
                 .fillMaxWidth()

@@ -2,6 +2,8 @@
 // Project: AUDIFY
 package com.music.audify.ui.screens
 
+import com.music.audify.ui.components.AudifyCardDefaults
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -142,10 +144,10 @@ fun PodcastsScreen(
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         if (selected == null && selectedProvider == null) item {
-            LargePageHeading("Podcasts", contentPadding = PaddingValues(0.dp))
+            LargePageHeading("Podcasts", contentPadding = PaddingValues(4.dp))
             SearchField(
                 query = searchQuery,
                 onQueryChange = { searchQuery = it; providerSearchResults = null },
@@ -165,7 +167,7 @@ fun PodcastsScreen(
             if (providerSearchBusy) Text("Searching…", style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
             providerSearchError?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
-            message?.let { Text(it, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 6.dp)) }
+            message?.let { Text(it, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 8.dp)) }
         }
         if (selected == null && selectedProvider == null) {
             val matchingShows = shows.filter { searchQuery.isBlank() || it.title.contains(searchQuery, true) || it.description.orEmpty().contains(searchQuery, true) }
@@ -182,7 +184,7 @@ fun PodcastsScreen(
                 if (results.isEmpty()) item {
                     Text("No verified podcast shows were returned. Ordinary playlists are not shown as podcasts.", style = MaterialTheme.typography.bodySmall)
                 } else item {
-                    LazyRow(contentPadding = PaddingValues(horizontal = 2.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    LazyRow(contentPadding = PaddingValues(horizontal = 4.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                         items(results, key = { "search:${it.browseId}" }) { show ->
                             PodcastArtworkCard(show.title, show.subtitle, show.thumbnailUrl, onClick = {
                                 openProviderShow(show)
@@ -204,7 +206,7 @@ fun PodcastsScreen(
                         Text(category.title, style = MaterialTheme.typography.titleLarge)
                     }
                     item(key = "discovery-row:${category.title}") {
-                        LazyRow(contentPadding = PaddingValues(horizontal = 2.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                        LazyRow(contentPadding = PaddingValues(horizontal = 4.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                             items(categoryShows, key = { "${category.title}:${it.browseId}" }) { show ->
                                 PodcastArtworkCard(
                                     title = show.title,
@@ -222,10 +224,10 @@ fun PodcastsScreen(
             if (continueListening.isNotEmpty()) {
                 item { Text("Continue listening", style = MaterialTheme.typography.titleLarge) }
                 item {
-                    LazyRow(contentPadding = PaddingValues(horizontal = 2.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    LazyRow(contentPadding = PaddingValues(horizontal = 4.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                         items(continueListening, key = { "continue:" + it.ref.stableId }) { episode ->
                             Column(Modifier.width(184.dp)) {
-                                Card(onClick = { onPlay(episode.ref) }, shape = RoundedCornerShape(14.dp)) {
+                                Card(onClick = { onPlay(episode.ref) }, shape = RoundedCornerShape(14.dp), border = AudifyCardDefaults.border(), elevation = AudifyCardDefaults.elevation()) {
                                     Box(Modifier.size(184.dp)) {
                                         if (episode.ref.artworkUri != null) AsyncImage(model = episode.ref.artworkUri, contentDescription = episode.ref.episodeTitle,
                                             modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(14.dp)), contentScale = ContentScale.Crop)
@@ -247,7 +249,7 @@ fun PodcastsScreen(
             } else if (matchingProviderShows.isEmpty()) item {
                 Text("No saved YouTube Music podcast shows. Public discovery and RSS subscriptions remain available without Premium.", style = MaterialTheme.typography.bodySmall)
             } else item {
-                LazyRow(contentPadding = PaddingValues(horizontal = 2.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                LazyRow(contentPadding = PaddingValues(horizontal = 4.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     items(matchingProviderShows, key = { "ytm:" + it.browseId }) { show ->
                         PodcastArtworkCard(
                             title = show.title,
@@ -269,7 +271,7 @@ fun PodcastsScreen(
             }
             if (shows.isEmpty()) item { Text("No RSS / Atom subscriptions yet. Add a feed URL above.", style = MaterialTheme.typography.bodyMedium) }
             else item {
-                LazyRow(contentPadding = PaddingValues(horizontal = 2.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                LazyRow(contentPadding = PaddingValues(horizontal = 4.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     items(matchingShows, key = { "rss:" + it.id }) { show ->
                         PodcastArtworkCard(
                             title = show.title,
@@ -320,9 +322,9 @@ fun PodcastsScreen(
                     tonalElevation = 2.dp,
                 ) {
                     Column(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 24.dp),
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 24.dp),
                         horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(16.dp),
                     ) {
                         if (!providerShow?.thumbnailUrl.isNullOrBlank()) {
                             AsyncImage(
@@ -365,7 +367,7 @@ fun PodcastsScreen(
 
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
                         ) {
                             Button(
@@ -398,7 +400,7 @@ fun PodcastsScreen(
                                 OutlinedButton(
                                     modifier = Modifier.weight(0.82f),
                                     onClick = { onPlayProvider(firstPlayableEpisode) },
-                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 12.dp),
+                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 12.dp),
                                 ) { Text("▶  Play latest", maxLines = 1) }
                             }
                         }
@@ -411,7 +413,7 @@ fun PodcastsScreen(
 
                         providerDescription?.takeIf(String::isNotBlank)?.let { description ->
                             androidx.compose.material3.HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Text("About this show", style = MaterialTheme.typography.titleMedium,
                                     modifier = Modifier.fillMaxWidth())
                                 Text(
@@ -439,7 +441,7 @@ fun PodcastsScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
                 ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text("Episodes", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                         Text(if (providerLoading) "Fetching the latest episodes" else "From this show",
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -465,14 +467,14 @@ fun PodcastsScreen(
                 }
             }
             items(providerEpisodes, key = { it.browseId ?: it.videoId ?: it.title + it.subtitle }) { episode ->
-                Card(onClick = { if (episode.videoId != null) onPlayProvider(episode) else message = "This YouTube Music row has no playable episode ID." }, modifier = Modifier.fillMaxWidth()) {
-                    Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp),
+                Card(onClick = { if (episode.videoId != null) onPlayProvider(episode) else message = "This YouTube Music row has no playable episode ID." }, modifier = Modifier.fillMaxWidth(), border = AudifyCardDefaults.border(), elevation = AudifyCardDefaults.elevation()) {
+                    Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp),
                         verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                         if (!episode.thumbnailUrl.isNullOrBlank()) {
                             AsyncImage(model = episode.thumbnailUrl, contentDescription = episode.title,
                                 modifier = Modifier.size(64.dp).clip(RoundedCornerShape(8.dp)), contentScale = ContentScale.Crop)
                         }
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text(episode.title, style = MaterialTheme.typography.titleMedium, maxLines = 2)
                             Text(episode.subtitle, style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
@@ -504,7 +506,7 @@ fun PodcastsScreen(
                     AsyncImage(model = show?.artworkUrl, contentDescription = show?.title,
                         modifier = Modifier.size(196.dp).clip(RoundedCornerShape(12.dp)), contentScale = ContentScale.Crop)
                 }
-                LargePageHeading(show?.title ?: "Podcast", contentPadding = PaddingValues(0.dp))
+                LargePageHeading(show?.title ?: "Podcast", contentPadding = PaddingValues(4.dp))
                 Text(show?.siteUrl ?: "RSS / Atom podcast", style = MaterialTheme.typography.labelMedium)
                 show?.let { currentShow ->
                     TextButton(onClick = { PodcastRepository.unsubscribe(currentShow.id); shows = PodcastRepository.subscribedShows(); selected = null }) {
@@ -529,14 +531,14 @@ fun PodcastsScreen(
                     color = if (rssLoadError != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
             }
             items(if (newestFirst) episodes.sortedByDescending { it.published.orEmpty() } else episodes.sortedBy { it.published.orEmpty() }, key = { it.ref.stableId }) { episode ->
-                Card(onClick = { onPlay(episode.ref) }, modifier = Modifier.fillMaxWidth()) {
-                    Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp),
+                Card(onClick = { onPlay(episode.ref) }, modifier = Modifier.fillMaxWidth(), border = AudifyCardDefaults.border(), elevation = AudifyCardDefaults.elevation()) {
+                    Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp),
                         verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                         episode.ref.artworkUri?.let { artwork ->
                             AsyncImage(model = artwork, contentDescription = episode.ref.episodeTitle,
                                 modifier = Modifier.size(64.dp).clip(RoundedCornerShape(8.dp)), contentScale = ContentScale.Crop)
                         }
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text(episode.ref.episodeTitle, style = MaterialTheme.typography.titleMedium, maxLines = 2)
                             episode.published?.let { Text(it, style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant) }
@@ -545,7 +547,7 @@ fun PodcastsScreen(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                             Text(when { episode.completed -> "Played"; episode.playbackPositionMs > 0 -> "Resume · ${episode.playbackPositionMs / 60_000} min"; else -> "Play episode" },
-                                style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 3.dp))
+                                style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 4.dp))
                         }
                     }
                 }
@@ -562,7 +564,7 @@ private fun PodcastArtworkCard(
     onClick: () -> Unit,
 ) {
     Column(modifier = Modifier.width(SHELF_CARD_WIDTH)) {
-        Card(onClick = onClick, shape = RoundedCornerShape(12.dp), modifier = Modifier.size(SHELF_CARD_WIDTH)) {
+        Card(onClick = onClick, shape = RoundedCornerShape(12.dp), modifier = Modifier.size(SHELF_CARD_WIDTH), border = AudifyCardDefaults.border(), elevation = AudifyCardDefaults.elevation()) {
             Box(modifier = Modifier.fillMaxSize()) {
                 if (!artwork.isNullOrBlank()) {
                     AsyncImage(
@@ -580,7 +582,7 @@ private fun PodcastArtworkCard(
         }
         Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 1,
             overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-            modifier = Modifier.padding(top = 10.dp))
+            modifier = Modifier.padding(top = 8.dp))
         if (subtitle.isNotBlank()) Text(subtitle, style = MaterialTheme.typography.bodyMedium, maxLines = 1,
             overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -590,9 +592,9 @@ private fun PodcastArtworkCard(
 @Composable
 private fun PodcastShelfSkeleton() {
     SkeletonShimmerHost(enabled = true) {
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             ShimmerBox(Modifier.width(164.dp).height(18.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 repeat(3) {
                     Column(Modifier.width(SHELF_CARD_WIDTH), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         ShimmerBox(Modifier.size(SHELF_CARD_WIDTH), RoundedCornerShape(12.dp))
@@ -608,11 +610,11 @@ private fun PodcastShelfSkeleton() {
 @Composable
 private fun PodcastEpisodeSkeleton() {
     SkeletonShimmerHost(enabled = true) {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
             repeat(4) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     ShimmerBox(Modifier.size(64.dp), RoundedCornerShape(8.dp))
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         ShimmerBox(Modifier.fillMaxWidth(0.78f).height(14.dp))
                         ShimmerBox(Modifier.fillMaxWidth(0.48f).height(11.dp))
                         ShimmerBox(Modifier.fillMaxWidth(0.3f).height(10.dp))
@@ -625,8 +627,8 @@ private fun PodcastEpisodeSkeleton() {
 
 @Composable
 private fun ShowCard(show: PodcastShow, onOpen: () -> Unit, onRefresh: () -> Unit, onRemove: () -> Unit) {
-    Card(onClick = onOpen, modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(14.dp)) {
+    Card(onClick = onOpen, modifier = Modifier.fillMaxWidth(), border = AudifyCardDefaults.border(), elevation = AudifyCardDefaults.elevation()) {
+        Column(Modifier.padding(16.dp)) {
             Text(show.title, style = MaterialTheme.typography.titleMedium)
             show.description?.let { Text(it.take(180), style = MaterialTheme.typography.bodySmall) }
             Text(show.feedUrl, style = MaterialTheme.typography.labelSmall, maxLines = 1)

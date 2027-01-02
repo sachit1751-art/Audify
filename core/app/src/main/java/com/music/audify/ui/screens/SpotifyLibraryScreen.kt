@@ -114,7 +114,7 @@ fun SpotifyLibraryScreen(
             item {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 22.dp),
+                    modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 24.dp),
                 ) {
                     Icon(
                         painter = painterResource(Res.drawable.spotify_logo),
@@ -122,13 +122,13 @@ fun SpotifyLibraryScreen(
                         tint = SpotifyGreen,
                         modifier = Modifier.size(44.dp),
                     )
-                    Spacer(Modifier.width(14.dp))
-                    LargePageHeading(stringResource(R.string.spotify), modifier = Modifier.weight(1f), contentPadding = PaddingValues(0.dp))
+                    Spacer(Modifier.width(16.dp))
+                    LargePageHeading(stringResource(R.string.spotify), modifier = Modifier.weight(1f), contentPadding = PaddingValues(4.dp))
                 }
             }
             if (cookie.isBlank()) {
                 item {
-                    Column(Modifier.padding(horizontal = 20.dp)) {
+                    Column(Modifier.padding(horizontal = 24.dp)) {
                         Text(
                             text = stringResource(R.string.spotify_connect_subtitle),
                             style = MaterialTheme.typography.bodyLarge,
@@ -169,7 +169,7 @@ fun SpotifyLibraryScreen(
                         Text(
                             text = message,
                             color = MaterialTheme.colorScheme.error,
-                            modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
+                            modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
                         )
                     }
                 }
@@ -179,7 +179,7 @@ fun SpotifyLibraryScreen(
                             text = stringResource(R.string.spotify_empty_playlists),
                             style = MaterialTheme.typography.bodyLarge,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
+                            modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
                         )
                     }
                 }
@@ -189,14 +189,14 @@ fun SpotifyLibraryScreen(
                             playlist = item,
                             onClick = { onOpenPlaylist(item) },
                         )
-                        Spacer(Modifier.height(26.dp))
+                        Spacer(Modifier.height(24.dp))
                     }
                 }
                 items(rest.chunked(2), key = { row -> row.first().id }) { row ->
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 20.dp)
+                            .padding(horizontal = 24.dp)
                             .padding(bottom = 24.dp),
                         horizontalArrangement = Arrangement.spacedBy(16.dp),
                     ) {
@@ -230,13 +230,13 @@ private fun LikedFeaturedCard(
     val ink = MaterialTheme.colorScheme.onBackground
     Row(
         modifier = Modifier
-            .padding(horizontal = 20.dp)
+            .padding(horizontal = 24.dp)
             .fillMaxWidth()
             .clip(shape)
             .background(ink.copy(alpha = 0.06f))
             .border(1.dp, ink.copy(alpha = 0.08f), shape)
             .clickable(onClick = onClick)
-            .padding(14.dp),
+            .padding(16.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
@@ -263,7 +263,7 @@ private fun LikedFeaturedCard(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(top = 2.dp),
+                modifier = Modifier.padding(top = 4.dp),
             )
         }
         Box(
@@ -310,7 +310,7 @@ private fun PlaylistTile(
             color = MaterialTheme.colorScheme.onBackground,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(top = 12.dp),
+            modifier = Modifier.padding(top = 16.dp),
         )
         if (subtitle.isNotBlank()) {
             Text(

@@ -88,7 +88,7 @@ private fun TvUpdateControls(state: DownloadState, notes: String?, onDismiss: ()
             textAlign = TextAlign.Start,
             maxLines = 8,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.fillMaxWidth().padding(bottom = 21.dp),
+            modifier = Modifier.fillMaxWidth().padding(bottom = 20.dp),
         )
     }
 

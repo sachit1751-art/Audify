@@ -549,8 +549,8 @@ private fun GlassNowPlaying(
 }
 
 /** The collapsed row's margin at either side of the screen, and its items' spacing. */
-private val INLINE_GUTTER = 28.dp
-private val INLINE_SPACING = 14.dp
+private val INLINE_GUTTER = 32.dp
+private val INLINE_SPACING = 16.dp
 
 /**
  * Half the difference between the expanded tab row, 62dp, and the collapsed
@@ -565,7 +565,7 @@ private val INLINE_LIFT = 7.dp
  * these sizes — the title less so than measured, tuned by eye on device: in
  * Semibold +0.4 read loose and the cut's own spacing tight.
  */
-private val ACCESSORY_TITLE_SIZE = 13.sp
+private val ACCESSORY_TITLE_SIZE = 16.sp
 
 /**
  * W700, which in this app's family draws the Semibold cut (see SFProDisplay):

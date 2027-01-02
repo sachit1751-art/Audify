@@ -134,13 +134,13 @@ fun UpdateAvailableDialog(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 19.dp),
+                    .padding(horizontal = 16.dp, vertical = 16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(
                     text = stringResource(R.string.software_update),
                     style = MaterialTheme.typography.bodyLarge.copy(
-                        fontSize = 17.sp,
+                        fontSize = 16.sp,
                         fontWeight = FontWeight.W600,
                     ),
                     color = MaterialTheme.colorScheme.onSurface,
@@ -158,9 +158,9 @@ fun UpdateAvailableDialog(
                             if (requiresManualMigration) stringResource(R.string.update_manual_migration_body)
                             else stringResource(R.string.update_available_body, version)
                     },
-                    modifier = Modifier.padding(top = 4.dp),
+                    modifier = Modifier.padding(top = 8.dp),
                     style = MaterialTheme.typography.bodyMedium.copy(
-                        fontSize = 13.sp,
+                        fontSize = 16.sp,
                         lineHeight = 17.sp,
                     ),
                     color = MaterialTheme.colorScheme.onSurface,
@@ -174,7 +174,7 @@ fun UpdateAvailableDialog(
                 if (downloading != null || state is AppUpdateChecker.DownloadState.Failed) {
                     Box(
                         Modifier
-                            .padding(top = 12.dp)
+                            .padding(top = 16.dp)
                             .fillMaxWidth()
                             .height(DOWNLOAD_ROW_HEIGHT)
                             .clip(RoundedCornerShape(DOWNLOAD_ROW_HEIGHT / 2))
@@ -194,8 +194,8 @@ fun UpdateAvailableDialog(
                 if (state is AppUpdateChecker.DownloadState.Failed) {
                     Text(
                         text = (state as AppUpdateChecker.DownloadState.Failed).message,
-                        modifier = Modifier.padding(top = 6.dp),
-                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
+                        modifier = Modifier.padding(top = 8.dp),
+                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
                         color = MaterialTheme.colorScheme.error,
                         textAlign = TextAlign.Center,
                     )
@@ -206,12 +206,12 @@ fun UpdateAvailableDialog(
                 // bullet lists and bold for the changelog, and those are the
                 // whole point of reading this before installing.
                 if (!notes.isNullOrBlank()) {
-                    AlertRule(modifier = Modifier.padding(top = 12.dp))
+                    AlertRule(modifier = Modifier.padding(top = 16.dp))
                     Text(
                         text = stringResource(R.string.whats_new),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(top = 12.dp),
+                            .padding(top = 16.dp),
                         style = MaterialTheme.typography.bodyMedium.copy(
                             fontSize = 12.sp,
                             fontWeight = FontWeight.W600,
@@ -221,7 +221,7 @@ fun UpdateAvailableDialog(
                     )
                     Box(
                         modifier = Modifier
-                            .padding(top = 4.dp)
+                            .padding(top = 8.dp)
                             .heightIn(max = NOTES_MAX_HEIGHT)
                             .verticalScroll(rememberScrollState()),
                     ) {
@@ -303,7 +303,7 @@ internal fun AlertAction(
         Text(
             text = label,
             style = MaterialTheme.typography.bodyLarge.copy(
-                fontSize = 17.sp,
+                fontSize = 16.sp,
                 fontWeight = if (emphasised) FontWeight.W600 else FontWeight.W400,
             ),
             color = (if (destructive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary)

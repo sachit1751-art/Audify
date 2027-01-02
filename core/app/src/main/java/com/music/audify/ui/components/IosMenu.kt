@@ -226,7 +226,7 @@ fun IosMenuSeparator(colors: IosMenuColors = iosMenuColors()) {
         Modifier
             .fillMaxWidth()
             .height(17.dp)
-            .padding(horizontal = 18.dp),
+            .padding(horizontal = 16.dp),
         contentAlignment = Alignment.Center,
     ) {
         Box(
@@ -245,8 +245,8 @@ fun IosMenuQuickActions(content: @Composable RowScope.() -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .height(66.dp)
-            .padding(horizontal = 10.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
+            .padding(horizontal = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
         content = content,
     )
 }
@@ -273,7 +273,7 @@ fun RowScope.IosMenuQuickAction(
             .clip(RoundedCornerShape(16.dp))
             .background(if (pressed && touch == null) colors.pressed else Color.Transparent)
             .clickable(interactionSource = interaction, indication = null, enabled = enabled, onClick = onClick)
-            .padding(horizontal = 4.dp, vertical = 8.dp),
+            .padding(horizontal = 8.dp, vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
@@ -283,7 +283,7 @@ fun RowScope.IosMenuQuickAction(
             tint = tint ?: color,
             modifier = Modifier.size(23.dp),
         )
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(8.dp))
         Text(
             text = label,
             color = color,
@@ -344,7 +344,7 @@ fun IosMenuRow(
                 },
             )
             .heightIn(min = 44.dp)
-            .padding(start = 12.dp, end = 14.dp, top = 11.dp, bottom = 11.dp),
+            .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.width(28.dp), contentAlignment = Alignment.Center) {
@@ -357,13 +357,13 @@ fun IosMenuRow(
                 )
             }
         }
-        Spacer(Modifier.width(10.dp))
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+        Spacer(Modifier.width(8.dp))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
                 text = label,
                 color = foreground.copy(alpha = alpha),
                 style = MaterialTheme.typography.bodyLarge.copy(
-                    fontSize = 17.sp,
+                    fontSize = 16.sp,
                     lineHeight = 21.sp,
                     letterSpacing = (-0.3).sp,
                 ),
@@ -374,7 +374,7 @@ fun IosMenuRow(
                 Text(
                     text = description,
                     color = colors.secondaryLabel.copy(alpha = colors.secondaryLabel.alpha * alpha),
-                    fontSize = 14.sp,
+                    fontSize = 16.sp,
                     lineHeight = 17.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -382,11 +382,11 @@ fun IosMenuRow(
             }
         }
         if (value != null) {
-            Spacer(Modifier.width(10.dp))
+            Spacer(Modifier.width(8.dp))
             Text(
                 text = value,
                 color = (valueColor ?: colors.secondaryLabel).copy(alpha = alpha),
-                fontSize = 15.sp,
+                fontSize = 16.sp,
                 maxLines = 1,
             )
         }

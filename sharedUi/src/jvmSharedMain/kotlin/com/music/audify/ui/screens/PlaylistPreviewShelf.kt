@@ -79,7 +79,7 @@ internal fun PlaylistPreviewShelf(
 ) {
     // Lagu tiap playlist, dimuat sekali per kartu yang tampil.
     val loaded = remember(shelf) { mutableStateMapOf<String, List<Song>>() }
-    Column(Modifier.padding(bottom = 26.dp)) {
+    Column(Modifier.padding(bottom = 24.dp)) {
         PlaylistPreviewHeader(
             title = localizeShelfTitle(shelf.title),
             subtitle = localizeShelfSubtitle(shelf.subtitle),
@@ -89,7 +89,7 @@ internal fun PlaylistPreviewShelf(
             val cardWidth = (maxWidth - PAGE_GUTTER - 40.dp).coerceAtLeast(240.dp)
             ShelfRow(
                 contentPadding = PaddingValues(horizontal = PAGE_GUTTER),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 items(shelf.items) { item ->
                     PlaylistPreviewCard(
@@ -112,7 +112,7 @@ internal fun PlaylistPreviewShelf(
 private fun PlaylistPreviewHeader(title: String, subtitle: String) {
     Column(
         modifier = Modifier
-            .padding(horizontal = PAGE_GUTTER, vertical = 10.dp)
+            .padding(horizontal = PAGE_GUTTER, vertical = 8.dp)
             .fillMaxWidth(),
     ) {
         if (subtitle.isNotBlank()) {
@@ -201,7 +201,7 @@ private fun PlaylistPreviewCard(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            Spacer(Modifier.width(12.dp))
+            Spacer(Modifier.width(16.dp))
             Box(
                 modifier = Modifier
                     .size(52.dp)

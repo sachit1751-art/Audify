@@ -120,15 +120,15 @@ fun ReplayShareSheet(
         Modifier
             .fillMaxWidth()
             .navigationBarsPadding()
-            .padding(horizontal = 20.dp)
-            .padding(bottom = 20.dp),
+            .padding(horizontal = 24.dp)
+            .padding(bottom = 24.dp),
     ) {
         Text(
             text = stringResource(R.string.share_my_replay),
             style = MaterialTheme.typography.headlineMedium,
             fontWeight = FontWeight.W800,
             color = MaterialTheme.colorScheme.onBackground,
-            modifier = Modifier.padding(bottom = 4.dp),
+            modifier = Modifier.padding(bottom = 8.dp),
         )
         Text(
             text = if (page == null) {
@@ -173,7 +173,7 @@ fun ReplayShareSheet(
             }
         }
 
-        Spacer(Modifier.height(22.dp))
+        Spacer(Modifier.height(24.dp))
 
         // Two buttons, not a row of app icons.
         //
@@ -189,7 +189,7 @@ fun ReplayShareSheet(
         // appear a second after the sheet does are buttons that get tapped at
         // exactly the moment they move.
         val ready = poster != null
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             ShareAction(
                 label = if (saved) stringResource(R.string.saved) else stringResource(R.string.save),
                 icon = Icons.Rounded.Download,
@@ -269,7 +269,7 @@ internal fun ShareAction(
                 enabled = enabled,
                 onClick = onClick,
             )
-            .padding(horizontal = 18.dp),
+            .padding(horizontal = 16.dp),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -290,7 +290,7 @@ internal fun ShareAction(
                 Text(
                     text = if (isSaved) (savedLabel ?: label) else label,
                     color = foreground,
-                    fontSize = 17.sp,
+                    fontSize = 16.sp,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,

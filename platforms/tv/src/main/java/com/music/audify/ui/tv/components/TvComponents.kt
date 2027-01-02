@@ -192,7 +192,7 @@ fun TvCard(
                 color = if (focused) TvGlass.TextPrimary else TvGlass.TextSecondary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(bottom = 6.dp),
+                modifier = Modifier.padding(bottom = 8.dp),
             )
         }
         Column(
@@ -226,7 +226,7 @@ fun TvCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(if (subtitle.isNullOrBlank()) 42.dp else 51.dp)
-                    .padding(horizontal = 10.dp),
+                    .padding(horizontal = 8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
             ) {
@@ -293,7 +293,7 @@ fun TvButton(
                 },
             )
             .tvClick(interaction, enabled = enabled, onClick = onClick)
-            .padding(horizontal = 21.dp, vertical = 9.dp),
+            .padding(horizontal = 20.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
     ) {
@@ -318,11 +318,11 @@ fun TvErrorState(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .padding(26.dp),
+            .padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        Text(text = "Couldn't Load", style = TvType.Title.copy(fontSize = 19.sp), color = TvGlass.TextPrimary)
+        Text(text = "Couldn't Load", style = TvType.Title.copy(fontSize = 16.sp), color = TvGlass.TextPrimary)
         Spacer(modifier = Modifier.height(6.dp))
         Text(
             text = message,
@@ -346,13 +346,13 @@ fun TvEmptyState(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .padding(26.dp),
+            .padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
         Text(
             text = title,
-            style = TvType.Title.copy(fontSize = 19.sp),
+            style = TvType.Title.copy(fontSize = 16.sp),
             color = TvGlass.TextPrimary,
             textAlign = TextAlign.Center,
         )
@@ -422,7 +422,7 @@ fun TvDialog(
                         scaleX = s
                         scaleY = s
                     }
-                    .padding(vertical = 26.dp),
+                    .padding(vertical = 24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(
@@ -477,7 +477,7 @@ fun TvDialogList(
 ) {
     Column(
         modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(5.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
         content = content,
     )
 }

@@ -160,7 +160,7 @@ private fun EditProfileDialog(account: Account?, onDismiss: () -> Unit) {
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 19.dp),
+                .padding(horizontal = 16.dp, vertical = 16.dp),
         ) {
             Text(
                 text = stringResource(R.string.edit_profile),
@@ -170,7 +170,7 @@ private fun EditProfileDialog(account: Account?, onDismiss: () -> Unit) {
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                 modifier = Modifier.fillMaxWidth(),
             )
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(16.dp))
             Box(
                 modifier = Modifier
                     .size(96.dp)
@@ -194,20 +194,20 @@ private fun EditProfileDialog(account: Account?, onDismiss: () -> Unit) {
                     )
                 }
             }
-            Spacer(Modifier.height(4.dp))
+            Spacer(Modifier.height(8.dp))
             TextButton(onClick = pickPhoto, enabled = !busy) {
                 Text(
                     text = stringResource(R.string.profile_change_photo),
                     fontWeight = androidx.compose.ui.text.font.FontWeight.Medium,
                 )
             }
-            Spacer(Modifier.height(4.dp))
+            Spacer(Modifier.height(8.dp))
             PillTextField(
                 value = name,
                 onValueChange = { name = it.take(PROFILE_NAME_MAX) },
                 placeholder = stringResource(R.string.profile_display_name),
             )
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(8.dp))
             Text(
                 text = stringResource(R.string.profile_local_only_note),
                 style = MaterialTheme.typography.bodySmall,

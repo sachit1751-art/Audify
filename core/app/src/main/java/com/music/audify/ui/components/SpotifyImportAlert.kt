@@ -246,12 +246,12 @@ fun SpotifyImportAlert(
                 .fillMaxWidth()
                 .heightIn(max = 520.dp)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 19.dp),
+                .padding(horizontal = 16.dp, vertical = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(
                 text = stringResource(R.string.spotify_import_title),
-                style = MaterialTheme.typography.bodyLarge.copy(fontSize = 17.sp, fontWeight = FontWeight.W600),
+                style = MaterialTheme.typography.bodyLarge.copy(fontSize = 16.sp, fontWeight = FontWeight.W600),
                 color = MaterialTheme.colorScheme.onSurface,
                 textAlign = TextAlign.Center,
             )
@@ -283,7 +283,7 @@ fun SpotifyImportAlert(
                 Text(
                     text = "${rows.size} source rows · $matchedCount matched · $ambiguousCount ambiguous · " +
                         "$duplicateCount duplicates · $unmatchedCount unmatched · $invalidCount invalid",
-                    modifier = Modifier.padding(top = 5.dp, bottom = 10.dp),
+                    modifier = Modifier.padding(top = 8.dp, bottom = 8.dp),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
@@ -294,8 +294,8 @@ fun SpotifyImportAlert(
                         .heightIn(max = 230.dp)
                         .clip(RoundedCornerShape(10.dp))
                         .background(MaterialTheme.colorScheme.surfaceVariant)
-                        .padding(horizontal = 8.dp, vertical = 6.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                        .padding(horizontal = 8.dp, vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     items(rows, key = { it.source.sourceRow }) { row ->
                         val sourceRow = row.source.sourceRow
@@ -304,7 +304,7 @@ fun SpotifyImportAlert(
                         val selectedCandidate = candidates.firstOrNull { it.song.videoId == selectedId }
                         val included = selectedId != null && sourceRow !in excludedRows
                         Row(
-                            modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp),
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Checkbox(
@@ -376,7 +376,7 @@ fun SpotifyImportAlert(
 
                 Text(
                     text = "Import destination",
-                    modifier = Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 6.dp),
+                    modifier = Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 8.dp),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -385,7 +385,7 @@ fun SpotifyImportAlert(
                         modifier = Modifier.weight(1f).clip(RoundedCornerShape(12.dp))
                             .background(if (!mergeExisting) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant)
                             .clickable { mergeExisting = false; mergeTargetId = null }
-                            .padding(horizontal = 10.dp, vertical = 9.dp),
+                            .padding(horizontal = 8.dp, vertical = 8.dp),
                         contentAlignment = Alignment.Center,
                     ) {
                         Text("Create new", style = MaterialTheme.typography.labelMedium,
@@ -395,7 +395,7 @@ fun SpotifyImportAlert(
                         modifier = Modifier.weight(1f).clip(RoundedCornerShape(12.dp))
                             .background(if (mergeExisting) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant)
                             .clickable(enabled = mergeablePlaylists.isNotEmpty()) { mergeExisting = true }
-                            .padding(horizontal = 10.dp, vertical = 9.dp),
+                            .padding(horizontal = 8.dp, vertical = 8.dp),
                         contentAlignment = Alignment.Center,
                     ) {
                         Text("Merge into local", style = MaterialTheme.typography.labelMedium,
@@ -404,13 +404,13 @@ fun SpotifyImportAlert(
                 }
                 if (mergeExisting) {
                     val target = mergeablePlaylists.firstOrNull { it.id == mergeTargetId }
-                    Box(modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) {
+                    Box(modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
                         Text(
                             text = target?.title ?: "Choose a local playlist",
                             modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
                                 .background(MaterialTheme.colorScheme.surfaceVariant)
                                 .clickable { mergeMenuExpanded = true }
-                                .padding(12.dp),
+                                .padding(16.dp),
                             color = MaterialTheme.colorScheme.onSurface,
                             style = MaterialTheme.typography.bodyMedium,
                         )
@@ -425,7 +425,7 @@ fun SpotifyImportAlert(
                     }
                     Text(
                         text = "Merge adds missing tracks once; existing order is retained. Only local playlists are merge targets.",
-                        modifier = Modifier.padding(top = 4.dp),
+                        modifier = Modifier.padding(top = 8.dp),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -433,17 +433,17 @@ fun SpotifyImportAlert(
                 if (signedIn && !mergeExisting) {
                     Text(
                         text = stringResource(R.string.who_can_see_it),
-                        modifier = Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 6.dp),
+                        modifier = Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 8.dp),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         PlaylistPrivacy.entries.forEach { option ->
                             val selected = option == privacy
                             Box(
                                 modifier = Modifier.weight(1f).clip(RoundedCornerShape(percent = 50))
                                     .background(if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant)
-                                    .clickable { privacy = option }.padding(vertical = 7.dp),
+                                    .clickable { privacy = option }.padding(vertical = 8.dp),
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Text(option.label, style = MaterialTheme.typography.labelLarge.copy(fontSize = 12.sp),
@@ -462,7 +462,7 @@ fun SpotifyImportAlert(
                 if (status != null) {
                     Text(
                         text = status.orEmpty(),
-                        modifier = Modifier.padding(top = 4.dp),
+                        modifier = Modifier.padding(top = 8.dp),
                         style = MaterialTheme.typography.labelSmall,
                         color = if (failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
                         textAlign = TextAlign.Center,
@@ -474,8 +474,8 @@ fun SpotifyImportAlert(
                         if (signedIn) R.string.spotify_import_description
                         else R.string.spotify_import_description_local,
                     ),
-                    modifier = Modifier.padding(top = 4.dp, bottom = 14.dp),
-                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp, lineHeight = 17.sp),
+                    modifier = Modifier.padding(top = 8.dp, bottom = 16.dp),
+                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 16.sp, lineHeight = 17.sp),
                     color = when {
                         status == null -> MaterialTheme.colorScheme.onSurface
                         failed -> MaterialTheme.colorScheme.error
@@ -499,7 +499,7 @@ fun SpotifyImportAlert(
                 )
                 Text(
                     text = "Or choose a playlist file (CSV, TSV, M3U, M3U8, Audify JSON)",
-                    modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+                    modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
                     style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.W600),
                     color = MaterialTheme.colorScheme.primary,
                     textAlign = TextAlign.Center,
@@ -508,14 +508,14 @@ fun SpotifyImportAlert(
                     text = stringResource(R.string.spotify_import_language_preference),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(top = 14.dp, bottom = 6.dp),
+                        .padding(top = 16.dp, bottom = 8.dp),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 FlowRow(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     IMPORT_LANGUAGES.forEach { lang ->
                         val selected = lang == selectedLanguage
@@ -529,12 +529,12 @@ fun SpotifyImportAlert(
                                 .clickable(enabled = !working) {
                                     selectedLanguage = lang
                                 }
-                                .padding(horizontal = 10.dp, vertical = 6.dp),
+                                .padding(horizontal = 8.dp, vertical = 8.dp),
                             contentAlignment = Alignment.Center,
                         ) {
                             Text(
                                 text = lang,
-                                style = MaterialTheme.typography.labelLarge.copy(fontSize = 11.sp),
+                                style = MaterialTheme.typography.labelLarge.copy(fontSize = 12.sp),
                                 color = if (selected) MaterialTheme.colorScheme.onPrimary
                                 else MaterialTheme.colorScheme.onSurfaceVariant,
                             )

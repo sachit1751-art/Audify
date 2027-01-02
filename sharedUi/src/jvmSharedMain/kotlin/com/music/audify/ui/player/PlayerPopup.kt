@@ -65,7 +65,7 @@ internal val POPUP_MAX_WIDTH = 420.dp
 private val POPUP_ORIGIN_SIZE = 44.dp
 
 /** Air between the card and the button it grew out of. */
-private val POPUP_ANCHOR_GAP = 14.dp
+private val POPUP_ANCHOR_GAP = 16.dp
 
 /** Where the card rests when no finger point is known. */
 private val POPUP_FALLBACK_BOTTOM = 96.dp
@@ -176,7 +176,7 @@ internal fun PlayerPopup(
             modifier = Modifier
                 .widthIn(max = POPUP_MAX_WIDTH)
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp)
+                .padding(horizontal = 24.dp)
                 .heightIn(max = 560.dp)
                 .onGloballyPositioned { c ->
                     if (c.isAttached) card = Rect(c.positionInWindow(), c.size.toSize())
@@ -239,13 +239,13 @@ internal fun PlayerPopup(
                     .fillMaxWidth()
                     .popupMorphContent { progress.value }
                     .verticalScroll(rememberScrollState())
-                    .padding(start = 14.dp, end = 14.dp, top = 20.dp, bottom = 14.dp),
+                    .padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleLarge.copy(
-                        fontSize = 17.sp,
+                        fontSize = 16.sp,
                         fontWeight = FontWeight.SemiBold,
                         letterSpacing = (-0.2).sp,
                     ),

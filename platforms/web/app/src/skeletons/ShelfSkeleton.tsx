@@ -44,17 +44,17 @@ function Item({ kind }: { kind: ShelfKind }) {
       return (
         <div className="flex flex-col">
           <SkeletonBlock aspectRatio="1" radius="50%" />
-          <div className="mt-2.5 flex flex-col items-center gap-px">
-            <SkeletonLine lineHeight={16} fontSize={13} width="65%" />
+          <div className="mt-2 flex flex-col items-center gap-px">
+            <SkeletonLine lineHeight={16} fontSize={12} width="65%" />
           </div>
         </div>
       );
     case 'tracks':
       return (
-        <div className="grid h-[55px] grid-cols-[40px_1fr] items-center gap-x-3 py-[7.5px] pr-3.5 pl-0">
+        <div className="grid h-[55px] grid-cols-[40px_1fr] items-center gap-x-3 py-[8px] pr-4 pl-1">
           <SkeletonBlock width={40} height={40} radius="var(--radius-artwork-small)" />
           <div className={trackText}>
-            <SkeletonLine lineHeight={16} fontSize={13} width="70%" />
+            <SkeletonLine lineHeight={16} fontSize={12} width="70%" />
             <SkeletonLine lineHeight={15} fontSize={12} width="40%" />
           </div>
         </div>
@@ -64,7 +64,7 @@ function Item({ kind }: { kind: ShelfKind }) {
         <div className="grid grid-cols-[97px_1fr] items-center gap-x-5">
           <SkeletonBlock width={97} height={97} radius="var(--radius-artwork-small)" />
           <div className={trackText}>
-            <SkeletonLine lineHeight={20} fontSize={15} width="75%" />
+            <SkeletonLine lineHeight={20} fontSize={16} width="75%" />
             <SkeletonLine lineHeight={15} fontSize={12} width="45%" />
           </div>
         </div>
@@ -72,10 +72,10 @@ function Item({ kind }: { kind: ShelfKind }) {
     case 'editorial':
       return (
         <div className="flex flex-col">
-          <div className="mt-px mb-[15px] flex flex-col">
-            <SkeletonLine lineHeight={14} fontSize={11} width="30%" style={{ marginBottom: 2 }} />
-            <SkeletonLine lineHeight={20} fontSize={15} width="45%" />
-            <SkeletonLine lineHeight={20} fontSize={15} width="35%" />
+          <div className="mt-px mb-[16px] flex flex-col">
+            <SkeletonLine lineHeight={14} fontSize={12} width="30%" style={{ marginBottom: 2 }} />
+            <SkeletonLine lineHeight={20} fontSize={16} width="45%" />
+            <SkeletonLine lineHeight={20} fontSize={16} width="35%" />
           </div>
           <SkeletonBlock aspectRatio="16 / 9" radius="var(--radius-artwork-large)" />
         </div>
@@ -89,7 +89,7 @@ export function ShelfSkeleton({ kind, title = true }: { kind: ShelfKind; title?:
     <section className={shelfSection} aria-hidden="true">
       {title && (
         <div className={shelfHeader}>
-          <SkeletonLine lineHeight={22} fontSize={17} width={180} />
+          <SkeletonLine lineHeight={22} fontSize={16} width={180} />
         </div>
       )}
       <div className="relative">

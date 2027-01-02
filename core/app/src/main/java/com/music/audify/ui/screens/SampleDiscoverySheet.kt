@@ -130,7 +130,7 @@ internal fun SampleDiscoverySheet(
         containerColor = MaterialTheme.colorScheme.surface,
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
     ) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp)) {
             Text(
                 text = stringResource(R.string.music_samples),
                 style = MaterialTheme.typography.headlineSmall,
@@ -140,18 +140,18 @@ internal fun SampleDiscoverySheet(
                 text = stringResource(R.string.music_samples_description),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 4.dp, bottom = 16.dp),
+                modifier = Modifier.padding(top = 8.dp, bottom = 16.dp),
             )
             when {
                 candidates.isEmpty() -> Text(
                     text = stringResource(R.string.music_samples_need_library),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(vertical = 28.dp),
+                    modifier = Modifier.padding(vertical = 32.dp),
                 )
                 samples.isEmpty() && loading -> Column(
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
                     ShimmerBox(
                         modifier = Modifier.fillMaxWidth().height(230.dp),
@@ -161,13 +161,13 @@ internal fun SampleDiscoverySheet(
                     ShimmerBox(Modifier.fillMaxWidth(0.42f).height(13.dp))
                     Text(
                         text = stringResource(R.string.music_samples_scanning),
-                        modifier = Modifier.padding(top = 2.dp),
+                        modifier = Modifier.padding(top = 4.dp),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
                 samples.isEmpty() && scannedCount >= candidates.size -> Column(
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 20.dp),
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Text(
@@ -193,7 +193,7 @@ internal fun SampleDiscoverySheet(
                         val item = samples[page]
                         Column(
                             modifier = Modifier.fillMaxWidth(),
-                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             AsyncImage(
                                 model = item.song.thumbnailUrl,
@@ -243,7 +243,7 @@ internal fun SampleDiscoverySheet(
                     }
                     if (loading) {
                         Row(
-                            modifier = Modifier.fillMaxWidth().padding(12.dp),
+                            modifier = Modifier.fillMaxWidth().padding(16.dp),
                             horizontalArrangement = Arrangement.Center,
                         ) { CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp) }
                     }

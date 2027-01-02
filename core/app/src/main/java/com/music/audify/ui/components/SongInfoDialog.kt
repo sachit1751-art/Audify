@@ -135,19 +135,19 @@ private fun SongInfoDialogContent(song: Song, onDismiss: () -> Unit) {
             Column(
                 Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 19.dp),
+                    .padding(horizontal = 16.dp, vertical = 16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(
                     text = stringResource(R.string.song_info),
-                    style = MaterialTheme.typography.bodyLarge.copy(fontSize = 17.sp, fontWeight = FontWeight.W600),
+                    style = MaterialTheme.typography.bodyLarge.copy(fontSize = 16.sp, fontWeight = FontWeight.W600),
                     color = onSurface,
                     textAlign = TextAlign.Center,
                 )
                 Text(
                     text = song.title,
-                    modifier = Modifier.padding(top = 4.dp),
-                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp, lineHeight = 17.sp),
+                    modifier = Modifier.padding(top = 8.dp),
+                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 16.sp, lineHeight = 17.sp),
                     color = onSurface,
                     textAlign = TextAlign.Center,
                     maxLines = 2,
@@ -156,7 +156,7 @@ private fun SongInfoDialogContent(song: Song, onDismiss: () -> Unit) {
                 if (song.artist.isNotBlank()) {
                     Text(
                         text = song.artist,
-                        style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp, lineHeight = 17.sp),
+                        style = MaterialTheme.typography.bodyMedium.copy(fontSize = 16.sp, lineHeight = 17.sp),
                         color = onSurface.copy(alpha = 0.6f),
                         textAlign = TextAlign.Center,
                         maxLines = 1,
@@ -191,8 +191,8 @@ private fun SongInfoDialogContent(song: Song, onDismiss: () -> Unit) {
                     AlertRule(Modifier.padding(start = 16.dp))
                     Text(
                         text = stringResource(R.string.song_info_credits),
-                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 4.dp),
-                        style = MaterialTheme.typography.bodyLarge.copy(fontSize = 20.sp, fontWeight = FontWeight.W700),
+                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 8.dp),
+                        style = MaterialTheme.typography.bodyLarge.copy(fontSize = 24.sp, fontWeight = FontWeight.W700),
                         color = onSurface,
                     )
                     credits.forEachIndexed { index, credit ->
@@ -202,12 +202,12 @@ private fun SongInfoDialogContent(song: Song, onDismiss: () -> Unit) {
                             text = credit.names.joinToString(if (credit.kind == CreditKind.SAMPLE) "; " else ", ") + ".",
                         )
                     }
-                    Spacer(Modifier.height(6.dp))
+                    Spacer(Modifier.height(8.dp))
                 }
                 if (info?.failed == true) {
                     Text(
                         text = stringResource(R.string.song_info_error),
-                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 10.dp),
+                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
                         style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, lineHeight = 15.sp),
                         color = MaterialTheme.colorScheme.error,
                     )
@@ -245,12 +245,12 @@ private fun SongCreditBlock(label: String, text: String) {
     ) {
         Text(
             text = label,
-            style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp),
+            style = MaterialTheme.typography.bodyLarge.copy(fontSize = 16.sp),
             color = onSurface.copy(alpha = 0.6f),
         )
         Text(
             text = text,
-            style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp, lineHeight = 20.sp),
+            style = MaterialTheme.typography.bodyLarge.copy(fontSize = 16.sp, lineHeight = 20.sp),
             color = onSurface,
         )
     }
@@ -264,15 +264,15 @@ private fun SongInfoRow(label: String, value: String?) {
         Modifier
             .fillMaxWidth()
             .heightIn(min = ACTION_HEIGHT)
-            .padding(horizontal = 16.dp, vertical = 10.dp),
+            .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             text = label,
-            style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp),
+            style = MaterialTheme.typography.bodyLarge.copy(fontSize = 16.sp),
             color = onSurface.copy(alpha = 0.6f),
         )
-        Spacer(Modifier.width(12.dp))
+        Spacer(Modifier.width(16.dp))
         Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
             if (value == null) {
                 CircularProgressIndicator(
@@ -283,7 +283,7 @@ private fun SongInfoRow(label: String, value: String?) {
             } else {
                 Text(
                     text = value,
-                    style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp),
+                    style = MaterialTheme.typography.bodyLarge.copy(fontSize = 16.sp),
                     color = onSurface,
                     textAlign = TextAlign.End,
                 )

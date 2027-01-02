@@ -85,13 +85,13 @@ fun ProfileScreen(
             // shortens the viewport without adding scroll range, trapping the
             // final statistic cards behind the persistent controls.
             .padding(top = contentPadding.calculateTopPadding())
-            .padding(horizontal = 20.dp)
+            .padding(horizontal = 24.dp)
             .verticalScroll(rememberScrollState())
             .padding(bottom = contentPadding.calculateBottomPadding()),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
@@ -112,11 +112,11 @@ fun ProfileScreen(
                         imageVector = Icons.Rounded.Person,
                         contentDescription = "Profile picture",
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(14.dp),
+                        modifier = Modifier.padding(16.dp),
                     )
                 }
             }
-            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
                     "PROFILE",
                     style = MaterialTheme.typography.labelMedium,
@@ -132,7 +132,7 @@ fun ProfileScreen(
             }
         }
 
-        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -188,7 +188,7 @@ fun ProfileScreen(
                         Column(
                             Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp))
                                 .background(MaterialTheme.colorScheme.surfaceContainerLow).padding(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(16.dp),
                         ) {
                             Text(
                                 "Listening by hour",
@@ -197,7 +197,7 @@ fun ProfileScreen(
                                 color = MaterialTheme.colorScheme.onSurface,
                             )
                             val maxHour = data.hourOfDay.maxOrNull()?.coerceAtLeast(1L) ?: 1L
-                            Row(Modifier.fillMaxWidth().height(76.dp), horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.Bottom) {
+                            Row(Modifier.fillMaxWidth().height(76.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.Bottom) {
                                 data.hourOfDay.forEachIndexed { hour, ms ->
                                     Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.Bottom, horizontalAlignment = Alignment.CenterHorizontally) {
                                         Box(
@@ -217,7 +217,7 @@ fun ProfileScreen(
                         }
                     }
                     if (data.songs.isNotEmpty()) {
-                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                             Text(
                                 "Most played tracks",
                                 style = MaterialTheme.typography.titleMedium,
@@ -228,7 +228,7 @@ fun ProfileScreen(
                                 Row(
                                     modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
                                         .background(MaterialTheme.colorScheme.surfaceContainerLow)
-                                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                                        .padding(horizontal = 16.dp, vertical = 16.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
                                     Text(
@@ -237,15 +237,15 @@ fun ProfileScreen(
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         fontWeight = FontWeight.Bold,
                                     )
-                                    Spacer(Modifier.width(10.dp))
+                                    Spacer(Modifier.width(8.dp))
                                     AsyncImage(
                                         model = ranked.song.thumbnailUrl,
                                         contentDescription = null,
                                         modifier = Modifier.size(42.dp).clip(RoundedCornerShape(9.dp)),
                                         contentScale = ContentScale.Crop,
                                     )
-                                    Spacer(Modifier.width(10.dp))
-                                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    Spacer(Modifier.width(8.dp))
+                                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                         Text(
                                             ranked.song.title,
                                             style = MaterialTheme.typography.bodyLarge,
@@ -270,14 +270,14 @@ fun ProfileScreen(
                         }
                     }
                     if (data.artists.isNotEmpty()) {
-                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                             Text("Top artists", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 data.artists.take(3).forEachIndexed { index, artist ->
                                     Column(
-                                        Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).background(Color.Transparent).padding(10.dp),
+                                        Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).background(Color.Transparent).padding(8.dp),
                                         horizontalAlignment = Alignment.CenterHorizontally,
-                                        verticalArrangement = Arrangement.spacedBy(5.dp),
+                                        verticalArrangement = Arrangement.spacedBy(8.dp),
                                     ) {
                                         AsyncImage(
                                             model = artist.artworkUrl,
@@ -296,7 +296,7 @@ fun ProfileScreen(
                     if (data.genres.isNotEmpty()) {
                         Column(
                             Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(MaterialTheme.colorScheme.surfaceContainerLow).padding(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             Text("Genre breakdown", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                             val totalGenreMs = data.genres.sumOf { it.ms }.coerceAtLeast(1L)
@@ -316,7 +316,7 @@ fun ProfileScreen(
                 }
             }
         }
-        Spacer(Modifier.size(2.dp))
+        Spacer(Modifier.size(4.dp))
     }
     }
 }
@@ -324,7 +324,7 @@ fun ProfileScreen(
 @Composable
 private fun ProfileStatsSkeleton() {
     SkeletonShimmerHost(enabled = true) {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
             ShimmerBox(Modifier.fillMaxWidth().height(104.dp), RoundedCornerShape(20.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 repeat(3) {
@@ -347,8 +347,8 @@ private fun ListeningTimeCard(value: String) {
         color = MaterialTheme.colorScheme.surfaceContainerLow,
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 18.dp, vertical = 18.dp),
-            verticalArrangement = Arrangement.spacedBy(7.dp),
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text(
                 "Listening time",
@@ -376,8 +376,8 @@ private fun StatCard(
         modifier = modifier
             .clip(RoundedCornerShape(20.dp))
             .background(MaterialTheme.colorScheme.surfaceContainerLow)
-            .padding(horizontal = 16.dp, vertical = 17.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+            .padding(horizontal = 16.dp, vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Box(
             modifier = Modifier
@@ -412,9 +412,9 @@ private fun EmptyStatsState() {
         color = MaterialTheme.colorScheme.surfaceContainerLow,
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 24.dp, vertical = 28.dp),
+            modifier = Modifier.padding(horizontal = 24.dp, vertical = 32.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(9.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Icon(
                 Icons.Rounded.Headphones,

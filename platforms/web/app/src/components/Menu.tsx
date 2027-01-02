@@ -79,7 +79,7 @@ export function Menu({ anchor, placement = 'below-end', onClose, label, matchWid
       <div
         ref={panel}
         // Apple's amp-contextual-menu (report §8).
-        className="fixed z-(--z-contextual-menus) max-w-[300px] min-w-[185px] animate-menu-in overflow-y-auto rounded-[10px] bg-thick-material p-[5px] shadow-[0_0_0_0.5px_var(--vibrantDivider),0_10px_40px_var(--glassMaterialShadowColor)] [backdrop-filter:saturate(2.2)_blur(32px)]"
+        className="fixed z-(--z-contextual-menus) max-w-[300px] min-w-[185px] animate-menu-in overflow-y-auto rounded-[10px] bg-thick-material p-[4px] shadow-[0_0_0_0.5px_var(--vibrantDivider),0_10px_40px_var(--glassMaterialShadowColor)] [backdrop-filter:saturate(2.2)_blur(32px)]"
         style={position}
         role="menu"
         aria-label={label}
@@ -122,10 +122,10 @@ export function MenuItem({ onSelect, icon, checked, destructive, disabled, trail
 }
 
 export function MenuSeparator() {
-  return <div className="mx-2 my-[5px] border-t-[0.5px] border-t-vibrant-divider" role="separator" />;
+  return <div className="mx-2 my-[4px] border-t-[0.5px] border-t-vibrant-divider" role="separator" />;
 }
 
 /** A non-interactive heading inside a menu. */
 export function MenuHeader({ children }: { children: ReactNode }) {
-  return <div className="px-2 pt-1.5 pb-1 type-subhead-emphasized text-secondary">{children}</div>;
+  return <div className="px-2 pt-2 pb-1 type-subhead-emphasized text-secondary">{children}</div>;
 }

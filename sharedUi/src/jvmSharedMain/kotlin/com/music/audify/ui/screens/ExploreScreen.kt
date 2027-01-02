@@ -1,4 +1,4 @@
-﻿package com.music.audify.ui.screens
+package com.music.audify.ui.screens
 
 import com.music.audify.sharedui.resources.*
 import org.jetbrains.compose.resources.stringResource
@@ -214,7 +214,7 @@ fun MoodGenreSleeve(
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier
                 .align(Alignment.TopStart)
-                .padding(horizontal = 14.dp, vertical = 12.dp),
+                .padding(horizontal = 16.dp, vertical = 16.dp),
         )
     }
 }
@@ -267,7 +267,7 @@ private fun fallbackMoodColor(title: String): Color = when ((title.hashCode() an
 }
 
 /** Gap between mood cards, in both directions. */
-private val MOOD_SPACING = 12.dp
+private val MOOD_SPACING = 16.dp
 
 private val MOOD_CARD_SHAPE = RoundedCornerShape(22.dp)
 

@@ -910,7 +910,7 @@ fun SettingsScreen(
                 onQueryChange = { searchQuery = it },
                 onSubmit = {},
                 placeholder = stringResource(R.string.settings_search_hint),
-                modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 4.dp),
+                modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 8.dp),
                 // The recipe the playlist pills wear: a light fill, the glass rim
                 // the floating bars have, and a bright edge. Tinted from the
                 // theme's own text colour so it reads on a light page too.
@@ -1134,7 +1134,7 @@ fun SettingsScreen(
                     // Align the rule with the row labels, not the card edge or
                     // the leading icons. A quiet full-pixel rule reads as a
                     // deliberate list separator instead of a stray hairline.
-                    modifier = Modifier.padding(start = 42.dp, end = 12.dp),
+                    modifier = Modifier.padding(start = 40.dp, end = 16.dp),
                     thickness = 1.dp,
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f),
                 )
@@ -1281,7 +1281,7 @@ fun SettingsScreen(
                     options = OutputPcmMode.entries.map(OutputPcmMode::label),
                     selectedIndex = OutputPcmMode.entries.indexOf(outputPcmMode),
                     onSelect = { AppSettings.setOutputPcmMode(OutputPcmMode.entries[it]) },
-                    modifier = Modifier.padding(start = TEXT_INSET, end = ROW_INSET, bottom = 14.dp),
+                    modifier = Modifier.padding(start = TEXT_INSET, end = ROW_INSET, bottom = 16.dp),
                 )
             }
             val preferUsbDacTitle = stringResource(R.string.prefer_usb_dac)
@@ -1310,7 +1310,7 @@ fun SettingsScreen(
                             )
                             Text(
                                 text = bitPerfectMode.localizedLabel(),
-                                modifier = Modifier.padding(top = 2.dp),
+                                modifier = Modifier.padding(top = 4.dp),
                                 style = MaterialTheme.typography.bodyMedium,
                                 fontWeight = FontWeight.Medium,
                                 color = MaterialTheme.colorScheme.primary,
@@ -1712,7 +1712,7 @@ fun SettingsScreen(
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
+                                .padding(start = ROW_INSET, end = ROW_INSET, bottom = 16.dp),
                         ) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
@@ -1747,7 +1747,7 @@ fun SettingsScreen(
                     options = ThemeMode.entries.map { it.localizedLabel() },
                     selectedIndex = ThemeMode.entries.indexOf(theme),
                     onSelect = { AppSettings.setThemeMode(ThemeMode.entries[it]) },
-                    modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
+                    modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 16.dp),
                 )
             }
             val fontTitle = stringResource(R.string.font)
@@ -1765,7 +1765,7 @@ fun SettingsScreen(
                         2 -> AppFont.SERIF
                         else -> AppFont.DEFAULT
                     }) },
-                    modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
+                    modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 16.dp),
                 )
             }
             row("Colour themes", "theme packs", "palette", "colours") {
@@ -1789,7 +1789,7 @@ fun SettingsScreen(
                         Column(
                             modifier = Modifier.width(112.dp).clip(RoundedCornerShape(18.dp))
                                 .clickable { AppSettings.setThemePack(pack.id) }
-                                .padding(vertical = 8.dp, horizontal = 4.dp),
+                                .padding(vertical = 8.dp, horizontal = 8.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
                             Box(
@@ -1798,13 +1798,13 @@ fun SettingsScreen(
                                         else ThemePacks.lightBackgroundHex(pack)).toColorInt()))
                             ) {
                                 Box(Modifier.fillMaxWidth().height(10.dp).background(Color(pack.primaryHex.toColorInt())))
-                                Row(Modifier.align(Alignment.BottomCenter).padding(bottom = 5.dp), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                                Row(Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     listOf(pack.primaryHex, pack.secondaryHex, pack.tertiaryHex).forEach { hex ->
                                         Box(Modifier.size(18.dp).clip(CircleShape).background(Color(hex.toColorInt())))
                                     }
                                 }
                             }
-                            Text(pack.name, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
+                            Text(pack.name, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.dp))
                             if (selected) Text("Selected", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall)
                         }
                     }
@@ -1842,13 +1842,13 @@ fun SettingsScreen(
                     "Choose a built-in gradient for the whole app, or use a custom photo",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 10.dp),
+                    modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 8.dp),
                 )
                 ClassicSegmentedControl(
                     options = AppBackgroundStyle.entries.map { it.label },
                     selectedIndex = AppBackgroundStyle.entries.indexOf(backgroundStyle).coerceAtLeast(0),
                     onSelect = { index -> AppSettings.setBackgroundStyle(AppBackgroundStyle.entries[index]) },
-                    modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 12.dp),
+                    modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 16.dp),
                 )
                 SettingsRow(
                     icon = SfIcons.Folder,
@@ -2041,7 +2041,7 @@ fun SettingsScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clickable(onClick = onEditSignatureApi)
-                            .padding(start = ROW_INSET, end = ROW_INSET, top = 4.dp, bottom = 10.dp),
+                            .padding(start = ROW_INSET, end = ROW_INSET, top = 8.dp, bottom = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
@@ -2224,7 +2224,7 @@ fun SettingsScreen(
                         modifier = Modifier.padding(
                             start = TEXT_INSET,
                             end = ROW_INSET,
-                            bottom = 14.dp,
+                            bottom = 16.dp,
                         ),
                     )
                 }
@@ -2404,7 +2404,7 @@ fun SettingsScreen(
                         val formatter = java.text.DateFormat.getDateTimeInstance()
                         val automaticAt = backupTimestamps.first
                         val externalAt = backupTimestamps.second
-                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             if (status != null) {
                                 Text(status, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 3)
                             }
@@ -2670,7 +2670,7 @@ fun SettingsScreen(
 
                 Column(
                     modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(18.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
                     // Hero status panel: intentionally separate from the changelog so
                     // the primary action remains visible on short phone screens.
@@ -2679,7 +2679,7 @@ fun SettingsScreen(
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(28.dp))
                             .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.32f))
-                            .padding(horizontal = 20.dp, vertical = 24.dp),
+                            .padding(horizontal = 24.dp, vertical = 24.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         Box(
@@ -2704,24 +2704,24 @@ fun SettingsScreen(
                                 else -> if (updateChecking) "CHECKING" else if (updateAvailable) "UPDATE AVAILABLE" else "UP TO DATE"
                             },
                             modifier = Modifier
-                                .padding(top = 14.dp)
+                                .padding(top = 16.dp)
                                 .clip(RoundedCornerShape(50))
                                 .background(statusColor.copy(alpha = 0.18f))
-                                .padding(horizontal = 12.dp, vertical = 5.dp),
+                                .padding(horizontal = 16.dp, vertical = 8.dp),
                             style = MaterialTheme.typography.labelSmall,
                             color = statusColor,
                             fontWeight = FontWeight.Bold,
                         )
                         Text(
                             text = statusTitle,
-                            modifier = Modifier.padding(top = 12.dp),
+                            modifier = Modifier.padding(top = 16.dp),
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold,
                             textAlign = TextAlign.Center,
                         )
                         Text(
                             text = "Audify v$version  ·  Android ${Build.VERSION.RELEASE}",
-                            modifier = Modifier.padding(top = 6.dp),
+                            modifier = Modifier.padding(top = 8.dp),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = TextAlign.Center,
@@ -2729,7 +2729,7 @@ fun SettingsScreen(
                         latestRelease?.let { release ->
                             Text(
                                 text = "Latest release · v${release.version}",
-                                modifier = Modifier.padding(top = 4.dp),
+                                modifier = Modifier.padding(top = 8.dp),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 textAlign = TextAlign.Center,
@@ -2739,13 +2739,13 @@ fun SettingsScreen(
                         if (downloading != null) {
                             LinearProgressIndicator(
                                 progress = { downloading.fraction },
-                                modifier = Modifier.fillMaxWidth().padding(top = 14.dp).height(4.dp),
+                                modifier = Modifier.fillMaxWidth().padding(top = 16.dp).height(4.dp),
                                 color = MaterialTheme.colorScheme.primary,
                                 trackColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f),
                             )
                             Text(
                                 text = "${(downloading.fraction * 100).toInt()}% downloaded",
-                                modifier = Modifier.padding(top = 6.dp),
+                                modifier = Modifier.padding(top = 8.dp),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -2760,7 +2760,7 @@ fun SettingsScreen(
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(top = 18.dp)
+                                .padding(top = 16.dp)
                                 .height(48.dp)
                                 .clip(RoundedCornerShape(50))
                                 .background(MaterialTheme.colorScheme.primary)
@@ -2811,7 +2811,7 @@ fun SettingsScreen(
                     Column(
                         modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp))
                             .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.32f))
-                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                            .padding(horizontal = 16.dp, vertical = 16.dp),
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
@@ -2826,7 +2826,7 @@ fun SettingsScreen(
                                 },
                             )
                         }
-                        Spacer(Modifier.height(14.dp))
+                        Spacer(Modifier.height(16.dp))
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
                                 Text("Beta updates", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
@@ -2859,7 +2859,7 @@ fun SettingsScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clickable { releaseNotesExpanded = !releaseNotesExpanded }
-                                    .padding(horizontal = 18.dp, vertical = 16.dp),
+                                    .padding(horizontal = 16.dp, vertical = 16.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Box(
@@ -2871,7 +2871,7 @@ fun SettingsScreen(
                                 ) {
                                     Icon(SfIcons.Notes, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(17.dp))
                                 }
-                                Column(modifier = Modifier.weight(1f).padding(start = 12.dp)) {
+                                Column(modifier = Modifier.weight(1f).padding(start = 16.dp)) {
                                     Text("What’s new in this version", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                                     Text("v${release.version}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
@@ -2884,7 +2884,7 @@ fun SettingsScreen(
                                         .fillMaxWidth()
                                         .heightIn(max = 360.dp)
                                         .verticalScroll(rememberScrollState())
-                                        .padding(horizontal = 18.dp, vertical = 14.dp),
+                                        .padding(horizontal = 16.dp, vertical = 16.dp),
                                 ) {
                                     CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
                                         RichText(style = RichTextStyle.Default) {
@@ -2895,7 +2895,7 @@ fun SettingsScreen(
                                 }
                                 TextButton(
                                     onClick = { context.openLink(release.releaseUrl) },
-                                    modifier = Modifier.padding(start = 10.dp, bottom = 8.dp),
+                                    modifier = Modifier.padding(start = 8.dp, bottom = 8.dp),
                                 ) {
                                     Text("See full changelog on GitHub ↗")
                                 }
@@ -2988,8 +2988,8 @@ fun SettingsScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .horizontalScroll(rememberScrollState())
-                        .padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        .padding(start = ROW_INSET, end = ROW_INSET, bottom = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
                     AppIcon.entries.forEach { option ->
                         val selected = option == selectedIcon
@@ -3017,7 +3017,7 @@ fun SettingsScreen(
                                         ).show()
                                     }
                                 }
-                                .padding(vertical = 6.dp),
+                                .padding(vertical = 8.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
                             Box(
@@ -3057,7 +3057,7 @@ fun SettingsScreen(
                                 color = if (selected) MaterialTheme.colorScheme.primary
                                 else MaterialTheme.colorScheme.onSurfaceVariant,
                                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-                                modifier = Modifier.padding(top = 6.dp),
+                                modifier = Modifier.padding(top = 8.dp),
                             )
                             if (selected) {
                                 Text(
@@ -3084,7 +3084,7 @@ fun SettingsScreen(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = 10.dp, bottom = 4.dp),
+                    .padding(top = 8.dp, bottom = 8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Row(
@@ -3128,7 +3128,7 @@ fun SettingsScreen(
                     text = "Made by Sachit",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 1.dp),
+                    modifier = Modifier.padding(top = 4.dp),
                 )
             }
         }
@@ -3201,9 +3201,9 @@ fun SettingsScreen(
         val fraction = (singModelState as? SingModelStore.State.Downloading)?.fraction ?: 0f
         GlassAlertDialog(onDismiss = { singModelStep = 0 }) {
             Column(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 22.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 Icon(
                     imageVector = SfIcons.MusicNote,
@@ -3225,7 +3225,7 @@ fun SettingsScreen(
                 )
                 LinearProgressIndicator(
                     progress = { fraction },
-                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                 )
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text("Downloading and verifying", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -3371,7 +3371,7 @@ fun SettingsScreen(
             onDismissRequest = { showYouTubeSyncDialog = false },
             title = { Text("YouTube Music sync") },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Choose whether Audify may create and update Smart Playlists in the currently selected YouTube Music account. Your local playlists remain available when this is off.")
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -3576,7 +3576,7 @@ private fun AboutSettingsContent(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(16.dp))
             Box(Modifier.size(80.dp)) {
                 Image(
                     painter = painterResource(R.drawable.ic_logo),
@@ -3586,17 +3586,17 @@ private fun AboutSettingsContent(
                 )
                 Box(
                     Modifier.align(Alignment.BottomEnd).size(22.dp).clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.surface).padding(5.dp)
+                        .background(MaterialTheme.colorScheme.surface).padding(8.dp)
                         .clip(CircleShape).background(MaterialTheme.colorScheme.primary),
                 )
             }
-            Text("Audify", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 12.dp))
+            Text("Audify", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 16.dp))
             Surface(
-                modifier = Modifier.padding(top = 6.dp),
+                modifier = Modifier.padding(top = 8.dp),
                 shape = CircleShape,
                 color = MaterialTheme.colorScheme.surfaceVariant,
             ) {
-                Row(Modifier.padding(horizontal = 11.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(Modifier.padding(horizontal = 8.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Box(Modifier.size(6.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary))
                     Text("v$version · Stable", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.SemiBold)
                 }
@@ -3607,7 +3607,7 @@ private fun AboutSettingsContent(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
                 lineHeight = 20.sp,
-                modifier = Modifier.padding(top = 12.dp, bottom = 22.dp).widthIn(max = 320.dp),
+                modifier = Modifier.padding(top = 16.dp, bottom = 24.dp).widthIn(max = 320.dp),
             )
         }
 
@@ -3617,9 +3617,9 @@ private fun AboutSettingsContent(
             shape = RoundedCornerShape(16.dp),
             color = MaterialTheme.colorScheme.surfaceContainerLow,
         ) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Box(Modifier.size(34.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surface).padding(7.dp), contentAlignment = Alignment.Center) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Box(Modifier.size(34.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surface).padding(8.dp), contentAlignment = Alignment.Center) {
                     Icon(SfIcons.HeartFill, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(19.dp))
                     }
                     Text("Built late at night, shaped by you", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, lineHeight = 22.sp)
@@ -3635,7 +3635,7 @@ private fun AboutSettingsContent(
 
         // One continuous action card, with the exact row order from Stitch.
         Surface(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 16.dp),
             shape = RoundedCornerShape(16.dp),
             color = MaterialTheme.colorScheme.surfaceContainerLow,
         ) {
@@ -3673,7 +3673,7 @@ private fun AboutSettingsContent(
 
 @Composable
 private fun AboutActionDivider() {
-    Spacer(Modifier.height(6.dp))
+    Spacer(Modifier.height(8.dp))
 }
 
 @Composable
@@ -3688,20 +3688,20 @@ private fun AboutActionRow(
 ) {
     Row(
         modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 56.dp)
-            .clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 10.dp),
+            .clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Box(Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.surface), contentAlignment = Alignment.Center) {
             Icon(icon, null, tint = tint, modifier = Modifier.size(20.dp))
         }
-        Column(Modifier.weight(1f).padding(end = 4.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Column(Modifier.weight(1f).padding(end = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(title, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
             Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
         }
         if (badge != null) {
             Surface(shape = CircleShape, color = MaterialTheme.colorScheme.secondaryContainer) {
-                Text(badge, modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSecondaryContainer, fontWeight = FontWeight.SemiBold)
+                Text(badge, modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSecondaryContainer, fontWeight = FontWeight.SemiBold)
             }
         }
         Icon(trailingIcon, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(19.dp))
@@ -3720,7 +3720,7 @@ private fun FooterLinkRow(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(horizontal = 16.dp, vertical = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
@@ -3729,7 +3729,7 @@ private fun FooterLinkRow(
             tint = MaterialTheme.colorScheme.primary,
             modifier = Modifier.size(22.dp),
         )
-        Spacer(Modifier.width(14.dp))
+        Spacer(Modifier.width(16.dp))
         Column(Modifier.weight(1f)) {
             Text(
                 text = title,
@@ -3939,8 +3939,8 @@ private fun StorageUsagePanel(
     }
 
     Column(
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 16.dp),
     ) {
         // 1. Compact usage summary block, following the reference's separate-card hierarchy.
         Column(
@@ -3965,7 +3965,7 @@ private fun StorageUsagePanel(
                     if (clipBytes > 0) Box(Modifier.weight(clipsWeight.coerceAtLeast(0.001f)).fillMaxSize().background(clipsTint))
                 }
             }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 listOf(
                     Triple("Audio", songBytes, songTint),
                     Triple("Artwork", artworkBytes, artworkTint),
@@ -3973,7 +3973,7 @@ private fun StorageUsagePanel(
                 ).forEach { (label, bytes, tint) ->
                     Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.size(8.dp).clip(CircleShape).background(tint))
-                        Column(Modifier.weight(1f).padding(start = 5.dp)) {
+                        Column(Modifier.weight(1f).padding(start = 8.dp)) {
                             Text(label, style = MaterialTheme.typography.labelSmall, color = muted, maxLines = 1)
                             Text(formatStoredBytes(bytes), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, maxLines = 1)
                         }
@@ -3985,19 +3985,19 @@ private fun StorageUsagePanel(
 
         // 2. Selectable cache categories and one explicit bulk-clear action.
         Column(
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp))
                 .background(MaterialTheme.colorScheme.surfaceContainerLow)
                 .border(1.dp, borderColor.copy(alpha = 0.22f), RoundedCornerShape(18.dp))
-                .animateContentSize(tween(MotionTokens.duration(reduceAnimation, MotionTokens.STANDARD_MS))).padding(horizontal = 16.dp, vertical = 10.dp),
+                .animateContentSize(tween(MotionTokens.duration(reduceAnimation, MotionTokens.STANDARD_MS))).padding(horizontal = 16.dp, vertical = 8.dp),
         ) {
-            Text("Manage cache", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(vertical = 6.dp))
+            Text("Manage cache", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(vertical = 8.dp))
             CacheRow(selectedSongs, "Song audio", "$songCount cached tracks", songBytes) { selectedSongs = it }
             HorizontalDivider(color = borderColor.copy(alpha = 0.18f))
             CacheRow(selectedArtwork, "Artwork", "$artworkCount cached images", artworkBytes) { selectedArtwork = it }
             HorizontalDivider(color = borderColor.copy(alpha = 0.18f))
             CacheRow(selectedClips, "Animated covers", "$clipCount cached clips", clipBytes) { selectedClips = it }
-            Text("Synced lyrics and metadata are not stored in a separate disposable cache.", style = MaterialTheme.typography.bodySmall, color = muted, modifier = Modifier.padding(vertical = 4.dp))
+            Text("Synced lyrics and metadata are not stored in a separate disposable cache.", style = MaterialTheme.typography.bodySmall, color = muted, modifier = Modifier.padding(vertical = 8.dp))
             StorageActionButton(
             text = if (operationInProgress) "Clearing…" else if (hasSelection) "Clear selected · ${formatStoredBytes(selectedBytes)}" else "Select caches to clear",
             enabled = hasSelection,
@@ -4047,7 +4047,7 @@ private fun StorageUsagePanel(
             ) {
                 Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
                     .background((if (statusIsError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary).copy(alpha = 0.10f))
-                    .padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    .padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(
                         imageVector = if (statusIsError) Icons.Rounded.Info else Icons.Rounded.Check,
                         contentDescription = null,
@@ -4130,7 +4130,7 @@ private fun StorageUsagePanel(
                     statusMessage = if (it) "Automatic cleanup enabled." else "Automatic cleanup disabled."
                 })
             }
-            Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text("Remove temporary files after", fontWeight = FontWeight.SemiBold)
                     Text("Choose an expiry period", style = MaterialTheme.typography.bodySmall, color = muted)
@@ -4147,9 +4147,9 @@ private fun StorageUsagePanel(
                         border = BorderStroke(1.dp, borderColor.copy(alpha = 0.38f)),
                     ) {
                         Row(
-                            modifier = Modifier.padding(start = 12.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+                            modifier = Modifier.padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             Text(
                                 if (cleanupAgeDays == 1) "1 day" else "$cleanupAgeDays days",
@@ -4220,12 +4220,12 @@ fun HiddenPlaylistsScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(contentPadding)
-                .padding(horizontal = 20.dp, vertical = 24.dp),
+                .padding(horizontal = 24.dp, vertical = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
             Icon(SfIcons.PlaylistPlay, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(42.dp))
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(16.dp))
             Text("No hidden playlists", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             Text("Playlists you hide from Home will appear here.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
@@ -4241,11 +4241,11 @@ fun HiddenPlaylistsScreen(
             top = contentPadding.calculateTopPadding() + 8.dp,
             bottom = contentPadding.calculateBottomPadding() + 20.dp,
         ),
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) {
-            Column(Modifier.padding(bottom = 2.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(Modifier.padding(bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Hidden playlists", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                 Text(
                     "${hiddenPlaylists.size} ${if (hiddenPlaylists.size == 1) "playlist" else "playlists"} hidden from your Home feed",
@@ -4283,7 +4283,7 @@ fun HiddenPlaylistsScreen(
                     Box(
                         modifier = Modifier
                             .align(Alignment.BottomEnd)
-                            .padding(9.dp)
+                            .padding(8.dp)
                             .size(38.dp)
                             .clip(CircleShape)
                             .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.94f)),
@@ -4292,7 +4292,7 @@ fun HiddenPlaylistsScreen(
                         Icon(Icons.Rounded.PlayArrow, contentDescription = "Open playlist", tint = MaterialTheme.colorScheme.onSurface)
                     }
                 }
-                Spacer(Modifier.height(9.dp))
+                Spacer(Modifier.height(8.dp))
                 Text(
                     playlist.title,
                     style = MaterialTheme.typography.titleSmall,
@@ -4313,7 +4313,7 @@ fun HiddenPlaylistsScreen(
                 )
                 TextButton(
                     onClick = { AppSettings.restoreHomePlaylist(browseId) },
-                    contentPadding = PaddingValues(horizontal = 0.dp, vertical = 2.dp),
+                    contentPadding = PaddingValues(horizontal = 4.dp, vertical = 4.dp),
                 ) { Text("Restore to Home") }
             }
         }
@@ -4384,7 +4384,7 @@ internal fun AccountCard(
                     else -> Modifier
                 },
             )
-            .padding(horizontal = 14.dp, vertical = 12.dp),
+            .padding(horizontal = 16.dp, vertical = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (account?.thumbnailUrl != null) {
@@ -4409,7 +4409,7 @@ internal fun AccountCard(
                 )
             }
         }
-        Spacer(Modifier.width(14.dp))
+        Spacer(Modifier.width(16.dp))
         Column(Modifier.weight(1f)) {
             Text(
                 text = account?.name
@@ -4419,7 +4419,7 @@ internal fun AccountCard(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            Spacer(Modifier.height(2.dp))
+            Spacer(Modifier.height(4.dp))
             Text(
                 text = account?.email?.takeIf { it.isNotBlank() }
                     ?: stringResource(
@@ -4555,7 +4555,7 @@ internal val GROUP_INSET = 16.dp
 internal val ROW_INSET = 16.dp
 internal val ICON_SIZE = 22.dp
 internal val ICON_SLOT_WIDTH = 36.dp
-internal val ICON_GAP = 14.dp
+internal val ICON_GAP = 16.dp
 
 /** Where a row's text starts â€” dividers are inset to match, as on iOS. */
 internal val TEXT_INSET = ROW_INSET + ICON_SLOT_WIDTH + 10.dp
@@ -4657,7 +4657,7 @@ private fun SearchableSettingsGroup(
                 // An undivided row is drawn tight to the top because something
                 // it belongs to is usually above it. Filtered down to itself it
                 // has nothing to sit under, so it is given that room back.
-                index == 0 && !entry.divided -> Spacer(Modifier.height(10.dp))
+                index == 0 && !entry.divided -> Spacer(Modifier.height(8.dp))
             }
             entry.content()
         }
@@ -4669,9 +4669,9 @@ private fun SearchableSettingsGroup(
 internal fun SettingsPageTitle(text: String) {
     LargePageHeading(
         title = text,
-        style = MaterialTheme.typography.headlineLarge.copy(fontSize = 28.sp, lineHeight = 34.sp, fontWeight = FontWeight.Bold),
+        style = MaterialTheme.typography.headlineLarge.copy(fontSize = 32.sp, lineHeight = 34.sp, fontWeight = FontWeight.Bold),
         color = MaterialTheme.colorScheme.onSurface,
-        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 14.dp),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 16.dp),
     )
 }
 
@@ -4693,10 +4693,10 @@ internal fun SettingsGroup(
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(
-                start = GROUP_INSET + 4.dp,
+                start = GROUP_INSET + 8.dp,
                 end = GROUP_INSET,
                 top = 16.dp,
-                bottom = 6.dp,
+                bottom = 8.dp,
             ),
         )
     } else {
@@ -4725,8 +4725,8 @@ internal fun SettingsGroup(
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(
-                start = GROUP_INSET + 4.dp,
-                end = GROUP_INSET + 4.dp,
+                start = GROUP_INSET + 8.dp,
+                end = GROUP_INSET + 8.dp,
                 top = 8.dp,
             ),
         )
@@ -4789,7 +4789,7 @@ internal fun SettingsRow(
             )
             .alpha(if (enabled) 1f else 0.45f)
             .heightIn(min = 52.dp)
-            .padding(horizontal = 12.dp, vertical = 10.dp),
+            .padding(horizontal = 16.dp, vertical = 8.dp),
         // Keep leading artwork and trailing controls centred against the full
         // row height, including rows with multi-line descriptions.
         verticalAlignment = Alignment.CenterVertically,
@@ -4806,7 +4806,7 @@ internal fun SettingsRow(
                         Box(
                             modifier = Modifier.size(28.dp).clip(RoundedCornerShape(8.dp))
                                 .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f))
-                                .padding(3.dp),
+                                .padding(4.dp),
                             contentAlignment = Alignment.Center,
                         ) {
                             Image(
@@ -4834,7 +4834,7 @@ internal fun SettingsRow(
                 }
             }
         }
-        Spacer(Modifier.width(10.dp))
+        Spacer(Modifier.width(8.dp))
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
@@ -4862,7 +4862,7 @@ internal fun SettingsRow(
                 )
             }
         }
-        Spacer(Modifier.width(6.dp))
+        Spacer(Modifier.width(8.dp))
         if (trailing != null) {
             trailing()
         } else if (value != null || onClick != null) {
@@ -4873,7 +4873,7 @@ internal fun SettingsRow(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                 )
-                Spacer(Modifier.width(4.dp))
+                Spacer(Modifier.width(8.dp))
             }
             Chevron()
         }
@@ -4899,7 +4899,7 @@ internal fun SettingsSubRow(
             .fillMaxWidth()
             .clickable(enabled = enabled) { onCheckedChange(!checked) }
             .alpha(if (enabled) 1f else 0.45f)
-            .padding(start = ROW_INSET, end = ROW_INSET, top = 0.dp, bottom = 10.dp),
+            .padding(start = ROW_INSET, end = ROW_INSET, top = 0.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = Modifier.weight(1f)) {
@@ -4946,7 +4946,7 @@ internal fun Badge(text: String) {
         modifier = Modifier
             .clip(RoundedCornerShape(5.dp))
             .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.16f))
-            .padding(horizontal = 6.dp, vertical = 2.dp),
+            .padding(horizontal = 8.dp, vertical = 4.dp),
     )
 }
 
@@ -4975,7 +4975,7 @@ internal fun SliderRow(
 ) {
     // The thumb is a glass lens over the bar (see IosSlider); only the fill
     // takes the accent.
-    Column(Modifier.padding(start = ROW_INSET, end = ROW_INSET, top = 12.dp, bottom = 4.dp)) {
+    Column(Modifier.padding(start = ROW_INSET, end = ROW_INSET, top = 16.dp, bottom = 8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(
                 imageVector = icon,
@@ -4998,7 +4998,7 @@ internal fun SliderRow(
                     )
                 }
             }
-            Spacer(Modifier.width(12.dp))
+            Spacer(Modifier.width(16.dp))
             Text(
                 text = value,
                 style = MaterialTheme.typography.bodyLarge,
@@ -5029,7 +5029,7 @@ internal fun DestructiveRow(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(enabled = enabled, onClick = onClick)
-            .padding(vertical = 15.dp),
+            .padding(vertical = 16.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(
@@ -5070,8 +5070,8 @@ private fun ClassicSegmentedControl(
             .fillMaxWidth()
             .clip(RoundedCornerShape(10.dp))
             .background(MaterialTheme.colorScheme.outline)
-            .padding(4.dp),
-        horizontalArrangement = Arrangement.spacedBy(2.dp),
+            .padding(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         options.forEachIndexed { index, label ->
             val chosen = index == selectedIndex
@@ -5096,7 +5096,7 @@ private fun ClassicSegmentedControl(
                             onSelect(index)
                         }
                     }
-                    .padding(vertical = 9.dp),
+                    .padding(vertical = 8.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
@@ -5118,12 +5118,12 @@ fun SharedWithMeScreen(contentPadding: PaddingValues) {
 
     if (entries.isEmpty()) {
         Column(
-            modifier = Modifier.fillMaxSize().padding(contentPadding).padding(horizontal = 20.dp),
+            modifier = Modifier.fillMaxSize().padding(contentPadding).padding(horizontal = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
             Icon(SfIcons.History, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(38.dp))
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(16.dp))
             Text("Nothing shared yet", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
         }
         return
@@ -5151,7 +5151,7 @@ fun SharedWithMeScreen(contentPadding: PaddingValues) {
             )
             if (index != entries.lastIndex) {
                 HorizontalDivider(
-                    modifier = Modifier.padding(start = 44.dp, end = 8.dp),
+                    modifier = Modifier.padding(start = 48.dp, end = 8.dp),
                     color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
                 )
             }
@@ -5205,16 +5205,16 @@ private fun PermissionManagerSettingsSection(context: Context) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 16.dp, end = 16.dp, bottom = 12.dp)
+                .padding(start = 16.dp, end = 16.dp, bottom = 16.dp)
                 .clip(RoundedCornerShape(16.dp))
                 .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.28f))
-                .padding(horizontal = 10.dp, vertical = 8.dp),
+                .padding(horizontal = 8.dp, vertical = 8.dp),
         ) {
             Text(
                 "APP PERMISSIONS",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(start = 4.dp, bottom = 4.dp),
+                modifier = Modifier.padding(start = 8.dp, bottom = 8.dp),
             )
             permissionStates.forEach { (label, _, granted) ->
                 val permissionIcon = when {
@@ -5235,7 +5235,7 @@ private fun PermissionManagerSettingsSection(context: Context) {
             }
 
             Row(
-                modifier = Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 4.dp),
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 8.dp),
                 horizontalArrangement = Arrangement.End,
             ) {
                 TextButton(
@@ -5251,7 +5251,7 @@ private fun PermissionManagerSettingsSection(context: Context) {
                 "SPECIAL ACCESS",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(start = 4.dp, top = 10.dp, bottom = 4.dp),
+                modifier = Modifier.padding(start = 8.dp, top = 8.dp, bottom = 8.dp),
             )
             if (Build.VERSION.SDK_INT >= 26) {
                 PermissionManagerActionRow(
@@ -5344,9 +5344,9 @@ private fun PermissionManagerStatusRow(
     optional: Boolean,
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth().heightIn(min = 42.dp).padding(horizontal = 4.dp, vertical = 3.dp),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 42.dp).padding(horizontal = 8.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
         Text(title, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, maxLines = 1)
@@ -5359,7 +5359,7 @@ private fun PermissionManagerStatusRow(
         ) {
             Text(
                 status,
-                modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
+                modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
                 style = MaterialTheme.typography.labelSmall,
                 color = if (granted) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -5376,9 +5376,9 @@ private fun PermissionManagerActionRow(
     actionLabel: String = "Open",
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 4.dp, vertical = 2.dp),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 8.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(19.dp))
         Text(title, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, maxLines = 1)
@@ -5495,7 +5495,7 @@ private fun LiquidGlassSettingsContent() {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = ROW_INSET, end = ROW_INSET, top = 4.dp, bottom = 12.dp),
+                    .padding(start = ROW_INSET, end = ROW_INSET, top = 8.dp, bottom = 16.dp),
             ) {
                 Text(
                     text = stringResource(R.string.glass_clarity_clear),
@@ -5505,7 +5505,7 @@ private fun LiquidGlassSettingsContent() {
                     modifier = Modifier
                         .weight(1f)
                         .clickable(enabled = active) { AppSettings.setGlassClarity(GlassClarity.CLEAR_LEVEL) }
-                        .padding(vertical = 4.dp),
+                        .padding(vertical = 8.dp),
                 )
                 Text(
                     text = stringResource(R.string.glass_clarity_balanced),
@@ -5515,7 +5515,7 @@ private fun LiquidGlassSettingsContent() {
                     modifier = Modifier
                         .weight(1f)
                         .clickable(enabled = active) { AppSettings.setGlassClarity(GlassClarity.BALANCED_LEVEL) }
-                        .padding(vertical = 4.dp),
+                        .padding(vertical = 8.dp),
                 )
                 Text(
                     text = stringResource(R.string.glass_clarity_frosted),
@@ -5525,7 +5525,7 @@ private fun LiquidGlassSettingsContent() {
                     modifier = Modifier
                         .weight(1f)
                         .clickable(enabled = active) { AppSettings.setGlassClarity(GlassClarity.FROSTED_LEVEL) }
-                        .padding(vertical = 4.dp),
+                        .padding(vertical = 8.dp),
                 )
             }
         }
@@ -5902,7 +5902,7 @@ private fun GlassSliderRow(
         modifier = Modifier
             .fillMaxWidth()
             .alpha(if (enabled) 1f else 0.45f)
-            .padding(top = 12.dp, bottom = if (below == null) 14.dp else 0.dp),
+            .padding(top = 16.dp, bottom = if (below == null) 14.dp else 0.dp),
     ) {
         Row(
             modifier = Modifier
@@ -5997,7 +5997,7 @@ private fun SettingsCategoryList(onOpen: (SettingsCategory) -> Unit) {
     )
     Column(
         modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         categories.forEach { category ->
             SettingsGroup(topSpacing = 0.dp) {
@@ -6006,7 +6006,7 @@ private fun SettingsCategoryList(onOpen: (SettingsCategory) -> Unit) {
                         .fillMaxWidth()
                         .clickable { onOpen(category) }
                         .heightIn(min = 56.dp)
-                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                        .padding(horizontal = 16.dp, vertical = 16.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(
@@ -6019,7 +6019,7 @@ private fun SettingsCategoryList(onOpen: (SettingsCategory) -> Unit) {
                         text = stringResource(category.title),
                         modifier = Modifier
                             .weight(1f)
-                            .padding(start = 14.dp, end = 10.dp),
+                            .padding(start = 16.dp, end = 8.dp),
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurface,
                         fontWeight = FontWeight.SemiBold,
@@ -6299,7 +6299,7 @@ internal fun <T> ChoiceGroup(
                     }
                     .alpha(if (available) 1f else 0.45f)
                     .heightIn(min = 52.dp)
-                    .padding(horizontal = ROW_INSET, vertical = 12.dp),
+                    .padding(horizontal = ROW_INSET, vertical = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(Modifier.weight(1f)) {
@@ -6317,7 +6317,7 @@ internal fun <T> ChoiceGroup(
                     }
                 }
                 if (option == selected) {
-                    Spacer(Modifier.width(12.dp))
+                    Spacer(Modifier.width(16.dp))
                     Icon(
                         SfIcons.Check,
                         contentDescription = stringResource(R.string.audify_selected),

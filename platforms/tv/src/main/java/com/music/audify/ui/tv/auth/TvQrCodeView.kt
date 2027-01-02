@@ -39,7 +39,7 @@ fun TvQrCodeView(
             .size(size)
             .clip(RoundedCornerShape(13.dp))
             .background(Color.White)
-            .padding(10.dp),
+            .padding(8.dp),
         contentAlignment = Alignment.Center,
     ) {
         if (matrix.isNotEmpty()) {

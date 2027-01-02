@@ -85,13 +85,13 @@ internal fun SkipSegmentsDialog(
     GlassAlertDialog(onDismiss = onDismiss) {
         Column(Modifier.fillMaxWidth()) {
             Column(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 18.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
                     if (artworkUrl != null) {
                         AsyncImage(
@@ -124,7 +124,7 @@ internal fun SkipSegmentsDialog(
                         }
                     }
                 }
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(16.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
@@ -140,11 +140,11 @@ internal fun SkipSegmentsDialog(
                             modifier = Modifier
                                 .clip(CircleShape)
                                 .background(colors.onSurface.copy(alpha = 0.07f))
-                                .padding(horizontal = 9.dp, vertical = 6.dp),
+                                .padding(horizontal = 8.dp, vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Icon(SfIcons.Clock, contentDescription = null, modifier = Modifier.size(13.dp), tint = colors.onSurfaceVariant)
-                            Spacer(Modifier.width(5.dp))
+                            Spacer(Modifier.width(8.dp))
                             Text(formatSkipTimestamp(durationMs), style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
                         }
                     }
@@ -156,12 +156,12 @@ internal fun SkipSegmentsDialog(
                     .fillMaxWidth()
                     .heightIn(max = 340.dp)
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(9.dp),
+                    .padding(horizontal = 16.dp, vertical = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 if (entries.isEmpty()) {
                     Column(
-                        modifier = Modifier.fillMaxWidth().padding(vertical = 20.dp),
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         Icon(SfIcons.Sliders, contentDescription = null, tint = colors.onSurfaceVariant, modifier = Modifier.size(25.dp))
@@ -175,8 +175,8 @@ internal fun SkipSegmentsDialog(
                         modifier = Modifier.fillMaxWidth()
                             .clip(RoundedCornerShape(12.dp))
                             .background(colors.onSurface.copy(alpha = 0.045f))
-                            .padding(horizontal = 10.dp, vertical = 8.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                            .padding(horizontal = 8.dp, vertical = 8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -237,7 +237,7 @@ internal fun SkipSegmentsDialog(
                                 entries = entries + newSection
                                 error = null
                             }
-                            .padding(horizontal = 10.dp, vertical = 9.dp),
+                            .padding(horizontal = 8.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Icon(SfIcons.Add, contentDescription = null, tint = colors.primary, modifier = Modifier.size(18.dp))
@@ -268,7 +268,7 @@ internal fun SkipSegmentsDialog(
                                 entries = emptyList()
                                 error = null
                             }
-                            .padding(vertical = 7.dp, horizontal = 2.dp),
+                            .padding(vertical = 8.dp, horizontal = 4.dp),
                         color = colors.error,
                         style = MaterialTheme.typography.labelLarge,
                     )
@@ -317,12 +317,12 @@ private fun SkipTimeField(
         modifier = modifier
             .clip(RoundedCornerShape(10.dp))
             .background(colors.onSurface.copy(alpha = 0.055f))
-            .padding(horizontal = 10.dp, vertical = 7.dp),
-        verticalArrangement = Arrangement.spacedBy(2.dp),
+            .padding(horizontal = 8.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Text(
             text = label,
-            style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp, fontWeight = FontWeight.SemiBold),
+            style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp, fontWeight = FontWeight.SemiBold),
             color = colors.onSurfaceVariant,
         )
         Box {

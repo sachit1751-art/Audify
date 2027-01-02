@@ -18,6 +18,7 @@ import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.unit.dp
+import com.music.audify.ui.components.AudifyTypeScale
 import com.music.audify.ui.components.continuous
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.material3.Typography
@@ -169,25 +170,23 @@ val SFProDisplay = FontFamily(
     Font(R.font.sf_pro_display_bold, FontWeight.W800),
 )
 
-/*
- * Letter spacing measured off Apple Music's own screens: the spacing the
- * bundled Display cut needs, at the weight it draws, to set a line to the
- * width Apple sets it. Apple sets text under 20pt in SF Pro Text, which is
- * spaced looser than Display, so the small sizes open up — about +0.25 to
- * +0.4 at 12 to 14 — and the spacing closes as the size grows, to just under
- * nothing for semibold titles at 18 to 24. The large titles had nothing to
- * measure against and follow the same trend.
- */
+/** Four-step type scale: display, title, body and caption. */
 private val AudifyTypography = Typography(
-    displayLarge = TextStyle(fontWeight = FontWeight.W800, fontSize = 34.sp, letterSpacing = (-0.5).sp),
-    headlineLarge = TextStyle(fontWeight = FontWeight.W800, fontSize = 30.sp, letterSpacing = (-0.4).sp),
-    headlineMedium = TextStyle(fontWeight = FontWeight.W700, fontSize = 22.sp, letterSpacing = (-0.25).sp),
-    titleLarge = TextStyle(fontWeight = FontWeight.W700, fontSize = 20.sp, letterSpacing = (-0.2).sp),
-    titleMedium = TextStyle(fontWeight = FontWeight.W600, fontSize = 16.sp, letterSpacing = 0.05.sp),
-    bodyLarge = TextStyle(fontWeight = FontWeight.W400, fontSize = 16.sp, letterSpacing = 0.2.sp),
-    bodyMedium = TextStyle(fontWeight = FontWeight.W400, fontSize = 14.sp, letterSpacing = 0.3.sp),
-    labelMedium = TextStyle(fontWeight = FontWeight.W600, fontSize = 12.sp, letterSpacing = 0.25.sp),
-    labelSmall = TextStyle(fontWeight = FontWeight.W600, fontSize = 11.sp, letterSpacing = 0.3.sp),
+    displayLarge = TextStyle(fontWeight = FontWeight.W800, fontSize = AudifyTypeScale.display.sp, letterSpacing = (-0.5).sp),
+    displayMedium = TextStyle(fontWeight = FontWeight.W800, fontSize = AudifyTypeScale.display.sp, letterSpacing = (-0.5).sp),
+    displaySmall = TextStyle(fontWeight = FontWeight.W800, fontSize = AudifyTypeScale.display.sp, letterSpacing = (-0.4).sp),
+    headlineLarge = TextStyle(fontWeight = FontWeight.W800, fontSize = AudifyTypeScale.display.sp, letterSpacing = (-0.4).sp),
+    headlineMedium = TextStyle(fontWeight = FontWeight.W700, fontSize = AudifyTypeScale.title.sp, letterSpacing = (-0.25).sp),
+    headlineSmall = TextStyle(fontWeight = FontWeight.W700, fontSize = AudifyTypeScale.title.sp, letterSpacing = (-0.2).sp),
+    titleLarge = TextStyle(fontWeight = FontWeight.W700, fontSize = AudifyTypeScale.title.sp, letterSpacing = (-0.2).sp),
+    titleMedium = TextStyle(fontWeight = FontWeight.W600, fontSize = AudifyTypeScale.body.sp, letterSpacing = 0.05.sp),
+    titleSmall = TextStyle(fontWeight = FontWeight.W600, fontSize = AudifyTypeScale.body.sp, letterSpacing = 0.05.sp),
+    bodyLarge = TextStyle(fontWeight = FontWeight.W400, fontSize = AudifyTypeScale.body.sp, letterSpacing = 0.2.sp),
+    bodyMedium = TextStyle(fontWeight = FontWeight.W400, fontSize = AudifyTypeScale.body.sp, letterSpacing = 0.2.sp),
+    bodySmall = TextStyle(fontWeight = FontWeight.W400, fontSize = AudifyTypeScale.caption.sp, letterSpacing = 0.25.sp),
+    labelLarge = TextStyle(fontWeight = FontWeight.W600, fontSize = AudifyTypeScale.body.sp, letterSpacing = 0.15.sp),
+    labelMedium = TextStyle(fontWeight = FontWeight.W600, fontSize = AudifyTypeScale.caption.sp, letterSpacing = 0.25.sp),
+    labelSmall = TextStyle(fontWeight = FontWeight.W600, fontSize = AudifyTypeScale.caption.sp, letterSpacing = 0.3.sp),
 )
 
 /**
@@ -203,17 +202,23 @@ val SFProDisplayLegacy = FontFamily(
     Font(R.font.sf_pro_display_heavy, FontWeight.W800),
 )
 
-// Heavy, tight typography — the original scale [AppFont.LEGACY] restores.
+// Legacy weight and tracking treatment on the same four-step type scale.
 private val LegacyTypography = Typography(
-    displayLarge = TextStyle(fontWeight = FontWeight.W800, fontSize = 34.sp, letterSpacing = (-0.8).sp),
-    headlineLarge = TextStyle(fontWeight = FontWeight.W800, fontSize = 30.sp, letterSpacing = (-0.7).sp),
-    headlineMedium = TextStyle(fontWeight = FontWeight.W700, fontSize = 22.sp, letterSpacing = (-0.4).sp),
-    titleLarge = TextStyle(fontWeight = FontWeight.W700, fontSize = 20.sp, letterSpacing = (-0.3).sp),
-    titleMedium = TextStyle(fontWeight = FontWeight.W600, fontSize = 16.sp, letterSpacing = (-0.2).sp),
-    bodyLarge = TextStyle(fontWeight = FontWeight.W400, fontSize = 16.sp),
-    bodyMedium = TextStyle(fontWeight = FontWeight.W400, fontSize = 14.sp),
-    labelMedium = TextStyle(fontWeight = FontWeight.W600, fontSize = 12.sp),
-    labelSmall = TextStyle(fontWeight = FontWeight.W600, fontSize = 11.sp),
+    displayLarge = TextStyle(fontWeight = FontWeight.W800, fontSize = AudifyTypeScale.display.sp, letterSpacing = (-0.8).sp),
+    displayMedium = TextStyle(fontWeight = FontWeight.W800, fontSize = AudifyTypeScale.display.sp, letterSpacing = (-0.8).sp),
+    displaySmall = TextStyle(fontWeight = FontWeight.W800, fontSize = AudifyTypeScale.display.sp, letterSpacing = (-0.7).sp),
+    headlineLarge = TextStyle(fontWeight = FontWeight.W800, fontSize = AudifyTypeScale.display.sp, letterSpacing = (-0.7).sp),
+    headlineMedium = TextStyle(fontWeight = FontWeight.W700, fontSize = AudifyTypeScale.title.sp, letterSpacing = (-0.4).sp),
+    headlineSmall = TextStyle(fontWeight = FontWeight.W700, fontSize = AudifyTypeScale.title.sp, letterSpacing = (-0.3).sp),
+    titleLarge = TextStyle(fontWeight = FontWeight.W700, fontSize = AudifyTypeScale.title.sp, letterSpacing = (-0.3).sp),
+    titleMedium = TextStyle(fontWeight = FontWeight.W600, fontSize = AudifyTypeScale.body.sp, letterSpacing = (-0.2).sp),
+    titleSmall = TextStyle(fontWeight = FontWeight.W600, fontSize = AudifyTypeScale.body.sp),
+    bodyLarge = TextStyle(fontWeight = FontWeight.W400, fontSize = AudifyTypeScale.body.sp),
+    bodyMedium = TextStyle(fontWeight = FontWeight.W400, fontSize = AudifyTypeScale.body.sp),
+    bodySmall = TextStyle(fontWeight = FontWeight.W400, fontSize = AudifyTypeScale.caption.sp),
+    labelLarge = TextStyle(fontWeight = FontWeight.W600, fontSize = AudifyTypeScale.body.sp),
+    labelMedium = TextStyle(fontWeight = FontWeight.W600, fontSize = AudifyTypeScale.caption.sp),
+    labelSmall = TextStyle(fontWeight = FontWeight.W600, fontSize = AudifyTypeScale.caption.sp),
 )
 
 /**
@@ -418,6 +423,14 @@ fun AudifyTheme(
             onTertiary = ThemePacks.contentColorHex(renderedTertiaryHex).toThemeColor(),
             surfaceTint = if (amoledDisplayColors && darkTheme) Color.Black else primary,
             inversePrimary = secondary,
+            surface = themedSurfaces.surface.copy(alpha = if (amoledDisplayColors) 1f else 0.90f),
+            surfaceVariant = themedSurfaces.surfaceVariant.copy(alpha = if (amoledDisplayColors) 1f else 0.84f),
+            surfaceContainerLowest = themedSurfaces.surfaceContainerLowest.copy(alpha = if (amoledDisplayColors) 1f else 0.74f),
+            surfaceContainerLow = themedSurfaces.surfaceContainerLow.copy(alpha = if (amoledDisplayColors) 1f else 0.80f),
+            surfaceContainer = themedSurfaces.surfaceContainer.copy(alpha = if (amoledDisplayColors) 1f else 0.86f),
+            surfaceContainerHigh = themedSurfaces.surfaceContainerHigh.copy(alpha = if (amoledDisplayColors) 1f else 0.91f),
+            surfaceContainerHighest = themedSurfaces.surfaceContainerHighest.copy(alpha = if (amoledDisplayColors) 1f else 0.96f),
+            outlineVariant = themedSurfaces.outlineVariant.copy(alpha = 0.72f),
         )
     }
     val selection = remember(scheme.primary) {
@@ -451,8 +464,8 @@ fun AudifyTheme(
         colorScheme = scheme,
         typography = when (font) {
             AppFont.DEFAULT -> AudifyTypography.withFamily(sfProFallback)
-            AppFont.SYSTEM -> Typography()
-            AppFont.SERIF -> Typography().withFamily(FontFamily.Serif)
+            AppFont.SYSTEM -> AudifyTypography.withFamily(FontFamily.Default)
+            AppFont.SERIF -> AudifyTypography.withFamily(FontFamily.Serif)
             AppFont.LEGACY -> LegacyTypography.withFamily(sfProLegacyFallback)
         },
         shapes = AppleShapes,
@@ -514,6 +527,29 @@ fun AudifyTheme(
                         ),
                     )
                 }
+                Box(Modifier.fillMaxSize().drawBehind {
+                    val bloomRadius = size.maxDimension * 0.78f
+                    val upperCenter = Offset(size.width * 0.12f, size.height * 0.10f)
+                    val lowerCenter = Offset(size.width * 0.92f, size.height * 0.82f)
+                    drawCircle(
+                        brush = Brush.radialGradient(
+                            colors = listOf(scheme.primary.copy(alpha = if (darkTheme) 0.13f else 0.075f), Color.Transparent),
+                            center = upperCenter,
+                            radius = bloomRadius,
+                        ),
+                        radius = bloomRadius,
+                        center = upperCenter,
+                    )
+                    drawCircle(
+                        brush = Brush.radialGradient(
+                            colors = listOf(scheme.tertiary.copy(alpha = if (darkTheme) 0.085f else 0.05f), Color.Transparent),
+                            center = lowerCenter,
+                            radius = bloomRadius * 0.72f,
+                        ),
+                        radius = bloomRadius * 0.72f,
+                        center = lowerCenter,
+                    )
+                })
                 CompositionLocalProvider(LocalContentColor provides scheme.onBackground) {
                     content()
                 }

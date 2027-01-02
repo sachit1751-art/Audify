@@ -49,10 +49,10 @@ const topGrid =
 // button can't be nested inside the card's own link or button.
 const topCard = 'group/top relative rounded-[8px] bg-quinary hover:bg-quaternary';
 const top =
-  'grid min-h-[118px] w-full grid-cols-[90px_minmax(0,1fr)] items-center gap-x-3.5 px-3 py-3.5 text-left';
+  'grid min-h-[118px] w-full grid-cols-[90px_minmax(0,1fr)] items-center gap-x-4 px-3 py-4 text-left';
 const topMenu =
   'absolute right-2 bottom-2 z-3 grid size-7 place-items-center rounded-full text-key opacity-0 transition-opacity duration-100 ease-in group-hover/top:opacity-100 focus-visible:opacity-100 hover:bg-quinary data-open:opacity-100';
-const topText = 'flex min-w-0 flex-col gap-0.5';
+const topText = 'flex min-w-0 flex-col gap-1';
 
 function TopResult({ item }: { item: MusicItem }) {
   const href = hrefFor(item);
@@ -90,14 +90,14 @@ function ResultsSkeleton() {
   return (
     <div aria-busy="true">
       <div className={sectionTitle}>
-        <SkeletonLine lineHeight={22} fontSize={17} width={130} />
+        <SkeletonLine lineHeight={22} fontSize={16} width={130} />
       </div>
       <div className={topGrid} aria-hidden="true">
         {Array.from({ length: 6 }, (_, i) => (
           <div key={i} className={`${topCard} ${top}`}>
             <SkeletonBlock width={90} height={90} radius="var(--radius-artwork-small)" />
             <div className={topText}>
-              <SkeletonLine lineHeight={20} fontSize={15} width="70%" />
+              <SkeletonLine lineHeight={20} fontSize={16} width="70%" />
               <SkeletonLine lineHeight={15} fontSize={12} width="40%" />
             </div>
           </div>
@@ -140,7 +140,7 @@ function Landing() {
   if (categories.isError) return <LoadError error={categories.error} onRetry={() => void categories.refetch()} />;
   if (!categories.data) {
     return (
-      <div className="mx-(--body-gutter) mt-[46px] mb-8 grid grid-cols-4 gap-5" aria-busy="true">
+      <div className="mx-(--body-gutter) mt-[48px] mb-8 grid grid-cols-4 gap-5" aria-busy="true">
         {Array.from({ length: 12 }, (_, i) => (
           <SkeletonBlock key={i} aspectRatio="16 / 9" radius="var(--radius-artwork-large)" />
         ))}

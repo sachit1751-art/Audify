@@ -41,12 +41,12 @@ internal fun PlayerFormatBadge(song: Song, modifier: Modifier = Modifier) {
             contentDescription = null,
             tint = LocalPlayerTint.current.copy(alpha = 0.55f),
         )
-        Spacer(Modifier.width(4.dp))
+        Spacer(Modifier.width(8.dp))
         Text(
             text = stringResource(if (stats.isHiRes) Res.string.hi_res_lossless else Res.string.lossless),
             style = MaterialTheme.typography.labelSmall.copy(
                 fontWeight = FontWeight.Medium,
-                fontSize = 10.sp,
+                fontSize = 12.sp,
             ),
             color = LocalPlayerTint.current.copy(alpha = 0.62f),
             maxLines = 1,

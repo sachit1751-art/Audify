@@ -8,11 +8,11 @@ import { LYRIC_EXTENSION_ORIGINS as EXTENSION_ORIGINS } from '@/lyrics/http';
 import { useLyricsSettings } from '@/lyrics/settings';
 import { sourceById } from '@/lyrics/sources';
 
-const section = 'mx-1 mt-[18px] mb-1.5 type-subhead-emphasized uppercase text-secondary';
+const section = 'mx-1 mt-[16px] mb-2 type-subhead-emphasized uppercase text-secondary';
 const note = 'mx-1 mb-2 type-callout text-secondary';
 const group = 'overflow-hidden rounded-[10px] bg-quinary';
-const row = 'flex items-center gap-2 py-2 pr-2.5 pl-3';
-const toggle = 'flex min-w-0 flex-1 cursor-pointer items-center gap-2.5';
+const row = 'flex items-center gap-2 py-2 pr-2 pl-3';
+const toggle = 'flex min-w-0 flex-1 cursor-pointer items-center gap-2';
 const checkbox = 'size-4 accent-key';
 const moveButton = 'grid size-[26px] place-items-center rounded-[6px] text-secondary enabled:hover:bg-quaternary disabled:opacity-30';
 
@@ -55,7 +55,7 @@ export function LyricsSettings({ onClose }: { onClose: () => void }) {
         aria-modal="true"
         aria-label="Lyric settings"
       >
-        <header className="flex items-center justify-between px-5 pt-[18px] pb-2">
+        <header className="flex items-center justify-between px-5 pt-[16px] pb-2">
           <h2 className="type-title-2-emphasized">Lyrics</h2>
           <button className="grid size-[30px] place-items-center rounded-full bg-[#333336] text-secondary" aria-label="Close" onClick={onClose}>
             <X size={16} />
@@ -78,7 +78,7 @@ export function LyricsSettings({ onClose }: { onClose: () => void }) {
                       <span className="truncate type-callout text-secondary">{source.detail}</span>
                     </span>
                   </label>
-                  <span className="flex gap-0.5">
+                  <span className="flex gap-1">
                     <button className={moveButton} aria-label={`Move ${source.label} up`} disabled={index === 0} onClick={() => move(id, -1)}>
                       <ArrowUp size={14} />
                     </button>
@@ -91,7 +91,7 @@ export function LyricsSettings({ onClose }: { onClose: () => void }) {
             })}
           </ol>
 
-          <label className={`${group} ${toggle} py-2 pr-2.5 pl-3`}>
+          <label className={`${group} ${toggle} py-2 pr-2 pl-3`}>
             <input type="checkbox" className={checkbox} checked={preferSyllables} onChange={(e) => setPreferSyllables(e.currentTarget.checked)} />
             <span className="flex min-w-0 flex-col">
               <span className="type-body-emphasized">Prefer syllable timing</span>
@@ -108,7 +108,7 @@ export function LyricsSettings({ onClose }: { onClose: () => void }) {
                 KuGou, Musixmatch, Genius and PaxSenix don’t let web pages ask them directly. Allow the extension to,
                 once.
               </p>
-              <button className="flex-none rounded-[14px] bg-key px-3.5 py-1.5 type-callout-emphasized text-white" onClick={() => void getBridge()?.call('lyrics.requestPermissions', { origins: missing })}>
+              <button className="flex-none rounded-[14px] bg-key px-4 py-2 type-callout-emphasized text-white" onClick={() => void getBridge()?.call('lyrics.requestPermissions', { origins: missing })}>
                 Allow
               </button>
             </div>
@@ -127,7 +127,7 @@ export function LyricsSettings({ onClose }: { onClose: () => void }) {
             autoComplete="off"
           />
 
-          <button className="mt-[18px] type-callout-emphasized text-key" onClick={reset}>
+          <button className="mt-[16px] type-callout-emphasized text-key" onClick={reset}>
             Restore Defaults
           </button>
         </div>
