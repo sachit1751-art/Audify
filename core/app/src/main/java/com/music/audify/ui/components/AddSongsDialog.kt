@@ -3,6 +3,8 @@ package com.music.audify.ui.components
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -193,13 +195,16 @@ fun AddSongsDialog(
         AnimatedVisibility(
             visible = open,
             modifier = Modifier.align(Alignment.Center),
-            enter = fadeIn(tween(160)) +
+            enter = fadeIn(if (reduceMotion) snap() else spring(stiffness = Spring.StiffnessMedium)) +
                 (if (reduceMotion) EnterTransition.None else scaleIn(
                     animationSpec = spring(dampingRatio = 0.82f, stiffness = 520f),
                     initialScale = 0.9f,
                 )),
-            exit = fadeOut(tween(120)) +
-                (if (reduceMotion) ExitTransition.None else scaleOut(tween(140), targetScale = 0.94f)),
+            exit = fadeOut(if (reduceMotion) snap() else spring(stiffness = Spring.StiffnessHigh)) +
+                (if (reduceMotion) ExitTransition.None else scaleOut(
+                    animationSpec = spring(dampingRatio = 0.9f, stiffness = 560f),
+                    targetScale = 0.94f,
+                )),
         ) {
             Column(
                 Modifier

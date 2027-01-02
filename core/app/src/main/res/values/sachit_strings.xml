@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <!--
 Copyright (c) 2026 Sachit. All rights reserved.
 Project: AUDIFY
@@ -164,5 +164,5 @@ Project: AUDIFY
     <string name="listener_hub_total_listening" translatable="false">Total listening</string>
     <string name="listener_hub_current_streak" translatable="false">Current streak</string>
     <string name="listener_hub_personal_best" translatable="false">Personal best</string>
-    <string name="listener_hub_xp_explanation" translatable="false">You earn 1 XP per recorded listening minute. XP is lifetime progress; the level bar shows progress toward the next level.</string>
+    <string name="listener_hub_xp_explanation" translatable="false">You earn 1 XP per recorded listening minute, with minutes from midnight through 4:59 AM counted twice. XP is lifetime progress; the level bar shows progress toward the next level.</string>
 </resources>

@@ -267,10 +267,15 @@ fun SmartPlaylistsScreen(
             item(key = "list") {
                 Column(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)
-                        .animateContentSize(animationSpec = tween(220)),
+                        .animateContentSize(
+                            animationSpec = androidx.compose.animation.core.spring(
+                                dampingRatio = 0.88f,
+                                stiffness = androidx.compose.animation.core.Spring.StiffnessMediumLow,
+                            ),
+                        ),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    Text("YOUR PLAYLISTS", style = MaterialTheme.typography.labelMedium,
+                    Text("Your playlists", style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(start = 8.dp, top = 8.dp, bottom = 4.dp))
                     definitions.forEach { definition ->
@@ -341,7 +346,7 @@ private fun SmartPlaylistRow(
     var menuOpen by remember(definition.id) { mutableStateOf(false) }
     Box {
         Surface(
-            modifier = Modifier.fillMaxWidth().animateContentSize(animationSpec = tween(180))
+            modifier = Modifier.fillMaxWidth()
                 .clip(RoundedCornerShape(22.dp)).clickable(onClick = onClick),
             color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.42f),
             shape = RoundedCornerShape(22.dp),

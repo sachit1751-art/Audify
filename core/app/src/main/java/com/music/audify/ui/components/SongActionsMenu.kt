@@ -481,7 +481,8 @@ fun SongActionsMenu(
             if (startsGroup()) IosMenuSeparator()
             val moreChevronRotation by animateFloatAsState(
                 targetValue = if (moreGroupExpanded) 90f else 0f,
-                animationSpec = tween(MotionTokens.duration(reduceMotion, MotionTokens.MENU_CHEVRON_MS)),
+                animationSpec = if (reduceMotion) androidx.compose.animation.core.snap()
+                else androidx.compose.animation.core.spring(dampingRatio = 0.78f, stiffness = MotionTokens.SPRING_STIFFNESS),
                 label = "more-chevron-rotation",
             )
             ActionRow(
@@ -505,18 +506,22 @@ fun SongActionsMenu(
                 // lower edge to reveal the rows above it; collapse back down.
                 enter = expandVertically(
                     expandFrom = Alignment.Bottom,
-                    animationSpec = androidx.compose.animation.core.tween(MotionTokens.duration(reduceMotion, MotionTokens.MENU_EXPAND_ENTER_MS)),
-                ) + fadeIn(animationSpec = androidx.compose.animation.core.tween(MotionTokens.duration(reduceMotion, MotionTokens.MENU_FADE_IN_MS))),
+                    animationSpec = if (reduceMotion) androidx.compose.animation.core.snap()
+                    else androidx.compose.animation.core.spring(dampingRatio = 0.88f, stiffness = androidx.compose.animation.core.Spring.StiffnessMediumLow),
+                ) + fadeIn(
+                    animationSpec = if (reduceMotion) androidx.compose.animation.core.snap()
+                    else androidx.compose.animation.core.spring(stiffness = androidx.compose.animation.core.Spring.StiffnessMedium),
+                ),
                 exit = shrinkVertically(
                     shrinkTowards = Alignment.Bottom,
-                    animationSpec = androidx.compose.animation.core.tween(MotionTokens.duration(reduceMotion, MotionTokens.MENU_EXPAND_EXIT_MS)),
-                ) + fadeOut(animationSpec = androidx.compose.animation.core.tween(MotionTokens.duration(reduceMotion, MotionTokens.MENU_FADE_OUT_MS))),
-            ) {
-            Column(
-                modifier = Modifier.animateContentSize(
-                    animationSpec = tween(MotionTokens.duration(reduceMotion, MotionTokens.MENU_CONTENT_MS)),
+                    animationSpec = if (reduceMotion) androidx.compose.animation.core.snap()
+                    else androidx.compose.animation.core.spring(dampingRatio = 0.9f, stiffness = androidx.compose.animation.core.Spring.StiffnessMedium),
+                ) + fadeOut(
+                    animationSpec = if (reduceMotion) androidx.compose.animation.core.snap()
+                    else androidx.compose.animation.core.spring(stiffness = androidx.compose.animation.core.Spring.StiffnessHigh),
                 ),
             ) {
+            Column {
             if (showSleepTimer) {
                 ActionRow(
                     icon = SfIcons.Performance,

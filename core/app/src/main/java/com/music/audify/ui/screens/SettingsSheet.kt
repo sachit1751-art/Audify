@@ -4036,14 +4036,15 @@ private fun StorageUsagePanel(
                 enter = if (reduceAnimation) {
                     fadeIn(tween(MotionTokens.QUICK_MS))
                 } else {
-                    fadeIn(tween(MotionTokens.STANDARD_MS)) + expandVertically(tween(MotionTokens.STANDARD_MS))
+                    fadeIn(androidx.compose.animation.core.spring(stiffness = androidx.compose.animation.core.Spring.StiffnessMedium)) +
+                        expandVertically(androidx.compose.animation.core.spring(dampingRatio = 0.88f, stiffness = androidx.compose.animation.core.Spring.StiffnessMediumLow))
                 },
                 exit = if (reduceAnimation) {
                     fadeOut(tween(MotionTokens.QUICK_MS))
                 } else {
-                    fadeOut(tween(MotionTokens.QUICK_MS)) + shrinkVertically(tween(MotionTokens.QUICK_MS))
+                    fadeOut(androidx.compose.animation.core.spring(stiffness = androidx.compose.animation.core.Spring.StiffnessHigh)) +
+                        shrinkVertically(androidx.compose.animation.core.spring(dampingRatio = 0.9f, stiffness = androidx.compose.animation.core.Spring.StiffnessMedium))
                 },
-                modifier = Modifier.animateContentSize(),
             ) {
                 Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
                     .background((if (statusIsError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary).copy(alpha = 0.10f))

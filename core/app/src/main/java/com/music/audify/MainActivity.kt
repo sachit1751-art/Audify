@@ -6270,13 +6270,14 @@ private fun AudifyApp(
                         version = update.version,
                         notes = update.notes,
                         hazeState = hazeState,
-                        onDismiss = { showUpdateDialog = false },
+                        requiresManualMigration = update.requiresManualMigration,
+                        isMandatory = true,
+                        onDismiss = {},
                         onDownload = {
                             if (update.apkUrl != null) {
                                 scope.launch { AppUpdateChecker.downloadApk(context) }
                             } else {
                                 context.startActivity(Intent(Intent.ACTION_VIEW, update.releaseUrl.toUri()))
-                                showUpdateDialog = false
                             }
                         },
                         onCancelDownload = {
@@ -6289,7 +6290,6 @@ private fun AudifyApp(
                         onOpenReleasePage = {
                             AppUpdateChecker.resetDownload()
                             context.startActivity(Intent(Intent.ACTION_VIEW, update.releaseUrl.toUri()))
-                            showUpdateDialog = false
                         },
                     )
                 }

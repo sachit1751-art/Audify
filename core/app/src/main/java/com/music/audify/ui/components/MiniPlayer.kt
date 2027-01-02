@@ -705,19 +705,28 @@ internal fun MiniPlayerPlayPauseButton(
             ) { onClick() },
         contentAlignment = Alignment.Center,
     ) {
+        val reduceMotion by com.music.audify.data.settings.AppSettings.reduceAnimation.collectAsStateWithLifecycle()
         AnimatedContent(
             targetState = isPlaying,
             transitionSpec = {
-                (
-                    fadeIn(tween(durationMillis = 120, easing = FastOutSlowInEasing)) +
-                        scaleIn(
-                            initialScale = 0.78f,
-                            animationSpec = tween(durationMillis = 140, easing = FastOutSlowInEasing),
+                if (reduceMotion) {
+                    fadeIn(spring(stiffness = Spring.StiffnessHigh)) togetherWith
+                        fadeOut(spring(stiffness = Spring.StiffnessHigh))
+                } else {
+                    (
+                        fadeIn(spring(stiffness = Spring.StiffnessMedium)) +
+                            scaleIn(
+                                initialScale = 0.78f,
+                                animationSpec = spring(dampingRatio = 0.72f, stiffness = Spring.StiffnessMedium),
+                            )
+                        ) togetherWith (
+                        fadeOut(spring(stiffness = Spring.StiffnessHigh)) +
+                            scaleOut(
+                                targetScale = 0.78f,
+                                animationSpec = spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMedium),
+                            )
                         )
-                    ) togetherWith (
-                    fadeOut(tween(75)) +
-                        scaleOut(targetScale = 0.78f, animationSpec = tween(90, easing = FastOutSlowInEasing))
-                    )
+                }
             },
             contentAlignment = Alignment.Center,
             label = "miniPlayPause",

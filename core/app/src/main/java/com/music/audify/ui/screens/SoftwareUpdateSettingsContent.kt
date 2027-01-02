@@ -79,7 +79,6 @@ internal fun SoftwareUpdateSettingsContent(
     val colors = MaterialTheme.colorScheme
     val cardShape = RoundedCornerShape(20.dp)
     val isDownloading = downloadState is DownloadState.Downloading
-    val isPaused = false
     val ready = downloadState as? DownloadState.Ready
     val failed = downloadState as? DownloadState.Failed
     val available = release?.updateAvailable == true
@@ -97,11 +96,27 @@ internal fun SoftwareUpdateSettingsContent(
         isDownloading -> "Downloading update…"
         ready != null -> "Ready to install"
         failed != null -> "Download failed"
-        available -> "An update is available"
-        release != null -> "Your software is up to date"
+        available -> "Update required"
+        release != null -> "You're up to date"
         else -> "Check for updates"
     }
     val shownVersion = release?.version ?: currentVersion
+    val animatedProgress by androidx.compose.animation.core.animateFloatAsState(
+        targetValue = (progress ?: 0f).coerceIn(0f, 1f),
+        animationSpec = androidx.compose.animation.core.spring(
+            dampingRatio = 0.9f,
+            stiffness = androidx.compose.animation.core.Spring.StiffnessMediumLow,
+        ),
+        label = "softwareUpdateProgress",
+    )
+    val notesChevronRotation by androidx.compose.animation.core.animateFloatAsState(
+        targetValue = if (notesExpanded) 180f else 0f,
+        animationSpec = androidx.compose.animation.core.spring(
+            dampingRatio = 0.8f,
+            stiffness = androidx.compose.animation.core.Spring.StiffnessMedium,
+        ),
+        label = "softwareUpdateNotesChevron",
+    )
 
     Column(
         Modifier.fillMaxWidth(),
@@ -114,7 +129,7 @@ internal fun SoftwareUpdateSettingsContent(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Box(
-                Modifier.size(88.dp).clip(CircleShape).background(statusColor.copy(alpha = 0.13f)),
+                Modifier.size(84.dp).clip(CircleShape).background(statusColor.copy(alpha = 0.13f)),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
@@ -126,7 +141,7 @@ internal fun SoftwareUpdateSettingsContent(
                     },
                     contentDescription = null,
                     tint = statusColor,
-                    modifier = Modifier.size(38.dp),
+                    modifier = Modifier.size(36.dp),
                 )
             }
             Text(
@@ -137,15 +152,29 @@ internal fun SoftwareUpdateSettingsContent(
                 textAlign = TextAlign.Center,
             )
             Text(
-                text = stringResource(
-                    if (release?.isPrerelease == true) R.string.latest_beta_release else R.string.latest_stable_release,
-                    shownVersion,
-                ),
-                modifier = Modifier.padding(top = 8.dp),
+                text = if (available) {
+                    "Installed v$currentVersion → Latest v${release.version}"
+                } else {
+                    stringResource(
+                        if (release?.isPrerelease == true) R.string.latest_beta_release else R.string.latest_stable_release,
+                        shownVersion,
+                    )
+                },
+                modifier = Modifier.padding(top = 6.dp),
                 style = MaterialTheme.typography.bodyMedium,
-                color = colors.onSurfaceVariant,
+                color = if (available) colors.primary else colors.onSurfaceVariant,
+                fontWeight = if (available) FontWeight.SemiBold else FontWeight.Normal,
                 textAlign = TextAlign.Center,
             )
+            if (available && ready == null && !isDownloading) {
+                Text(
+                    "Update to keep using Audify with the latest features, fixes, and improvements.",
+                    modifier = Modifier.padding(top = 6.dp),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                )
+            }
             if (ready != null) {
                 Text(
                     "Update verified · ${formatFileSize(ready.file.length())} ready to install",
@@ -165,16 +194,16 @@ internal fun SoftwareUpdateSettingsContent(
             }
 
             if (progress != null) {
-                Column(Modifier.fillMaxWidth().padding(top = 24.dp)) {
+                Column(Modifier.fillMaxWidth().padding(top = 20.dp)) {
                     LinearProgressIndicator(
-                        progress = { progress.coerceIn(0f, 1f) },
+                        progress = { animatedProgress },
                         modifier = Modifier.fillMaxWidth().height(6.dp).clip(CircleShape),
                         color = colors.primary,
                         trackColor = colors.surfaceContainerHighest,
                     )
                     Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                         Text("${(progress * 100).toInt()}% downloaded", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
-                        Text(if (isPaused) "Paused" else "Downloading", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
+                        Text("Downloading", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
                     }
                 }
             }
@@ -185,32 +214,24 @@ internal fun SoftwareUpdateSettingsContent(
             when {
                 ready != null -> Button(
                     onClick = { onInstall(ready.file) },
-                    modifier = Modifier.fillMaxWidth().padding(top = 24.dp).height(50.dp),
+                    modifier = Modifier.fillMaxWidth().padding(top = 22.dp).height(50.dp),
                     shape = CircleShape,
                 ) {
                     Icon(Icons.Rounded.Refresh, contentDescription = null)
                     Spacer(Modifier.size(8.dp))
                     Text("Install update", fontWeight = FontWeight.SemiBold)
                 }
-                isDownloading || isPaused -> Row(
-                    Modifier.fillMaxWidth().padding(top = 24.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                isDownloading -> OutlinedButton(
+                    onClick = onCancel,
+                    modifier = Modifier.fillMaxWidth().padding(top = 22.dp).height(48.dp),
+                    shape = CircleShape,
                 ) {
-                    Button(
-                        onClick = if (isPaused) onResume else onPause,
-                        modifier = Modifier.weight(1f).height(48.dp),
-                        shape = CircleShape,
-                    ) {
-                        Icon(if (isPaused) Icons.Rounded.PlayArrow else Icons.Rounded.Pause, contentDescription = null)
-                        Spacer(Modifier.size(8.dp))
-                        Text(if (isPaused) "Resume" else "Pause")
-                    }
-                    OutlinedButton(onClick = onCancel, modifier = Modifier.height(48.dp), shape = CircleShape) { Text("Cancel") }
+                    Text("Cancel download")
                 }
                 else -> Button(
                     onClick = onCheckOrDownload,
                     enabled = !checking,
-                    modifier = Modifier.fillMaxWidth().padding(top = 24.dp).height(50.dp),
+                    modifier = Modifier.fillMaxWidth().padding(top = 22.dp).height(50.dp),
                     shape = CircleShape,
                 ) {
                     Icon(if (available || failed != null) Icons.Rounded.Download else Icons.Rounded.Refresh, contentDescription = null)
@@ -219,7 +240,7 @@ internal fun SoftwareUpdateSettingsContent(
                         when {
                             checking -> "Checking…"
                             failed != null -> "Try again"
-                            available -> if (release.apkUrl == null) "Open release page" else "Download update"
+                            available -> if (release.apkUrl == null) "Open release page" else "Update now"
                             else -> "Check for update"
                         },
                         fontWeight = FontWeight.SemiBold,
@@ -239,35 +260,60 @@ internal fun SoftwareUpdateSettingsContent(
                         Text("What’s new in v${release.version}", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                         Text("Release notes", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                     }
-                    Icon(Icons.Rounded.ExpandMore, contentDescription = if (notesExpanded) "Collapse release notes" else "Expand release notes", tint = colors.onSurfaceVariant)
+                    Icon(
+                        Icons.Rounded.ExpandMore,
+                        contentDescription = if (notesExpanded) "Collapse release notes" else "Expand release notes",
+                        tint = colors.onSurfaceVariant,
+                        modifier = Modifier.graphicsLayer { rotationZ = notesChevronRotation },
+                    )
                 }
-                if (notesExpanded) {
-                    Box(
-                        Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 8.dp)
-                            .heightIn(max = 300.dp)
-                            .clipToBounds()
-                            .verticalScroll(rememberScrollState()),
-                    ) {
-                        androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides colors.onSurface) {
-                            RichText(style = RichTextStyle.Default) {
-                                Markdown(release.notes?.takeIf(String::isNotBlank) ?: "No release notes were published for this version.")
+                androidx.compose.animation.AnimatedVisibility(
+                    visible = notesExpanded,
+                    enter = androidx.compose.animation.expandVertically(
+                        androidx.compose.animation.core.spring(
+                            dampingRatio = 0.88f,
+                            stiffness = androidx.compose.animation.core.Spring.StiffnessMediumLow,
+                        ),
+                    ) + androidx.compose.animation.fadeIn(
+                        androidx.compose.animation.core.spring(stiffness = androidx.compose.animation.core.Spring.StiffnessMedium),
+                    ),
+                    exit = androidx.compose.animation.shrinkVertically(
+                        androidx.compose.animation.core.spring(
+                            dampingRatio = 0.9f,
+                            stiffness = androidx.compose.animation.core.Spring.StiffnessMedium,
+                        ),
+                    ) + androidx.compose.animation.fadeOut(
+                        androidx.compose.animation.core.spring(stiffness = androidx.compose.animation.core.Spring.StiffnessHigh),
+                    ),
+                ) {
+                    Column(Modifier.fillMaxWidth()) {
+                        Box(
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 8.dp)
+                                .heightIn(max = 300.dp)
+                                .clipToBounds()
+                                .verticalScroll(rememberScrollState()),
+                        ) {
+                            androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides colors.onSurface) {
+                                RichText(style = RichTextStyle.Default) {
+                                    Markdown(release.notes?.takeIf(String::isNotBlank) ?: "No release notes were published for this version.")
+                                }
                             }
                         }
-                    }
-                    Row(
-                        Modifier.fillMaxWidth().clickable(onClick = onOpenReleasePage).padding(horizontal = 16.dp, vertical = 16.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text("View full changelog on GitHub", Modifier.weight(1f), color = colors.primary, style = MaterialTheme.typography.labelLarge)
-                        Icon(Icons.AutoMirrored.Rounded.OpenInNew, contentDescription = null, tint = colors.primary, modifier = Modifier.size(18.dp))
+                        Row(
+                            Modifier.fillMaxWidth().clickable(onClick = onOpenReleasePage).padding(horizontal = 16.dp, vertical = 16.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text("View full changelog on GitHub", Modifier.weight(1f), color = colors.primary, style = MaterialTheme.typography.labelLarge)
+                            Icon(Icons.AutoMirrored.Rounded.OpenInNew, contentDescription = null, tint = colors.primary, modifier = Modifier.size(18.dp))
+                        }
                     }
                 }
             }
         }
 
-        Text("UPDATE PREFERENCES", Modifier.padding(start = 8.dp, top = 4.dp), style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+        Text("Update preferences", Modifier.padding(start = 8.dp, top = 4.dp), style = MaterialTheme.typography.labelLarge, color = colors.onSurfaceVariant, fontWeight = FontWeight.SemiBold)
         Column(Modifier.fillMaxWidth().clip(cardShape).background(colors.surfaceContainerLow).padding(horizontal = 16.dp)) {
             PreferenceToggle(
                 title = stringResource(R.string.automatic_update_checks_title),
@@ -286,7 +332,7 @@ internal fun SoftwareUpdateSettingsContent(
             )
         }
         Text(
-            "Updates are downloaded and verified automatically when enabled. Installation always requires your confirmation.",
+            "When a new build is detected, Audify requires updating before continuing so you always have the latest features and fixes. Installation still uses Android's system confirmation.",
             Modifier.padding(horizontal = 8.dp),
             style = MaterialTheme.typography.bodySmall,
             color = colors.onSurfaceVariant,

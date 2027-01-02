@@ -208,6 +208,58 @@ class GamificationModelTest {
         assertEquals(null, buildGamificationMilestoneFeedback(achievementUnlocked, achievementUnlocked))
     }
 
+    @Test
+    fun listenerRankTiersMapLevelsAndExposeNextRankMilestone() {
+        assertEquals("First Spin", listenerRankForLevel(0).title)
+        assertEquals("Regular", listenerRankForLevel(1).nextRankTitle)
+        assertEquals(3, listenerRankForLevel(2).nextRankLevel)
+        assertEquals("Regular", listenerRankForLevel(3).title)
+        assertEquals("Crate Digger", listenerRankForLevel(6).title)
+        assertEquals("Deep Cut", listenerRankForLevel(10).title)
+        assertEquals("Audiophile", listenerRankForLevel(15).title)
+        assertEquals("Sound Archivist", listenerRankForLevel(25).title)
+        val top = listenerRankForLevel(40)
+        assertEquals("Lifetime Collector", top.title)
+        assertEquals(null, top.nextRankTitle)
+        assertEquals(null, top.nextRankLevel)
+    }
+
+    @Test
+    fun xpBreakdownPreservesTotalWithOvernightBonus() {
+        val snap = snapshot(
+            totalListenedMs = 120L * 60_000L,
+            hourly = List(24) { hour -> if (hour == 2) 45L * 60_000L else 0L },
+        )
+
+        val breakdown = calculateXpBreakdown(snap)
+
+        assertEquals(120L, breakdown.baseMinutesXp)
+        assertEquals(45L, breakdown.overnightBonusXp)
+        assertEquals(165L, breakdown.totalXp)
+        assertEquals(breakdown.baseMinutesXp + breakdown.overnightBonusXp, breakdown.totalXp)
+    }
+
+    @Test
+    fun achievementsClosestToUnlockFiltersDoneAndSortsByFractionThenRemaining() {
+        val items = listOf(
+            GamificationAchievement("done", "Done", "", 10, 10, "plays", GamificationAchievementCategory.PLAYS),
+            GamificationAchievement("far", "Far", "", 1, 100, "plays", GamificationAchievementCategory.PLAYS),
+            GamificationAchievement("tied-large", "Tied large", "", 50, 100, "plays", GamificationAchievementCategory.PLAYS),
+            GamificationAchievement("tied-small", "Tied small", "", 5, 10, "plays", GamificationAchievementCategory.PLAYS),
+            GamificationAchievement("near", "Near", "", 9, 10, "plays", GamificationAchievementCategory.PLAYS),
+        )
+
+        assertEquals(listOf("near", "tied-small", "tied-large", "far"), achievementsClosestToUnlock(items).map { it.id })
+    }
+
+    @Test
+    fun allProfileAchievementsAreAssignedValidCategories() {
+        val profile = buildGamificationProfile(snapshot(), LocalDate.of(2026, 12, 30))
+        val categories = profile.achievements.map { it.category }.toSet()
+
+        assertTrue(categories.containsAll(GamificationAchievementCategory.entries))
+    }
+
     private fun snapshot(
         totalListenedMs: Long = 0L,
         hourly: List<Long> = List(24) { 0L },

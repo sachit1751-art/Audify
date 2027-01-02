@@ -95,35 +95,44 @@ fun UpdateAvailableDialog(
     onOpenReleasePage: () -> Unit,
     modifier: Modifier = Modifier,
     requiresManualMigration: Boolean = false,
+    isMandatory: Boolean = true,
 ) {
-    val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     val state by AppUpdateChecker.download.collectAsStateWithLifecycle()
     val shape = RoundedCornerShape(ALERT_CORNER)
-    val motion = rememberMacOSPopupState(onClosed = onDismiss)
+    val motion = rememberMacOSPopupState(onClosed = { if (!isMandatory) onDismiss() })
 
-    Box(
+    androidx.activity.compose.BackHandler(enabled = isMandatory) {
+        // Required updates stay on screen until the user downloads and installs.
+    }
+
+    androidx.compose.foundation.layout.BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
             .macOSPopupScrim(motion, SCRIM_COLOR)
-            // Tapping the scrim reads the same as Remind Me Later — nothing
-            // about this update is mandatory, so backing out of it should be as
-            // easy as getting into it. Mid-download it only closes the sheet;
-            // the download keeps going and the top-bar icon reopens this.
-            .clickable(
-                indication = null,
-                interactionSource = remember { MutableInteractionSource() },
-                onClick = motion::requestClose,
+            .then(
+                if (isMandatory) {
+                    Modifier.clickable(
+                        indication = null,
+                        interactionSource = remember { MutableInteractionSource() },
+                        onClick = {},
+                    )
+                } else {
+                    Modifier.clickable(
+                        indication = null,
+                        interactionSource = remember { MutableInteractionSource() },
+                        onClick = motion::requestClose,
+                    )
+                },
             ),
         contentAlignment = Alignment.Center,
     ) {
+        val cardWidth = alertCardWidth(maxWidth).coerceAtMost(360.dp)
         Column(
             modifier = Modifier
-                .width(ALERT_WIDTH)
+                .width(cardWidth)
                 .macOSPopupMotion(motion)
                 .clip(shape)
                 .alertSurface(hazeState, frosted = true, shape = shape)
-                // Swallows the tap before it reaches the scrim behind, so
-                // touching the card itself never dismisses it.
                 .clickable(
                     indication = null,
                     interactionSource = remember { MutableInteractionSource() },
@@ -134,16 +143,23 @@ fun UpdateAvailableDialog(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 16.dp),
+                    .padding(horizontal = 20.dp, vertical = 20.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(
-                    text = stringResource(R.string.software_update),
-                    style = MaterialTheme.typography.bodyLarge.copy(
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.W600,
+                    text = if (isMandatory) "Update required" else stringResource(R.string.software_update),
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        fontWeight = FontWeight.Bold,
                     ),
                     color = MaterialTheme.colorScheme.onSurface,
+                    textAlign = TextAlign.Center,
+                )
+                Text(
+                    text = "Version $version",
+                    modifier = Modifier.padding(top = 4.dp),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.SemiBold,
                     textAlign = TextAlign.Center,
                 )
                 Text(
@@ -154,69 +170,77 @@ fun UpdateAvailableDialog(
                             stringResource(R.string.update_ready_body, version)
                         is AppUpdateChecker.DownloadState.Failed ->
                             stringResource(R.string.update_failed_body, version)
-                        else ->
-                            if (requiresManualMigration) stringResource(R.string.update_manual_migration_body)
-                            else stringResource(R.string.update_available_body, version)
+                        else -> when {
+                            requiresManualMigration -> stringResource(R.string.update_manual_migration_body)
+                            isMandatory -> "To keep using Audify with the latest features, fixes, and improvements, please update to this version."
+                            else -> stringResource(R.string.update_available_body, version)
+                        }
                     },
-                    modifier = Modifier.padding(top = 8.dp),
-                    style = MaterialTheme.typography.bodyMedium.copy(
-                        fontSize = 16.sp,
-                        lineHeight = 17.sp,
-                    ),
-                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.padding(top = 10.dp),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
                 )
 
-                // The download's progress, drawn as a thin fill across a
-                // hairline track — same weight as [AlertRule], so it reads as
-                // part of the card rather than a widget bolted onto it.
                 val downloading = state as? AppUpdateChecker.DownloadState.Downloading
                 if (downloading != null || state is AppUpdateChecker.DownloadState.Failed) {
+                    val targetFraction = (downloading?.fraction ?: 0f).coerceIn(0f, 1f)
+                    val animatedFraction by androidx.compose.animation.core.animateFloatAsState(
+                        targetValue = targetFraction,
+                        animationSpec = androidx.compose.animation.core.spring(
+                            dampingRatio = 0.9f,
+                            stiffness = androidx.compose.animation.core.Spring.StiffnessMediumLow,
+                        ),
+                        label = "updateDialogProgress",
+                    )
                     Box(
                         Modifier
                             .padding(top = 16.dp)
                             .fillMaxWidth()
-                            .height(DOWNLOAD_ROW_HEIGHT)
-                            .clip(RoundedCornerShape(DOWNLOAD_ROW_HEIGHT / 2))
+                            .height(6.dp)
+                            .clip(RoundedCornerShape(3.dp))
                             .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.14f)),
                     ) {
-                        if (downloading != null && downloading.fraction > 0f) {
+                        if (downloading != null && animatedFraction > 0f) {
                             Box(
                                 Modifier
-                                    .fillMaxWidth(downloading.fraction)
-                                    .height(DOWNLOAD_ROW_HEIGHT)
-                                    .clip(RoundedCornerShape(DOWNLOAD_ROW_HEIGHT / 2))
+                                    .fillMaxWidth(animatedFraction)
+                                    .height(6.dp)
+                                    .clip(RoundedCornerShape(3.dp))
                                     .background(MaterialTheme.colorScheme.primary),
                             )
                         }
+                    }
+                    if (downloading != null) {
+                        Text(
+                            text = "${(targetFraction * 100).toInt()}% downloaded",
+                            modifier = Modifier.padding(top = 6.dp),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                     }
                 }
                 if (state is AppUpdateChecker.DownloadState.Failed) {
                     Text(
                         text = (state as AppUpdateChecker.DownloadState.Failed).message,
                         modifier = Modifier.padding(top = 8.dp),
-                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
+                        style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.error,
                         textAlign = TextAlign.Center,
                     )
                 }
 
-                // The release's own notes, rendered as Markdown rather than
-                // dumped as raw text — GitHub release bodies lean on headings,
-                // bullet lists and bold for the changelog, and those are the
-                // whole point of reading this before installing.
                 if (!notes.isNullOrBlank()) {
                     AlertRule(modifier = Modifier.padding(top = 16.dp))
                     Text(
                         text = stringResource(R.string.whats_new),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(top = 16.dp),
-                        style = MaterialTheme.typography.bodyMedium.copy(
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.W600,
+                            .padding(top = 12.dp),
+                        style = MaterialTheme.typography.labelMedium.copy(
+                            fontWeight = FontWeight.SemiBold,
                         ),
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f),
                         textAlign = TextAlign.Start,
                     )
                     Box(
@@ -225,11 +249,6 @@ fun UpdateAvailableDialog(
                             .heightIn(max = NOTES_MAX_HEIGHT)
                             .verticalScroll(rememberScrollState()),
                     ) {
-                        // RichText's Material3 Text leans on LocalContentColor,
-                        // which nothing here provides — this card is a plain
-                        // Column.background(...), not a Surface, so without
-                        // this the notes render at LocalContentColor's black
-                        // default regardless of theme.
                         CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
                             RichText(style = RichTextStyle.Default) {
                                 Markdown(notes)
@@ -249,15 +268,23 @@ fun UpdateAvailableDialog(
                 }
                 is AppUpdateChecker.DownloadState.Failed -> {
                     AlertAction(label = stringResource(R.string.try_again), emphasised = true, onClick = onDownload)
+                    AlertRule()
+                    AlertAction(label = "Open release page", emphasised = false, onClick = onOpenReleasePage)
                 }
                 else -> {
                     AlertAction(
-                        label = stringResource(
-                            if (requiresManualMigration) R.string.open_migration_instructions else R.string.download_now,
-                        ),
+                        label = when {
+                            requiresManualMigration -> stringResource(R.string.open_migration_instructions)
+                            isMandatory -> "Update now"
+                            else -> stringResource(R.string.download_now)
+                        },
                         emphasised = true,
                         onClick = if (requiresManualMigration) onOpenReleasePage else onDownload,
                     )
+                    if (!isMandatory) {
+                        AlertRule()
+                        AlertAction(label = "Not now", emphasised = false, onClick = motion::requestClose)
+                    }
                 }
             }
         }

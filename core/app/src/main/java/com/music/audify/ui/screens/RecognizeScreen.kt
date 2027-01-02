@@ -215,8 +215,13 @@ internal fun RecognizeScreen(
                 val resultEnter = MotionTokens.duration(reduceAnimation, MotionTokens.STANDARD_MS)
                 val resultExit = MotionTokens.duration(reduceAnimation, MotionTokens.QUICK_MS)
                 if (targetState == RecognitionUiState.Result && !reduceAnimation) {
-                    (fadeIn(tween(MotionTokens.EXPRESSIVE_MS - 20)) +
-                        slideInVertically(tween(MotionTokens.EXPRESSIVE_MS)) { it / 7 }) togetherWith
+                    (fadeIn(androidx.compose.animation.core.spring(stiffness = androidx.compose.animation.core.Spring.StiffnessMedium)) +
+                        slideInVertically(
+                            androidx.compose.animation.core.spring(
+                                dampingRatio = 0.82f,
+                                stiffness = androidx.compose.animation.core.Spring.StiffnessMediumLow,
+                            ),
+                        ) { it / 7 }) togetherWith
                         fadeOut(tween(resultExit))
                 } else {
                     fadeIn(tween(resultEnter)) togetherWith fadeOut(tween(resultExit))
