@@ -4,8 +4,8 @@ use gpui::{
     relative,
 };
 use i18n::t;
-use state::{PlayerBarIsland, PlayerBarLayout, SeekBarStyle};
-use ui::{ActiveTheme as _, OptionCard, Smooth as _, Switch};
+use state::{Audify, PlayerBarIsland, PlayerBarLayout, SeekBarStyle};
+use ui::{ActiveTheme as _, Artwork, OptionCard, Smooth as _, Switch, Text};
 
 use super::rows::{Announced as _, grid};
 use super::{Group, Row, SettingsView, Slot};
@@ -109,12 +109,14 @@ impl SettingsView {
         let transparent = self.settings.read(cx).player_bar_translucent();
         let island = self.settings.read(cx).player_bar_island() != PlayerBarIsland::Off;
         let height = cx.theme().metrics.list_row * 1.6;
+        let sample = self.previews.sample(cx);
         grid(PlayerBarLayout::ALL.len() as u16, window, cx)
             .children(
                 PlayerBarLayout::ALL
                     .into_iter()
                     .enumerate()
                     .map(|(place, layout)| {
+                        let sample = sample.clone();
                         let held = island && layout == PlayerBarLayout::Compact;
                         OptionCard::new(layout.id())
                             .choice(
@@ -124,7 +126,14 @@ impl SettingsView {
                                 PlayerBarLayout::ALL.len(),
                             )
                             .thumb_height(height)
-                            .thumb(sketch(layout, island && !held, transparent, height, cx))
+                            .thumb(sketch(
+                                layout,
+                                island && !held,
+                                transparent,
+                                &sample,
+                                height,
+                                cx,
+                            ))
                             .label(i18n::lookup(layout.key(), None))
                             .selected(layout == chosen)
                             .disabled(held)
@@ -205,6 +214,7 @@ fn sketch(
     layout: PlayerBarLayout,
     island: bool,
     transparent: bool,
+    sample: &super::preview::Sample,
     height: Pixels,
     cx: &App,
 ) -> Div {
@@ -212,6 +222,7 @@ fn sketch(
     let radius = theme.radius * 0.25;
     let ink = theme.foreground.opacity(0.6);
     let muted = theme.muted_foreground.opacity(0.4);
+
     // The island's pill is as low as the minimal row in every layout, its seek line slim.
     let bar = height
         * match (island, layout) {
@@ -271,6 +282,110 @@ fn sketch(
             .justify_end()
             .child(stroke(width, line, muted, radius))
     };
+
+    // The right-side choice is a dock, not a horizontal bar at the foot of the window. Keep
+    // its thumbnail in the same proportions as the real workspace: page content on the left,
+    // then the album-led player and a visible queue in a full-height right rail.
+    if layout == PlayerBarLayout::RightSide {
+        let rail_width = relative(0.29);
+        let rail_pad = height * 0.075;
+        let art = height * 0.38;
+        let queue_line = height * 0.045;
+        let upcoming: Vec<_> = Audify::global(cx)
+            .queue
+            .read(cx)
+            .upcoming()
+            .take(3)
+            .map(|track| {
+                (
+                    track.name.clone(),
+                    track.artists.clone(),
+                    track.cover.as_deref().map(str::to_owned),
+                )
+            })
+            .collect();
+        let queue_rows = upcoming.into_iter().map(|(title, artist, cover)| {
+            div()
+                .flex()
+                .items_center()
+                .gap(rail_pad * 0.45)
+                .child(
+                    Artwork::new(cover)
+                        .size(height * 0.13)
+                        .flex_none()
+                        .smooth(radius),
+                )
+                .child(
+                    div()
+                        .flex_1()
+                        .min_w_0()
+                        .flex()
+                        .flex_col()
+                        .gap(queue_line * 0.35)
+                        .text_size(theme.text(Text::Small))
+                        .child(ui::ClippedText::new("sample-queue-title", title))
+                        .text_color(theme.muted_foreground)
+                        .child(ui::ClippedText::new("sample-queue-artist", artist)),
+                )
+        });
+        let rail = div()
+            .absolute()
+            .top_0()
+            .right_0()
+            .bottom_0()
+            .w(rail_width)
+            .flex()
+            .flex_col()
+            .items_stretch()
+            .gap(rail_pad * 0.45)
+            .p(rail_pad * 0.65)
+            .border_l_1()
+            .border_color(theme.border)
+            .bg(theme.sidebar)
+            .child(
+                Artwork::new(sample.large_cover(cx))
+                    .size(art)
+                    .w_full()
+                    .h(art)
+                    .smooth(radius),
+            )
+            .child(
+                div()
+                    .flex()
+                    .flex_col()
+                    .gap(queue_line * 0.3)
+                    .text_size(theme.text(Text::Small))
+                    .child(ui::ClippedText::new(
+                        "sample-track-title",
+                        sample.title.clone(),
+                    ))
+                    .text_color(theme.muted_foreground)
+                    .child(ui::ClippedText::new(
+                        "sample-track-artist",
+                        sample.artist.clone(),
+                    )),
+            )
+            .child(seek)
+            .child(transport(height, cx))
+            .child(sound(0.7))
+            .child(stroke(0.48, queue_line * 0.75, ink, radius))
+            .children(queue_rows);
+
+        return div()
+            .relative()
+            .size_full()
+            .overflow_hidden()
+            .bg(theme.background)
+            .child(tile([0.05, 0.10, 0.35, 0.05], muted, radius))
+            .children((0..4).map(|index| {
+                tile(
+                    [0.05 + index as f32 * 0.19, 0.28, 0.14, 0.72],
+                    theme.primary.opacity(0.15),
+                    radius,
+                )
+            }))
+            .child(rail);
+    }
 
     // The island floats clear of the thumbnail's edges as a pill, its end marks set in from its
     // round ends. A bar spans the thumbnail.
@@ -375,14 +490,7 @@ fn sketch(
                     .child(seek),
             )
             .child(transport(height, cx)),
-        PlayerBarLayout::RightSide => panel
-            .flex_col()
-            .items_stretch()
-            .child(cover)
-            .child(details(false))
-            .child(transport(height, cx))
-            .child(seek)
-            .child(sound(0.5)),
+        PlayerBarLayout::RightSide => unreachable!("right-side sketch returned above"),
     };
     // Under the island the page fades into its own colour, the way it does in the window.
     let fade = island.then(|| {
