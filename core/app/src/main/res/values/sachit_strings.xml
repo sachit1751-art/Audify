@@ -154,4 +154,15 @@ Project: AUDIFY
     <string name="incognito_mode" translatable="false">Incognito mode</string>
     <string name="incognito_mode_subtitle" translatable="false">Pause local and provider history, Replay, recommendations, scrobbling and Discord presence.</string>
     <string name="incognito_mode_party_note" translatable="false">Listen Together still shares your current track and playback state with party members.</string>
+    <!-- Listener Hub copy -->
+    <string name="listener_hub_subtitle" translatable="false">Your listening, in one place.</string>
+    <string name="listener_hub_intro_title" translatable="false">See what your listening adds up to.</string>
+    <string name="listener_hub_intro_body" translatable="false">Your listening history powers levels, quests, achievements and streaks.</string>
+    <string name="listener_hub_up_next" translatable="false">Up next</string>
+    <string name="listener_hub_level" translatable="false">Level %1$d</string>
+    <string name="listener_hub_next" translatable="false">Next</string>
+    <string name="listener_hub_total_listening" translatable="false">Total listening</string>
+    <string name="listener_hub_current_streak" translatable="false">Current streak</string>
+    <string name="listener_hub_personal_best" translatable="false">Personal best</string>
+    <string name="listener_hub_xp_explanation" translatable="false">You earn 1 XP per recorded listening minute. XP is lifetime progress; the level bar shows progress toward the next level.</string>
 </resources>

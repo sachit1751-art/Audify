@@ -3465,10 +3465,10 @@ private fun AudifyApp(
                                                 fadeOut(tween(MotionTokens.SEARCH_TAB_EXIT_MS, easing = MotionTokens.STANDARD_EASING))
                                         }
                                     } else {
-                                        (fadeIn(tween(
+                                        ((if (tabSwap) EnterTransition.None else fadeIn(tween(
                                             MotionTokens.NAVIGATION_FADE_MS,
                                             easing = MotionTokens.STANDARD_EASING,
-                                        )) + slideInHorizontally(
+                                        ))) + slideInHorizontally(
                                             // Match the bottom bar's GlassSpring so the page and
                                             // selection pill settle as one coordinated movement.
                                             animationSpec = if (tabSwap) {
@@ -3484,10 +3484,10 @@ private fun AudifyApp(
                                             settingsPageSwap -> it / 4
                                             else -> it / 28
                                         } }) togetherWith
-                                            (fadeOut(tween(
+                                            ((if (tabSwap) ExitTransition.None else fadeOut(tween(
                                                 MotionTokens.NAVIGATION_FADE_MS,
                                                 easing = MotionTokens.STANDARD_EASING,
-                                            )) + slideOutHorizontally(
+                                            ))) + slideOutHorizontally(
                                                 animationSpec = if (tabSwap) {
                                                     spring(stiffness = 320f, dampingRatio = 0.72f)
                                                 } else {
@@ -3629,6 +3629,7 @@ private fun AudifyApp(
                                     GamificationScreen(
                                         contentPadding = listPadding,
                                         onBack = { navigator.pop() },
+                                        hazeState = hazeState,
                                     )
                                 } else if (pageRoute is AppRoute.Podcasts) {
                                     com.music.audify.ui.screens.PodcastsScreen(
@@ -4232,6 +4233,7 @@ private fun AudifyApp(
                                     TAB_EXPLORE -> GamificationScreen(
                                         contentPadding = listPadding,
                                         onBack = { selectedTab = TAB_HOME },
+                                        hazeState = hazeState,
                                     )
                                     TAB_SEARCH -> selectedMoodGenre?.let { category ->
                                         MoodGenrePlaylistsScreen(

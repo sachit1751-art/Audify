@@ -18,7 +18,14 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -28,6 +35,7 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
 
 /**
  * Grey stand-ins for content still on the wire, laid out to the same metrics as
@@ -45,6 +53,7 @@ fun SkeletonShimmerHost(
 
 private val BlockShape = RoundedCornerShape(6.dp)
 private val LineShape = RoundedCornerShape(4.dp)
+private const val SKELETON_SHOW_DELAY_MS = 120L
 
 // Ragged widths, so a run of rows reads as text rather than as a barcode.
 private val TitleWidths = listOf(0.68f, 0.46f, 0.58f, 0.74f, 0.52f)
@@ -58,8 +67,18 @@ private val SubtitleWidths = listOf(0.34f, 0.44f, 0.27f, 0.38f, 0.31f)
 fun ShimmerBox(modifier: Modifier = Modifier, shape: Shape = BlockShape) {
     val scheme = MaterialTheme.colorScheme
     val base = lerp(scheme.surfaceVariant, scheme.onSurface, 0.035f)
+    var shouldShow by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        delay(SKELETON_SHOW_DELAY_MS)
+        shouldShow = true
+    }
+    val visibility by animateFloatAsState(
+        targetValue = if (shouldShow) 1f else 0f,
+        animationSpec = spring(dampingRatio = 1f, stiffness = 700f),
+        label = "skeletonVisibility",
+    )
     Box(
-        modifier
+        modifier.graphicsLayer { alpha = visibility }
             .clip(shape)
             .drawWithCache {
                 onDrawBehind { drawRect(base) }
