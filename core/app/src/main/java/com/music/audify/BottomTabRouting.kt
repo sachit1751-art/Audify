@@ -22,7 +22,10 @@ internal fun selectedBarIndexFor(
     showListenTogetherTab && route == com.music.audify.ui.navigation.AppRoute.ListenTogether ->
         togetherBarIndex(showListenTogetherTab)
     settingsOnStack -> settingsBarIndex(showListenTogetherTab)
-    selectedTab == TAB_SEARCH && showSearchTab -> searchBarIndex(true)
+    // Search can also be opened from in-page actions while its dedicated tab
+    // is disabled. In that case keep the Explore slot selected rather than
+    // clamping TAB_SEARCH (3) to Library (2).
+    selectedTab == TAB_SEARCH -> if (showSearchTab) searchBarIndex(true) else 1
     selectedTab == TAB_EXPLORE && showSearchTab -> searchBarIndex(true)
     else -> selectedTab.coerceAtMost(TAB_LIBRARY)
 }

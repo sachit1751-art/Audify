@@ -48,8 +48,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
+import com.music.audify.ui.components.GlassAlertDialog
 
 @Composable
 internal fun GamificationOnboardingDialog(
@@ -63,18 +62,9 @@ internal fun GamificationOnboardingDialog(
     var step by remember(initialStep) { mutableStateOf(initialStep.coerceIn(0, 3)) }
     BackHandler(onBack = { if (step > 0) step-- else onDismiss() })
     val colors = MaterialTheme.colorScheme
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false),
-    ) {
-        Surface(
-            modifier = Modifier.fillMaxWidth(0.94f),
-            shape = RoundedCornerShape(28.dp),
-            color = colors.surfaceContainerLow,
-            border = androidx.compose.foundation.BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.8f)),
-        ) {
+    GlassAlertDialog(onDismiss = onDismiss) {
             Column(
-                modifier = Modifier.fillMaxWidth().heightIn(max = 720.dp)
+                modifier = Modifier.fillMaxWidth().heightIn(max = 680.dp)
                     .verticalScroll(rememberScrollState()).padding(22.dp),
                 verticalArrangement = Arrangement.spacedBy(18.dp),
             ) {
@@ -119,7 +109,6 @@ internal fun GamificationOnboardingDialog(
                     }
                 }
             }
-        }
     }
 }
 

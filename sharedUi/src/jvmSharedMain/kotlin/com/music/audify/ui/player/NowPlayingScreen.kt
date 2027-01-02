@@ -997,6 +997,8 @@ fun NowPlayingScreen(
      */
     onQueueDragActiveChange: (Boolean) -> Unit = {},
     onClearQueue: () -> Unit,
+    /** Extends AutoPlay only while the queue panel is open and scrolled to its end. */
+    onLoadMoreQueue: suspend () -> Boolean = { false },
     onOpenMenu: () -> Unit,
     /** Opens Song Info directly from the expanded artwork. */
     onOpenSongInfo: () -> Unit = {},
@@ -1054,8 +1056,6 @@ fun NowPlayingScreen(
     onLiveCanvasChanged: (Boolean) -> Unit = {},
     singOverlay: @Composable () -> Unit = {},
     modifier: Modifier = Modifier,
-    /** A host-derived XP hint; null while paused or private listening is active. */
-    ambientXpLabel: String? = null,
 ) {
     val density = LocalDensity.current
     val haptics = rememberHaptics()
@@ -2892,6 +2892,7 @@ fun NowPlayingScreen(
                             onMove = onMoveInQueue,
                             onOpenSongMenu = onOpenQueueSongMenu,
                             onClear = onClearQueue,
+                            onLoadMore = onLoadMoreQueue,
                             onDragActiveChange = onQueueDragActiveChange,
                             shuffleEnabled = shuffleEnabled,
                             repeatMode = repeatMode,
@@ -4812,17 +4813,6 @@ fun NowPlayingScreen(
                                             startDelayMillis = if (titleOverflowing) MARQUEE_ARTIST_STAGGER_MS else 0L,
                                             onOpenArtist = onOpenArtist,
                                         )
-                                        if (ambientXpLabel != null) {
-                                            Text(
-                                                text = ambientXpLabel,
-                                                color = Color(0xFFB8B8BC),
-                                                fontSize = 10.sp,
-                                                fontWeight = FontWeight.SemiBold,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis,
-                                                modifier = Modifier.padding(top = 1.dp),
-                                            )
-                                        }
                                     }
                                 }
                             }
@@ -5092,6 +5082,7 @@ Spacer(Modifier.width(12.dp))
                                     onMove = onMoveInQueue,
                                     onOpenSongMenu = onOpenQueueSongMenu,
                                     onClear = onClearQueue,
+                                    onLoadMore = onLoadMoreQueue,
                                     onScrollingChange = { queueScrolling = it },
                                     onDragActiveChange = onQueueDragActiveChange,
                                     shuffleEnabled = shuffleEnabled,

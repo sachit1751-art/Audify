@@ -1,5 +1,5 @@
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 
 use gpui::prelude::*;
 use gpui::{
@@ -13,6 +13,7 @@ use crate::root::Root;
 
 /// The largest file read as a background image.
 const MAX_FILE_BYTES: u64 = 256 * 1024 * 1024;
+static STARFIELD_EPOCH: OnceLock<std::time::Instant> = OnceLock::new();
 
 /// The image the listener laid behind the whole window. It is decoded once for the screen the
 /// window is on and held here, apart from the artwork cache, whose budget a picture this size
@@ -149,16 +150,14 @@ impl Wallpaper {
 /// A deterministic starfield with diagonal, tapered shooting-star trails. It paints above the
 /// wallpaper veil so both the static stars and the moving streaks remain visible on custom art.
 fn starfield() -> impl IntoElement {
-    let started = std::time::Instant::now();
+    // Root can rebuild the element tree while the window is animating. Keep the epoch outside
+    // that tree so each rebuild does not reset the shooting-star timer to zero.
+    let started = *STARFIELD_EPOCH.get_or_init(std::time::Instant::now);
     canvas(
         |_, _, _| {},
         move |bounds, _, window, cx| {
             let motion = ui::motion::animates(cx);
-            let elapsed = if motion {
-                started.elapsed().as_secs_f32()
-            } else {
-                0.
-            };
+            let elapsed = started.elapsed().as_secs_f32();
             if motion {
                 window.request_animation_frame();
             }
@@ -195,64 +194,75 @@ fn starfield() -> impl IntoElement {
                     BorderStyle::default(),
                 ));
             }
-            if motion {
-                // Three staggered tracks make the effect recur often enough to be noticed.
-                // Each trail is a diagonal chain of fading particles behind a bright head.
-                for offset in [0.0_f32, 2.4, 4.8] {
-                    let phase = (elapsed + offset) % 7.2;
-                    if phase >= 1.6 {
+            // Match the reference's ten independently timed streaks: each starts near the
+            // upper/right edge, travels diagonally down/left, and leaves a long tapered tail.
+            // Reduced-motion mode freezes the streaks in place rather than removing them.
+            const DURATIONS: [f32; 10] = [1.0, 3.0, 2.0, 1.5, 2.5, 3.0, 1.75, 1.25, 2.25, 2.75];
+            const DELAYS: [f32; 10] = [0.0, 0.2, 0.4, 0.6, 0.8, 1.0, 1.2, 1.4, 0.75, 2.75];
+            const RIGHT: [f32; 10] = [
+                0.0, 80.0, 0.0, 180.0, 400.0, 600.0, 0.0, 700.0, 1000.0, 450.0,
+            ];
+            const TOP: [f32; 10] = [0.0, 0.0, 80.0, 0.0, 0.0, 0.0, 300.0, 0.0, 0.0, 0.0];
+            for index in 0..10 {
+                let duration = DURATIONS[index];
+                let progress = if motion {
+                    if elapsed < DELAYS[index] {
                         continue;
                     }
-                    let progress = phase / 1.6;
-                    let x = bounds.origin.x + bounds.size.width * (0.08 + progress * 0.82);
-                    let y = bounds.origin.y + bounds.size.height * (0.08 + progress * 0.42);
-                    let fade = (1. - progress).clamp(0., 1.);
-                    for trail in 0..24 {
-                        let distance = trail as f32 / 23.;
-                        let px_x = x - px(112. * distance);
-                        let px_y = y - px(56. * distance);
-                        let diameter = if trail == 0 {
-                            4.4
-                        } else {
-                            3.0 - distance * 1.7
-                        };
-                        let alpha = (1. - distance * 0.86) * fade;
-                        let streak = gpui::Bounds::new(
-                            point(px_x, px_y),
-                            gpui::size(px(diameter), px(diameter)),
-                        );
-                        window.paint_quad(quad(
-                            streak,
-                            Corners::default(),
-                            Hsla {
-                                h: 0.56,
-                                s: 0.12,
-                                l: 1.,
-                                a: alpha,
-                            },
-                            Edges::default(),
-                            gpui::transparent_black(),
-                            BorderStyle::default(),
-                        ));
-                    }
-                    let glow = gpui::Bounds::new(
-                        point(x - px(4.), y - px(4.)),
-                        gpui::size(px(12.), px(12.)),
+                    (elapsed - DELAYS[index]) % duration / duration
+                } else {
+                    0.38
+                };
+                let start_x = bounds.origin.x + bounds.size.width - px(RIGHT[index]);
+                let start_y = bounds.origin.y + px(TOP[index]);
+                let travel = 1000. * 0.7071 * progress;
+                let x = start_x - px(travel);
+                let y = start_y + px(travel);
+                let fade = if progress <= 0.7 {
+                    1.
+                } else {
+                    ((1. - progress) / 0.3).clamp(0., 1.)
+                };
+                for trail in 0..36 {
+                    let distance = trail as f32 / 35.;
+                    let diameter = if trail == 0 {
+                        4.2
+                    } else {
+                        2.5 - distance * 1.45
+                    };
+                    let streak = gpui::Bounds::new(
+                        point(x + px(300. * distance), y - px(300. * distance)),
+                        gpui::size(px(diameter), px(diameter)),
                     );
                     window.paint_quad(quad(
-                        glow,
+                        streak,
                         Corners::default(),
                         Hsla {
                             h: 0.56,
                             s: 0.08,
                             l: 1.,
-                            a: 0.34 * fade,
+                            a: (1. - distance * 0.94) * fade,
                         },
                         Edges::default(),
                         gpui::transparent_black(),
                         BorderStyle::default(),
                     ));
                 }
+                let glow =
+                    gpui::Bounds::new(point(x - px(5.), y - px(5.)), gpui::size(px(14.), px(14.)));
+                window.paint_quad(quad(
+                    glow,
+                    Corners::default(),
+                    Hsla {
+                        h: 0.56,
+                        s: 0.08,
+                        l: 1.,
+                        a: 0.32 * fade,
+                    },
+                    Edges::default(),
+                    gpui::transparent_black(),
+                    BorderStyle::default(),
+                ));
             }
         },
     )

@@ -55,6 +55,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitLongPressOrCancellation
 import androidx.compose.foundation.gestures.drag
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -2959,11 +2960,6 @@ private fun AudifyApp(
             windowHeight = windowHeight,
             menuOpen = { songActions != null && menuFromPlayer && songMenuOrigin == null },
             onLiveCanvasChanged = { playerLiveCanvas = it },
-            ambientXpLabel = if (player.isPlaying && !AppSettings.incognitoMode.value) {
-                if (java.time.LocalTime.now().hour in 0..4) "2× XP · Midnight Hour" else "XP earned while listening"
-            } else {
-                null
-            },
             singOverlay = {
                 if (showSingSheet) SingControlSheet(displayedSong) { showSingSheet = false }
             },
@@ -3036,6 +3032,42 @@ private fun AudifyApp(
             onRemoveFromQueue = { index, _ -> controller?.removeMediaItem(index) },
             onMoveInQueue = { from, to -> controller?.moveMediaItem(from, to) },
             onQueueDragActiveChange = { active -> controller?.setQueueDragActive(active) },
+            onLoadMoreQueue = {
+                val activeController = controller
+                val seed = activeController?.currentMediaItem?.toSong()
+                if (activeController == null || seed == null || !autoplayEnabled || controlsLocked ||
+                    ListenTogether.state.value.inParty
+                ) {
+                    false
+                } else {
+                    val existing = (0 until activeController.mediaItemCount)
+                        .map { activeController.getMediaItemAt(it).toSong() }
+                    val suggestions = loadAutoplayTracks(
+                        existing = existing,
+                        seedSong = seed,
+                        limit = 8,
+                    ).getOrElse { emptyList() }
+                    val stillSameTrack = controller === activeController &&
+                        activeController.currentMediaItem?.mediaId == seed.videoId
+                    if (!stillSameTrack || suggestions.isEmpty()) {
+                        false
+                    } else {
+                        val currentIds = (0 until activeController.mediaItemCount)
+                            .mapTo(HashSet()) { activeController.getMediaItemAt(it).mediaId }
+                        val additions = suggestions.filterNot { it.videoId in currentIds }
+                        if (additions.isEmpty()) {
+                            false
+                        } else {
+                            activeController.addMediaItems(
+                                activeController.mediaItemCount,
+                                additions.map { it.toMediaItem() },
+                            )
+                            catController.onQueueUpdated()
+                            true
+                        }
+                    }
+                }
+            },
             onOpenMenu = {
                 menuFromPlayer = true
                 songMenuOrigin = null
@@ -3421,6 +3453,12 @@ private fun AudifyApp(
                                     else -> false
                                 }
                                 val settingsPageSwap = initial.isSettingsDestination() && target.isSettingsDestination()
+                                // Entering or leaving Settings from a primary tab is a page-level
+                                // navigation, not a small nested-route transition. SettingsSection
+                                // and SettingsChoice destinations are Routes, so tabSwap alone
+                                // does not cover those entry paths.
+                                val settingsBoundarySwap = initial.isSettingsDestination() != target.isSettingsDestination()
+                                val fullPageSwap = tabSwap || settingsBoundarySwap
                                 fun AppDestination.isSearchDestination(): Boolean = when (this) {
                                     is AppDestination.PrimaryTab -> index == TAB_SEARCH
                                     is AppDestination.Tab -> index == TAB_SEARCH
@@ -3465,13 +3503,13 @@ private fun AudifyApp(
                                                 fadeOut(tween(MotionTokens.SEARCH_TAB_EXIT_MS, easing = MotionTokens.STANDARD_EASING))
                                         }
                                     } else {
-                                        ((if (tabSwap) EnterTransition.None else fadeIn(tween(
+                                        ((if (fullPageSwap) EnterTransition.None else fadeIn(tween(
                                             MotionTokens.NAVIGATION_FADE_MS,
                                             easing = MotionTokens.STANDARD_EASING,
                                         ))) + slideInHorizontally(
                                             // Match the bottom bar's GlassSpring so the page and
                                             // selection pill settle as one coordinated movement.
-                                            animationSpec = if (tabSwap) {
+                                            animationSpec = if (fullPageSwap) {
                                                 spring(stiffness = 320f, dampingRatio = 0.72f)
                                             } else {
                                                 tween(
@@ -3480,15 +3518,15 @@ private fun AudifyApp(
                                                 )
                                             },
                                         ) { direction * when {
-                                            tabSwap -> it
+                                            fullPageSwap -> it
                                             settingsPageSwap -> it / 4
                                             else -> it / 28
                                         } }) togetherWith
-                                            ((if (tabSwap) ExitTransition.None else fadeOut(tween(
+                                            ((if (fullPageSwap) ExitTransition.None else fadeOut(tween(
                                                 MotionTokens.NAVIGATION_FADE_MS,
                                                 easing = MotionTokens.STANDARD_EASING,
                                             ))) + slideOutHorizontally(
-                                                animationSpec = if (tabSwap) {
+                                                animationSpec = if (fullPageSwap) {
                                                     spring(stiffness = 320f, dampingRatio = 0.72f)
                                                 } else {
                                                     tween(
@@ -3497,7 +3535,7 @@ private fun AudifyApp(
                                                     )
                                                 },
                                         ) { -direction * when {
-                                            tabSwap -> it
+                                            fullPageSwap -> it
                                             settingsPageSwap -> it / 4
                                             else -> it / 28
                                         } })
@@ -6695,6 +6733,8 @@ private fun AudifyApp(
 
 @Composable
 private fun PixelCatWelcomeDialog(onDismiss: () -> Unit) {
+    val movementSpeed by AppSettings.catCompanionSpeed.collectAsStateWithLifecycle()
+    var showMore by remember { mutableStateOf(false) }
     GlassAlertDialog(onDismiss = onDismiss) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 22.dp, vertical = 22.dp),
@@ -6706,26 +6746,48 @@ private fun PixelCatWelcomeDialog(onDismiss: () -> Unit) {
             )
             Spacer(Modifier.height(14.dp))
             Text(
-                text = "Your little music companion",
+                text = "Meet Nico, your music companion",
                 style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
                 color = MaterialTheme.colorScheme.onSurface,
             )
             Spacer(Modifier.height(7.dp))
             Text(
-                text = "Neko wanders around Audify. In the main player, it joins the progress bar, reacts to playback and can be petted without covering your controls.",
+                text = "Nico wanders around Audify. In the main player, Nico joins the progress bar, reacts to playback and can be petted without covering your controls.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
             )
             Spacer(Modifier.height(18.dp))
-            NekoInstructionRow("DRAG", "Pick Neko up and move it anywhere on the screen.")
+            NekoInstructionRow("DRAG", "Pick Nico up and move it anywhere on the screen.")
             Spacer(Modifier.height(12.dp))
-            NekoInstructionRow("TOUCH", "Tap to pet, double-tap for a little dance.")
+            NekoInstructionRow("TOUCH", "Tap to pet Nico, double-tap for a little dance.")
             Spacer(Modifier.height(12.dp))
-            NekoInstructionRow("SLEEP", "Press and hold to let Neko rest. Hold again to wake it.")
+            NekoInstructionRow("SLEEP", "Press and hold to let Nico rest. Hold again to wake up.")
+            Spacer(Modifier.height(16.dp))
+            Text("MOVEMENT STYLE", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                listOf("Calm" to 0.7f, "Balanced" to 1f, "Lively" to 1.5f).forEach { (label, speed) ->
+                    val selected = kotlin.math.abs(movementSpeed - speed) < 0.02f
+                    TextButton(onClick = { AppSettings.setCatCompanionSpeed(speed) }, modifier = Modifier.weight(1f).heightIn(min = 44.dp)) {
+                Text(if (selected) "✓ $label" else label, color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface, maxLines = 1)
+                    }
+                }
+            }
+            TextButton(onClick = { showMore = !showMore }, modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp)) {
+                Text(if (showMore) "Hide Nico's reactions" else "See how Nico reacts")
+            }
+            if (showMore) {
+                NekoInstructionRow("NEW TRACK", "Nico gets curious when a new song starts.")
+                Spacer(Modifier.height(10.dp))
+                NekoInstructionRow("QUEUE", "Nico notices when songs are added or moved.")
+                Spacer(Modifier.height(10.dp))
+                NekoInstructionRow("FAVOURITES", "Liking a song earns a little reaction.")
+                Spacer(Modifier.height(10.dp))
+                NekoInstructionRow("PLAYER", "Nico can walk to the progress bar without covering the controls.")
+            }
             Spacer(Modifier.height(14.dp))
             Text(
-                text = "You can switch Neko off anytime in Settings → Appearance.",
+                text = "You can switch Nico off anytime in Settings → Appearance.",
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,

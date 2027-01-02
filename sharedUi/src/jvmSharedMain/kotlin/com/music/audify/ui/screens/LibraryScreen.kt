@@ -386,6 +386,7 @@ fun LibraryScreen(
                 // Import Spotify, the Library's original Spotify entry point.
                 .filter { (key, _) ->
                     key == LIBRARY_SLOT_PINNED ||
+                        key == LIBRARY_SLOT_REPLAY ||
                         key == homeShelfKey(PLAYLISTS) ||
                         !layout.isHidden(key)
                 }

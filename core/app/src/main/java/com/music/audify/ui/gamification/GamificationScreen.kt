@@ -30,23 +30,31 @@ import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.automirrored.rounded.TrendingUp
 import androidx.compose.material.icons.rounded.TaskAlt
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.Flag
+import androidx.compose.material.icons.rounded.LocalFireDepartment
+import androidx.compose.material.icons.rounded.TrendingUp
+import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material3.Card
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.animateContentSize
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Button
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
@@ -56,8 +64,6 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -88,6 +94,7 @@ import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.HazeStyle
 import dev.chrisbanes.haze.HazeTint
 import com.music.audify.ui.components.optimizedHazeEffect
+import com.music.audify.ui.components.GlassAlertDialog
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLocale
@@ -287,9 +294,10 @@ private fun GamificationScreenContent(
           modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())
               .padding(top = contentPadding.calculateTopPadding(), bottom = contentPadding.calculateBottomPadding()),
       ) {
-        Column(Modifier.fillMaxWidth().widthIn(max = 760.dp).align(Alignment.CenterHorizontally).padding(horizontal = 20.dp, vertical = 12.dp)) {
-            Text("Listener Hub", color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
-            Text(stringResource(R.string.listener_hub_subtitle), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 2.dp))
+        Column(Modifier.fillMaxWidth().widthIn(max = 760.dp).align(Alignment.CenterHorizontally).padding(horizontal = 18.dp, vertical = 16.dp)) {
+            Text("YOUR LISTENING SPACE", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, letterSpacing = 1.3.sp)
+            Text("Listener Hub", color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 4.dp))
+            Text(stringResource(R.string.listener_hub_subtitle), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp))
         }
         if (profile == null) {
             Column(Modifier.fillMaxWidth().padding(top = 72.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -327,6 +335,7 @@ private fun GamificationScreenContent(
         if (listeningDays < LISTENER_HUB_UNLOCK_DAYS) {
             EmptyListenerState(
                 listeningDays = listeningDays,
+                reduceMotion = reduceMotion,
                 onBack = onBack,
                 onStart = { onboardingStep = 0; showOnboarding = true },
             )
@@ -335,12 +344,13 @@ private fun GamificationScreenContent(
 
         Column(
             modifier = Modifier.fillMaxWidth().widthIn(max = 760.dp).align(Alignment.CenterHorizontally)
-                .padding(top = 4.dp, bottom = 24.dp)
+                .padding(top = 8.dp, bottom = 24.dp)
                 .then(if (reduceMotion) Modifier else Modifier.animateContentSize()),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            LevelCard(profile, reduceMotion)
-            SectionPicker(selected = section, onSelect = { section = it })
+            StaggeredEntrance(index = 0, reduceMotion = reduceMotion) {
+                SectionPicker(selected = section, onSelect = { section = it })
+            }
             AnimatedContent(
                 targetState = section,
                 transitionSpec = {
@@ -357,6 +367,7 @@ private fun GamificationScreenContent(
                 when (activeSection) {
                     GamificationSection.OVERVIEW -> OverviewSection(
                         profile,
+                        reduceMotion,
                         onOpenQuests = { section = GamificationSection.QUESTS },
                         onOpenAchievements = { section = GamificationSection.ACHIEVEMENTS },
                         onOpenStreaks = { section = GamificationSection.STREAKS },
@@ -366,7 +377,7 @@ private fun GamificationScreenContent(
                     GamificationSection.QUESTS -> QuestsSection(profile, reduceMotion)
                     GamificationSection.ACHIEVEMENTS -> AchievementsSection(profile, reduceMotion, onSelect = { selectedAchievement = it })
                     GamificationSection.STREAKS -> StreaksSection(profile, reduceMotion, currentDate)
-                    GamificationSection.LEVELS -> LevelProgressionSection(profile)
+                    GamificationSection.LEVELS -> LevelProgressionSection(profile, reduceMotion)
                     GamificationSection.PASS -> ListenerPassSection(profile) {
                         val shareText = buildString {
                             appendLine("My Audify Listener Pass")
@@ -395,22 +406,32 @@ private fun GamificationScreenContent(
       )
     }
     selectedAchievement?.let { achievement ->
-        AlertDialog(
-            onDismissRequest = { selectedAchievement = null },
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-            titleContentColor = MaterialTheme.colorScheme.onSurface,
-            textContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-            title = { Text(if (achievement.unlocked) "Achievement unlocked" else "Achievement details") },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(achievement.title, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleLarge)
-                    Text(achievement.description)
-                    LinearProgressIndicator(progress = { achievement.fraction }, modifier = Modifier.fillMaxWidth().height(6.dp), color = MaterialTheme.colorScheme.primary, trackColor = MaterialTheme.colorScheme.outlineVariant)
-                    Text("${achievement.progress.coerceAtMost(achievement.target)} / ${achievement.target} ${achievement.unit}")
-                }
-            },
-            confirmButton = { TextButton(onClick = { selectedAchievement = null }) { Text("Close") } },
-        )
+        GlassAlertDialog(onDismiss = { selectedAchievement = null }) {
+            Column(
+                Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 20.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Text(
+                    if (achievement.unlocked) "ACHIEVEMENT UNLOCKED" else "ACHIEVEMENT PROGRESS",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.Bold,
+                )
+                Text(achievement.title, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.headlineSmall)
+                Text(achievement.description, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+                AnimatedHubProgress(achievement.fraction, reduceMotion, Modifier.fillMaxWidth().height(6.dp))
+                Text(
+                    "${achievement.progress.coerceAtMost(achievement.target)} / ${achievement.target} ${achievement.unit}",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.labelMedium,
+                )
+            }
+            androidx.compose.material3.HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+            TextButton(
+                onClick = { selectedAchievement = null },
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+            ) { Text("Done", fontWeight = FontWeight.SemiBold) }
+        }
     }
     if (showOnboarding) {
         GamificationOnboardingDialog(
@@ -429,82 +450,18 @@ private fun GamificationScreenContent(
 }
 
 @Composable
-private fun GamificationIntroDialog(onDismiss: () -> Unit, onExplore: () -> Unit) {
-    val colors = MaterialTheme.colorScheme
-    val maxDialogHeight = (LocalConfiguration.current.screenHeightDp * 0.86f).dp
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false),
-    ) {
-        Surface(
-            modifier = Modifier.fillMaxWidth(0.92f).widthIn(max = 460.dp),
-            shape = RoundedCornerShape(26.dp),
-            color = colors.surfaceContainerHigh,
-            border = androidx.compose.foundation.BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.65f)),
-        ) {
-            Column(
-                modifier = Modifier.fillMaxWidth().heightIn(max = maxDialogHeight)
-                    .verticalScroll(rememberScrollState()).padding(horizontal = 22.dp, vertical = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(17.dp),
-            ) {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(stringResource(R.string.listener_hub_intro_title), color = colors.onSurface, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                    Text(
-                        stringResource(R.string.listener_hub_intro_body),
-                        color = colors.onSurfaceVariant,
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                }
-                IntroFeatureRow(Icons.Rounded.MusicNote, "Earn XP and level up", "Each listening minute earns XP. Listening from midnight to 4:59 AM earns double.")
-                IntroFeatureRow(Icons.Rounded.TaskAlt, "Take on quests", "Daily and weekly goals update automatically from your listening.")
-                IntroFeatureRow(Icons.Rounded.EmojiEvents, "Build your own record", "Achievements and streaks reflect consecutive days and real listening milestones.")
-                Text(
-                    "Progress is calculated from listening history stored on this device. Listener Hub unlocks after listening on three different days.",
-                    color = colors.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodySmall,
-                )
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) {
-                        Text("Not now")
-                    }
-                    Button(onClick = onExplore, modifier = Modifier.heightIn(min = 48.dp)) {
-                        Text("Explore Hub")
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun IntroFeatureRow(icon: androidx.compose.ui.graphics.vector.ImageVector, title: String, description: String) {
-    val colors = MaterialTheme.colorScheme
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top) {
-        Icon(icon, contentDescription = null, tint = colors.primary, modifier = Modifier.padding(top = 2.dp).size(24.dp))
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(title, color = colors.onSurface, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-            Text(description, color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-        }
-    }
-}
-
-@Composable
-private fun EmptyListenerState(listeningDays: Int, onBack: () -> Unit, onStart: () -> Unit) {
+private fun EmptyListenerState(listeningDays: Int, reduceMotion: Boolean, onBack: () -> Unit, onStart: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val remainingDays = LISTENER_HUB_UNLOCK_DAYS - listeningDays
     Column(
         modifier = Modifier.fillMaxWidth().wrapContentWidth(Alignment.CenterHorizontally).widthIn(max = 520.dp)
-            .padding(horizontal = 20.dp, vertical = 28.dp),
+            .padding(horizontal = 18.dp, vertical = 28.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Card(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().listenerHubSurface(RoundedCornerShape(22.dp), colors.surfaceContainerLow),
             shape = RoundedCornerShape(22.dp),
-            colors = CardDefaults.cardColors(containerColor = colors.surfaceContainerLow),
+            colors = CardDefaults.cardColors(containerColor = Color.Transparent),
         ) {
             Column(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 22.dp, vertical = 26.dp),
@@ -534,12 +491,7 @@ private fun EmptyListenerState(listeningDays: Int, onBack: () -> Unit, onStart: 
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.padding(top = 24.dp),
                 )
-                LinearProgressIndicator(
-                    progress = { listeningDays.toFloat() / LISTENER_HUB_UNLOCK_DAYS },
-                    modifier = Modifier.fillMaxWidth().padding(top = 10.dp).height(8.dp),
-                    color = colors.primary,
-                    trackColor = colors.outlineVariant,
-                )
+                AnimatedHubProgress(listeningDays.toFloat() / LISTENER_HUB_UNLOCK_DAYS, reduceMotion, Modifier.fillMaxWidth().padding(top = 10.dp).height(8.dp))
                 Column(
                     modifier = Modifier.fillMaxWidth().padding(top = 22.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -573,19 +525,13 @@ private fun EmptyListenerState(listeningDays: Int, onBack: () -> Unit, onStart: 
 @Composable
 private fun LevelCard(profile: GamificationProfile, reduceMotion: Boolean) {
     val colors = MaterialTheme.colorScheme
-    val targetProgress = profile.xpIntoLevel.toFloat() / profile.xpForNextLevel.toFloat()
-    val animatedProgress by animateFloatAsState(
-        targetValue = targetProgress,
-        animationSpec = if (reduceMotion) snap() else spring(dampingRatio = 0.86f, stiffness = Spring.StiffnessMediumLow),
-        label = "listenerHubLevelProgress",
-    )
+    val targetProgress = profile.xpIntoLevel.toFloat() / profile.xpForNextLevel.coerceAtLeast(1L).toFloat()
     Surface(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp),
-        shape = RoundedCornerShape(20.dp),
-        color = colors.surfaceContainerLow,
-        border = androidx.compose.foundation.BorderStroke(1.dp, colors.primary.copy(alpha = 0.18f)),
+        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+        shape = RoundedCornerShape(24.dp),
+        color = Color.Transparent,
     ) {
-      Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 15.dp).then(if (reduceMotion) Modifier else Modifier.animateContentSize())) {
+      Column(Modifier.fillMaxWidth().then(Modifier.listenerHubSurface(RoundedCornerShape(24.dp), colors.surfaceContainerLow)).padding(horizontal = 18.dp, vertical = 18.dp).then(if (reduceMotion) Modifier else Modifier.animateContentSize())) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
                     Text(stringResource(R.string.listener_hub_level, profile.level), color = colors.primary, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold)
@@ -600,12 +546,7 @@ private fun LevelCard(profile: GamificationProfile, reduceMotion: Boolean) {
                 }
             }
             Spacer(Modifier.height(13.dp))
-            LinearProgressIndicator(
-                progress = { animatedProgress },
-                modifier = Modifier.fillMaxWidth().height(7.dp),
-                color = colors.primary,
-                trackColor = colors.outlineVariant,
-            )
+            AnimatedHubProgress(targetProgress, reduceMotion, Modifier.fillMaxWidth().height(7.dp))
             Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Text("${profile.xpIntoLevel} / ${profile.xpForNextLevel} XP", color = colors.onSurface, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
                 Text("${profile.xpForNextLevel - profile.xpIntoLevel} XP to go", color = colors.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
@@ -630,18 +571,26 @@ private fun LevelCard(profile: GamificationProfile, reduceMotion: Boolean) {
 @Composable
 private fun SectionPicker(selected: GamificationSection, onSelect: (GamificationSection) -> Unit) {
     Surface(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp),
-        shape = RoundedCornerShape(18.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.78f),
-        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.38f)),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp),
+        shape = RoundedCornerShape(20.dp),
+        color = Color.Transparent,
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(5.dp),
+            modifier = Modifier.fillMaxWidth().then(Modifier.listenerHubSurface(RoundedCornerShape(20.dp), MaterialTheme.colorScheme.surfaceContainerLow)).horizontalScroll(rememberScrollState()).padding(5.dp),
             horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             GamificationSection.entries.forEach { item ->
                 val isSelected = selected == item
+                val sectionIcon = when (item) {
+                    GamificationSection.OVERVIEW -> Icons.Rounded.Home
+                    GamificationSection.QUESTS -> Icons.Rounded.TaskAlt
+                    GamificationSection.ACHIEVEMENTS -> Icons.Rounded.EmojiEvents
+                    GamificationSection.STREAKS -> Icons.Rounded.LocalFireDepartment
+                    GamificationSection.LEVELS -> Icons.AutoMirrored.Rounded.TrendingUp
+                    GamificationSection.PASS -> Icons.Rounded.GraphicEq
+                    GamificationSection.ABOUT -> Icons.Rounded.Info
+                }
                 Surface(
                     modifier = Modifier
                         .heightIn(min = AudifyDimensions.minimumTouchTarget)
@@ -654,7 +603,14 @@ private fun SectionPicker(selected: GamificationSection, onSelect: (Gamification
                     color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else androidx.compose.ui.graphics.Color.Transparent,
                     contentColor = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
                 ) {
-                    Text(item.label, style = MaterialTheme.typography.labelLarge, fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium, maxLines = 1, modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp))
+                    Row(
+                        modifier = Modifier.padding(horizontal = 13.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(7.dp),
+                    ) {
+                        Icon(sectionIcon, contentDescription = null, modifier = Modifier.size(17.dp))
+                        Text(item.label, style = MaterialTheme.typography.labelLarge, fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium, maxLines = 1)
+                    }
                 }
             }
         }
@@ -664,6 +620,7 @@ private fun SectionPicker(selected: GamificationSection, onSelect: (Gamification
 @Composable
 private fun OverviewSection(
     profile: GamificationProfile,
+    reduceMotion: Boolean,
     onOpenQuests: () -> Unit,
     onOpenAchievements: () -> Unit,
     onOpenStreaks: () -> Unit,
@@ -673,14 +630,20 @@ private fun OverviewSection(
     val colors = MaterialTheme.colorScheme
     val nextMilestone = nextGamificationAchievement(profile.achievements)
     Column(Modifier.padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("Your listening", color = colors.onSurface, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-        OverviewStatsCard(profile)
+        StaggeredEntrance(1, reduceMotion) {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("Your listening", color = colors.onSurface, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                OverviewStatsCard(profile, reduceMotion)
+            }
+        }
+        StaggeredEntrance(2, reduceMotion) { LevelCard(profile, reduceMotion) }
         nextMilestone?.let { milestone ->
-            Surface(
-                modifier = Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onOpenAchievements),
-                shape = RoundedCornerShape(18.dp),
-                color = colors.surfaceContainerLow,
-                border = androidx.compose.foundation.BorderStroke(1.dp, colors.primary.copy(alpha = 0.14f)),
+            StaggeredEntrance(3, reduceMotion) { Surface(
+                modifier = Modifier.fillMaxWidth()
+                    .listenerHubSurface(RoundedCornerShape(20.dp), colors.surfaceContainerLow)
+                    .clickable(role = Role.Button, onClick = onOpenAchievements),
+                shape = RoundedCornerShape(20.dp),
+                color = Color.Transparent,
             ) {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -690,18 +653,20 @@ private fun OverviewSection(
                         Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = "Explore achievements", tint = colors.onSurfaceVariant, modifier = Modifier.padding(start = 5.dp).size(17.dp))
                     }
                     Text(milestone.title, color = colors.onSurface, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                    LinearProgressIndicator(progress = { milestone.fraction }, modifier = Modifier.fillMaxWidth().height(6.dp), color = colors.primary, trackColor = colors.outlineVariant)
+                    AnimatedHubProgress(milestone.fraction, reduceMotion, Modifier.fillMaxWidth().height(6.dp))
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         Text("${milestone.progress.coerceAtMost(milestone.target)} / ${milestone.target} ${milestone.unit}", color = colors.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
                         Text("${(milestone.fraction * 100).toInt()}%", color = colors.primary, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
                     }
                 }
-            }
+            } }
         }
-        Surface(
-            modifier = Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onOpenQuests),
-            shape = RoundedCornerShape(16.dp),
-            color = colors.surfaceContainerLow.copy(alpha = 0.78f),
+        StaggeredEntrance(4, reduceMotion) { Surface(
+            modifier = Modifier.fillMaxWidth()
+                .listenerHubSurface(RoundedCornerShape(18.dp), colors.surfaceContainerLow)
+                .clickable(role = Role.Button, onClick = onOpenQuests),
+            shape = RoundedCornerShape(18.dp),
+            color = Color.Transparent,
         ) {
             Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 15.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Rounded.TaskAlt, null, tint = colors.primary, modifier = Modifier.size(20.dp))
@@ -710,15 +675,17 @@ private fun OverviewSection(
                 Text("${profile.completedQuests} completed", color = colors.onSurfaceVariant, style = MaterialTheme.typography.labelLarge)
                 Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = "View quests", tint = colors.onSurfaceVariant, modifier = Modifier.padding(start = 8.dp).size(18.dp))
             }
-        }
-        Text("Explore your hub", color = colors.onSurface, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            HubLinkRow("Daily quests", "${profile.dailyQuests.count(GamificationQuest::completed)} of ${profile.dailyQuests.size} completed", onOpenQuests)
-            HubLinkRow("Weekly quests", "${profile.weeklyQuests.count(GamificationQuest::completed)} of ${profile.weeklyQuests.size} completed", onOpenQuests)
-            HubLinkRow("Achievements", "${profile.unlockedAchievements} of ${profile.achievements.size} unlocked", onOpenAchievements)
-            HubLinkRow("Level & XP progression", "Level ${profile.level} · ${profile.xpForNextLevel - profile.xpIntoLevel} XP to next level", onOpenLevels)
-            HubLinkRow("Listening streaks", "${profile.snapshot.currentStreakDays}-day current · ${profile.snapshot.longestStreakDays}-day best", onOpenStreaks)
-            HubLinkRow("Listener Pass", "A shareable snapshot of your real listening stats", onOpenPass)
+        } }
+        StaggeredEntrance(5, reduceMotion) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Explore your hub", color = colors.onSurface, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                HubLinkRow("Daily quests", "${profile.dailyQuests.count(GamificationQuest::completed)} of ${profile.dailyQuests.size} completed", onOpenQuests)
+                HubLinkRow("Weekly quests", "${profile.weeklyQuests.count(GamificationQuest::completed)} of ${profile.weeklyQuests.size} completed", onOpenQuests)
+                HubLinkRow("Achievements", "${profile.unlockedAchievements} of ${profile.achievements.size} unlocked", onOpenAchievements)
+                HubLinkRow("Level & XP progression", "Level ${profile.level} · ${profile.xpForNextLevel - profile.xpIntoLevel} XP to next level", onOpenLevels)
+                HubLinkRow("Listening streaks", "${profile.snapshot.currentStreakDays}-day current · ${profile.snapshot.longestStreakDays}-day best", onOpenStreaks)
+                HubLinkRow("Listener Pass", "A shareable snapshot of your real listening stats", onOpenPass)
+            }
         }
     }
 }
@@ -727,10 +694,11 @@ private fun OverviewSection(
 private fun HubLinkRow(title: String, subtitle: String, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     Surface(
-        modifier = Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick),
-        shape = RoundedCornerShape(15.dp),
-        color = colors.surfaceContainerLow.copy(alpha = 0.94f),
-        border = androidx.compose.foundation.BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.45f)),
+        modifier = Modifier.fillMaxWidth()
+            .listenerHubSurface(RoundedCornerShape(18.dp), colors.surfaceContainerLow)
+            .clickable(role = Role.Button, onClick = onClick),
+        shape = RoundedCornerShape(18.dp),
+        color = Color.Transparent,
     ) {
         Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -743,36 +711,52 @@ private fun HubLinkRow(title: String, subtitle: String, onClick: () -> Unit) {
 }
 
 @Composable
-private fun OverviewStatsCard(profile: GamificationProfile) {
+private fun OverviewStatsCard(profile: GamificationProfile, reduceMotion: Boolean) {
     val colors = MaterialTheme.colorScheme
+    val totalMinutes = (profile.snapshot.totalListenedMs.coerceAtLeast(0L) / 60_000L).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+    val animatedMinutes by androidx.compose.animation.core.animateIntAsState(
+        targetValue = totalMinutes,
+        animationSpec = if (reduceMotion) snap() else tween(durationMillis = 1050),
+        label = "listenerHubListeningCountUp",
+    )
     Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
-        color = colors.surfaceContainerLow,
+        modifier = Modifier.fillMaxWidth().listenerHubSurface(RoundedCornerShape(24.dp), colors.surfaceContainer),
+        shape = RoundedCornerShape(24.dp),
+        color = Color.Transparent,
     ) {
-      Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 15.dp), verticalArrangement = Arrangement.spacedBy(13.dp)) {
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(stringResource(R.string.listener_hub_total_listening), color = colors.onSurfaceVariant, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold)
-            Text(formatHours(profile.snapshot.totalListenedMs), color = colors.onSurface, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+      Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text("TOTAL TIME WITH MUSIC", color = colors.onSurfaceVariant, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, letterSpacing = 1.1.sp)
+            Text(formatHours(animatedMinutes.toLong() * 60_000L), color = colors.onSurface, style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Bold)
+            Text("Listening recorded on this device", color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
         }
         androidx.compose.material3.HorizontalDivider(color = colors.outlineVariant.copy(alpha = 0.55f))
+        Text("LISTENING SNAPSHOT", color = colors.onSurfaceVariant, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, letterSpacing = 1.05.sp)
         val secondaryStats = listOf(
             "Qualified plays" to profile.snapshot.qualifiedPlays.toString(),
             "Unique tracks" to profile.snapshot.distinctTracks.toString(),
             "Artists" to profile.snapshot.distinctArtists.toString(),
             "Albums" to profile.snapshot.distinctAlbums.toString(),
         )
-        secondaryStats.chunked(2).forEachIndexed { index, pair ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                pair.forEach { (label, value) ->
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(value, color = colors.onSurface, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                        Text(label, color = colors.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
+        secondaryStats.chunked(2).forEachIndexed { rowIndex, pair ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                pair.forEachIndexed { columnIndex, (label, value) ->
+                    val index = rowIndex * 2 + columnIndex
+                    val numericValue = value.toLongOrNull()?.coerceIn(0L, Int.MAX_VALUE.toLong())?.toInt() ?: 0
+                    val animatedValue by androidx.compose.animation.core.animateIntAsState(
+                        targetValue = numericValue,
+                        animationSpec = if (reduceMotion) snap() else tween(durationMillis = 850, delayMillis = 180 + index * 95),
+                        label = "listenerHubStat$index",
+                    )
+                    Surface(Modifier.weight(1f), shape = RoundedCornerShape(16.dp), color = if (index % 2 == 0) colors.surfaceContainerHigh else colors.surfaceContainerLow) {
+                        Column(Modifier.padding(horizontal = 13.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Text(animatedValue.toString(), color = colors.onSurface, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                            Text(label, color = colors.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
+                        }
                     }
                 }
                 if (pair.size == 1) Spacer(Modifier.weight(1f))
             }
-            if (index == 0) androidx.compose.material3.HorizontalDivider(color = colors.outlineVariant.copy(alpha = 0.35f))
         }
       }
     }
@@ -818,9 +802,9 @@ private fun QuestGroup(
 ) {
     val colors = MaterialTheme.colorScheme
     Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(19.dp),
-        color = colors.surfaceContainerLow,
+        modifier = Modifier.fillMaxWidth().listenerHubSurface(RoundedCornerShape(20.dp), colors.surfaceContainerLow),
+        shape = RoundedCornerShape(20.dp),
+        color = Color.Transparent,
     ) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 15.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -843,11 +827,6 @@ private fun QuestGroup(
 @Composable
 private fun QuestRow(quest: GamificationQuest, reduceMotion: Boolean) {
     val colors = MaterialTheme.colorScheme
-    val animatedProgress by animateFloatAsState(
-        targetValue = quest.fraction,
-        animationSpec = if (reduceMotion) snap() else spring(dampingRatio = 0.86f, stiffness = Spring.StiffnessMediumLow),
-        label = "questProgress_${quest.id}",
-    )
     Column(
         modifier = Modifier.fillMaxWidth().semantics {
             stateDescription = if (quest.completed) "Completed" else "${quest.target - quest.progress.coerceAtMost(quest.target)} ${quest.unit} remaining"
@@ -868,12 +847,7 @@ private fun QuestRow(quest: GamificationQuest, reduceMotion: Boolean) {
                 Text("In progress", color = colors.onSurfaceVariant, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
             }
         }
-        LinearProgressIndicator(
-            progress = { animatedProgress },
-            modifier = Modifier.fillMaxWidth().height(5.dp).semantics { progressBarRangeInfo = androidx.compose.ui.semantics.ProgressBarRangeInfo(quest.fraction, 0f..1f) },
-            color = colors.primary,
-            trackColor = colors.outlineVariant,
-        )
+        AnimatedHubProgress(quest.fraction, reduceMotion, Modifier.fillMaxWidth().height(6.dp).semantics { progressBarRangeInfo = androidx.compose.ui.semantics.ProgressBarRangeInfo(quest.fraction, 0f..1f) })
         Text(
             "${quest.progress.coerceAtMost(quest.target)} / ${quest.target} ${quest.unit}",
             color = colors.onSurfaceVariant,
@@ -890,12 +864,7 @@ private fun AchievementsSection(profile: GamificationProfile, reduceMotion: Bool
     Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("Achievements", color = colors.onSurface, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         Text("${profile.unlockedAchievements} of ${profile.achievements.size} unlocked", color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-        LinearProgressIndicator(
-            progress = { if (profile.achievements.isEmpty()) 0f else profile.unlockedAchievements.toFloat() / profile.achievements.size },
-            modifier = Modifier.fillMaxWidth().height(6.dp),
-            color = colors.primary,
-            trackColor = colors.outlineVariant,
-        )
+        AnimatedHubProgress(if (profile.achievements.isEmpty()) 0f else profile.unlockedAchievements.toFloat() / profile.achievements.size, reduceMotion, Modifier.fillMaxWidth().height(6.dp))
         val unlocked = profile.achievements.filter(GamificationAchievement::unlocked)
         val inProgress = profile.achievements.filterNot(GamificationAchievement::unlocked)
         if (unlocked.isNotEmpty()) {
@@ -938,20 +907,16 @@ private fun AchievementCard(
     val colors = MaterialTheme.colorScheme
     val interaction = remember(achievement.id) { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
-    val animatedProgress by animateFloatAsState(
-        targetValue = achievement.fraction,
-        animationSpec = if (reduceMotion) snap() else spring(dampingRatio = 0.86f, stiffness = Spring.StiffnessMediumLow),
-        label = "achievementProgress_${achievement.id}",
-    )
     val pressScale by animateFloatAsState(
         targetValue = if (pressed && !reduceMotion) MotionTokens.PRESS_SCALE else 1f,
         animationSpec = if (reduceMotion) snap() else spring(stiffness = 650f),
         label = "achievementPress",
     )
     Card(
-        colors = CardDefaults.cardColors(containerColor = if (achievement.unlocked) colors.surfaceContainer else colors.surfaceContainerLow),
-        shape = RoundedCornerShape(14.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.Transparent),
+        shape = RoundedCornerShape(18.dp),
         modifier = modifier.heightIn(min = 164.dp)
+            .listenerHubSurface(RoundedCornerShape(18.dp), if (achievement.unlocked) colors.surfaceContainer else colors.surfaceContainerLow)
             .graphicsLayer { scaleX = pressScale; scaleY = pressScale }
             .clickable(interactionSource = interaction, indication = LocalIndication.current, role = Role.Button) { onSelect(achievement) }
             .then(if (reduceMotion) Modifier else Modifier.animateContentSize()),
@@ -962,30 +927,30 @@ private fun AchievementCard(
             }
             Text(achievement.title, color = colors.onSurface, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.titleSmall)
             Spacer(Modifier.weight(1f))
-            LinearProgressIndicator(progress = { animatedProgress }, modifier = Modifier.fillMaxWidth().height(5.dp), color = colors.primary, trackColor = colors.outlineVariant)
+            AnimatedHubProgress(achievement.fraction, reduceMotion, Modifier.fillMaxWidth().height(5.dp))
             Text(if (achievement.unlocked) "Unlocked" else "${achievement.progress.coerceAtMost(achievement.target)}/${achievement.target} ${achievement.unit}", color = colors.onSurfaceVariant, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
         }
     }
 }
 
 @Composable
-private fun LevelProgressionSection(profile: GamificationProfile) {
+private fun LevelProgressionSection(profile: GamificationProfile, reduceMotion: Boolean) {
     val colors = MaterialTheme.colorScheme
     val progress = profile.xpIntoLevel.toFloat() / profile.xpForNextLevel.coerceAtLeast(1L)
     Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Surface(shape = RoundedCornerShape(22.dp), color = colors.surfaceContainerLow, modifier = Modifier.fillMaxWidth()) {
+        Surface(shape = RoundedCornerShape(20.dp), color = Color.Transparent, modifier = Modifier.fillMaxWidth().listenerHubSurface(RoundedCornerShape(20.dp), colors.surfaceContainerLow)) {
             Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text("LEVEL ${profile.level}", color = colors.onSurfaceVariant, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
                 Text("${profile.xp} XP", color = colors.onSurface, style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
                 Text("Your listening, adding up over time.", color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
-                LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth().height(8.dp), color = colors.primary, trackColor = colors.outlineVariant)
+                AnimatedHubProgress(progress, reduceMotion, Modifier.fillMaxWidth().height(8.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text("${profile.xpIntoLevel} / ${profile.xpForNextLevel} XP", color = colors.onSurface, style = MaterialTheme.typography.labelMedium)
                     Text("${profile.xpForNextLevel - profile.xpIntoLevel} XP to Level ${profile.level + 1}", color = colors.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
                 }
             }
         }
-        Surface(shape = RoundedCornerShape(18.dp), color = colors.surfaceContainerLow, modifier = Modifier.fillMaxWidth()) {
+        Surface(shape = RoundedCornerShape(20.dp), color = Color.Transparent, modifier = Modifier.fillMaxWidth().listenerHubSurface(RoundedCornerShape(20.dp), colors.surfaceContainerLow)) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text("How your XP is counted", color = colors.onSurface, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 HubMetricRow("Recorded listening", formatHours(profile.snapshot.totalListenedMs))
@@ -1005,9 +970,8 @@ private fun ListenerPassSection(profile: GamificationProfile, onShare: () -> Uni
     Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Surface(
             shape = RoundedCornerShape(24.dp),
-            color = colors.surfaceContainerLow,
-            border = androidx.compose.foundation.BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.65f)),
-            modifier = Modifier.fillMaxWidth(),
+            color = Color.Transparent,
+            modifier = Modifier.fillMaxWidth().listenerHubSurface(RoundedCornerShape(24.dp), colors.surfaceContainerLow),
         ) {
             Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1081,17 +1045,13 @@ private fun StreaksSection(profile: GamificationProfile, reduceMotion: Boolean, 
     }
     val listenedToday = (profile.snapshot.dailyListenedMs[today] ?: 0L) > 0L
     val daysToSeven = (7 - profile.snapshot.currentStreakDays.coerceAtLeast(0)).coerceIn(0, 7)
-    val streakProgress by animateFloatAsState(
-        targetValue = profile.snapshot.currentStreakDays.coerceIn(0, 7) / 7f,
-        animationSpec = if (reduceMotion) snap() else spring(dampingRatio = 0.86f, stiffness = Spring.StiffnessMediumLow),
-        label = "streakMilestoneProgress",
-    )
+    val streakProgress = profile.snapshot.currentStreakDays.coerceIn(0, 7) / 7f
     Column(Modifier.padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("Streaks", color = colors.onSurface, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         Surface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(18.dp),
-            color = colors.surfaceContainerLow,
+            modifier = Modifier.fillMaxWidth().listenerHubSurface(RoundedCornerShape(20.dp), colors.surfaceContainerLow),
+            shape = RoundedCornerShape(20.dp),
+            color = Color.Transparent,
         ) {
             if (compactMetrics) {
                 Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 16.dp)) {
@@ -1111,7 +1071,7 @@ private fun StreaksSection(profile: GamificationProfile, reduceMotion: Boolean, 
                 }
             }
         }
-        Card(colors = CardDefaults.cardColors(containerColor = colors.surfaceContainerLow), shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
+        Card(colors = CardDefaults.cardColors(containerColor = Color.Transparent), shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth().listenerHubSurface(RoundedCornerShape(20.dp), colors.surfaceContainerLow)) {
             Column(Modifier.padding(16.dp)) {
                 val locale = LocalLocale.current.platformLocale
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -1158,12 +1118,7 @@ private fun StreaksSection(profile: GamificationProfile, reduceMotion: Boolean, 
         )
         if (daysToSeven > 0) {
             Text("$daysToSeven ${if (daysToSeven == 1) "day" else "days"} to a 7-day streak", color = colors.onSurface, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-            LinearProgressIndicator(
-                progress = { streakProgress },
-                modifier = Modifier.fillMaxWidth().height(5.dp),
-                color = colors.primary,
-                trackColor = colors.outlineVariant,
-            )
+            AnimatedHubProgress(streakProgress, reduceMotion, Modifier.fillMaxWidth().height(6.dp))
         } else {
             Text("7-day streak reached", color = colors.primary, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
         }
@@ -1180,7 +1135,7 @@ private fun MonthlyListeningCalendar(dailyListening: Map<LocalDate, Long>, today
         repeat(leadingEmptyDays) { add(null) }
         (1..displayedMonth.lengthOfMonth()).forEach { add(displayedMonth.atDay(it)) }
     }.chunked(7)
-    Surface(shape = RoundedCornerShape(18.dp), color = colors.surfaceContainerLow, modifier = Modifier.fillMaxWidth()) {
+    Surface(shape = RoundedCornerShape(20.dp), color = Color.Transparent, modifier = Modifier.fillMaxWidth().listenerHubSurface(RoundedCornerShape(20.dp), colors.surfaceContainerLow)) {
         Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text("Listening activity", color = colors.onSurface, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
@@ -1254,14 +1209,13 @@ private fun StreakMetric(label: String, days: Int) {
 @Composable
 private fun AboutSection(onReplayIntro: () -> Unit) {
     val colors = MaterialTheme.colorScheme
-    Column(Modifier.padding(horizontal = 20.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+    Column(Modifier.padding(horizontal = 18.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("About Listener Hub", color = colors.onSurface, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-        AboutGroup("Overview", "Your listening totals, qualified plays, tracks, artists, listener identity and next achievement milestone. Progress is calculated from listening history stored on this device.")
-        AboutGroup("XP and levels", stringResource(R.string.listener_hub_xp_explanation))
-        AboutGroup("Quests", "Daily and weekly goals are tracked automatically from eligible listening on this device. No manual check-ins are required. Completed goals remain visible until their next reset. Reset times use your device's local time.")
-        AboutGroup("Achievements", "Achievements unlock when their listening milestones are reached. Open an achievement to see its requirement and current progress. The progress indicator summarizes how much of the collection you have unlocked.")
-        AboutGroup("Streaks", "A streak counts consecutive calendar days with recorded listening. The weekly row shows which days have listening totals, while future days are not counted as missed. Older records without saved daily totals cannot extend a streak.")
-        AboutGroup("What gets counted", "Listener Hub uses listening recorded on this device. Private listening is not counted. Your progress is based on the listening history Audify has available locally.")
+        AboutGroup(Icons.Rounded.MusicNote, "Your listening", "Your totals, qualified plays, library discoveries and listener identity come from listening history stored on this device.")
+        AboutGroup(Icons.AutoMirrored.Rounded.TrendingUp, "XP and levels", stringResource(R.string.listener_hub_xp_explanation))
+        AboutGroup(Icons.Rounded.TaskAlt, "Quests and achievements", "Daily and weekly goals update automatically from eligible listening. No check-ins are needed. Quests reset on your device's local schedule; achievements unlock when their listening milestones are reached.")
+        AboutGroup(Icons.Rounded.LocalFireDepartment, "Streaks", "A streak counts consecutive calendar days with recorded listening. Future days are not treated as missed. Older records without saved daily totals cannot extend a streak.")
+        AboutGroup(Icons.Rounded.Info, "Your data", "Listener Hub uses listening history available locally on this device. Private listening is excluded. Your progress is personal to this Audify library; it is not a public ranking.")
         TextButton(onClick = onReplayIntro, modifier = Modifier.align(Alignment.Start).heightIn(min = 48.dp)) {
             Text("Replay introduction")
         }
@@ -1269,11 +1223,77 @@ private fun AboutSection(onReplayIntro: () -> Unit) {
 }
 
 @Composable
-private fun AboutGroup(title: String, explanation: String) {
-    Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-        Text(title, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-        Text(explanation, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+private fun AboutGroup(icon: androidx.compose.ui.graphics.vector.ImageVector, title: String, explanation: String) {
+    val colors = MaterialTheme.colorScheme
+    Row(
+        Modifier.fillMaxWidth().listenerHubSurface(RoundedCornerShape(17.dp), colors.surfaceContainerLow).padding(14.dp),
+        horizontalArrangement = Arrangement.spacedBy(11.dp),
+        verticalAlignment = Alignment.Top,
+    ) {
+        Surface(shape = RoundedCornerShape(10.dp), color = colors.surfaceContainerHigh, modifier = Modifier.size(34.dp)) {
+            Icon(icon, contentDescription = null, tint = colors.onSurface, modifier = Modifier.padding(8.dp))
+        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(title, color = colors.onSurface, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+            Text(explanation, color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+        }
     }
+}
+
+@Composable
+private fun Modifier.listenerHubSurface(shape: RoundedCornerShape, fallback: Color): Modifier {
+    return clip(shape).background(fallback, shape)
+}
+
+@Composable
+private fun StaggeredEntrance(
+    index: Int,
+    reduceMotion: Boolean,
+    content: @Composable () -> Unit,
+) {
+    var visible by remember(index) { mutableStateOf(reduceMotion) }
+    LaunchedEffect(index, reduceMotion) {
+        if (reduceMotion) {
+            visible = true
+        } else {
+            visible = false
+            delay(index.coerceAtLeast(0) * 85L)
+            visible = true
+        }
+    }
+    AnimatedVisibility(
+        visible = visible,
+        enter = if (reduceMotion) EnterTransition.None else fadeIn(tween(360)) + slideInVertically(tween(420)) { it / 12 },
+        exit = ExitTransition.None,
+    ) { content() }
+}
+
+@Composable
+private fun AnimatedHubProgress(
+    fraction: Float,
+    reduceMotion: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val target = fraction.coerceIn(0f, 1f)
+    val animated = remember { Animatable(0f) }
+    LaunchedEffect(target, reduceMotion) {
+        if (reduceMotion) {
+            animated.snapTo(target)
+        } else {
+            animated.snapTo(0f)
+            delay(110L)
+            animated.animateTo(
+                target,
+                animationSpec = spring(dampingRatio = 0.88f, stiffness = Spring.StiffnessMediumLow),
+            )
+        }
+    }
+    LinearProgressIndicator(
+        progress = { animated.value },
+        modifier = modifier,
+        color = MaterialTheme.colorScheme.primary,
+        trackColor = MaterialTheme.colorScheme.outlineVariant,
+    )
 }
 
 private fun formatHours(ms: Long): String {

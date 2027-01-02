@@ -314,7 +314,7 @@ impl Render for Workspace {
         let covered = self.sidebar_right.read(cx).covers_content(window);
         let right_docked =
             self.settings.read(cx).player_bar_layout() == state::PlayerBarLayout::RightSide;
-        let narrow_right_player = window.viewport_size().width < px(1120.);
+        let narrow_right_player = PlayerBar::right_side_narrow(window);
         if self.right_player_narrow != narrow_right_player {
             self.right_player_narrow = narrow_right_player;
             self.right_player_expanded = !narrow_right_player;
