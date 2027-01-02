@@ -10,7 +10,7 @@ use gpui::{Window, deferred, div};
 use input::WORKSPACE_CONTEXT;
 use state::{AppSettings, Audify, Playback, Queue, SideTab};
 use ui::{
-    Activate, ActiveTheme as _, Button, Deselect, Entrance, Listing, PageDown, PageUp, Remove,
+    Activate, ActiveTheme as _, Deselect, Entrance, Listing, PageDown, PageUp, Remove,
     SelectAllRows, SelectFirst, SelectLast, SelectNext, SelectPrevious, Smooth as _, Sprung,
     Veiled as _, shown_listing,
 };
