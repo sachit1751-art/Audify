@@ -21,6 +21,8 @@ pub(crate) struct SidebarRight {
     settings: Entity<AppSettings>,
     width: Pixels,
     open: bool,
+    /// The queue is hosted below the player when the player style is docked.
+    docked: bool,
     tab: SideTab,
     resize: super::SidebarResize,
     /// The entrance of the tab the open sidebar just switched to, the one a page makes as the
@@ -70,6 +72,7 @@ impl SidebarRight {
             settings,
             width,
             open,
+            docked: false,
             tab,
             resize: Default::default(),
             entrance: None,
@@ -79,7 +82,24 @@ impl SidebarRight {
     }
 
     pub(crate) fn is_open(&self) -> bool {
-        self.open
+        self.open && !self.docked
+    }
+
+    /// Hosts the existing queue/lyrics view in the right-side player rail rather than as a
+    /// separately sliding workspace sidebar. The queue itself remains the same entity.
+    pub(crate) fn docked(&mut self, docked: bool, cx: &mut Context<Self>) {
+        if self.docked == docked {
+            return;
+        }
+        self.docked = docked;
+        if docked {
+            self.tab = SideTab::Queue;
+            self.aside.update(cx, |aside, cx| {
+                aside.show(SideTab::Queue, cx);
+                aside.set_shown(true, cx);
+            });
+        }
+        cx.notify();
     }
 
     pub(crate) fn slides(&self) -> usize {
@@ -108,7 +128,7 @@ impl SidebarRight {
     }
 
     pub(crate) fn occupied_width(&self, window: &Window) -> Pixels {
-        match Self::available(window) {
+        match Self::available(window) && !self.docked {
             false => Pixels::ZERO,
             true => self.reserved_width(),
         }
@@ -118,7 +138,7 @@ impl SidebarRight {
     /// even while the window is too narrow to show it, so the left sidebar collapses first and
     /// stays collapsed when this one hides in turn.
     pub(crate) fn reserved_width(&self) -> Pixels {
-        match self.open {
+        match self.open && !self.docked {
             false => Pixels::ZERO,
             true => self.resize.drag.unwrap_or(self.width),
         }
@@ -243,6 +263,17 @@ impl SidebarRight {
 
 impl Render for SidebarRight {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        if self.docked {
+            return div()
+                .id("right-docked-queue")
+                .flex()
+                .flex_col()
+                .flex_1()
+                .min_h_0()
+                .min_w_0()
+                .child(self.aside.clone())
+                .into_any_element();
+        }
         if !(self.open && Self::available(window)) && self.resize.shown == Pixels::ZERO {
             return div().into_any_element();
         }

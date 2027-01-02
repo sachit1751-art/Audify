@@ -507,6 +507,20 @@ impl SettingsView {
             .small()
             .secondary()
             .on_click(cx.listener(|this, _, window, cx| this.choose_background_image(window, cx)));
+        let shooting_stars = self.settings.read(cx).shooting_stars();
+        let stars = Button::new("background-shooting-stars")
+            .label(match shooting_stars {
+                true => t!("settings-background-stars-off"),
+                false => t!("settings-background-stars-on"),
+            })
+            .small()
+            .secondary()
+            .on_click(cx.listener(|this, _, _, cx| {
+                let enabled = !this.settings.read(cx).shooting_stars();
+                this.settings
+                    .update(cx, |settings, cx| settings.set_shooting_stars(enabled, cx));
+                cx.notify();
+            }));
 
         let control = div()
             .flex()
@@ -535,7 +549,8 @@ impl SettingsView {
                         })),
                 )
             })
-            .child(choose);
+            .child(choose)
+            .child(stars);
 
         Row::new(t!("settings-background-image"), control).into_any_element()
     }

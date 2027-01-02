@@ -543,6 +543,8 @@ struct WindowStyle {
     transparency: f32,
     /// The image laid behind the whole window, by its path. None leaves the window plain.
     background_image: Option<PathBuf>,
+    /// Whether the animated starfield is painted behind the window.
+    shooting_stars: bool,
     /// How see-through the window is over `background_image`. It is kept apart from
     /// `transparency`, so taking the image away leaves the window as it was before.
     background_image_transparency: f32,
@@ -805,10 +807,18 @@ pub enum PlayerBarLayout {
     /// The transport, the track over a thin seek line that opens under the pointer, and the
     /// tools, in one low row.
     Minimal,
+    /// The same live player controls docked in a narrow panel at the right of the workspace.
+    RightSide,
 }
 
 impl PlayerBarLayout {
-    pub const ALL: [Self; 4] = [Self::Classic, Self::Centered, Self::Compact, Self::Minimal];
+    pub const ALL: [Self; 5] = [
+        Self::Classic,
+        Self::Centered,
+        Self::Compact,
+        Self::Minimal,
+        Self::RightSide,
+    ];
 
     pub fn id(self) -> &'static str {
         match self {
@@ -816,6 +826,7 @@ impl PlayerBarLayout {
             Self::Centered => "centered",
             Self::Compact => "compact",
             Self::Minimal => "minimal",
+            Self::RightSide => "right-side",
         }
     }
 
@@ -826,6 +837,7 @@ impl PlayerBarLayout {
             Self::Centered => "settings-player-bar-centered",
             Self::Compact => "settings-player-bar-compact",
             Self::Minimal => "settings-player-bar-minimal",
+            Self::RightSide => "settings-player-bar-right-side",
         }
     }
 
@@ -835,6 +847,7 @@ impl PlayerBarLayout {
             "centered" => Self::Centered,
             "compact" => Self::Compact,
             "minimal" => Self::Minimal,
+            "right-side" => Self::RightSide,
             _ => Self::Classic,
         }
     }
@@ -1096,6 +1109,7 @@ impl Default for WindowStyle {
             transparent: false,
             transparency: ui::BACKDROP_TRANSPARENCY,
             background_image: None,
+            shooting_stars: false,
             background_image_transparency: ui::WALLPAPER_TRANSPARENCY,
             blur: true,
             #[cfg(any(target_os = "linux", target_os = "freebsd"))]
@@ -2475,6 +2489,11 @@ impl AppSettings {
         self.values.window.background_image.as_deref()
     }
 
+    /// Whether the animated Shooting Stars background is selected.
+    pub fn shooting_stars(&self) -> bool {
+        self.values.window.shooting_stars
+    }
+
     /// The colours and sizes the selected theme file sets, none for a built-in theme.
     pub fn theme_overrides(&self) -> ThemeOverrides {
         self.theme_variant()
@@ -3604,6 +3623,12 @@ impl AppSettings {
             window.background_image_transparency = ui::WALLPAPER_TRANSPARENCY;
         }
         window.background_image = image;
+        self.schedule_save(cx);
+    }
+
+    /// Selects or clears the animated Shooting Stars background.
+    pub fn set_shooting_stars(&mut self, enabled: bool, cx: &mut Context<Self>) {
+        self.values.window.shooting_stars = enabled;
         self.schedule_save(cx);
     }
 

@@ -393,7 +393,7 @@ impl PlayerBar {
             .flex_1()
             .min_w_0()
             .child(Self::tuck(
-                self.artwork(window, cx),
+                self.artwork(Self::cover(window, cx), window, cx),
                 Self::cover(window, cx),
                 Self::cover_room(cx),
                 window,
@@ -412,9 +412,9 @@ impl PlayerBar {
     }
 
     /// The playing cover keeps its album link and context menu in every layout.
-    fn artwork(&self, window: &Window, cx: &mut Context<Self>) -> Stateful<Div> {
+    fn artwork(&self, size: Pixels, window: &Window, cx: &mut Context<Self>) -> Stateful<Div> {
         let theme = cx.theme();
-        let artwork = Self::cover(window, cx);
+        let artwork = size;
         let away = ShellSwap::global(cx).away;
         let shown = self.playback.read(cx).shown_track(cx);
         let track = shown.as_ref();
@@ -508,7 +508,9 @@ impl PlayerBar {
     fn one_row(layout: PlayerBarLayout) -> Room {
         match layout {
             PlayerBarLayout::Centered | PlayerBarLayout::Minimal => Room::Wide,
-            PlayerBarLayout::Classic | PlayerBarLayout::Compact => Room::Roomy,
+            PlayerBarLayout::Classic | PlayerBarLayout::Compact | PlayerBarLayout::RightSide => {
+                Room::Roomy
+            }
         }
     }
 
@@ -531,7 +533,9 @@ impl PlayerBar {
     fn row_height(layout: PlayerBarLayout, cx: &App) -> Pixels {
         let metrics = cx.theme().metrics;
         match layout {
-            PlayerBarLayout::Classic | PlayerBarLayout::Centered => metrics.player_bar,
+            PlayerBarLayout::Classic | PlayerBarLayout::Centered | PlayerBarLayout::RightSide => {
+                metrics.player_bar
+            }
             PlayerBarLayout::Compact => metrics.row + metrics.pad * 2.,
             PlayerBarLayout::Minimal => Self::slim_height(cx),
         }
@@ -576,7 +580,7 @@ impl PlayerBar {
                     + Self::rising_side(window, cx)
             }
             PlayerBarLayout::Centered => Self::one_row(layout).least(),
-            PlayerBarLayout::Classic | PlayerBarLayout::Compact => {
+            PlayerBarLayout::Classic | PlayerBarLayout::Compact | PlayerBarLayout::RightSide => {
                 let row = Self::island_lead(pill, cx)
                     + Self::island_pad(pill, cx)
                     + rem * COLUMN_GAP * 2.
@@ -650,6 +654,9 @@ impl PlayerBar {
     pub(crate) fn floating(window: &Window, cx: &App) -> bool {
         let settings = Audify::global(cx).settings.read(cx);
         let layout = settings.player_bar_layout();
+        if layout == PlayerBarLayout::RightSide {
+            return false;
+        }
         let wanted = match settings.player_bar_island() {
             PlayerBarIsland::Off => false,
             PlayerBarIsland::Wide => Chrome::window_room(window).fits(Room::Grand),
@@ -1064,6 +1071,41 @@ impl Render for PlayerBar {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let theme = *cx.theme();
         let layout = self.settings.read(cx).player_bar_layout();
+        if layout == PlayerBarLayout::RightSide {
+            let seek = Timeline::in_bar(&self.timeline, None, false, window, cx);
+            let narrow = window.viewport_size().width < px(1120.);
+            let width = if narrow {
+                window.viewport_size().width.min(px(292.))
+            } else {
+                window.viewport_size().width.clamp(px(960.), px(1440.)) * 0.27
+            };
+            let art_size = (width - theme.metrics.pad * 2.)
+                .min(window.viewport_size().height * if narrow { 0.24 } else { 0.43 });
+            let track = self.playback.read(cx).shown_track(cx);
+            let details = track_details(track.as_ref(), &self.playback, false, Self::menu_at, cx);
+            return div()
+                .id("player-bar-right-side")
+                .role(Role::Toolbar)
+                .aria_label(t!("settings-player-bar-right-side"))
+                .flex()
+                .flex_col()
+                .w_full()
+                .flex_none()
+                .gap_2()
+                .p_3()
+                .bg(theme.sidebar)
+                .child(
+                    self.artwork(art_size, window, cx)
+                        .w_full()
+                        .h(art_size)
+                        .flex_none(),
+                )
+                .child(details)
+                .child(seek)
+                .child(Transport::new(&self.playback))
+                .child(self.sound(Volume::Rising, cx))
+                .into_any_element();
+        }
         let stacked = Self::stacked(window, layout);
         let floating = Self::floating(window, cx);
         // A pill that is gone leaves no pointer resting on it.
@@ -1165,7 +1207,7 @@ impl Render for PlayerBar {
                         .flex()
                         .items_center()
                         .gap_3()
-                        .child(self.artwork(window, cx))
+                        .child(self.artwork(Self::cover(window, cx), window, cx))
                         .child(Transport::new(&self.playback)),
                 )
                 .child(
@@ -1241,7 +1283,7 @@ impl Render for PlayerBar {
                                     div().flex().items_center().gap(rems(COVER_GAP)),
                                     opened,
                                 )
-                                .child(self.artwork(window, cx))
+                                .child(self.artwork(Self::cover(window, cx), window, cx))
                                 .child(
                                     track_details(
                                         shown.as_ref(),
@@ -1313,6 +1355,7 @@ impl Render for PlayerBar {
         content
             .relative()
             .when_some(context_menu, |this, menu| this.child(menu))
+            .into_any_element()
     }
 }
 

@@ -3,8 +3,8 @@ use std::sync::Arc;
 
 use gpui::prelude::*;
 use gpui::{
-    AnyElement, App, Context, Global, Hsla, ImageCacheError, ImageSource, ObjectFit, Pixels,
-    RenderImage, Task, Window, div, img,
+    AnyElement, App, BorderStyle, Context, Corners, Edges, Global, Hsla, ImageCacheError,
+    ImageSource, ObjectFit, Pixels, RenderImage, Task, Window, canvas, div, img, point, px, quad,
 };
 use state::{Audify, Outcome, Toasts};
 use ui::ActiveTheme as _;
@@ -137,6 +137,127 @@ impl Wallpaper {
             })
             .into_any_element()
     }
+
+    /// A transparent animation layer mounted above opaque page surfaces. The wallpaper itself
+    /// belongs at the bottom of the window, but mounting the stars there hid them under pages
+    /// that paint their own background.
+    pub(crate) fn stars() -> AnyElement {
+        starfield().into_any_element()
+    }
+}
+
+/// A deterministic starfield with diagonal, tapered shooting-star trails. It paints above the
+/// wallpaper veil so both the static stars and the moving streaks remain visible on custom art.
+fn starfield() -> impl IntoElement {
+    let started = std::time::Instant::now();
+    canvas(
+        |_, _, _| {},
+        move |bounds, _, window, cx| {
+            let motion = ui::motion::animates(cx);
+            let elapsed = if motion {
+                started.elapsed().as_secs_f32()
+            } else {
+                0.
+            };
+            if motion {
+                window.request_animation_frame();
+            }
+            for index in 0..112u32 {
+                let seed = index.wrapping_mul(747_796_405).wrapping_add(2_891_336_453);
+                let x = (seed % 10_007) as f32 / 10_007. * bounds.size.width.as_f32();
+                let y =
+                    (seed.rotate_left(13) % 10_009) as f32 / 10_009. * bounds.size.height.as_f32();
+                let twinkle = 0.2 + ((elapsed * 0.9 + index as f32 * 1.7).sin().abs() * 0.48);
+                let diameter = if index % 13 == 0 { 2.2 } else { 1.35 };
+                let dot = gpui::Bounds::new(
+                    point(
+                        bounds.origin.x + px(x),
+                        bounds.origin.y
+                            + px(y + if motion {
+                                (elapsed * 0.7 + index as f32).sin() * 1.5
+                            } else {
+                                0.
+                            }),
+                    ),
+                    gpui::size(px(diameter), px(diameter)),
+                );
+                window.paint_quad(quad(
+                    dot,
+                    Corners::default(),
+                    Hsla {
+                        h: 0.58,
+                        s: 0.08,
+                        l: 0.99,
+                        a: twinkle,
+                    },
+                    Edges::default(),
+                    gpui::transparent_black(),
+                    BorderStyle::default(),
+                ));
+            }
+            if motion {
+                // Three staggered tracks make the effect recur often enough to be noticed.
+                // Each trail is a diagonal chain of fading particles behind a bright head.
+                for offset in [0.0_f32, 2.4, 4.8] {
+                    let phase = (elapsed + offset) % 7.2;
+                    if phase >= 1.6 {
+                        continue;
+                    }
+                    let progress = phase / 1.6;
+                    let x = bounds.origin.x + bounds.size.width * (0.08 + progress * 0.82);
+                    let y = bounds.origin.y + bounds.size.height * (0.08 + progress * 0.42);
+                    let fade = (1. - progress).clamp(0., 1.);
+                    for trail in 0..24 {
+                        let distance = trail as f32 / 23.;
+                        let px_x = x - px(112. * distance);
+                        let px_y = y - px(56. * distance);
+                        let diameter = if trail == 0 {
+                            4.4
+                        } else {
+                            3.0 - distance * 1.7
+                        };
+                        let alpha = (1. - distance * 0.86) * fade;
+                        let streak = gpui::Bounds::new(
+                            point(px_x, px_y),
+                            gpui::size(px(diameter), px(diameter)),
+                        );
+                        window.paint_quad(quad(
+                            streak,
+                            Corners::default(),
+                            Hsla {
+                                h: 0.56,
+                                s: 0.12,
+                                l: 1.,
+                                a: alpha,
+                            },
+                            Edges::default(),
+                            gpui::transparent_black(),
+                            BorderStyle::default(),
+                        ));
+                    }
+                    let glow = gpui::Bounds::new(
+                        point(x - px(4.), y - px(4.)),
+                        gpui::size(px(12.), px(12.)),
+                    );
+                    window.paint_quad(quad(
+                        glow,
+                        Corners::default(),
+                        Hsla {
+                            h: 0.56,
+                            s: 0.08,
+                            l: 1.,
+                            a: 0.34 * fade,
+                        },
+                        Edges::default(),
+                        gpui::transparent_black(),
+                        BorderStyle::default(),
+                    ));
+                }
+            }
+        },
+    )
+    .absolute()
+    .inset_0()
 }
 
 /// The size in device pixels of the screen the window is on, which is the most a background is

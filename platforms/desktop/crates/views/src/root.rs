@@ -1976,12 +1976,16 @@ impl Render for Root {
                 cx.listener(|this, _: &ShowMembers, _, cx| this.reveal_side(SideTab::Members, cx)),
             )
             // The background image lies under all of it and takes the page colour over itself.
-            .when(backed, |this| {
-                this.child(
-                    self.wallpaper
-                        .layer(radius, paged.then_some(theme.background), cx),
-                )
-            })
+            .when(
+                backed || Audify::global(cx).settings.read(cx).shooting_stars(),
+                |this| {
+                    this.child(self.wallpaper.layer(
+                        radius,
+                        (backed && paged).then_some(theme.background),
+                        cx,
+                    ))
+                },
+            )
             .on_action(
                 cx.listener(|this, _: &ToggleComments, _, cx| {
                     this.show_side(SideTab::Comments, cx)
@@ -2016,7 +2020,13 @@ impl Render for Root {
                         ),
                     ),
             )
-            .when(!show_sign_in, |this| this.child(shell));
+            .when(!show_sign_in, |this| this.child(shell))
+            // Pages often paint an opaque surface of their own. Keep the animated sky above
+            // those surfaces, but below menus, dialogs and toasts, so it remains visible.
+            .when(
+                !show_sign_in && Audify::global(cx).settings.read(cx).shooting_stars(),
+                |this| this.child(div().absolute().inset_0().child(Wallpaper::stars())),
+            );
         // A closed menu or dialog fades out here, over everything else in the window.
         let root = root.child(ui::lingers());
         #[cfg(any(target_os = "linux", target_os = "freebsd"))]

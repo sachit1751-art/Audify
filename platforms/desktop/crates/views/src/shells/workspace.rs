@@ -10,7 +10,7 @@ use gpui::{Window, deferred, div};
 use input::WORKSPACE_CONTEXT;
 use state::{AppSettings, Audify, Playback, Queue, SideTab};
 use ui::{
-    Activate, ActiveTheme as _, Deselect, Entrance, Listing, PageDown, PageUp, Remove,
+    Activate, ActiveTheme as _, Button, Deselect, Entrance, Listing, PageDown, PageUp, Remove,
     SelectAllRows, SelectFirst, SelectLast, SelectNext, SelectPrevious, Smooth as _, Sprung,
     Veiled as _, shown_listing,
 };
@@ -48,6 +48,10 @@ pub(crate) struct Workspace {
     focus: FocusHandle,
     left_slide: Slide,
     right_slide: Slide,
+    /// Narrow windows collapse the dock to a rail; expanding it overlays the page rather than
+    /// taking width away from content that no longer has room.
+    right_player_narrow: bool,
+    right_player_expanded: bool,
     /// Where the island stands between the sheet's centre, at 0, and the window's, at 1. It
     /// springs there when the island stops or starts fitting on the sheet.
     island_shift: Option<Sprung>,
@@ -117,6 +121,8 @@ impl Workspace {
             focus: cx.focus_handle(),
             left_slide: Slide::default(),
             right_slide: Slide::default(),
+            right_player_narrow: false,
+            right_player_expanded: true,
             island_shift: None,
             island_at: None,
             island_glide: None,
@@ -306,11 +312,20 @@ impl Render for Workspace {
 
         Chrome::publish((left, left_target), (right, right_target), reserved, cx);
         let covered = self.sidebar_right.read(cx).covers_content(window);
+        let right_docked =
+            self.settings.read(cx).player_bar_layout() == state::PlayerBarLayout::RightSide;
+        let narrow_right_player = window.viewport_size().width < px(1120.);
+        if self.right_player_narrow != narrow_right_player {
+            self.right_player_narrow = narrow_right_player;
+            self.right_player_expanded = !narrow_right_player;
+        }
+        self.sidebar_right
+            .update(cx, |sidebar, cx| sidebar.docked(right_docked, cx));
         let bar_height = PlayerBar::height(window, cx);
-        let floating = PlayerBar::floating(window, cx);
+        let floating = !right_docked && PlayerBar::floating(window, cx);
         // A floating island has no bar to stop the page at, so it runs under it too.
         let underlap = self.settings.read(cx).player_bar_translucent() || floating;
-        let bottom = match underlap {
+        let bottom = match underlap && !right_docked {
             true => bar_height,
             false => Pixels::ZERO,
         };
@@ -626,26 +641,89 @@ impl Render for Workspace {
                             .child(self.swipe_cue.clone())
                             .child(sheet_edge(corners, edges, cx)),
                     )
-                    .child(sidebar_right)
+                    .when(!right_docked, |this| this.child(sidebar_right))
+                    .when(right_docked, |this| {
+                        let overlay = narrow_right_player && self.right_player_expanded;
+                        let dock_width = if narrow_right_player && !self.right_player_expanded {
+                            // Keep the complete player usable in its compact mode; this is a
+                            // narrow stacked player, not an icon-only rail.
+                            window.viewport_size().width.min(px(292.))
+                        } else if overlay {
+                            window.viewport_size().width.min(px(360.))
+                        } else {
+                            window.viewport_size().width.clamp(px(960.), px(1440.)) * 0.27
+                        };
+                        let expanded = self.right_player_expanded;
+                        let toggle = Button::new("right-player-expand-collapse")
+                            .ghost()
+                            .small()
+                            .barred()
+                            .name(if expanded {
+                                "Collapse player"
+                            } else {
+                                "Expand player"
+                            })
+                            .icon(if expanded {
+                                "icons/chevron-right.svg"
+                            } else {
+                                "icons/chevron-left.svg"
+                            })
+                            .on_click(cx.listener(|this, _, _, cx| {
+                                this.right_player_expanded = !this.right_player_expanded;
+                                cx.notify();
+                            }));
+                        this.child(
+                            div()
+                                .id("right-docked-player-host")
+                                .relative()
+                                .flex()
+                                .flex_col()
+                                .flex_none()
+                                .w(dock_width)
+                                .when(overlay, |this| this.absolute().right_0().top_0().bottom_0())
+                                .when(!overlay, |this| this.h_full())
+                                .border_l_1()
+                                .border_color(theme.border)
+                                .bg(theme.sidebar)
+                                .when(narrow_right_player, |this| {
+                                    this.child(
+                                        div()
+                                            .w_full()
+                                            .h(px(44.))
+                                            .flex()
+                                            .items_center()
+                                            .justify_end()
+                                            .px_2()
+                                            .child(toggle),
+                                    )
+                                })
+                                .child(self.player_bar.clone())
+                                .child(self.sidebar_right.clone()),
+                        )
+                    })
                     .when(overlay, |this| this.child(self.sidebar.clone())),
             )
-            .child(
-                div()
-                    .relative()
-                    .map(|bar| match (island, underlap) {
-                        (Some((left, width)), _) => bar.absolute().bottom_0().left(left).w(width),
-                        (None, true) => bar.absolute().left_0().right_0().bottom_0(),
-                        (None, false) => bar,
-                    })
-                    // The bar draws alone as its clocks tick. The workspace reads nothing of its
-                    // state but whether the pointer holds the island, which the bar announces.
-                    .child(
-                        self.player_bar
-                            .clone()
-                            .cached(StyleRefinement::default().w_full().h(bar_height))
-                            .island(),
-                    ),
-            )
+            .when(!right_docked, |this| {
+                this.child(
+                    div()
+                        .relative()
+                        .map(|bar| match (island, underlap) {
+                            (Some((left, width)), _) => {
+                                bar.absolute().bottom_0().left(left).w(width)
+                            }
+                            (None, true) => bar.absolute().left_0().right_0().bottom_0(),
+                            (None, false) => bar,
+                        })
+                        // The bar draws alone as its clocks tick. The workspace reads nothing of its
+                        // state but whether the pointer holds the island, which the bar announces.
+                        .child(
+                            self.player_bar
+                                .clone()
+                                .cached(StyleRefinement::default().w_full().h(bar_height))
+                                .island(),
+                        ),
+                )
+            })
             // Deferred so the cards sit above the sidebars' resize grips. The root draws the
             // dialogs after the shell, so those still cover them.
             .child(deferred(self.notice.clone()))

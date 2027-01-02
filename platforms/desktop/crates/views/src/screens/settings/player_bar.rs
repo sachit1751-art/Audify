@@ -217,7 +217,10 @@ fn sketch(
         * match (island, layout) {
             (true, _) | (false, PlayerBarLayout::Minimal) => 0.3,
             (false, PlayerBarLayout::Compact) => 0.26,
-            (false, PlayerBarLayout::Classic | PlayerBarLayout::Centered) => 0.34,
+            (
+                false,
+                PlayerBarLayout::Classic | PlayerBarLayout::Centered | PlayerBarLayout::RightSide,
+            ) => 0.34,
         };
     let gap = height * 0.06;
     let title = height * 0.035;
@@ -227,7 +230,9 @@ fn sketch(
     // row-sized cover. The compact bar is about as tall as its cover.
     let cover_side = bar
         * match layout {
-            PlayerBarLayout::Classic | PlayerBarLayout::Centered => 0.6,
+            PlayerBarLayout::Classic | PlayerBarLayout::Centered | PlayerBarLayout::RightSide => {
+                0.6
+            }
             PlayerBarLayout::Compact | PlayerBarLayout::Minimal => 0.7,
         };
     let cover = div()
@@ -370,6 +375,14 @@ fn sketch(
                     .child(seek),
             )
             .child(transport(height, cx)),
+        PlayerBarLayout::RightSide => panel
+            .flex_col()
+            .items_stretch()
+            .child(cover)
+            .child(details(false))
+            .child(transport(height, cx))
+            .child(seek)
+            .child(sound(0.5)),
     };
     // Under the island the page fades into its own colour, the way it does in the window.
     let fade = island.then(|| {
