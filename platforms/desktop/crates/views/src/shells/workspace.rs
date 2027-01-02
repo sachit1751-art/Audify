@@ -306,11 +306,15 @@ impl Render for Workspace {
 
         Chrome::publish((left, left_target), (right, right_target), reserved, cx);
         let covered = self.sidebar_right.read(cx).covers_content(window);
+        let right_docked =
+            self.settings.read(cx).player_bar_layout() == state::PlayerBarLayout::RightSide;
+        self.sidebar_right
+            .update(cx, |sidebar, cx| sidebar.docked(right_docked, cx));
         let bar_height = PlayerBar::height(window, cx);
-        let floating = PlayerBar::floating(window, cx);
+        let floating = !right_docked && PlayerBar::floating(window, cx);
         // A floating island has no bar to stop the page at, so it runs under it too.
         let underlap = self.settings.read(cx).player_bar_translucent() || floating;
-        let bottom = match underlap {
+        let bottom = match underlap && !right_docked {
             true => bar_height,
             false => Pixels::ZERO,
         };
@@ -626,26 +630,51 @@ impl Render for Workspace {
                             .child(self.swipe_cue.clone())
                             .child(sheet_edge(corners, edges, cx)),
                     )
-                    .child(sidebar_right)
-                    .when(overlay, |this| this.child(self.sidebar.clone())),
+                    .when(!right_docked, |this| this.child(sidebar_right))
+                    .when(right_docked, |this| {
+                        // Keep the right player as the original full dock at every width. The
+                        // temporary narrow/expand mode hid the queue behind a second layout and
+                        // left an empty-looking strip beside the page.
+                        let dock_width =
+                            window.viewport_size().width.clamp(px(960.), px(1440.)) * 0.27;
+                        this.child(
+                            div()
+                                .id("right-docked-player-host")
+                                .relative()
+                                .flex()
+                                .flex_col()
+                                .flex_none()
+                                .w(dock_width)
+                                .h_full()
+                                .border_l_1()
+                                .border_color(theme.border)
+                                .bg(theme.sidebar)
+                                .child(self.player_bar.clone())
+                                .child(self.sidebar_right.clone()),
+                        )
+                    }),
             )
-            .child(
-                div()
-                    .relative()
-                    .map(|bar| match (island, underlap) {
-                        (Some((left, width)), _) => bar.absolute().bottom_0().left(left).w(width),
-                        (None, true) => bar.absolute().left_0().right_0().bottom_0(),
-                        (None, false) => bar,
-                    })
-                    // The bar draws alone as its clocks tick. The workspace reads nothing of its
-                    // state but whether the pointer holds the island, which the bar announces.
-                    .child(
-                        self.player_bar
-                            .clone()
-                            .cached(StyleRefinement::default().w_full().h(bar_height))
-                            .island(),
-                    ),
-            )
+            .when(!right_docked, |this| {
+                this.child(
+                    div()
+                        .relative()
+                        .map(|bar| match (island, underlap) {
+                            (Some((left, width)), _) => {
+                                bar.absolute().bottom_0().left(left).w(width)
+                            }
+                            (None, true) => bar.absolute().left_0().right_0().bottom_0(),
+                            (None, false) => bar,
+                        })
+                        // The bar draws alone as its clocks tick. The workspace reads nothing of its
+                        // state but whether the pointer holds the island, which the bar announces.
+                        .child(
+                            self.player_bar
+                                .clone()
+                                .cached(StyleRefinement::default().w_full().h(bar_height))
+                                .island(),
+                        ),
+                )
+            })
             // Deferred so the cards sit above the sidebars' resize grips. The root draws the
             // dialogs after the shell, so those still cover them.
             .child(deferred(self.notice.clone()))

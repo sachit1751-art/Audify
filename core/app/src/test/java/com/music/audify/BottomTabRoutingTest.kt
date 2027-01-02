@@ -10,6 +10,7 @@ class BottomTabRoutingTest {
         assertEquals(1, searchBarIndex(showSearchTab = true))
         assertEquals(-1, searchBarIndex(showSearchTab = false))
         assertEquals(1, selectedBarIndexFor(TAB_SEARCH, null, false, false, true))
+        assertEquals(1, selectedBarIndexFor(TAB_SEARCH, null, false, false, false))
         assertEquals(1, selectedBarIndexFor(TAB_EXPLORE, null, false, false, true))
         assertEquals(2, selectedBarIndexFor(TAB_LIBRARY, null, false, false, true))
     }

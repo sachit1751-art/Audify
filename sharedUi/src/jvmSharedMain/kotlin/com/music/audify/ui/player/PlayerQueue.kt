@@ -56,10 +56,12 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.snapshotFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.distinctUntilChanged
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import org.jetbrains.compose.resources.stringResource
@@ -259,6 +261,8 @@ internal fun InlineQueue(
     onMove: (Int, Int) -> Unit,
     onOpenSongMenu: (Song, androidx.compose.ui.geometry.Rect?) -> Unit = { _, _ -> },
     onClear: () -> Unit,
+    /** Called only when this queue is open and the listener scrolls near its end. */
+    onLoadMore: suspend () -> Boolean = { false },
     onScrollingChange: (Boolean) -> Unit = {},
     onDragActiveChange: (Boolean) -> Unit = {},
     /** Phone only: let queue scrolling dismiss/restore the lower half player. */
@@ -274,6 +278,28 @@ internal fun InlineQueue(
     modifier: Modifier = Modifier,
 ) {
     val listState = rememberLazyListState()
+    var loadingMore by remember { mutableStateOf(false) }
+    var lastAttemptedQueueSize by remember { mutableIntStateOf(-1) }
+    val currentOnLoadMore by rememberUpdatedState(onLoadMore)
+    val currentQueueSize by rememberUpdatedState(queue.size)
+    LaunchedEffect(listState, autoplayEnabled, controlsLocked) {
+        if (!autoplayEnabled || controlsLocked) return@LaunchedEffect
+        snapshotFlow {
+            val layout = listState.layoutInfo
+            listState.isScrollInProgress && layout.totalItemsCount > 0 &&
+                (layout.totalItemsCount - 1 - (layout.visibleItemsInfo.lastOrNull()?.index ?: 0)) <= 3
+        }.distinctUntilChanged().collect { nearEnd ->
+            if (nearEnd && !loadingMore && lastAttemptedQueueSize != currentQueueSize) {
+                lastAttemptedQueueSize = currentQueueSize
+                loadingMore = true
+                try {
+                    currentOnLoadMore()
+                } finally {
+                    loadingMore = false
+                }
+            }
+        }
+    }
     LaunchedEffect(listState) {
         snapshotFlow { listState.isScrollInProgress }.collect(onScrollingChange)
     }
@@ -405,6 +431,16 @@ internal fun InlineQueue(
                         AutoplayHeading(hasTracks = tracks.autoplay.isNotEmpty(), modifier = queueMotion(reduceAnimation))
                     }
                     queueSection(tracks.autoplay, QueueSection.AUTOPLAY, drag, controlsLocked, reduceAnimation, onJumpTo, onRemove, onOpenSongMenu)
+                }
+                if (loadingMore) {
+                    item(key = "queue-loading-more") {
+                        Text(
+                            text = "Finding more tracks…",
+                            color = Color.White.copy(alpha = 0.62f),
+                            style = MaterialTheme.typography.labelMedium,
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 14.dp),
+                        )
+                    }
                 }
             }
             // The held row, drawn over the list where the finger is. Positioned

@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.ChevronRight
@@ -17,6 +19,7 @@ import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.Lan
 import androidx.compose.material.icons.rounded.Storage
+import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -29,6 +32,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.material3.Surface
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -174,6 +178,32 @@ fun LibraryReplayEntry(
             modifier = Modifier.padding(vertical = 6.dp),
             contentPadding = PaddingValues(horizontal = PAGE_GUTTER),
         )
+    } else {
+        // Keep Replay discoverable before a listener has enough history to deal
+        // the personalized cards; never fabricate listening statistics.
+        val shape = RoundedCornerShape(20.dp)
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = PAGE_GUTTER, vertical = 6.dp)
+                .background(Color(0xFF171719), shape)
+                .clickable { onOpenReplay(ReplayStoryPage.INTRO) },
+            shape = shape,
+            color = Color.Transparent,
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(Icons.Rounded.GraphicEq, contentDescription = null, tint = Color.White, modifier = Modifier.size(25.dp))
+                Spacer(Modifier.width(13.dp))
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text("Your Replay", color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+                    Text("Your listening highlights will appear here as you listen.", color = Color(0xFFB8B8BC), fontSize = 12.sp)
+                }
+                Icon(Icons.Rounded.ChevronRight, contentDescription = "Open Replay", tint = Color(0xFFB8B8BC))
+            }
+        }
     }
 }
 

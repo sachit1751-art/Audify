@@ -54,7 +54,7 @@ use gpui::{
 };
 #[cfg(any(target_os = "linux", target_os = "freebsd"))]
 use state::AppSettings;
-use state::{Audify, PageWidth};
+use state::{Audify, PageWidth, PlayerBarLayout};
 use ui::{
     ActiveTheme as _, Label, MIN_CONTENT, Room, Rounding, Smooth as _, VeilEdge, VeilRamp, veil,
 };
@@ -308,7 +308,14 @@ fn content_beside(left: Pixels, right: Pixels, window: &Window) -> Pixels {
 /// The width a page takes out of a content area of `content` under the chosen page width.
 /// This is the one place the choice is read.
 fn page_of(content: Pixels, cx: &App) -> Pixels {
-    let width = Audify::global(cx).settings.read(cx).page_width();
+    let settings = Audify::global(cx).settings.read(cx);
+    // A centred page leaves a large dead strip beside the permanently docked player. In this
+    // layout the page should use the actual space between the sidebars; retain the user's
+    // centred/wide preference for the bottom-player layouts.
+    let width = match settings.player_bar_layout() {
+        PlayerBarLayout::RightSide => PageWidth::Wide,
+        _ => settings.page_width(),
+    };
     page_fit(content, cx.theme().metrics.page, width)
 }
 
