@@ -48,10 +48,6 @@ pub(crate) struct Workspace {
     focus: FocusHandle,
     left_slide: Slide,
     right_slide: Slide,
-    /// Narrow windows collapse the dock to a rail; expanding it overlays the page rather than
-    /// taking width away from content that no longer has room.
-    right_player_narrow: bool,
-    right_player_expanded: bool,
     /// Where the island stands between the sheet's centre, at 0, and the window's, at 1. It
     /// springs there when the island stops or starts fitting on the sheet.
     island_shift: Option<Sprung>,
@@ -121,8 +117,6 @@ impl Workspace {
             focus: cx.focus_handle(),
             left_slide: Slide::default(),
             right_slide: Slide::default(),
-            right_player_narrow: false,
-            right_player_expanded: true,
             island_shift: None,
             island_at: None,
             island_glide: None,
@@ -314,11 +308,6 @@ impl Render for Workspace {
         let covered = self.sidebar_right.read(cx).covers_content(window);
         let right_docked =
             self.settings.read(cx).player_bar_layout() == state::PlayerBarLayout::RightSide;
-        let narrow_right_player = PlayerBar::right_side_narrow(window);
-        if self.right_player_narrow != narrow_right_player {
-            self.right_player_narrow = narrow_right_player;
-            self.right_player_expanded = !narrow_right_player;
-        }
         self.sidebar_right
             .update(cx, |sidebar, cx| sidebar.docked(right_docked, cx));
         let bar_height = PlayerBar::height(window, cx);
@@ -643,35 +632,11 @@ impl Render for Workspace {
                     )
                     .when(!right_docked, |this| this.child(sidebar_right))
                     .when(right_docked, |this| {
-                        let overlay = narrow_right_player && self.right_player_expanded;
-                        let dock_width = if narrow_right_player && !self.right_player_expanded {
-                            // Keep the complete player usable in its compact mode; this is a
-                            // narrow stacked player, not an icon-only rail.
-                            window.viewport_size().width.min(px(292.))
-                        } else if overlay {
-                            window.viewport_size().width.min(px(360.))
-                        } else {
-                            window.viewport_size().width.clamp(px(960.), px(1440.)) * 0.27
-                        };
-                        let expanded = self.right_player_expanded;
-                        let toggle = Button::new("right-player-expand-collapse")
-                            .ghost()
-                            .small()
-                            .barred()
-                            .name(if expanded {
-                                "Collapse player"
-                            } else {
-                                "Expand player"
-                            })
-                            .icon(if expanded {
-                                "icons/chevron-right.svg"
-                            } else {
-                                "icons/chevron-left.svg"
-                            })
-                            .on_click(cx.listener(|this, _, _, cx| {
-                                this.right_player_expanded = !this.right_player_expanded;
-                                cx.notify();
-                            }));
+                        // Keep the right player as the original full dock at every width. The
+                        // temporary narrow/expand mode hid the queue behind a second layout and
+                        // left an empty-looking strip beside the page.
+                        let dock_width =
+                            window.viewport_size().width.clamp(px(960.), px(1440.)) * 0.27;
                         this.child(
                             div()
                                 .id("right-docked-player-host")
@@ -680,28 +645,14 @@ impl Render for Workspace {
                                 .flex_col()
                                 .flex_none()
                                 .w(dock_width)
-                                .when(overlay, |this| this.absolute().right_0().top_0().bottom_0())
-                                .when(!overlay, |this| this.h_full())
+                                .h_full()
                                 .border_l_1()
                                 .border_color(theme.border)
                                 .bg(theme.sidebar)
-                                .when(narrow_right_player, |this| {
-                                    this.child(
-                                        div()
-                                            .w_full()
-                                            .h(px(44.))
-                                            .flex()
-                                            .items_center()
-                                            .justify_end()
-                                            .px_2()
-                                            .child(toggle),
-                                    )
-                                })
                                 .child(self.player_bar.clone())
                                 .child(self.sidebar_right.clone()),
                         )
-                    })
-                    .when(overlay, |this| this.child(self.sidebar.clone())),
+                    }),
             )
             .when(!right_docked, |this| {
                 this.child(

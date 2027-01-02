@@ -85,8 +85,6 @@ const ISLAND_CLEAR: f32 = 1.5;
 const ISLAND_MAX: f32 = 800.;
 /// The width of the line drawn along the top of a see-through bar, which takes no room.
 const EDGE: Pixels = px(1.);
-/// Below this viewport width the right-side player stacks its controls and overlays on expand.
-const RIGHT_SIDE_NARROW: Pixels = px(1360.);
 /// How tall the seek bar's hit area stands, in pads, as `ui::Scrubber` lays it out. Its line
 /// sits in the middle of it.
 const SEEK_HIT: f32 = 3.;
@@ -167,11 +165,6 @@ impl VolumeHost for PlayerBar {
 }
 
 impl PlayerBar {
-    /// The shared breakpoint for the dock host and the right-side player's internal sizing.
-    pub(crate) fn right_side_narrow(window: &Window) -> bool {
-        window.viewport_size().width < RIGHT_SIDE_NARROW
-    }
-
     pub fn new(playback: Entity<Playback>, queue: Entity<Queue>, cx: &mut Context<Self>) -> Self {
         let library = Audify::global(cx).library.clone();
         let settings = Audify::global(cx).settings.clone();
@@ -1080,17 +1073,10 @@ impl Render for PlayerBar {
         let layout = self.settings.read(cx).player_bar_layout();
         if layout == PlayerBarLayout::RightSide {
             let seek = Timeline::in_bar(&self.timeline, None, false, window, cx);
-            // Keep this breakpoint in lockstep with Workspace's right-dock breakpoint. If the
-            // dock has already collapsed at 1360px while the player still sizes itself as wide,
-            // its artwork and controls overflow the 292px rail and push the queue out of view.
-            let narrow = Self::right_side_narrow(window);
-            let width = if narrow {
-                window.viewport_size().width.min(px(292.))
-            } else {
-                window.viewport_size().width.clamp(px(960.), px(1440.)) * 0.27
-            };
-            let art_size = (width - theme.metrics.pad * 2.)
-                .min(window.viewport_size().height * if narrow { 0.24 } else { 0.43 });
+            let width = window.viewport_size().width.clamp(px(960.), px(1440.)) * 0.27;
+            // Reserve enough vertical room for the live queue below the artwork and controls.
+            let art_size =
+                (width - theme.metrics.pad * 2.).min(window.viewport_size().height * 0.36);
             let track = self.playback.read(cx).shown_track(cx);
             let details = track_details(track.as_ref(), &self.playback, false, Self::menu_at, cx);
             return div()
